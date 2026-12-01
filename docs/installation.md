@@ -4,7 +4,7 @@ Everything here was checked against the `segarecomp` command-line tool and the p
 
 ## Before you start
 
-* You need a segarecomp build that includes the patch installer and native patch SDK (on the product's `main` branch; not in v0.7.0).
+* You need a segarecomp build that includes the patch installer and native patch SDK (v0.8.0 or later; v0.7.0 lacks it).
 * You need your own copy of the **exact** game image listed on the patch's page. Compare it with `sha256sum` (or `shasum -a 256`). A different dump, revision or region is refused.
 * Download the `.segapatch` and `SHA256SUMS` from the [release](https://github.com/marinocg/segarecomp-patches/releases) and check the archive:
 

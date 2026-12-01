@@ -60,8 +60,8 @@ const info = (page) => page.evaluate(() => ({
   check(!/<noscript[^>]*>\s*<iframe/i.test(html) && !/<script[^>]+src="[^"]*googletagmanager/.test(html), 'served HTML has no GTM script tag and no noscript iframe');
   check((html.match(new RegExp(ID, 'g')) ?? []).length === 1, 'the container ID appears exactly once in the page');
   // site functionality without analytics: navigation and search
-  await page.getByRole('link', { name: 'Getting started' }).first().click(); await page.waitForLoadState('networkidle');
-  check(page.url().includes('/getting-started/') && google.length === 0, 'navigation works without analytics');
+  await page.getByRole('link', { name: 'Start modding' }).first().click(); await page.waitForLoadState('networkidle');
+  check(page.url().includes('/modding/') && google.length === 0, 'navigation works without analytics');
   await page.goto(base + '/catalog/', { waitUntil: 'networkidle' });
   check(await page.locator('.catalog-list li').count() >= 1 && google.length === 0, 'catalog pages work without analytics');
   await page.keyboard.press('Control+K').catch(() => {});

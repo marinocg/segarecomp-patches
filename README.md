@@ -48,7 +48,11 @@ Screenshots are real captures of generated-native gameplay, linked from [segarec
 
 Details, command-line verification and troubleshooting: [docs/installation.md](docs/installation.md). Compatibility: [docs/compatibility.md](docs/compatibility.md). Release process: [docs/releases.md](docs/releases.md). Writing a patch: [docs/creating-patches.md](docs/creating-patches.md).
 
-segarecomp needs a build that includes the patch installer and native patch SDK. That functionality is on the product's `main` branch and is not part of the v0.7.0 release. Schema 3 (source-based mod) packages additionally need `segarecomp mod install`, which is not in any tagged release yet; they are catalogued for a future launcher and must not be assumed installable.
+segarecomp needs a build that includes the patch installer and native patch SDK (v0.8.0 or later). Schema 3 (source-based mod) packages need `segarecomp mod install` (v0.9.0 or later for Genesis). Master System and Sega CD mods are in no tagged release yet.
+
+## Modding documentation and examples
+
+The site has the [modding guides](https://marinocg.github.io/segarecomp-patches/modding/): concepts, a CI-executed tutorial, Luau and C11, data and code edits, hooks, graphics, audio, mod sets, testing, distribution, per-platform pages and references. One [synthetic example mod per platform](https://marinocg.github.io/segarecomp-patches/modding/examples/) (`patches/<platform>/synthetic-fixture/gameplay-example/`, MIT) needs no game; they form the prepared release `v0.4.0` and are checked by `scripts/verify_examples.py` ([runbook](docs/examples-validation.md)).
 
 ## Repository layout
 

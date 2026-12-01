@@ -22,6 +22,8 @@ const checks = [
   ['sandboxed', '/security/'],
   ['provider', '/getting-started/'],
   ['BPS', '/product/patch-packages/'],
+  ['first gameplay mod', '/modding/first-mod/'],
+  ['CD-DA track', '/modding/audio/'],
   ['sonic1-native-widescreen', '/catalog/sonic1-native-widescreen/'],
 ];
 
@@ -35,6 +37,6 @@ for (const [query, expect] of checks) {
   console.log(`${ok ? 'ok  ' : 'FAIL'} search ${JSON.stringify(query)} -> ${urls.length} hit(s), expects ${expect}`);
   if (!ok) failed++;
 }
-const none = await pagefind.search('zzqxjwv-no-such-term');
+const none = await pagefind.search('龘龘龘')   // no word of this English site shares a prefix with it (Pagefind shortens an unmatched Latin term);
 if (none.results.length !== 0) { console.log('FAIL nonsense query returned hits'); failed++; }
 process.exit(failed ? 1 : 0);
