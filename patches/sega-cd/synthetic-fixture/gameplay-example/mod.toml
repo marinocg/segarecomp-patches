@@ -1,0 +1,37 @@
+# Synthetic example mod. Derived from platforms/sega-cd/sdk/examples/gameplay-native of marinocg/segarecomp at 3daa429d9b8abb8336df382ab677917e8a48dec0
+# (CC0-1.0 there; published here under MIT). It targets a project-generated fixture, never a game.
+[mod]
+author = "segarecomp examples"
+id = "synthetic-gameplay-sega-cd"
+version = "1.0.0"
+name = "Synthetic gameplay example (Sega CD, experimental)"
+license = "MIT"
+
+[target]
+platform = "sega-cd"
+disc_identity = "ec3e0826db0524bd91a033c6945eb3af77dea3f17fe55ef41522421760a701e2"
+
+# The BIOS is a requirement, never packaged. This is the project-authored test BIOS of the fixture, not a console BIOS.
+[bios]
+requirement = "digest"
+sha256s = ["2d54d11db971067a9b8cde05246b3e712dfe4fa23c816d0a884310c5dd8e5b8a"]
+
+[abi]
+native = 2
+
+[capabilities]
+required = ["frame.work_ram", "host.log", "input.intercept", "input.read", "memory.write.main.work_ram", "state.mod"]
+
+# The ONE byte the provider may write: the game's speed byte (main work RAM $FFC104). A capability alone authorizes no offset.
+[[memory]]
+space = "main.work_ram"
+offset = 49412
+length = 1
+access = "write"
+
+[state]
+schema = 1
+
+[[source]]
+kind = "native-c11"
+path = "src/main.c"

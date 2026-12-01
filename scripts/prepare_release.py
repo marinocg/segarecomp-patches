@@ -21,7 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 REPO = "https://github.com/marinocg/segarecomp-patches"
 LEGACY_WRITER = "segapatch.py write_zip"
 MOD_WRITER = "segarecomp mod pack"
-KINDS = {"cartridge-image": "cartridge-image-sha256"}   # the product's source kind -> this repository's catalog vocabulary; anything else is refused
+KINDS = {"cartridge-image": "cartridge-image-sha256", "disc-image": "disc-image-identity"}   # the product's source kind -> this repository's catalog vocabulary; anything else is refused
 
 
 def dump(path, doc):
@@ -94,11 +94,11 @@ def pin(root, patch_dir, cli, extra, game, gameplay, scope, limitations, tier):
     entry = {"id": m["id"], "version": m["version"], "name": m["name"], "schema_version": 3, "native_abi": mod["abi"]["native"],
              "capabilities": mod["capabilities"]["required"], "trust": "trusted-native-source", "executable_code": True,
              "package_sha256": hashlib.sha256(data).hexdigest(), "package_size": len(data), "package_identity": info["package_identity"],
-             "images": [{"label": r["label"], "sha256": r["sha256"]} for r in mod["target"]["revision"]], "license": m["license"],
+             "images": release_meta.mod_images(mod), "license": m["license"],
              "author": m.get("author"), "evidence_tier": tier, "gameplay": gameplay, "supported_scope": scope, "limitations": limitations,
              "build": {"writer": MOD_WRITER, "writer_ref": _ref(root, "PRODUCT_REF"), "deterministic": True}}
     entry = {k: v for k, v in entry.items() if v is not None}
-    meta = pt.meta or {"package_format": 1, "platform": pt.platform, "source_identity_kind": KINDS[chk["source_identity_kind"]], "bios_requirement": "none", "game": game, "packages": []}
+    meta = pt.meta or {"package_format": 1, "platform": pt.platform, "source_identity_kind": KINDS[chk["source_identity_kind"]], "bios_requirement": release_meta.mod_bios_requirement(mod), "game": game, "packages": []}
     if not meta["packages"] and not game: raise SystemExit("--game NAME is required the first time a patch is recorded")
     for p in meta["packages"]:
         if p["version"] == entry["version"]:

@@ -435,6 +435,9 @@ class CastleIntegration(unittest.TestCase):
         d = self.copy(); st = json.loads((d / "publication.json").read_text())
         for f in ("releases/v0.2.0.json", "docs/release-notes/v0.2.0.md"): (d / f).unlink(missing_ok=True)   # the dry run models the FIRST selection of the Castle package, whatever release the repository has prepared since
         st["patches"]["genesis/castle-of-illusion/widescreen-practice"] = {"state": "eligible", "review": "dry run only (test fixture)"}; (d / "publication.json").write_text(json.dumps(st))
+        # A first selection is recorded with the CURRENT pinned tool, so the copy (never the repository) re-records the writer revision; the digest below must not change.
+        pj = d / "patches/genesis/castle-of-illusion/widescreen-practice/package.json"; doc = json.loads(pj.read_text())
+        doc["packages"][0]["build"]["writer_ref"] = (d / "scripts/PRODUCT_REF").read_text().strip(); pj.write_text(json.dumps(doc, indent=2) + "\n")
         run(S / "prepare_release.py", "--root", d, "begin", "--tag", "v0.2.0", "--package", f"{self.PID}@0.1.0", check=True)
         self.assertEqual(json.loads((d / "releases/v0.2.0.json").read_text())["packages"], [f"{self.PID}@0.1.0"])
         out = d / "dry-run"; ref = (d / "scripts/PRODUCT_REF").read_text().strip()
