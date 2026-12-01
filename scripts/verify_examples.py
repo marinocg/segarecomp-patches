@@ -9,8 +9,9 @@
                              release asset URL and checked against the ENTRY's size and SHA-256
 
 For every example: generate the fixture with the product's own script (no game, ROM, BIOS or disc is stored anywhere), check size and digest,
-refuse an altered artifact (digest and product), refuse a different image, install without and with approval, run the project's `mod test`
-scenarios, build the program from the INSTALLED package (a wrong approval identity must be refused) and run it with explicit bounds.
+refuse an altered artifact at the digest check (and, separately, in the product's package reader), refuse a different image, install without and
+with approval, run the project's `mod test` scenarios, build the program from the INSTALLED package and run it with explicit bounds. On Genesis and
+Master System the build must also refuse a wrong approval identity; Sega CD builds with an explicit `mod disc-build`, which takes no approval identity.
 `SRC` is a product checkout at scripts/PRODUCT_REF and `BIN` the CLI built from it (scripts/build_product_cli.sh). Linux only.
 Prints one JSON summary of aggregate outcomes; nothing it builds is meant to be published or committed.
 """
@@ -34,6 +35,25 @@ def need(cond, what):
 
 
 def sha(data): return hashlib.sha256(data).hexdigest()
+
+
+SIZE_MISMATCH = "the artifact's size differs from the published one"
+DIGEST_MISMATCH = "the artifact's SHA-256 differs from the published one"
+
+
+def check_artifact(data, size, digest):
+    """The digest boundary: nothing is inspected or installed unless the bytes have the published size and SHA-256."""
+    need(len(data) == size, SIZE_MISMATCH)
+    need(sha(data) == digest, DIGEST_MISMATCH)
+
+
+def require_digest_refusal(altered, size, digest):
+    """`altered` must be refused by check_artifact on its SHA-256 (not merely on its size, and never accepted)."""
+    try: check_artifact(altered, size, digest)
+    except Failed as e:
+        need(str(e) == DIGEST_MISMATCH, f"the altered artifact was not refused on its digest: {e}")
+        return
+    raise Failed("the altered artifact passed the digest check")
 
 
 def run(args, timeout=900, env=None, cwd=None):
@@ -174,7 +194,7 @@ def check_example(platform, a, catalog, work):
         doc = ok(cli, "mod pack", "mod", "pack", pt.dir, "--out", work / "packed.segapatch")
         data = (work / "packed.segapatch").read_bytes(); result["source"] = "tree"
         need(doc["package_identity"] == facts["package_identity"], "the packed identity differs from package.json")
-    need(len(data) == facts["package_size"] and sha(data) == facts["package_sha256"], "the artifact's size or SHA-256 differs from the published one")
+    check_artifact(data, facts["package_size"], facts["package_sha256"])
     package = work / f"{facts['id']}.segapatch"; package.write_bytes(data)
     result["package_sha256"] = facts["package_sha256"]
 
@@ -184,9 +204,11 @@ def check_example(platform, a, catalog, work):
     need((inspected["id"], inspected["version"], inspected["package_identity"]) == (facts["id"], facts["version"], identity), "mod inspect disagrees with the published facts")
 
     altered = bytearray(data); altered[len(altered) // 2] ^= 1
-    need(sha(bytes(altered)) != facts["package_sha256"], "the altered artifact has the published digest")
+    require_digest_refusal(bytes(altered), facts["package_size"], facts["package_sha256"])   # the same length, so only the digest can refuse it
+    result["altered_digest_refused"] = True
     (work / "altered.segapatch").write_bytes(bytes(altered))
-    result["altered_refused"] = refused(cli, "altered artifact", {"E_ARCHIVE_ENTRY", "E_ARCHIVE_LAYOUT", "E_APPROVAL_IDENTITY"}, "mod", "install", work / "altered.segapatch", *image, "--library", work / "lib-altered", "--approve", identity)
+    # a separate, independent check: the product's package reader refuses the same bytes even if a user skips the digest
+    result["altered_reader_refused"] = refused(cli, "altered artifact", {"E_ARCHIVE_ENTRY", "E_ARCHIVE_LAYOUT", "E_APPROVAL_IDENTITY"}, "mod", "install", work / "altered.segapatch", *image, "--library", work / "lib-altered", "--approve", identity)
     result["wrong_image_refused"] = refused(cli, "different image", {"E_IMAGE_MISMATCH", "E_DISC_IDENTITY"}, "mod", "install", package, *other, "--library", work / "lib-other", "--approve", identity)
 
     unapproved = ok(cli, "install without approval", "mod", "install", package, *image, "--library", work / "lib-unapproved")

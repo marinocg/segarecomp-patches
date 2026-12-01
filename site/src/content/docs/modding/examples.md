@@ -21,9 +21,11 @@ This repository's CI builds the product tool at the pinned revision and, for eac
 
 1. generates the fixture with the product's script;
 2. checks the package's size and SHA-256;
-3. refuses an altered package and a different image;
+3. refuses an altered package at the digest check (and, separately, in the package reader) and refuses a different image;
 4. installs without and with approval;
 5. runs the project's `mod test` scenarios;
-6. builds the program from the **installed** package, refuses a wrong approval identity, and runs it with explicit bounds, requiring the mod to run without a fault.
+6. builds the program from the **installed** package and runs it with explicit bounds, requiring the mod to run without a fault.
+
+On Genesis and Master System the build must also refuse a wrong approval identity. Sega CD builds with an explicit `mod disc-build`, which takes no approval identity.
 
 The same script can validate downloaded release files or the **published** catalog ([runbook](https://github.com/marinocg/segarecomp-patches/blob/main/docs/examples-validation.md)). Validation is on **Linux only**; no other host is claimed. See [availability](/modding/availability/).

@@ -55,4 +55,4 @@ Everything in the build folder comes from the image you supplied. Never run a bu
 
 ## Check the whole chain
 
-`python3 scripts/verify_examples.py --product "$PRODUCT" --segarecomp <CLI>` runs these steps plus the negative cases (altered artifact, different image, wrong approval identity): see [examples validation](https://github.com/marinocg/segarecomp-patches/blob/main/docs/examples-validation.md).
+`python3 scripts/verify_examples.py --product "$PRODUCT" --segarecomp <CLI>` runs these steps plus the negative cases (altered artifact, different image; `mod disc-build` takes no approval identity, so Sega CD has no wrong-identity build check): see [examples validation](https://github.com/marinocg/segarecomp-patches/blob/main/docs/examples-validation.md).

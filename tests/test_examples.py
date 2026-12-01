@@ -60,6 +60,16 @@ class Projects(unittest.TestCase):
 
 
 class Tool(unittest.TestCase):
+    def test_altered_bytes_are_refused_at_the_digest_boundary(self):
+        data = bytes(range(64)); size, digest = len(data), ve.sha(data)
+        ve.check_artifact(data, size, digest)
+        altered = bytearray(data); altered[len(altered) // 2] ^= 1
+        with self.assertRaises(ve.Failed) as refused: ve.check_artifact(bytes(altered), size, digest)
+        self.assertEqual(str(refused.exception), ve.DIGEST_MISMATCH)
+        ve.require_digest_refusal(bytes(altered), size, digest)
+        with self.assertRaisesRegex(ve.Failed, "passed the digest check"): ve.require_digest_refusal(data, size, digest)
+        with self.assertRaisesRegex(ve.Failed, "not refused on its digest"): ve.require_digest_refusal(data[:-1], size, digest)
+
     def test_refuses_non_https_downloads(self):
         for url in ("http://example.invalid/x", "file:///etc/hostname"):
             with self.assertRaises(ve.Failed): ve.fetch(url, 10)

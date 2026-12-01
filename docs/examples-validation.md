@@ -5,13 +5,15 @@
 ## What one run does, per example
 
 1. Obtains the package bytes from exactly one source: this tree (`mod pack`), a directory of release assets (`--assets`), or a catalog (`--catalog`, downloading each entry's release asset over HTTPS).
-2. Requires the size and SHA-256 recorded in `package.json` (for a catalog, the entry must agree with it).
+2. Requires the size and SHA-256 recorded in `package.json` (for a catalog, the entry must agree with it): the **digest check**, one function (`check_artifact`).
 3. Generates the fixture with the product's script at `scripts/PRODUCT_REF`.
-4. Flips one byte: the digest must differ **and** `mod install` must refuse the altered file.
+4. Flips one byte (same length). The digest check of step 2 must refuse the altered bytes on their SHA-256, before anything is installed. Separately, the product's package reader must refuse the same file in `mod install`.
 5. A different image must be refused (`E_IMAGE_MISMATCH` / `E_DISC_IDENTITY`).
 6. Installs without approval (must be recorded unapproved) and with approval; the installed bytes must equal the verified ones.
 7. Runs the project's `mod test` scenarios.
-8. Builds the program from the **installed** package (a wrong approval identity must be refused) and runs it once with explicit instruction or frame bounds; the mod must run without a fault and commit writes.
+8. Builds the program from the **installed** package and runs it once with explicit instruction or frame bounds; the mod must run without a fault and commit writes.
+
+Approval negatives differ by platform. Installing without `--approve` (recorded unapproved) and with it is checked on all three. A **build** with a wrong approval identity (`NATIVE_IDENTITY_CHANGED`) is tested on **Genesis and Master System** only. Sega CD builds through an explicit `mod disc-build` of the installed package, which takes no approval identity, so there is no wrong-identity build check for it.
 
 The output is one JSON summary of aggregate outcomes.
 
