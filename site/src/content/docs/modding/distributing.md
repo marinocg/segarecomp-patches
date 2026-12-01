@@ -51,12 +51,17 @@ The optional official **catalog browser** in the launcher (on `main`, off by def
 
 ## Publishing in this catalog
 
-This repository publishes reviewed schema 1, 2 and native schema 3 packages. A schema 3 entry here is always **trusted native source** under MIT or MPL-2.0; Luau-only and data-only schema 3 packages are **not** catalogued today. Sources must be text.
+This repository publishes reviewed schema 1, 2 and native schema 3 packages. A schema 3 entry here is always **trusted native source** under MIT or MPL-2.0; **Luau-only and data-only schema 3 packages are not catalogued today** (so the [Luau tutorial](/modding/first-mod/)'s mod cannot be published here; distribute it yourself). Sources must be text.
 
-1. Add `patches/<platform>/<game>/<patch>/` with `README.md`, `mod.toml` and its sources.
-2. Record the version with `scripts/prepare_release.py pin`.
-3. A maintainer reviews it and marks it eligible, with a per-file review record.
-4. A release selects exact `id@version` entries; a maintainer publishes it.
-5. The catalog lists it after the publication is recorded.
+**What you do, as a contributor** (fork the repository and open a pull request):
+
+1. Add `patches/<platform>/<game>/<patch>/` with `README.md` (required), `mod.toml` and its sources. Before recording it, set in `mod.toml`: `license` to `MIT` or `MPL-2.0` (the `init` templates write `CC0-1.0`), `author` to yourself (the C11 template writes `you`), and a `[capabilities]` table whose `required` list names at least one capability your provider uses.
+2. Record the version with `scripts/prepare_release.py pin`. It refuses, and records nothing, if the repository would reject the record. A recorded version is never rewritten.
+
+**What maintainers do:**
+
+3. Review the sources, mark the patch eligible in `publication.json` (`candidate` to `eligible`, with the review) and write the per-file review record.
+4. Select exact `id@version` entries for a release, run the release workflow, and publish the draft.
+5. Record the publication; the catalog lists the package after that change is merged.
 
 Details: [creating a patch](https://github.com/marinocg/segarecomp-patches/blob/main/docs/creating-patches.md), [releases](https://github.com/marinocg/segarecomp-patches/blob/main/docs/releases.md), [publication restrictions](https://github.com/marinocg/segarecomp-patches/blob/main/docs/publication-restrictions.md). You can also distribute your package anywhere else yourself.

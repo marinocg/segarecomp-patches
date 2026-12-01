@@ -28,4 +28,6 @@ This repository's CI builds the product tool at the pinned revision and, for eac
 
 On Genesis and Master System the build must also refuse a wrong approval identity. Sega CD builds with an explicit `mod disc-build`, which takes no approval identity.
 
+Recorded results of the published packages, with what they do not cover: [hosted validation](/modding/hosted-validation/).
+
 The same script can validate downloaded release files or the **published** catalog ([runbook](https://github.com/marinocg/segarecomp-patches/blob/main/docs/examples-validation.md)). Validation is on **Linux only**; no other host is claimed. See [availability](/modding/availability/).

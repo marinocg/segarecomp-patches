@@ -3,7 +3,7 @@
 Synthetic cases run against a throw-away repository with a fake deterministic writer and a fake product CLI (tests/synth_repo.py); the cases that need the
 real product CLI (SEGARECOMP_CLI) or the pinned writer (SEGAPATCH) are skipped with that reason, never silently passed.
 """
-import hashlib, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest
+import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests")); sys.path.insert(0, str(ROOT / "scripts"))
@@ -132,6 +132,18 @@ class SchemaThree(unittest.TestCase):
     def test_a_recorded_version_is_never_rewritten(self):
         s = castle_like(self); (s.patch("castle", "widescreen") / "src/provider.c").write_text("/* new bytes, same version */\n")
         r = s.pin(s.patch("castle", "widescreen"), check=False); self.assertNotEqual(r.returncode, 0); self.assertIn("bump `version`", r.stderr + r.stdout)
+
+    def test_a_record_the_repository_would_reject_is_never_written(self):
+        """An outside onboarding run found: the product's `init` template has no [capabilities] (pin crashed), and a template license was recorded and then rejected, leaving a version that could not be removed."""
+        for label, edit, needle in (("no capabilities table", lambda t: re.sub(r"\[capabilities\]\nrequired = \[[^\]]*\]\n?", "", t), "capabilities"),
+                                    ("an empty capability list", lambda t: re.sub(r"required = \[[^\]]*\]", "required = []", t), "capabilities"),
+                                    ("a license the catalog does not accept", lambda t: re.sub(r'license = "[^"]*"', 'license = "CC0-1.0"', t), "license")):
+            with self.subTest(label):
+                s = Synthetic(self); s.mod_patch("castle", "widescreen", "castle-widescreen", pin=False); d = s.patch("castle", "widescreen")
+                before = (d / "mod.toml").read_text(); after = edit(before); self.assertNotEqual(before, after, label); (d / "mod.toml").write_text(after)
+                r = s.pin(d, check=False)
+                self.assertNotEqual(r.returncode, 0); self.assertIn(needle, r.stderr + r.stdout); self.assertIn("nothing was recorded", r.stderr + r.stdout); self.assertNotIn("Traceback", r.stderr)
+                self.assertFalse((d / "package.json").exists(), "a refused record leaves nothing behind")
 
     def test_a_new_version_is_recorded_beside_the_old_one(self):
         s = castle_like(self); d = s.patch("castle", "widescreen"); (d / "mod.toml").write_text((d / "mod.toml").read_text().replace('version = "0.1.0"', 'version = "0.2.0"'))
