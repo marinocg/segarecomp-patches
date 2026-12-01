@@ -40,7 +40,8 @@ function load(saved) count = saved.count end
 | `sega.log` | one bounded log line | `host.log` |
 | `sega.mem.read` / `write` | declared work RAM, 1, 2 or 4 bytes (Master System: 1 or 2) | `memory.read.<space>` / `memory.write.<space>` |
 | `sega.input.get` / `set` | read the pad, or replace what the game reads this frame | `input.read` / `input.intercept` |
-| `sega.overlay.*`, `sega.scene` | HUD rectangles, text and positioned layers (Genesis, Master System) | `overlay.rgba` |
+| `sega.overlay.rect` / `text` | HUD rectangles and text (Genesis, Master System) | `overlay.rgba` |
+| `sega.overlay.layer` / `target`, `sega.scene` | positioned layers and scene names (Genesis) | `overlay.rgba` |
 | `sega.sprite.*` | Genesis virtual sprites drawn over the picture | `overlay.rgba` |
 | `sega.present.*` | Master System palette mapping, offset and authored sprites | `present.transform`, `overlay.rgba` |
 | `sega.audio.*` | the game's own sounds through declared mappings | `audio.command.send` / `audio.event.read` |

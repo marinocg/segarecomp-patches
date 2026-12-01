@@ -10,7 +10,7 @@ Mod graphics are **presentation only**: they change what is shown, never the gam
 | Output | Genesis | Master System | Sega CD |
 | --- | --- | --- | --- |
 | HUD rectangles and text | Luau and C11 | Luau and C11 | **none** |
-| Positioned overlay layers | yes | see [Master System mods](/product/master-system-mods/) | none |
+| Positioned overlay layers | yes | not documented for this platform | none |
 | Virtual sprites | Luau and C11 | authored patterns and sprites through `sega.present.*` | none |
 | Authored widescreen scenery | **C11 only** | none | none |
 | Palette mapping and picture offset | not through the mod API | `present.transform` | none |

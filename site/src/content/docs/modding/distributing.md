@@ -45,7 +45,7 @@ segarecomp mod inspect --json my-mod.segapatch  # read what it is
 segarecomp mod install my-mod.segapatch --rom <their image> --library <dir> --approve <identity>
 ```
 
-Sega CD takes `--cue` in place of `--rom`. Without `--approve` the package is stored **unapproved** and a package that runs code cannot be built from it as a variant. The Genesis launcher installs packages from the game's page and shows the approval sheet; it does not install Master System or Sega CD mods. A build then needs the identity the user approved.
+Sega CD takes `--cue` in place of `--rom`. Without `--approve` the package is stored **unapproved**, and a package with native code cannot be turned into a variant until its exact identity is approved. The Genesis launcher installs packages from the game's page and shows the approval sheet; it does not install Master System or Sega CD mods. A build then needs the identity the user approved.
 
 The optional official **catalog browser** in the launcher (on `main`, off by default) reads only this site's catalog and only downloads release assets of this repository. It verifies size and digest before the normal approval flow, installs nothing by itself, and refuses a catalog with any field it does not know.
 
