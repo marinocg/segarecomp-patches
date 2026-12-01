@@ -37,7 +37,7 @@ segarecomp mod test "$EXAMPLE" --rom fixture.rom --cc cc --sdk-dir "$PRODUCT/pla
 
 ## 4. Get the package
 
-Download `synthetic-gameplay-genesis.segapatch` from the [catalog](/catalog/) once release `v0.4.0` is published, or pack it from source. Either way the digest must match the table.
+Download `synthetic-gameplay-genesis.segapatch` from the [catalog](/catalog/) (release `v0.4.0`), or pack it from source. Either way the digest must match the table.
 
 ```sh
 segarecomp mod pack "$EXAMPLE" --out synthetic-gameplay-genesis.segapatch

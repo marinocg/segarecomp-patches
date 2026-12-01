@@ -474,6 +474,180 @@
       "default_widescreen": "enhanced_gameplay",
       "default_side_style": "raw",
       "widescreen_width_max": 100
+    },
+    {
+      "platform": "genesis",
+      "game": "Synthetic Genesis fixture (not a game)",
+      "game_path": "patches/genesis/synthetic-fixture",
+      "source_path": "patches/genesis/synthetic-fixture/gameplay-example",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.4.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "adb6dbda67cc2b8aabbb00749aec19abbd5202b9",
+        "tag": "v0.4.0",
+        "tag_commit": "adb6dbda67cc2b8aabbb00749aec19abbd5202b9"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "3daa429d9b8abb8336df382ab677917e8a48dec0",
+        "deterministic": true
+      },
+      "id": "synthetic-gameplay-genesis",
+      "version": "1.0.0",
+      "name": "Synthetic gameplay example (Genesis)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "host.log",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "3f38cd2ebb38145269657be5f18bfadefb0f45fb99b571d1f36a658e855d14d6",
+      "package_size": 4551,
+      "package_identity": "d5965053d0c0018b5e2c244400210ebd8606a25c86515b019db19cda18f64100",
+      "images": [
+        {
+          "label": "fixture",
+          "sha256": "fc7126ee2497cfbc7e1e3337c230a967d21c4c98e44493a4dfd01ae3ff6a5a34"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "While button C is held, adds 10 per frame to the fixture's score word and shows a HUD panel.",
+      "license": "MIT",
+      "supported_scope": "The fixture image of the product's gameplay example (SHA-256 above). Validated on Linux by mod test, install from the package and a bounded build and run.",
+      "limitations": [
+        "Runs only against the project-generated fixture; it changes no game.",
+        "Needs a segarecomp built from product main at the pinned revision; the tagged release v0.9.1 predates what this example was validated with.",
+        "Validated on Linux only."
+      ],
+      "asset": {
+        "name": "synthetic-gameplay-genesis.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.4.0/synthetic-gameplay-genesis.segapatch"
+      }
+    },
+    {
+      "platform": "master-system",
+      "game": "Synthetic Master System fixture (not a game)",
+      "game_path": "patches/master-system/synthetic-fixture",
+      "source_path": "patches/master-system/synthetic-fixture/gameplay-example",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.4.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "adb6dbda67cc2b8aabbb00749aec19abbd5202b9",
+        "tag": "v0.4.0",
+        "tag_commit": "adb6dbda67cc2b8aabbb00749aec19abbd5202b9"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "3daa429d9b8abb8336df382ab677917e8a48dec0",
+        "deterministic": true
+      },
+      "id": "synthetic-gameplay-master-system",
+      "version": "1.0.0",
+      "name": "Synthetic gameplay example (Master System)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.work_ram",
+        "host.log",
+        "input.intercept",
+        "input.read",
+        "memory.write.z80.work_ram",
+        "overlay.rgba",
+        "present.transform",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "3e4144cafbfeb4b5c40aef745d8c6fb7cc753181610149d65cf50667e00e074c",
+      "package_size": 6041,
+      "package_identity": "1befa2e45188bb4622c9d9a85d2543c76e470e52702d6c036718d836b90df33b",
+      "images": [
+        {
+          "label": "fixture",
+          "sha256": "f5a52a6d439868bc80a5b49d39b75811d1dbaa03b60c5e6b4e0e748c2c522a4a"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "While button 2 is held, holds Right and writes speed 3 into the fixture's speed byte; adds a presentation-only HUD, tint, offset and marker.",
+      "license": "MIT",
+      "supported_scope": "The fixture cartridge of the product's Master System gameplay example (SHA-256 above). Validated on Linux by mod test, install from the package and a bounded build and run.",
+      "limitations": [
+        "Runs only against the project-generated fixture; it changes no game.",
+        "Needs a segarecomp built from product main at the pinned revision; no tagged release installs Master System mods.",
+        "The launcher does not install Master System mods; use the command line."
+      ],
+      "asset": {
+        "name": "synthetic-gameplay-master-system.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.4.0/synthetic-gameplay-master-system.segapatch"
+      }
+    },
+    {
+      "platform": "sega-cd",
+      "game": "Synthetic Sega CD fixture (not a game)",
+      "game_path": "patches/sega-cd/synthetic-fixture",
+      "source_path": "patches/sega-cd/synthetic-fixture/gameplay-example",
+      "source_identity_kind": "disc-image-identity",
+      "bios_requirement": "required",
+      "release": "v0.4.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "adb6dbda67cc2b8aabbb00749aec19abbd5202b9",
+        "tag": "v0.4.0",
+        "tag_commit": "adb6dbda67cc2b8aabbb00749aec19abbd5202b9"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "3daa429d9b8abb8336df382ab677917e8a48dec0",
+        "deterministic": true
+      },
+      "id": "synthetic-gameplay-sega-cd",
+      "version": "1.0.0",
+      "name": "Synthetic gameplay example (Sega CD, experimental)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.work_ram",
+        "host.log",
+        "input.intercept",
+        "input.read",
+        "memory.write.main.work_ram",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "546f35babbd655a6d45c97bf7d82af63cc292e902a473547c58423c0bc7f5c04",
+      "package_size": 4818,
+      "package_identity": "46cbd45ffc466b44d245a202743d94ea6a782775a0d84f17db55f0794d70f673",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "ec3e0826db0524bd91a033c6945eb3af77dea3f17fe55ef41522421760a701e2"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "While C is held, shows the fixture game Right instead of C and writes speed 3 into its speed byte.",
+      "license": "MIT",
+      "supported_scope": "The synthetic disc and project-authored test BIOS generated by the product's tools/sega_cd_bios_loader_fixture.py case mod_game. Validated on Linux by mod test, install from the package and a bounded build and run.",
+      "limitations": [
+        "Runs only against the project-generated fixture; it changes no game.",
+        "Needs a segarecomp built from product main at the pinned revision; no tagged release installs Sega CD mods.",
+        "Experimental. Runtime-only: carries no disc edit. The launcher does not install Sega CD mods; use the command line. No console BIOS was used or validated.",
+        "Validated with GCC 13. With GCC 15, Sega CD mod test fails to link at the pinned product revision."
+      ],
+      "asset": {
+        "name": "synthetic-gameplay-sega-cd.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.4.0/synthetic-gameplay-sega-cd.segapatch"
+      }
     }
   ]
 }
