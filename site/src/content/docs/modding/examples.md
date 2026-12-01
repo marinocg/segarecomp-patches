@@ -11,7 +11,7 @@ One small native example per platform. Each targets a **fixture**: a program tha
 | Master System | `synthetic-gameplay-master-system` 1.0.0 | supported with limitations | [Master System example](/modding/examples-master-system/) |
 | Sega CD | `synthetic-gameplay-sega-cd` 1.0.0 | **experimental** | [Sega CD example](/modding/examples-sega-cd/) |
 
-The packages belong to collection release `v0.4.0`. **They are downloadable once that release is published and listed in the [catalog](/catalog/).** Until then, pack them from source, which gives the same bytes.
+The packages belong to collection release `v0.4.0`. **They are published and listed in the [catalog](/catalog/).** Packing them from source gives the same bytes.
 
 Each is **trusted native source** (MIT): read it before you run it. The levels are those of the platform's native extensions in the [support matrix](/product/mod-support-matrix/). The scripts-only forms of the same rules are product examples, linked from each page.
 
