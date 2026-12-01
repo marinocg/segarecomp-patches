@@ -84,6 +84,7 @@ export default defineConfig({
             { slug: 'modding/examples-master-system' },
             { slug: 'modding/examples-sega-cd' },
             { slug: 'modding/examples-audio' },
+            { slug: 'modding/hosted-validation' },
           ],
         },
         {

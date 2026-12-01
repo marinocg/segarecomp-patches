@@ -3,6 +3,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
 import { isMod, kib } from '../../../../lib/catalog.mjs';
 import DownloadButton from '../../../../components/DownloadButton.astro';
+import { VALIDATION } from '../../../../lib/validation.mjs';
 import { absolute, breadcrumbLd, ldScript, packageDescription, packageLd } from '../../../../lib/seo.mjs';
 
 export async function getStaticPaths() {
@@ -87,6 +88,7 @@ const trustText = e.trust === 'trusted-native-source'
       <tr><th scope="row">Gameplay</th><td>{e.gameplay}</td></tr>
     </tbody>
   </table>
+  {VALIDATION[`${e.id}@${e.version}`] && <p>Recorded results for this package version, and what they do not cover: <a href={`${base}${VALIDATION[`${e.id}@${e.version}`]}`}>hosted validation</a>.</p>}
   <p>{trustText} See <a href={`${base}/security/`}>security</a>.</p>
   {e.limitations.length > 0 && <><h2 id="limitations">Limitations</h2><ul>{e.limitations.map((l) => <li>{l}</li>)}</ul></>}
 </StarlightPage>

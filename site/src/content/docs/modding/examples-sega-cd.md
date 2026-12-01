@@ -39,7 +39,7 @@ segarecomp mod test "$EXAMPLE" --cue fx/disc/disc.cue --bios fx/bios.bin --cc cc
 
 ## 4. Get the package
 
-Download `synthetic-gameplay-sega-cd.segapatch` from the [catalog](/catalog/) (release `v0.4.0`), or pack it from source. Either way the digest must match the table.
+Download `synthetic-gameplay-sega-cd.segapatch` from the [catalog](/catalog/) (release `v0.4.0`; [recorded hosted validation](/modding/hosted-validation/)), or pack it from source. Either way the digest must match the table.
 
 ```sh
 segarecomp mod pack "$EXAMPLE" --out synthetic-gameplay-sega-cd.segapatch
