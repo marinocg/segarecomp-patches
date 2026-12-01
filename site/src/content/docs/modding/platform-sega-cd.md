@@ -13,6 +13,10 @@ description: What an experimental Sega CD mod can do, its disc and BIOS requirem
 
 There is **no overlay, HUD or graphics output**, no function hooks, no sub-CPU or Z80 patching and no mod sets of more than one mod.
 
+:::caution[GCC 15]
+At the pinned revision, Sega CD `mod test` **fails to link with GCC 15** (observed on Ubuntu 26.04): `undefined reference to std::__glibcxx_assert_fail`. `mod test` builds without optimization, and the C++ sound core is then linked by the C compiler without the C++ library. The examples here are validated with **GCC 13** (Ubuntu 24.04). Use that compiler. Other commands have not been tested with GCC 15.
+:::
+
 ## Disc and BIOS
 
 A package names the exact disc identity and the BIOS it needs. **Neither is ever packaged.** `disc-build` builds your original disc, patches a **copy** and builds that copy with the mod. Everything in the output folder is derived from your disc and BIOS: keep it private.

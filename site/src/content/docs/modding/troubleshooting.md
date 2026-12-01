@@ -52,6 +52,12 @@ A refusal prints `{"ok":false,"class":"E_...","error":"..."}`. Search for the **
 | `E_STATE_MOD_MISMATCH` | the state was made by another mod, build or image |
 | A headless program never ends | you did not pass a bound; stop it and add one |
 
+## Compiler
+
+| Symptom | Meaning | Try |
+| --- | --- | --- |
+| Sega CD `mod test` fails with `E_DISC_BUILD`; the link log shows `undefined reference to std::__glibcxx_assert_fail` | a known product limitation with GCC 15 ([details](/modding/platform-sega-cd/)) | use GCC 13 |
+
 ## Hooks, sets and audio
 
 Hook refusals start with `E_HOOK_` ([function hooks](/modding/hooks/)), set refusals with `E_SET_` ([mod sets](/modding/composition/)) and sound-gate refusals with `E_AUDIO_` ([audio](/modding/audio/)).

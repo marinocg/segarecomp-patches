@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   hosted:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # see the pin note on the `examples` job in site.yml
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

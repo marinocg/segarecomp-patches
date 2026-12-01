@@ -18,6 +18,8 @@ While C is held, the fixture game sees Right instead of C and the mod writes spe
 
 ## Run it
 
+**Compiler:** validated with GCC 13. With GCC 15, Sega CD `mod test` fails to link (`undefined reference to std::__glibcxx_assert_fail`); this is a product limitation at the pinned revision.
+
 You need a Linux machine, Python 3, a C11 compiler and a `segarecomp` command-line tool built from the product revision in [`scripts/PRODUCT_REF`](https://github.com/marinocg/segarecomp-patches/blob/main/scripts/PRODUCT_REF) (`scripts/build_product_cli.sh <revision> <work dir>` builds it). Below, `$PRODUCT` is that product checkout and `$EXAMPLE` this directory.
 
 Generate the image with the product's script:
