@@ -1,0 +1,14 @@
+{
+  "release_format": 2,
+  "release": "v0.4.0",
+  "status": "prepared",
+  "source_layout": "patch-dir",
+  "source_revision": {
+    "repository": "https://github.com/marinocg/segarecomp-patches"
+  },
+  "packages": [
+    "synthetic-gameplay-genesis@1.0.0",
+    "synthetic-gameplay-master-system@1.0.0",
+    "synthetic-gameplay-sega-cd@1.0.0"
+  ]
+}

@@ -69,6 +69,18 @@ def state_of(root, rel):
     return (publication(root).get(rel) or {}).get("state", "internal")
 
 
+def mod_images(mod):
+    """The exact images a schema 3 manifest targets, in catalog form: its cartridge revisions, or the one disc identity of a disc target."""
+    target = mod.get("target") or {}
+    if "disc_identity" in target: return [{"label": "disc", "sha256": target["disc_identity"]}]
+    return [{"label": r.get("label"), "sha256": r.get("sha256")} for r in target.get("revision", [])]
+
+
+def mod_bios_requirement(mod):
+    """A manifest that declares a [bios] table needs a BIOS the user supplies; nothing else does."""
+    return "required" if mod.get("bios") else "none"
+
+
 def release_docs(root=ROOT):
     return {p.stem: (p, json.loads(p.read_text())) for p in sorted((pathlib.Path(root) / "releases").glob("*.json"))}
 

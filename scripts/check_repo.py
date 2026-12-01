@@ -112,7 +112,10 @@ def check_mod_facts(root, pt, errs):
     if mod is None: errs.append(f"{pt.rel}: Python 3.11+ is required to read mod.toml"); return
     for k in ("package_format", "platform", "source_identity_kind", "bios_requirement", "game", "packages"):
         if k not in meta: errs.append(f"{pt.rel}: package.json lacks {k}")
-    m = mod.get("mod", {}); revs = [{"label": r.get("label"), "sha256": r.get("sha256")} for r in (mod.get("target") or {}).get("revision", [])]
+    m = mod.get("mod", {}); revs = release_meta.mod_images(mod)
+    disc = "disc_identity" in (mod.get("target") or {})
+    if meta.get("source_identity_kind") != ("disc-image-identity" if disc else "cartridge-image-sha256"): errs.append(f"{pt.rel}: source_identity_kind disagrees with mod.toml's target")
+    if meta.get("bios_requirement") != release_meta.mod_bios_requirement(mod): errs.append(f"{pt.rel}: bios_requirement disagrees with mod.toml")
     for p in meta.get("packages", []):
         n = f"{pt.rel}/{p.get('id')}"
         for k in ("package_sha256", "package_identity"):

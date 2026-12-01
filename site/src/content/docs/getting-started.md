@@ -1,7 +1,9 @@
 ---
-title: Getting started
-description: Write, build, pack and verify a synthetic native patch provider with the shipped segarecomp tools. No game image is involved.
+title: "Legacy native patch (schema 2) walkthrough"
+description: Write, build, pack and verify a synthetic schema 2 native patch provider with the shipped segarecomp tools. No game image is involved.
 ---
+
+New mods should use schema 3: start with the [first-mod tutorial](/modding/first-mod/) and check [availability](/modding/availability/). This walkthrough covers the older **schema 2** patch package, which a tagged release supports.
 
 This guide takes you from nothing to a verified `.segapatch` package using only **fabricated** data. It never touches a commercial game. Every code block is either executed by this repository's CI against pinned product tools or is explicitly marked non-executable with a reason; the marker is the line above each block in the page source.
 

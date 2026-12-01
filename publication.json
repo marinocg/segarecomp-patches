@@ -40,6 +40,18 @@
     "genesis/streets-of-rage-2/widescreen": {
       "state": "eligible",
       "review": "Published in v0.1.0 after the per-file source review (docs/source-review.md)."
+    },
+    "genesis/synthetic-fixture/gameplay-example": {
+      "state": "eligible",
+      "review": "Approved for release selection after the per-file source review (docs/source-review.md): original example provider and manifest derived from the product's CC0 SDK example, published under MIT; it targets only a project-generated fixture and carries no cartridge, disc, BIOS or asset data."
+    },
+    "master-system/synthetic-fixture/gameplay-example": {
+      "state": "eligible",
+      "review": "Approved for release selection after the per-file source review (docs/source-review.md): original example provider and manifest derived from the product's CC0 SDK example, published under MIT; it targets only a project-generated fixture and carries no cartridge, disc, BIOS or asset data."
+    },
+    "sega-cd/synthetic-fixture/gameplay-example": {
+      "state": "eligible",
+      "review": "Approved for release selection after the per-file source review (docs/source-review.md): original example provider and manifest derived from the product's CC0 SDK example, published under MIT; it targets only a project-generated fixture and carries no cartridge, disc, BIOS or asset data."
     }
   }
 }

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Execute the code samples of a documentation page (docs/product-docs.md, "Executable samples").
 
-  run_guide_samples.py [--page PATH] [--list]     environment: WORK, SEGAPATCH, SDK_INCLUDE, SEGARECOMP
+  run_guide_samples.py [--page PATH] [--list]     environment: WORK, SEGAPATCH, SDK_INCLUDE, SEGARECOMP; for exec-main: WORK, SEGARECOMP_MAIN, PRODUCT
 
 Every fenced code block must be preceded by a marker line:
   <!-- sample: exec -->                      run with bash; must exit 0
   <!-- sample: exec-cli -->                  same, but needs the shipped segarecomp binary (SEGARECOMP)
+  <!-- sample: exec-main -->                 same, but needs a product checkout at scripts/PRODUCT_REF (PRODUCT) and its built CLI (SEGARECOMP_MAIN)
   <!-- sample: non-executable: <reason> --> not run; a reason is mandatory
 An unmarked block, an unknown marker or a marker without a block is an error. Blocks run in order in the repository root.
 """
@@ -13,7 +14,7 @@ import argparse, os, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_PAGE = ROOT / "site/src/content/docs/getting-started.md"
-MARK = re.compile(r"^<!--\s*sample:\s*(exec-cli|exec|non-executable)(?::\s*(.+?))?\s*-->$")
+MARK = re.compile(r"^<!--\s*sample:\s*(exec-cli|exec-main|exec|non-executable)(?::\s*(.+?))?\s*-->$")
 FENCE = re.compile(r"^(`{3,}|~{3,})(.*)$")
 
 
@@ -51,7 +52,7 @@ def run(blocks, env, cwd=ROOT):
     errs = []
     for line, kind, reason, code in blocks:
         if kind == "non-executable": print(f"skip  line {line}: non-executable ({reason})"); continue
-        need = ["WORK", "SEGAPATCH", "SDK_INCLUDE"] + (["SEGARECOMP"] if kind == "exec-cli" else [])
+        need = ["WORK", "SEGARECOMP_MAIN", "PRODUCT"] if kind == "exec-main" else ["WORK", "SEGAPATCH", "SDK_INCLUDE"] + (["SEGARECOMP"] if kind == "exec-cli" else [])
         missing = [n for n in need if not env.get(n)]
         if missing: errs.append(f"line {line}: environment variable(s) not set: {', '.join(missing)}"); continue
         r = subprocess.run(["bash", "-euo", "pipefail", "-c", code], cwd=cwd, env=env, capture_output=True, text=True)
