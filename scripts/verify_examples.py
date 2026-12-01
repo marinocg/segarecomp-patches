@@ -61,6 +61,15 @@ def refused(cli, what, classes, *args):
     return doc["class"]
 
 
+def log_tails(work, lines=25):
+    """The last lines of every build log under a failed example's work folder. Everything built here comes from a generated fixture, so a log carries no game data."""
+    out = []
+    for f in sorted(pathlib.Path(work).rglob("*.log")):
+        tail = f.read_text(errors="replace").splitlines()[-lines:]
+        if tail: out.append("\n".join([f"--- {f.relative_to(work).as_posix()} (last {len(tail)} lines)", *tail]))
+    return "\n".join(out)
+
+
 def mod_lines(text, tag):
     return [json.loads(l[len(tag) + 1:]) for l in text.splitlines() if l.startswith(tag + " ")]
 
@@ -188,7 +197,7 @@ def check_example(platform, a, catalog, work):
     need(installed.is_file() and installed.read_bytes() == data, "the installed package is not the verified bytes")
 
     test_args = [*image, "--bios", fx["bios"]] if platform == "sega-cd" else image
-    tested = ok(cli, "mod test", "mod", "test", pt.dir, *test_args, "--cc", a.cc, "--sdk-dir", product / "platforms")
+    tested = ok(cli, "mod test", "mod", "test", pt.dir, *test_args, "--cc", a.cc, "--sdk-dir", product / "platforms", "--work", work / "test")
     need(tested.get("package_identity") == identity and tested["scenarios"] and all(s["passed"] for s in tested["scenarios"]), "a mod test scenario failed")
     result["scenarios_passed"] = len(tested["scenarios"])
     result["run"] = build_and_run(platform, cli, a.cc, product, installed, identity, fx, work)
@@ -217,6 +226,7 @@ def main(argv=None):
             try: summary["results"].append(check_example(platform, a, catalog, work))
             except (Failed, OSError, ValueError, KeyError, subprocess.TimeoutExpired) as e:
                 failed += 1; summary["results"].append({"platform": platform, "ok": False, "error": f"{type(e).__name__}: {e}"})
+                print(log_tails(work), file=sys.stderr)
     summary["ok"] = not failed
     print(json.dumps(summary, indent=2))
     return 1 if failed else 0

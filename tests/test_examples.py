@@ -70,6 +70,13 @@ class Tool(unittest.TestCase):
         with self.assertRaises(ve.Failed): ve.load_catalog(str(d / "c.json"))
         self.assertTrue(ve.load_catalog(str(ROOT / "catalog/index.json"))["packages"])
 
+    def test_log_tails_show_the_end_of_each_build_log(self):
+        import shutil
+        d = pathlib.Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, d)
+        (d / "build").mkdir(); (d / "build/vanilla.log").write_text("".join(f"line {i}\n" for i in range(100))); (d / "empty.log").write_text(""); (d / "other.txt").write_text("x")
+        text = ve.log_tails(d, 3)
+        self.assertEqual(text, "--- build/vanilla.log (last 3 lines)\nline 97\nline 98\nline 99")
+
     def test_mod_lines_reads_only_the_named_tag(self):
         self.assertEqual(ve.mod_lines('MOD_LOG {"a":1}\nMOD_SUMMARY {"faulted":false}\nother\n', "MOD_SUMMARY"), [{"faulted": False}])
 
