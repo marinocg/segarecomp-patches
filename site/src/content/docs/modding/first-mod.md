@@ -9,7 +9,7 @@ Every command below is run by this repository's CI against a `segarecomp` built 
 
 ## What you need
 
-* Linux, Python 3 and a C11 compiler (`cc`).
+* Linux, Python 3, a C11 compiler (`cc`) and, to build the tool, `git`, CMake, a C++ compiler and a build tool such as Make or Ninja. The build script clones the product, so it needs network access. It reuses an existing `<folder>/src`: give it a folder of your own.
 * A product checkout at the pinned revision and the command-line tool built from it. From a clone of [`segarecomp-patches`](https://github.com/marinocg/segarecomp-patches):
 
 <!-- sample: non-executable: environment setup that CI performs before running this page -->
@@ -203,10 +203,18 @@ if "$SEGARECOMP_MAIN" mod install "$WORK/my-mod.segapatch" --rom "$WORK/other.ro
 ID=$("$SEGARECOMP_MAIN" mod inspect --json "$WORK/my-mod.segapatch" | python3 -c 'import json,sys; print(json.load(sys.stdin)["package_identity"])')
 "$SEGARECOMP_MAIN" build --rom "$WORK/fixture.rom" --output "$WORK/program" --cc cc --runtime-dir "$PRODUCT/platforms/genesis" \
   --luau-package "$WORK/my-mod.segapatch" --luau-identity "$ID"
-timeout 120 "$WORK/program/game" --instruction-budget 4000000
+mkdir -p "$WORK/capture"
+status=0
+SEGARECOMP_CAPTURE_DIR="$WORK/capture" SEGARECOMP_CAPTURE_FIRST=1 SEGARECOMP_CAPTURE_COUNT=16 SEGARECOMP_CAPTURE_RAM=16:4 SEGARECOMP_PAD_SCRIPT="10:1:0x20,25:1:0x00" \
+  timeout 120 "$WORK/program/game" --instruction-budget 4000000 2> "$WORK/run.log" || status=$?
+grep -E '^MOD_(LOADED|SUMMARY) ' "$WORK/run.log"
+test "$status" -eq 1                          # 1 is the normal exit of a completed capture
+grep -q '^MOD_SUMMARY .*"faulted":false' "$WORK/run.log"
 ```
 
-The program is headless, so you will not see a window. **Always give a headless program an explicit budget**: without one it runs until the guest stops. The fixture stops itself after 90 turns. To play a modded program in a window, add `--sdl3-include` and `--sdl3-lib` with your SDL3 headers and library to the build command ([testing and debugging](/modding/testing/)).
+The program is headless, so you will not see a window. **A headless Genesis program starts its mod only during a frame capture**, which the `SEGARECOMP_CAPTURE_*` variables above request. Run without them it plays the program **without** your mod and shows no `MOD_` summary. `MOD_SUMMARY` reports whether the mod faulted and how many writes it committed. `mod test` and `mod diff-run` set the capture up themselves.
+
+**Always give a headless program an explicit budget**: without one it runs until the guest stops. The fixture ends itself after 90 turns with a `reset`; a run that reaches that point reports it as an `unsupported_cpu_form` stop of the `reset` family, which is expected for this fixture. To play a modded program in a window, add `--sdl3-include` and `--sdl3-lib` with your SDL3 headers and library to the build command ([testing and debugging](/modding/testing/)).
 
 ## Where to go next
 

@@ -58,8 +58,12 @@ Command line only here; the launcher can install schema 3 Genesis packages from 
 ```sh
 segarecomp build --rom fixture.rom --output out --cc cc --runtime-dir "$PRODUCT/platforms/genesis" \
   --native-package ./mods/mods/$ID.segapatch --native-identity $ID
-out/game --instruction-budget 4000000
+mkdir capture
+SEGARECOMP_CAPTURE_DIR="$PWD/capture" SEGARECOMP_CAPTURE_FIRST=1 SEGARECOMP_CAPTURE_COUNT=24 SEGARECOMP_CAPTURE_SLICE=16 SEGARECOMP_PAD_SCRIPT="10:1:0x20,20:1:0x00" \
+  timeout 120 out/game --instruction-budget 4000000
 ```
+
+A headless Genesis program starts its mod **only during a frame capture**: without these variables it runs without the mod. Look for `MOD_SUMMARY` with `"faulted":false`. The command exits 1 when the capture completes, which is normal.
 
 Everything in the build folder is derived from the fixture or image you supplied. With your own images, keep it private.
 
