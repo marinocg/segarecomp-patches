@@ -3,7 +3,7 @@ title: "Master System modding"
 description: What a Master System mod can do, the support level of each area, the SDK files, the product examples and the known limits.
 ---
 
-Master System mods are **command line only**: the launcher does not install them. They are on `main` and not in the v0.9.1 source tree ([availability](/modding/availability/)).
+Master System mods are **command line only**: the launcher does not install them. They are in v0.10.0 and later, and not in v0.9.1 or earlier ([availability](/modding/availability/)).
 
 ## Support level by area
 

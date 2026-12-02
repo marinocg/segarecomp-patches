@@ -2,7 +2,7 @@
 
 The launcher refuses the WHOLE document for one unknown field or one value beyond its limits, and keeps its saved copy. So a new field, a wider limit or a changed meaning takes a new
 `catalog_format`, unless the supported launcher already accepts it. This module mirrors that launcher's reader (product `apps/segarecomp-launcher/catalog_client.cpp` and `json_lite.cpp`)
-at SUPPORTED_LAUNCHER_REF. No tagged product release has the online catalog yet, so the supported launcher is a build of product `main` at that revision.
+at SUPPORTED_LAUNCHER_REF. The first tagged product release with the online catalog is v0.10.0 (its parser files are identical to the ones at that revision), but the oldest supported launcher stays that `main` revision: the window changes only by an explicit decision.
 
 It is a mirror, not the launcher. Two revisions are recorded, and they mean different things:
 

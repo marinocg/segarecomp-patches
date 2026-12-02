@@ -1,6 +1,6 @@
 ---
 title: "Availability: releases and main"
-description: Which modding features are in a tagged segarecomp release and which exist only on the product main branch.
+description: Which modding features are in which tagged segarecomp release, and what the pinned revision is.
 ---
 
 segarecomp's modding support is a **developer preview**. Check this page before you tell users to install your mod.
@@ -11,24 +11,25 @@ The pages, imported references and generated references describe the product at 
 
 ## Tagged releases
 
-The newest tagged release when these pages were written is **v0.9.1**. This table compares the source tree of that tag with the pinned revision. It records which features' sources the tag contains; **the release archives were not re-tested for these pages**, except that on 2026-12-01 the published v0.9.1 **Linux** archive passed its tag's package smoke test and a Genesis example (check, build, pack, test, install); the Windows and macOS archives were not re-tested ([release readiness](https://github.com/marinocg/segarecomp/blob/7bac208ab4d62ea188e7ee4894cb24d2d9a4a258/docs/product/release-readiness.md)).
+The newest tagged release is **v0.10.0**. Its tag points at the product revision these pages are pinned to (`cd2211d`), so everything this site documents is in v0.10.0 and later. The table compares the source trees of the two newest tags. It records which features' sources a tag contains. **The v0.10.0 archives were published on 2026-12-02. All three matched `SHA256SUMS.txt`, and the release workflow's packaging jobs ran the package smoke test on each host before publishing. By hand, only the **Linux** archive was re-run: the same smoke test, and the [first-mod tutorial](/modding/first-mod/) with the archive's own `segarecomp` (both passed). The Windows and macOS archives were **not** run by hand, and no commercial game was built from any archive for these pages ([release notes](https://github.com/marinocg/segarecomp/releases/tag/v0.10.0)).**
 
-| Feature | In the v0.9.1 source tree | On `main` at the pinned revision |
+| Feature | v0.9.1 and earlier | v0.10.0 and later |
 | --- | --- | --- |
 | BPS and native patch packages, schema 1 and 2 | yes | yes |
 | `segarecomp mod` for Genesis schema 3 packages: `init`, `check`, `build`, `pack`, `install`, `test`, `diff-run` | yes | yes |
 | Genesis Luau scripting and the Genesis C11 (ABI 2) SDK | yes | yes |
-| Master System mods | no | yes |
-| Sega CD mods | no | yes |
+| Master System mods (command line, supported with limitations) | no | yes |
+| Sega CD mods (command line, experimental) | no | yes |
 | Audio API and the audio mod guides | no | yes |
 | Ordered mod sets | no | yes |
 | Official catalog browsing in the launcher | no | yes |
+| SDK stability policy and the schema 2 to 3 migration guide | no | yes |
 
-Later releases may move rows into the first column. Check the release notes of the build you use. Some imported product pages carry their own availability notes written for older releases; where they differ from this table, this table reflects the comparison above.
+A feature added after v0.10.0 will appear here only once a tag contains it. Check the release notes of the build you use. Some imported product pages carry their own availability notes written for older releases; where they differ from this table, this table reflects the comparison above.
 
-## Build the tool from `main`
+## Build the tool from source
 
-To follow these pages exactly, build the pinned revision. From a clone of this repository, on Linux:
+A release archive (v0.10.0 or later) is enough to follow these pages. To follow them exactly, or to use the C11 headers and examples, build the pinned revision. From a clone of this repository, on Linux:
 
 ```sh
 scripts/build_product_cli.sh "$(cat scripts/PRODUCT_REF)" /tmp/pc
