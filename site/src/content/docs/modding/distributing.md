@@ -49,6 +49,10 @@ Sega CD takes `--cue` in place of `--rom`. Without `--approve` the package is st
 
 The optional official **catalog browser** in the launcher (on `main`, off by default) reads only this site's catalog and only downloads release assets of this repository. It verifies size and digest before the normal approval flow, installs nothing by itself, and refuses a catalog with any field it does not know.
 
+## Stability and migrating older packages
+
+What you can rely on across versions, per interface and per platform, and what only a review rule protects, is in the [SDK stability policy](/product/sdk-stability/). To move a legacy package to schema 3, follow the [schema 1/2 to 3 migration guide](/product/migration-schema-2-to-3/) (its steps run on synthetic images in the product's CI); new migration documents start from the [template](/product/migration-guide-template/).
+
 ## Publishing in this catalog
 
 This repository publishes reviewed schema 1, 2 and native schema 3 packages. A schema 3 entry here is always **trusted native source** under MIT or MPL-2.0; **Luau-only and data-only schema 3 packages are not catalogued today** (so the [Luau tutorial](/modding/first-mod/)'s mod cannot be published here; distribute it yourself). Sources must be text.

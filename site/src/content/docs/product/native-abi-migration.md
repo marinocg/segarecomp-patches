@@ -1,16 +1,16 @@
 ---
 title: "Migrating a Genesis native provider from ABI 1 to ABI 2"
-description: "Imported copy of the product document docs/product/native-abi-migration.md at revision 3daa429d9b8a."
+description: "Imported copy of the product document docs/product/native-abi-migration.md at revision cd2211ded622."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/native-abi-migration.md`](https://github.com/marinocg/segarecomp/blob/3daa429d9b8abb8336df382ab677917e8a48dec0/docs/product/native-abi-migration.md) at segarecomp revision `3daa429d9b8a`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/native-abi-migration.md`](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/native-abi-migration.md) at segarecomp revision `cd2211ded622`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 ABI 1 (`segarecomp_genesis_patch.h`, schema 2 packages) is **deprecated, not removed**. Write new providers against ABI 2 (`segarecomp_mod_genesis.h`, schema 3 `native-c11` packages). Existing ABI 1 packages keep loading and running unchanged; see [compatibility policy](#compatibility-policy).
 
-The complete worked example is [`sdk-sample/abi2`](https://github.com/marinocg/segarecomp/blob/3daa429d9b8abb8336df382ab677917e8a48dec0/docs/product/sdk-sample/abi2/src/provider.c): the ABI 2 counterpart of the ABI 1 [`sdk-sample/provider.c`](https://github.com/marinocg/segarecomp/blob/3daa429d9b8abb8336df382ab677917e8a48dec0/docs/product/sdk-sample/provider.c), using every facility below. CI compiles it as strict C11; it is not linked into a game or run. The behaviour of each call is specified in [native SDK ABI 2](/product/native-sdk-abi-2/) and compared with ABI 1 in the [parity matrix](https://github.com/marinocg/segarecomp/blob/3daa429d9b8abb8336df382ab677917e8a48dec0/docs/architecture/abi2-abi1-parity.md).
+The complete worked example is [`sdk-sample/abi2`](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/sdk-sample/abi2/src/provider.c): the ABI 2 counterpart of the ABI 1 [`sdk-sample/provider.c`](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/sdk-sample/provider.c), using every facility below. CI compiles it as strict C11; it is not linked into a game or run. The behaviour of each call is specified in [native SDK ABI 2](/product/native-sdk-abi-2/) and compared with ABI 1 in the [parity matrix](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/architecture/abi2-abi1-parity.md).
 
 ## What changes in shape
 
@@ -78,7 +78,7 @@ r->scene("main", 4);
 /* ABI 2 */ r->view_left(left, v->side);   /* the second argument is the margin the placement and windows were computed for */
 ```
 
-`0 <= left <= 2 * margin`; `left == margin` is centred. See ADR [0315](https://github.com/marinocg/segarecomp/blob/3daa429d9b8abb8336df382ab677917e8a48dec0/docs/decisions/0315-asymmetric-widescreen-viewport.md). Build windows wide enough for the placement you declare. A provider with a predicted (not exact-frame) `render` learns the margin from `view_margin`.
+`0 <= left <= 2 * margin`; `left == margin` is centred. See ADR [0315](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/decisions/0315-asymmetric-widescreen-viewport.md). Build windows wide enough for the placement you declare. A provider with a predicted (not exact-frame) `render` learns the margin from `view_margin`.
 
 ### Frame data (`work_ram`, `vram`, `lines`, `line_count`, `width`, `height`, `side`)
 
@@ -156,7 +156,7 @@ r->virtual_sprites(&set);   /* the same GenesisVirtualSpriteSet type, in your ow
 
 ### State kept between frames (statics updated in `prepare`)
 
-`prepare` and the exact-frame `render` run only for frames that are produced, so state written there can differ between runs. Classify each item with evidence (ADR [0320](https://github.com/marinocg/segarecomp/blob/3daa429d9b8abb8336df382ab677917e8a48dec0/docs/decisions/0320-abi-2-exact-frame-presentation-and-parity-contract.md) decision 3):
+`prepare` and the exact-frame `render` run only for frames that are produced, so state written there can differ between runs. Classify each item with evidence (ADR [0320](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/decisions/0320-abi-2-exact-frame-presentation-and-parity-contract.md) decision 3):
 
 * a **pure cache** may stay in `render` only if clearing it before every presented frame changes no output;
 * **essential state** is maintained in a phase that runs for every guest frame (`frame_end`) or serialized through `state.mod` (`save_state`, `load_state`), and must match an uninterrupted run after save/load and rewind.
@@ -173,7 +173,7 @@ Ports of the Sonic the Hedgehog, Sonic the Hedgehog 2 and Sonic 3 & Knuckles wid
 
 ## Compatibility policy
 
-* Schema 2 / ABI 1 packages load and run unchanged in every supported release until the [removal gate](https://github.com/marinocg/segarecomp/blob/3daa429d9b8abb8336df382ab677917e8a48dec0/docs/decisions/0322-abi-1-deprecation-and-removal-gate.md) is met and a separate removal decision is taken. Deprecation deletes no code, header, test, reader support or published package.
+* Schema 2 / ABI 1 packages load and run unchanged in every supported release until the [removal gate](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/decisions/0322-abi-1-deprecation-and-removal-gate.md) is met and a separate removal decision is taken. Deprecation deletes no code, header, test, reader support or published package.
 * The ABI 1 test suites listed in [native SDK ABI 2 section 6](/product/native-sdk-abi-2/#6-coexistence-with-abi-1-compatibility-matrix) stay mandatory in CI.
 * New packages, examples and recommended workflows use schema 3 / ABI 2.
 * `E_ABI_MIXED` rules are unchanged: one ABI per source and per build.

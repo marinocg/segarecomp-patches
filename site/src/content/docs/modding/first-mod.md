@@ -221,4 +221,4 @@ The program is headless, so you will not see a window. **A headless Genesis prog
 * [Concepts](/modding/concepts/): packages, identity, capabilities and phases.
 * [Native C11 mods](/modding/native/) write the same rule as a provider.
 * [The published synthetic examples](/modding/examples/) for the Genesis, Master System and Sega CD.
-* [Distributing a mod](/modding/distributing/).
+* [Distributing a mod](/modding/distributing/), and the [SDK stability policy](/product/sdk-stability/) for what stays stable.

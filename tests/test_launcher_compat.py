@@ -114,9 +114,13 @@ class SupportedLauncher(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(not launcher_compat.errors(raw), accepted, launcher_compat.errors(raw))
 
-    def test_supported_revision_is_the_pinned_product(self):
-        self.assertEqual(launcher_compat.SUPPORTED_LAUNCHER_REF, (ROOT / "scripts" / "PRODUCT_REF").read_text().strip(),
-                         "the product pin moved: re-read the launcher's catalog parser, update scripts/launcher_compat.py and this reference together")
+    def test_the_pin_and_the_verified_parser_revision_move_together(self):
+        self.assertEqual(launcher_compat.PARSER_VERIFIED_AT_REF, (ROOT / "scripts" / "PRODUCT_REF").read_text().strip(),
+                         "the product pin moved: re-read the launcher's catalog parser files, update the rules in scripts/launcher_compat.py if they differ, then set PARSER_VERIFIED_AT_REF")
+
+    def test_the_compatibility_window_does_not_move_with_the_pin(self):
+        self.assertEqual(launcher_compat.SUPPORTED_LAUNCHER_REF, "3daa429d9b8abb8336df382ab677917e8a48dec0",
+                         "the oldest supported launcher changes only by an explicit decision, recorded in docs/catalog-format.md and the product's ADR 0333")
 
     def test_repository_validation_applies_the_gate(self):
         """A catalog the JSON Schema accepts but the launcher refuses fails `validate_catalog.py`."""

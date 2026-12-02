@@ -11,7 +11,7 @@ The pages, imported references and generated references describe the product at 
 
 ## Tagged releases
 
-The newest tagged release when these pages were written is **v0.9.1**. This table compares the source tree of that tag with the pinned revision. It records which features' sources the tag contains; **the release archives were not re-tested for these pages**.
+The newest tagged release when these pages were written is **v0.9.1**. This table compares the source tree of that tag with the pinned revision. It records which features' sources the tag contains; **the release archives were not re-tested for these pages**, except that on 2026-12-01 the published v0.9.1 **Linux** archive passed its tag's package smoke test and a Genesis example (check, build, pack, test, install); the Windows and macOS archives were not re-tested ([release readiness](https://github.com/marinocg/segarecomp/blob/7bac208ab4d62ea188e7ee4894cb24d2d9a4a258/docs/product/release-readiness.md)).
 
 | Feature | In the v0.9.1 source tree | On `main` at the pinned revision |
 | --- | --- | --- |

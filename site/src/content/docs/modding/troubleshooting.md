@@ -56,7 +56,7 @@ A refusal prints `{"ok":false,"class":"E_...","error":"..."}`. Search for the **
 
 | Symptom | Meaning | Try |
 | --- | --- | --- |
-| Sega CD `mod test` fails with `E_DISC_BUILD`; the link log shows `undefined reference to std::__glibcxx_assert_fail` | a known product limitation with GCC 15 ([details](/modding/platform-sega-cd/)) | use GCC 13 |
+| Sega CD `mod test` fails with `E_DISC_BUILD`; the link log shows `undefined reference to std::__glibcxx_assert_fail` | a product limitation with GCC 15 in builds before `7bac208` ([details](/modding/platform-sega-cd/)) | build the product from `7bac208` or later, or use GCC 13 |
 
 ## Hooks, sets and audio
 

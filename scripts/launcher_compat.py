@@ -4,12 +4,18 @@ The launcher refuses the WHOLE document for one unknown field or one value beyon
 `catalog_format`, unless the supported launcher already accepts it. This module mirrors that launcher's reader (product `apps/segarecomp-launcher/catalog_client.cpp` and `json_lite.cpp`)
 at SUPPORTED_LAUNCHER_REF. No tagged product release has the online catalog yet, so the supported launcher is a build of product `main` at that revision.
 
-It is a mirror, not the launcher: when SUPPORTED_LAUNCHER_REF moves, re-read the parser and update the rules here in the same change. Standard library only; no network.
+It is a mirror, not the launcher. Two revisions are recorded, and they mean different things:
+
+* SUPPORTED_LAUNCHER_REF is the **oldest** launcher this repository supports. It changes only by an explicit decision about the compatibility window, never because the documentation pin moved.
+* PARSER_VERIFIED_AT_REF is the product revision at which the rules below were last verified equivalent to the parser. It moves with `scripts/PRODUCT_REF` (a test requires them to match), and moving it means re-reading the parser files first.
+
+Standard library only; no network.
 """
 import json
 import re
 
-SUPPORTED_LAUNCHER_REF = "3daa429d9b8abb8336df382ab677917e8a48dec0"
+SUPPORTED_LAUNCHER_REF = "3daa429d9b8abb8336df382ab677917e8a48dec0"   # the first product revision with the online catalog
+PARSER_VERIFIED_AT_REF = "cd2211ded622dd64c79b9602dd5405faa0c88b80"   # catalog_client.cpp, json_lite.cpp and catalog_client.hpp are identical to the ones at SUPPORTED_LAUNCHER_REF
 READABLE_FORMATS = (1, 2)
 REPOSITORY = "https://github.com/marinocg/segarecomp-patches"
 MAX_BYTES, MAX_ENTRIES, MAX_TEXT_BYTES, MAX_LIST_ITEMS, MAX_DEPTH = 1 << 20, 512, 4096, 64, 24
