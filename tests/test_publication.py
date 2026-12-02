@@ -420,6 +420,8 @@ class HistoricalIntegrity(unittest.TestCase):
         by_id = {p["id"]: p for p in new}   # the catalog is sorted by id, so a later release's entry may precede the originals: compare each original entry by its id
         for p in old:
             now = dict(by_id.get(p["id"]) or {})
+            # The ONE permitted addition to a published entry is the additive supersession pointer (docs/releases.md), and only these two (v0.5.0 published their successors).
+            self.assertEqual(now.pop("superseded_by", None), {"sonic2-native-widescreen": "sonic2-native-widescreen-abi2-rev00@0.1.1", "sonic2-native-widescreen-rev01": "sonic2-native-widescreen-abi2-rev01@0.1.1"}.get(p["id"]), p["id"])
             self.assertEqual(now, p, "every published value is unchanged")
 
 

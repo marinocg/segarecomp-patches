@@ -46,6 +46,48 @@
         "writer_ref": "69a3bf6fd2235b6cdde0c0f0eedc8a1060149eec",
         "deterministic": true
       }
+    },
+    {
+      "id": "sonic2-native-widescreen-abi2-rev01",
+      "version": "0.1.1",
+      "name": "Sonic 2 Native Widescreen (JUE REV01, ABI 2)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "memory.read.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "06b46b049acde05456f45c3f4eee52483fb40d1e71a9e58fe40d6de05826be7c",
+      "package_size": 34310,
+      "package_identity": "1f95f84ae0f9328aa3e55037bca759fa7d95ab47fd9a0cea36436c091c25d53b",
+      "images": [
+        {
+          "label": "jue-rev01",
+          "sha256": "193bc4064ce0daf27ea9e908ed246d87ec576cc294833badebb590b6ad8e8f6b"
+        }
+      ],
+      "license": "MPL-2.0",
+      "author": "segarecomp SEG-124",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "changes slightly",
+      "supported_scope": "Single-player running levels and attract demos of JUE REV01 with reconstructed scenery and the relocated animated HUD (the ABI 2 successor of the published ABI 1 package: same scope, same BPS delta, same verification).",
+      "limitations": [
+        "Applies only to the one image this entry lists (JUE REV01); any other image is refused by digest.",
+        "Gameplay can differ slightly: additional actors become active or visible in the widened margins (the BPS delta is the ABI 1 package's).",
+        "Hill Top's lower lava background band, Wing Fortress beyond its first sections, the ending and special-stage presentation fall back to the generic renderer. Two-player mode and 240-line PAL frames are not covered.",
+        "Needs segarecomp v0.10.0 or later (native ABI 2 with the frame, scenery and overlay capabilities this package declares); v0.9.1 and earlier cannot install it. The ABI 1 package of this image stays published and unchanged."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "cd2211ded622dd64c79b9602dd5405faa0c88b80",
+        "deterministic": true
+      }
     }
   ]
 }

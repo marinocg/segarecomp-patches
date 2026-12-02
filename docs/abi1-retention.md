@@ -7,8 +7,8 @@ Native ABI 1 (schema 2 packages written against `segarecomp_genesis_patch.h`) is
 | Deprecated ABI 1 package (published in `v0.1.0`) | Recommended ABI 2 successor | Successor state |
 |---|---|---|
 | `sonic1-native-widescreen` 2.0.1 | `sonic1-native-widescreen-abi2` ([source](../patches/genesis/sonic-1/native-widescreen-abi2/README.md)) | source only: not published, no recorded package |
-| `sonic2-native-widescreen` 3.0.1 | `sonic2-native-widescreen-abi2-rev00` ([source](../patches/genesis/sonic-2/native-widescreen-abi2-rev00/README.md)) | candidate: not published |
-| `sonic2-native-widescreen-rev01` 3.0.1 | `sonic2-native-widescreen-abi2-rev01` ([source](../patches/genesis/sonic-2/native-widescreen-abi2-rev01/README.md)) | candidate: not published |
+| `sonic2-native-widescreen` 3.0.1 | `sonic2-native-widescreen-abi2-rev00` ([source](../patches/genesis/sonic-2/native-widescreen-abi2-rev00/README.md)) | published in v0.5.0 (0.1.1); needs segarecomp v0.10.0 or later |
+| `sonic2-native-widescreen-rev01` 3.0.1 | `sonic2-native-widescreen-abi2-rev01` ([source](../patches/genesis/sonic-2/native-widescreen-abi2-rev01/README.md)) | published in v0.5.0 (0.1.1); needs segarecomp v0.10.0 or later |
 | `sonic3k-native-widescreen` 1.0.1 | `sonic3k-native-widescreen-abi2` ([source](../patches/genesis/sonic-3-and-knuckles/native-widescreen-abi2/README.md)) | candidate: not published |
 
 **Until a successor is published, the ABI 1 package is the only downloadable one for its game, and it is the one to install.** `sor2-widescreen` is a data-only schema 1 package with no native code: this policy does not apply to it.

@@ -1,0 +1,16 @@
+{
+  "release_format": 2,
+  "release": "v0.5.0",
+  "status": "published",
+  "source_layout": "patch-dir",
+  "source_revision": {
+    "repository": "https://github.com/marinocg/segarecomp-patches",
+    "commit": "849358cd97678dbb7de97144dac1abe27afd4b3a",
+    "tag": "v0.5.0",
+    "tag_commit": "849358cd97678dbb7de97144dac1abe27afd4b3a"
+  },
+  "packages": [
+    "sonic2-native-widescreen-abi2-rev00@0.1.1",
+    "sonic2-native-widescreen-abi2-rev01@0.1.1"
+  ]
+}
