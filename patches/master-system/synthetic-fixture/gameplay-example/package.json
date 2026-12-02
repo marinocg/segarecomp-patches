@@ -1,0 +1,52 @@
+{
+  "package_format": 1,
+  "platform": "master-system",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Synthetic Master System fixture (not a game)",
+  "packages": [
+    {
+      "id": "synthetic-gameplay-master-system",
+      "version": "1.0.0",
+      "name": "Synthetic gameplay example (Master System)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.work_ram",
+        "host.log",
+        "input.intercept",
+        "input.read",
+        "memory.write.z80.work_ram",
+        "overlay.rgba",
+        "present.transform",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "3e4144cafbfeb4b5c40aef745d8c6fb7cc753181610149d65cf50667e00e074c",
+      "package_size": 6041,
+      "package_identity": "1befa2e45188bb4622c9d9a85d2543c76e470e52702d6c036718d836b90df33b",
+      "images": [
+        {
+          "label": "fixture",
+          "sha256": "f5a52a6d439868bc80a5b49d39b75811d1dbaa03b60c5e6b4e0e748c2c522a4a"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp examples",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "While button 2 is held, holds Right and writes speed 3 into the fixture's speed byte; adds a presentation-only HUD, tint, offset and marker.",
+      "supported_scope": "The fixture cartridge of the product's Master System gameplay example (SHA-256 above). Validated on Linux by mod test, install from the package and a bounded build and run.",
+      "limitations": [
+        "Runs only against the project-generated fixture; it changes no game.",
+        "Needs a segarecomp built from product main at the pinned revision; no tagged release installs Master System mods.",
+        "The launcher does not install Master System mods; use the command line."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "3daa429d9b8abb8336df382ab677917e8a48dec0",
+        "deterministic": true
+      }
+    }
+  ]
+}
