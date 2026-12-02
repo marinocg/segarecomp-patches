@@ -1,0 +1,36 @@
+# Synthetic example mod. Derived from platforms/genesis/sdk/examples/gameplay-native of marinocg/segarecomp at 3daa429d9b8abb8336df382ab677917e8a48dec0
+# (CC0-1.0 there; published here under MIT). It targets a project-generated fixture, never a game.
+[mod]
+id = "synthetic-gameplay-genesis"
+author = "segarecomp examples"
+version = "1.0.0"
+name = "Synthetic gameplay example (Genesis)"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "fixture"
+sha256 = "fc7126ee2497cfbc7e1e3337c230a967d21c4c98e44493a4dfd01ae3ff6a5a34"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[abi]
+native = 2
+
+[capabilities]
+required = ["host.log", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "state.mod"]
+
+[state]
+schema = 1
+
+# The score word of the fixture program. This is the ONLY guest memory the mod may touch.
+[[memory]]
+revision = "fixture"
+space = "m68k.work_ram"
+offset = 16
+length = 2
+access = "read-write"

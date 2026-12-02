@@ -20,7 +20,7 @@ def facts(d):
     m = tomllib.loads((pathlib.Path(d) / "mod.toml").read_text())
     return {"ok": True, "id": m["mod"]["id"], "version": m["mod"]["version"], "name": m["mod"]["name"], "platform": m["target"]["platform"],
             "source_identity_kind": "cartridge-image", "revisions": [{"label": r["label"], "sha256": r["sha256"]} for r in m["target"]["revision"]],
-            "trust_class": "native", "capabilities": m["capabilities"]["required"], "abi_native": m["abi"]["native"]}
+            "trust_class": "native", "capabilities": m.get("capabilities", {}).get("required", []), "abi_native": m["abi"]["native"]}
 
 
 def pack(d, out):
