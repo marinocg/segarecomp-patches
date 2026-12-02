@@ -183,6 +183,60 @@
       "rationale": "The exact manifest shipped inside the package: identifiers, digests and declared presentation defaults; no image content."
     },
     {
+      "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev00/mod.toml",
+      "sha256": "b48ca6c55c24564adceaba42ca6b42a39aa7b61bcc5fa2f949950355a5585f5e",
+      "size": 1841,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev00/bps/game.bps",
+      "sha256": "a02f2bea54d5d067487253bb9ad6c336e001a4fa36535b15fd8313b0c1fb6461",
+      "size": 85,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev00/src/provider.c",
+      "sha256": "26615bcc9d19d960ab282bf06ecfdb6c086619690e83539bea039266d5636b8a",
+      "size": 32270,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev01/mod.toml",
+      "sha256": "00b4f0d7f08011882a93f6bf3d980b6695ecfe312ab243f65e0b03d9f781b8ca",
+      "size": 1825,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev01/bps/game.bps",
+      "sha256": "b5021f9e1ced1b620fdf4407da0b8162177e402e84c96d2f1eeddbde492e6236",
+      "size": 85,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev01/src/provider.c",
+      "sha256": "26615bcc9d19d960ab282bf06ecfdb6c086619690e83539bea039266d5636b8a",
+      "size": 32270,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
       "path": "patches/genesis/sonic-3-and-knuckles/native-widescreen/source/provider.c",
       "sha256": "881f1e2d702a9ab7af2426b36f6aae285a56419d5b8de119a755901ee24bd5da",
       "size": 23043,
