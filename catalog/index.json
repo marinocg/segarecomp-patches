@@ -300,7 +300,8 @@
       "license_declared_in_package": true,
       "default_widescreen": "enhanced_gameplay",
       "default_side_style": "raw",
-      "widescreen_width_max": 100
+      "widescreen_width_max": 100,
+      "superseded_by": "sonic2-native-widescreen-abi2-rev00@0.1.1"
     },
     {
       "platform": "genesis",
@@ -359,7 +360,8 @@
       "license_declared_in_package": true,
       "default_widescreen": "enhanced_gameplay",
       "default_side_style": "raw",
-      "widescreen_width_max": 100
+      "widescreen_width_max": 100,
+      "superseded_by": "sonic2-native-widescreen-abi2-rev01@0.1.1"
     },
     {
       "platform": "genesis",
