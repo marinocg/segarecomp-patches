@@ -124,7 +124,8 @@ try {
       check(live.packages.filter((p) => !p.abi_status).every((p) => !A.page(ref(p)).includes('Deprecated ABI 1')), 'A: no other page claims a deprecation');
     }
   }
-  const base = structuredClone(live); for (const p of base.packages) delete p.superseded_by;   // the scenarios start from a state with no replacement
+  // The scenarios model the publication of a successor themselves, so they start from a state with no ABI 2 Sonic 2 package and no replacement (the live catalog now holds the real ones).
+  const base = structuredClone(live); base.packages = base.packages.filter((p) => !p.id.startsWith('sonic2-native-widescreen-abi2-')); for (const p of base.packages) delete p.superseded_by;
 
   // B. Sonic 1 migrates
   const b1 = structuredClone(base); const n1 = succeed(b1, S1, 'synthetic-sonic1-abi2', '1.0.0');
