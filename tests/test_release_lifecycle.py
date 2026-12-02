@@ -126,7 +126,7 @@ class RepositoryModel(unittest.TestCase):
             ("sonic2-native-widescreen-rev01", "3.0.1", "v0.1.0"), ("sonic3k-native-widescreen", "1.0.1", "v0.1.0"), ("sor2-widescreen", "1.0.0", "v0.1.0")})
         self.assertIn("636342c8a44516cc86bed4325c7f75d5721f0b38de8e852e2964a015566a5921", {p["package_sha256"] for p in v010})
         self.assertEqual({(p["id"], p["version"], p["release"]) for p in cat if p["release"] != "v0.1.0"}, {(f"castle-of-illusion-activation-{a}", "0.1.0", "v0.3.0") for a in ("16x9", "21x9", "32x9")} |
-            {(f"synthetic-gameplay-{p}", "1.0.0", "v0.4.0") for p in ("genesis", "master-system", "sega-cd")}, "the only later packages are the three of v0.3.0 and the three synthetic examples of v0.4.0")
+            {(f"synthetic-gameplay-{p}", "1.0.0", "v0.4.0") for p in ("genesis", "master-system", "sega-cd")} | {(f"sonic2-native-widescreen-abi2-{r}", "0.1.1", "v0.5.0") for r in ("rev00", "rev01")}, "the only later packages are the three of v0.3.0, the three synthetic examples of v0.4.0 and the two Sonic 2 ABI 2 packages of v0.5.0")
         self.assertTrue(all(p["asset"]["url"].startswith(f"{REPO}/releases/download/{p['release']}/") for p in cat), "every asset is served by its own release")
 
 if __name__ == "__main__": unittest.main()
