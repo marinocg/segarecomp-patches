@@ -1,7 +1,7 @@
 [mod]
 id = "sonic2-native-widescreen-abi2-rev01"
 author = "segarecomp SEG-124"
-version = "0.1.0"
+version = "0.1.1"
 name = "Sonic 2 Native Widescreen (JUE REV01, ABI 2)"
 license = "MPL-2.0"
 
