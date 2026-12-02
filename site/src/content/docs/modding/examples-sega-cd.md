@@ -18,7 +18,7 @@ While **C** is held the fixture sees Right instead of C, and the mod writes spee
 
 In the commands, `$PRODUCT` is a product checkout at the pinned revision, `segarecomp` the tool built from it and `$EXAMPLE` the source folder above.
 
-**Compiler:** validated with GCC 13. With GCC 15 the `mod test` step fails to link ([details](/modding/platform-sega-cd/)).
+**Compiler:** validated with GCC 13. With a product build before `7bac208`, GCC 15 makes the `mod test` step fail to link; later builds fix it ([details](/modding/platform-sega-cd/)).
 
 ## 1. Generate the fixture
 

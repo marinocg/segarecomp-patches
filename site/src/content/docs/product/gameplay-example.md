@@ -1,14 +1,14 @@
 ---
 title: "Gameplay example: a Luau mod that changes the game (Genesis, synthetic)"
-description: "Imported copy of the product document docs/product/gameplay-example.md at revision 3daa429d9b8a."
+description: "Imported copy of the product document docs/product/gameplay-example.md at revision cd2211ded622."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/gameplay-example.md`](https://github.com/marinocg/segarecomp/blob/3daa429d9b8abb8336df382ab677917e8a48dec0/docs/product/gameplay-example.md) at segarecomp revision `3daa429d9b8a`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/gameplay-example.md`](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/gameplay-example.md) at segarecomp revision `cd2211ded622`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
-[`platforms/genesis/sdk/examples/gameplay`](https://github.com/marinocg/segarecomp/blob/3daa429d9b8abb8336df382ab677917e8a48dec0/platforms/genesis/sdk/examples/gameplay/README.md) is the redistributable example of a mod that changes **gameplay**, not only bytes, and draws a **HUD**. It uses only the official, restricted Luau API ([Luau scripting](/product/luau-scripting/)); the whole developer workflow runs in CI against a fabricated image (no commercial input): `tests/mod_gameplay_example_test.py` and `tests/mod_diff_run_test.py`. Decisions and limits: [ADR 0300](https://github.com/marinocg/segarecomp/blob/3daa429d9b8abb8336df382ab677917e8a48dec0/docs/decisions/0300-scheduled-mods-in-built-programs-diff-run-test-and-gameplay-example.md).
+[`platforms/genesis/sdk/examples/gameplay`](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/platforms/genesis/sdk/examples/gameplay/README.md) is the redistributable example of a mod that changes **gameplay**, not only bytes, and draws a **HUD**. It uses only the official, restricted Luau API ([Luau scripting](/product/luau-scripting/)); the whole developer workflow runs in CI against a fabricated image (no commercial input): `tests/mod_gameplay_example_test.py` and `tests/mod_diff_run_test.py`. Decisions and limits: [ADR 0300](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/decisions/0300-scheduled-mods-in-built-programs-diff-run-test-and-gameplay-example.md).
 
 **The fixture.** `fixture_rom.py` writes a tiny runnable Genesis program (not a game): 90 one-frame turns; each turn it reads controller 1, adds 1 to the *score* word at work RAM `0xFF0010` while button B is held and 1 to the *position* word at `0xFF0012` while Right is held.
 
@@ -48,7 +48,7 @@ A project file that is never packed (and so never part of the package identity).
 
 CI checks, in a real generated-native program of the fixture: the pinned deterministic package (identity, content digest, bytes, bytecode digest) and its install class; the hand-derived gameplay effect and the independently derived final state; **replay** (the same recorded input reproduces frame digests, RAM, witness and HUD hash); **save/restore** (a state saved mid-run and loaded into a *fresh* program ends identically; corrupted and foreign states are refused); the HUD overlay request; failure isolation (an out-of-range write faults only the mod and the guest ends in the Vanilla state) and every refusal class.
 
-It does **not** show the mod in the played viewer window yet: the SDL3 viewer program keeps the HUD-only seam, so a package that needs memory or input capabilities is refused there (`E_LIVE_CAPABILITY`). The HUD is hashed and listed in the run summary but not composited into the captured VDP frames. Function hooks and native ABI 2 providers are not linked into built programs. See ADR 0300.
+This headless test does **not** show the mod in a played window, and the HUD is hashed and listed in the run summary but not composited into the captured VDP frames. The played viewer program is covered by the next section.
 
 ## Played in the viewer, and the native twin (ADR 0305)
 

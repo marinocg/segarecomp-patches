@@ -65,6 +65,8 @@ export default defineConfig({
             { slug: 'modding/composition' },
             { slug: 'modding/testing' },
             { slug: 'modding/distributing' },
+            { slug: 'product/sdk-stability' },
+            { slug: 'product/migration-schema-2-to-3' },
             { slug: 'modding/troubleshooting' },
           ],
         },
