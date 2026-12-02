@@ -226,6 +226,60 @@
       "class": "package-manifest",
       "decision": "published",
       "rationale": "The exact manifest shipped inside the package: identifiers, digests and declared presentation defaults; no image content."
+    },
+    {
+      "path": "patches/genesis/synthetic-fixture/gameplay-example/mod.toml",
+      "sha256": "b2b73aa84e2492852a0d4ed0ab7cc6de54131aef3187deece8d2e854045b83f0",
+      "size": 976,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/synthetic-fixture/gameplay-example/src/provider.c",
+      "sha256": "0d2cf7f16a56fd1dfbdb31674e0e8971cb83c892b963643a476be35cb0beca6a",
+      "size": 3517,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/master-system/synthetic-fixture/gameplay-example/mod.toml",
+      "sha256": "a6ccc064cdc33538f646d9ed2575273a27f34b168555f49c5d9e83beb0b7665b",
+      "size": 1135,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/master-system/synthetic-fixture/gameplay-example/src/main.c",
+      "sha256": "31e45b87b4eb62d92901280fa866b2158f77b1b5ac07f1fe6a256b0b2be6c56c",
+      "size": 4951,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/sega-cd/synthetic-fixture/gameplay-example/mod.toml",
+      "sha256": "64a7ef09981c2fcbdee5f060bd48181ca75581bf55913c01d236a00d3b107b62",
+      "size": 1190,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/sega-cd/synthetic-fixture/gameplay-example/src/main.c",
+      "sha256": "3ed4469dc67bfcaa3d1060e39e2112478c653e7a72c8cb1690677224da2a953c",
+      "size": 3734,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
     }
   ],
   "excluded": [
