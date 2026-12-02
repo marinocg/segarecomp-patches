@@ -10,13 +10,13 @@ head:
       content: website
 template: splash
 hero:
-  tagline: Reviewed patches for segarecomp, with the package format, SDK and trust documentation behind them.
+  tagline: Make, test and share mods for segarecomp, and find reviewed patches with the format, SDK and trust documentation behind them.
   actions:
+    - text: Start modding
+      link: /modding/
+      variant: primary
     - text: Browse the patch catalog
       link: /catalog/
-      variant: primary
-    - text: Getting started
-      link: /getting-started/
       variant: secondary
     - text: Security model
       link: /security/
@@ -35,8 +35,14 @@ import Panel from '../../components/Panel.astro';
   <Panel title="PATCH CATALOG">
     The current packages, each with its SHA-256, source revision and the exact images it applies to: [browse the patch catalog](/catalog/).
   </Panel>
-  <Panel title="WRITE ONE">
-    The [getting-started guide](/getting-started/) builds, packs and verifies a synthetic provider; CI runs every command in it.
+  <Panel title="WRITE A MOD">
+    The [first-mod tutorial](/modding/first-mod/) goes from nothing to an installed gameplay mod on a generated program; CI runs every command in it. Check [availability](/modding/availability/) first.
+  </Panel>
+  <Panel title="THREE EXAMPLES">
+    One synthetic example mod each for [Genesis, Master System and Sega CD (experimental)](/modding/examples/). No game is needed.
+  </Panel>
+  <Panel title="AUDIO MODS">
+    [Change a game's own sound](/modding/audio/) or trigger it from a mod, with synthetic examples.
   </Panel>
   <Panel title="WHAT IS SUPPORTED">
     Support claims are made only by the product [compatibility ledger](/support/).

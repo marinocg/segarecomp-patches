@@ -3,6 +3,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
 import { isMod, kib } from '../../../../lib/catalog.mjs';
 import DownloadButton from '../../../../components/DownloadButton.astro';
+import { VALIDATION } from '../../../../lib/validation.mjs';
 import { absolute, breadcrumbLd, ldScript, packageDescription, packageLd } from '../../../../lib/seo.mjs';
 
 export async function getStaticPaths() {
@@ -21,6 +22,8 @@ while (latest?.superseded_by) latest = all.find((x) => `${x.id}@${x.version}` ==
 const retention = 'https://github.com/marinocg/segarecomp-patches/blob/main/docs/abi1-retention.md';
 const predecessors = all.filter((x) => x.superseded_by === `${e.id}@${e.version}`);
 const mod = isMod(e);
+// A schema 3 mod is installed with `segarecomp mod install`; the getting-started walkthrough covers only the older patch packages.
+const installHref = mod ? `${base}/modding/distributing/#how-users-install` : `${base}/getting-started/`;
 const sourceDir = e.source_path ?? e.game_path;   // entries published before the per-patch layout kept their sources under game_path
 const trustText = e.trust === 'trusted-native-source'
   ? 'Trusted native source: the package carries C11 source that is compiled and run natively on your machine, unsandboxed. Read the source before you trust it.'
@@ -33,11 +36,11 @@ const trustText = e.trust === 'trusted-native-source'
   {predecessors.length > 0 && <p>Supersedes {predecessors.map((p, i) => <><a href={`${base}/catalog/${p.id}/${p.version}/`}>{p.id} {p.version}</a>{i < predecessors.length - 1 ? ', ' : ''}</>)}.</p>}
   <p>{e.supported_scope}</p>
   <p class="download-cta"><DownloadButton e={e} location="package_page_top" /></p>
-  <p class="download-note">Verify the <a href="#digests">SHA-256 digest</a> before installing. {mod ? 'This is a schema 3 / native ABI 2 mod package: it needs a segarecomp build that can install schema 3 packages (see the installation notes).' : 'Needs a segarecomp build that includes the patch installer.'} <a href={`${base}/getting-started/`}>How to install and verify a package</a>.</p>
+  <p class="download-note">Verify the <a href="#digests">SHA-256 digest</a> before installing. {mod ? 'This is a schema 3 / native ABI 2 mod package: it needs a segarecomp build that can install schema 3 packages (see the installation notes).' : 'Needs a segarecomp build that includes the patch installer.'} <a href={installHref}>How to install and verify a package</a>.</p>
   <p>This is a segarecomp patch package for {e.game}, not the game and not the segarecomp recompiler itself: it contains no game image and applies only to an image you own that matches the digest below.</p>
   <h2 id="download">Download</h2>
   <p><DownloadButton e={e} location="package_page_download" /></p>
-  <p><a href={e.asset.url}>{e.asset.name}</a> from release <code>{e.release}</code> ({kib(e.package_size)}). Verify the digest below before installing. How to install and verify a package: <a href={`${base}/getting-started/`}>getting started</a> and the <a href={`${base}/product/patch-packages/`}>patch package reference</a>.</p>
+  <p><a href={e.asset.url}>{e.asset.name}</a> from release <code>{e.release}</code> ({kib(e.package_size)}). Verify the digest below before installing. How to install and verify a package: <a href={installHref}>{mod ? 'installing a mod' : 'getting started'}</a> and the <a href={`${base}/product/${mod ? 'mod-projects' : 'patch-packages'}/`}>{mod ? 'mod project reference' : 'patch package reference'}</a>.</p>
   <h2 id="digests">Digests</h2>
   <table>
     <caption>Package and source digests</caption>
@@ -89,6 +92,7 @@ const trustText = e.trust === 'trusted-native-source'
       <tr><th scope="row">Gameplay</th><td>{e.gameplay}</td></tr>
     </tbody>
   </table>
+  {VALIDATION[`${e.id}@${e.version}`] && <p>Recorded results for this package version, and what they do not cover: <a href={`${base}${VALIDATION[`${e.id}@${e.version}`]}`}>hosted validation</a>.</p>}
   <p>{trustText} See <a href={`${base}/security/`}>security</a>.</p>
   {e.limitations.length > 0 && <><h2 id="limitations">Limitations</h2><ul>{e.limitations.map((l) => <li>{l}</li>)}</ul></>}
 </StarlightPage>

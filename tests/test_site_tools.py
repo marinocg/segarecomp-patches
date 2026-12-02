@@ -109,10 +109,31 @@ class Content(unittest.TestCase):
     def test_repo_clean(self): self.assertEqual(check_site_content.check(ROOT), [])
     def test_blanket_claim(self): self.assertTrue(any("blanket" in e for e in check_site_content.check(self.site("Works with all games.\n"))))
     def test_guarantee(self): self.assertTrue(any("blanket" in e for e in check_site_content.check(self.site("We guarantee it.\n"))))
-    def test_future_feature(self): self.assertTrue(any("not clearly negated" in e for e in check_site_content.check(self.site("Use Luau scripts today.\n"))))
-    def test_future_feature_negated(self): self.assertEqual(check_site_content.check(self.site("Luau is reserved and not available.\n")), [])
+    def test_future_feature(self): self.assertTrue(any("not clearly negated" in e for e in check_site_content.check(self.site("Compile it to WebAssembly today.\n"))))
+    def test_future_feature_negated(self): self.assertEqual(check_site_content.check(self.site("Enhanced host audio is not delivered.\n")), [])
+    def test_preview_feature_needs_availability_link(self):
+        self.assertTrue(any("developer-preview" in e for e in check_site_content.check(self.site("Use Luau scripts today.\n"))))
+        self.assertEqual(check_site_content.check(self.site("Use Luau scripts: see [availability](/modding/availability/).\n")), [])
+    def test_generated_page_needs_its_notice(self):
+        d = self.site("ok\n"); g = d / "site/src/content/docs/modding/reference"; g.mkdir(parents=True); (g / "cli.md").write_text("# hand written\n")
+        self.assertTrue(any("lacks its notice" in e for e in check_site_content.check(d)))
+    def test_pin_equals_product_ref(self):
+        self.assertEqual(ipd.load_pin()["pinned_commit"], (ROOT / "scripts/PRODUCT_REF").read_text().strip())
+    def test_luau_api_page_generation(self):
+        api = {"schema": 1, "api": [{"name": "sega.a.b", "capability": "x.y", "kind": "function", "signature": "(a: string | number) -> ()", "phases": "render", "doc": "D <t> | e"},
+                                    {"name": "reset", "capability": "", "kind": "callback", "signature": "() -> ()", "phases": "reset", "doc": "R"}]}
+        page = ipd.luau_api_markdown(json.dumps(api), "api.json")
+        for part in ("## sega.a", "## Callbacks you define", "`(a: string \\| number) -> ()`", "D &lt;t> \\| e", "| none |"): self.assertIn(part, page)
+        with self.assertRaises(SystemExit): ipd.luau_api_markdown('{"schema": 2, "api": []}', "api.json")
+    def test_tutorial_is_fully_marked(self):
+        blocks, errs = rgs.parse((ROOT / "site/src/content/docs/modding/first-mod.md").read_text()); self.assertEqual(errs, [])
+        self.assertGreaterEqual(sum(b[1] == "exec-main" for b in blocks), 10)
+    def test_exec_main_needs_its_environment(self):
+        blocks, _ = rgs.parse("<!-- sample: exec-main -->\n```sh\ntrue\n```\n")
+        self.assertTrue(any("SEGARECOMP_MAIN" in x for x in rgs.run(blocks, {"PATH": "/usr/bin:/bin"})))
+        self.assertEqual(rgs.run(blocks, {"PATH": "/usr/bin:/bin", "WORK": "w", "PRODUCT": "p", "SEGARECOMP_MAIN": "s"}), [])
     def test_support_must_pin_ledger(self):
-        d = self.site("ok\n"); s = d / "site/src/content/docs/support.md"; s.write_text(s.read_text().replace("8fa9f66f839bbd750fb9171ac0d67016ca2b08d4", "main"))
+        d = self.site("ok\n"); s = d / "site/src/content/docs/support.md"; s.write_text(s.read_text().replace(ipd.load_pin()["pinned_commit"], "main"))
         self.assertTrue(any("pinned revision" in e for e in check_site_content.check(d)))
     def test_import_needs_notice(self):
         d = self.site("ok\n"); (d / "site/src/content/docs/product/x.md").write_text("# x\n"); self.assertTrue(any("provenance" in e for e in check_site_content.check(d)))

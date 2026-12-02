@@ -28,7 +28,7 @@ segarecomp can widen any supported Genesis game by itself (the pause menu's *Wid
 
 Patches are distributed separately so the core stays free of game-specific code and patch authors can release independently of the engine.
 
-## Included patches (v0.1.0, draft)
+## Included patches (v0.1.0)
 
 | Game | Screenshot | Capabilities | Compatibility scope | Package |
 |---|---|---|---|---|
@@ -37,7 +37,7 @@ Patches are distributed separately so the core stays free of game-specific code 
 | [**Sonic 3 & Knuckles**](patches/genesis/sonic-3-and-knuckles/native-widescreen/README.md) | <img src="https://raw.githubusercontent.com/marinocg/segarecomp/main/docs/assets/showcase/sonic-3-knuckles-angel-island-patched-16x9.png" width="260" alt="Sonic 3 and Knuckles, Angel Island Zone 1, in 16:9 with extended jungle scenery and the relocated HUD"> | Native foreground (background where derivable, wrapped VDP plane elsewhere), relocated HUD, widened actors. Gameplay changes slightly | Playable widescreen (maintainer-tested); exact 4 MiB lock-on composite | sonic3k-native-widescreen |
 | [**Streets of Rage 2**](patches/genesis/streets-of-rage-2/widescreen/README.md) | <img src="https://raw.githubusercontent.com/marinocg/segarecomp/main/docs/assets/showcase/streets-of-rage-2-stage-1-patched-16x9.png" width="260" alt="Streets of Rage 2, stage 1, in 16:9 with extra enemies drawn beside the native picture"> | BPS only: extra enemies in the margins. No native scenery, no HUD relocation | Exact USA image | sor2-widescreen |
 
-Screenshots are real captures of generated-native gameplay, linked from [segarecomp's showcase](https://github.com/marinocg/segarecomp/tree/main/docs/assets/showcase) rather than copied here. Packages are attached to the [v0.1.0 release](https://github.com/marinocg/segarecomp-patches/releases) once it is published; each game page lists the exact file names and SHA-256 digests. The supported target is **16:9** (Widescreen Width 100) and the suggested starting presentation is **Enhanced Widescreen · 16:9 · Raw Extension**; it is a starting point, not a forced setting, and your own choice is kept per installed variant. Other widths and aspect ratios are not validated by these packages. Nothing here promises universal widescreen support, complete coverage of every game, or unchanged gameplay.
+Screenshots are real captures of generated-native gameplay, linked from [segarecomp's showcase](https://github.com/marinocg/segarecomp/tree/main/docs/assets/showcase) rather than copied here. Packages are attached to the [v0.1.0 release](https://github.com/marinocg/segarecomp-patches/releases); later releases are listed in the [catalog](https://marinocg.github.io/segarecomp-patches/catalog/); each game page lists the exact file names and SHA-256 digests. The supported target is **16:9** (Widescreen Width 100) and the suggested starting presentation is **Enhanced Widescreen · 16:9 · Raw Extension**; it is a starting point, not a forced setting, and your own choice is kept per installed variant. Other widths and aspect ratios are not validated by these packages. Nothing here promises universal widescreen support, complete coverage of every game, or unchanged gameplay.
 
 ## Install in short
 
@@ -48,7 +48,11 @@ Screenshots are real captures of generated-native gameplay, linked from [segarec
 
 Details, command-line verification and troubleshooting: [docs/installation.md](docs/installation.md). Compatibility: [docs/compatibility.md](docs/compatibility.md). Release process: [docs/releases.md](docs/releases.md). Writing a patch: [docs/creating-patches.md](docs/creating-patches.md).
 
-segarecomp needs a build that includes the patch installer and native patch SDK. That functionality is on the product's `main` branch and is not part of the v0.7.0 release. Schema 3 (source-based mod) packages additionally need `segarecomp mod install`, which is not in any tagged release yet; they are catalogued for a future launcher and must not be assumed installable.
+segarecomp needs a build that includes the patch installer and native patch SDK (v0.8.0 or later). Schema 3 (source-based mod) packages need `segarecomp mod install` (v0.9.0 or later for Genesis). Master System and Sega CD mods are in no tagged release yet.
+
+## Modding documentation and examples
+
+The site has the [modding guides](https://marinocg.github.io/segarecomp-patches/modding/): concepts, a CI-executed tutorial, Luau and C11, data and code edits, hooks, graphics, audio, mod sets, testing, distribution, per-platform pages and references. One [synthetic example mod per platform](https://marinocg.github.io/segarecomp-patches/modding/examples/) (`patches/<platform>/synthetic-fixture/gameplay-example/`, MIT) needs no game; they form the prepared release `v0.4.0` and are checked by `scripts/verify_examples.py` ([runbook](docs/examples-validation.md)).
 
 ## Repository layout
 

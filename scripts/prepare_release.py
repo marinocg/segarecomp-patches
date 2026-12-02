@@ -22,7 +22,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 REPO = "https://github.com/marinocg/segarecomp-patches"
 LEGACY_WRITER = "segapatch.py write_zip"
 MOD_WRITER = "segarecomp mod pack"
-KINDS = {"cartridge-image": "cartridge-image-sha256"}   # the product's source kind -> this repository's catalog vocabulary; anything else is refused
+KINDS = {"cartridge-image": "cartridge-image-sha256", "disc-image": "disc-image-identity"}   # the product's source kind -> this repository's catalog vocabulary; anything else is refused
 
 
 def dump(path, doc):
@@ -104,20 +104,26 @@ def pin(root, patch_dir, cli, extra, game, gameplay, scope, limitations, tier):
         ok2, info2, data2 = check_repo.pack_mod_project(cli, pt.dir, pathlib.Path(t) / "q.segapatch", extra)
     if not (ok and ok2) or data != data2: raise SystemExit(f"{patch_dir}: the product build failed or is not deterministic: {info.get('error', '')}")
     import hashlib
+    required = mod.get("capabilities", {}).get("required") or []
+    if not required: raise SystemExit(f"{patch_dir}: mod.toml needs a [capabilities] table with at least one `required` capability the provider uses; nothing was recorded")
     entry = {"id": m["id"], "version": m["version"], "name": m["name"], "schema_version": 3, "native_abi": mod["abi"]["native"],
-             "capabilities": mod["capabilities"]["required"], "trust": "trusted-native-source", "executable_code": True,
+             "capabilities": required, "trust": "trusted-native-source", "executable_code": True,
              "package_sha256": hashlib.sha256(data).hexdigest(), "package_size": len(data), "package_identity": info["package_identity"],
-             "images": [{"label": r["label"], "sha256": r["sha256"]} for r in mod["target"]["revision"]], "license": m["license"],
+             "images": release_meta.mod_images(mod), "license": m["license"],
              "author": m.get("author"), "evidence_tier": tier, "gameplay": gameplay, "supported_scope": scope, "limitations": limitations,
              "build": {"writer": MOD_WRITER, "writer_ref": _ref(root, "PRODUCT_REF"), "deterministic": True}}
     entry = {k: v for k, v in entry.items() if v is not None}
-    meta = pt.meta or {"package_format": 1, "platform": pt.platform, "source_identity_kind": KINDS[chk["source_identity_kind"]], "bios_requirement": "none", "game": game, "packages": []}
+    meta = pt.meta or {"package_format": 1, "platform": pt.platform, "source_identity_kind": KINDS[chk["source_identity_kind"]], "bios_requirement": release_meta.mod_bios_requirement(mod), "game": game, "packages": []}
     if not meta["packages"] and not game: raise SystemExit("--game NAME is required the first time a patch is recorded")
     for p in meta["packages"]:
         if p["version"] == entry["version"]:
             if p != entry: raise SystemExit(f"{entry['id']}@{entry['version']} is already recorded with different facts: a recorded version is never rewritten, bump `version` in mod.toml")
             print(f"ok: {entry['id']}@{entry['version']} already recorded and unchanged"); return
     meta["packages"] = sorted(meta["packages"] + [entry], key=lambda p: release_meta.semver(p["version"]))
+    # A recorded version is never rewritten, so a record the repository would reject (a license outside the vocabulary, a missing fact) must never be written.
+    import validate_catalog
+    problems = validate_catalog.validate_package(meta, validate_catalog.load_schema("package", root))
+    if problems: raise SystemExit(f"{patch_dir}: the repository would reject this record, so nothing was recorded: " + "; ".join(problems[:6]))
     dump(pt.dir / "package.json", meta)
     pinfile = pt.dir / "tests" / "package.json"
     if pinfile.is_file(): dump(pinfile, {"package_identity": entry["package_identity"], "package_sha256": entry["package_sha256"]})

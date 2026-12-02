@@ -1,0 +1,50 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Synthetic Genesis fixture (not a game)",
+  "packages": [
+    {
+      "id": "synthetic-gameplay-genesis",
+      "version": "1.0.0",
+      "name": "Synthetic gameplay example (Genesis)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "host.log",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "3f38cd2ebb38145269657be5f18bfadefb0f45fb99b571d1f36a658e855d14d6",
+      "package_size": 4551,
+      "package_identity": "d5965053d0c0018b5e2c244400210ebd8606a25c86515b019db19cda18f64100",
+      "images": [
+        {
+          "label": "fixture",
+          "sha256": "fc7126ee2497cfbc7e1e3337c230a967d21c4c98e44493a4dfd01ae3ff6a5a34"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp examples",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "While button C is held, adds 10 per frame to the fixture's score word and shows a HUD panel.",
+      "supported_scope": "The fixture image of the product's gameplay example (SHA-256 above). Validated on Linux by mod test, install from the package and a bounded build and run.",
+      "limitations": [
+        "Runs only against the project-generated fixture; it changes no game.",
+        "Needs a segarecomp built from product main at the pinned revision; the tagged release v0.9.1 predates what this example was validated with.",
+        "Validated on Linux only."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "3daa429d9b8abb8336df382ab677917e8a48dec0",
+        "deterministic": true
+      }
+    }
+  ]
+}

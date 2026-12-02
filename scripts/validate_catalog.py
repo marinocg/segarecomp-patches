@@ -11,6 +11,7 @@ files use (`SUPPORTED`); a schema using any other keyword is itself an error, so
 """
 import argparse, json, pathlib, re, subprocess, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import launcher_compat
 import release_meta
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -200,6 +201,7 @@ def validate_repository(root, errs, baseline=None):
     if not cp.is_file(): errs.append("catalog/index.json missing"); return
     doc = json.loads(cp.read_text())
     for e in validate_catalog(doc, cat_schema): errs.append(f"catalog/index.json: {e}")
+    for e in launcher_compat.errors(cp.read_bytes()): errs.append(f"catalog/index.json: {e}")
     if baseline is not None:
         for e in immutability_errors(baseline, doc): errs.append(f"catalog/index.json: {e}")
 
