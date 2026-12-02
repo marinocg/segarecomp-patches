@@ -53,14 +53,37 @@ def rewrite_links(text, source, pin):
     return LINK.sub(sub, text)
 
 
+def luau_api_markdown(text, source):
+    """The product's generated Luau API list (api.json) as a table; every cell is the product's own string."""
+    try: doc = json.loads(text); rows = doc["api"]
+    except (ValueError, KeyError, TypeError): raise SystemExit(f"{source}: not the product's Luau API list")
+    if doc.get("schema") != 1 or not rows: raise SystemExit(f"{source}: unsupported Luau API schema")
+    cell = lambda v: str(v).replace("|", "\\|").replace("\n", " ").replace("<", "&lt;")
+    code = lambda v: "`" + str(v).replace("|", "\\|") + "`"
+    out = ["# Luau API reference", "", "Every binding a script can use, with the capability it needs and the phases it may be called in. Declare each capability in `mod.toml`.",
+           "Which of them a build path serves is stated in [Luau scripting](../luau-scripting.md) and the [support matrix](../mod-support-matrix.md); the type declarations are [`segarecomp.d.luau`](segarecomp.d.luau).", ""]
+    groups = {}
+    for r in rows:
+        parts = r["name"].split(".")
+        groups.setdefault("Callbacks you define" if len(parts) == 1 else ".".join(parts[:2]) if len(parts) > 2 else "sega", []).append(r)
+    for group, items in groups.items():
+        out += [f"## {group}", ""]
+        for r in items:
+            out += [f"### `{r['name']}`", "", f"| Kind | Signature | Capability | Phases |", "| --- | --- | --- | --- |",
+                    f"| {cell(r['kind'])} | {code(r['signature'])} | {code(r['capability']) if r['capability'] else 'none'} | {cell(r['phases'])} |", "", cell(r["doc"]), ""]
+    return "\n".join(out)
+
+
 def render(pin, entry, text):
+    if entry.get("kind") == "luau-api": text = luau_api_markdown(text, entry["source"])
     lines = text.splitlines()
     if not lines or not lines[0].startswith("# "): raise SystemExit(f"{entry['source']}: expected a leading '# Title'")
     title = lines[0][2:].strip().replace("`", ""); body = "\n".join(lines[1:]).lstrip("\n")
     body = rewrite_links(body, entry["source"], pin)
     short = pin["pinned_commit"][:12]; src_url = f"https://github.com/{pin['repository']}/blob/{pin['pinned_commit']}/{entry['source']}"
     desc = f"Imported copy of the product document {entry['source']} at revision {short}."
-    notice = (f":::note[Imported product documentation]\nThis page is an unmodified copy of [`{entry['source']}`]({src_url}) at segarecomp revision `{short}`, "
+    what = "is generated from" if entry.get("kind") == "luau-api" else "is an unmodified copy of"
+    notice = (f":::note[Imported product documentation]\nThis page {what} [`{entry['source']}`]({src_url}) at segarecomp revision `{short}`, "
               f"with links rewritten. The product repository is authoritative: where they differ, the product document wins. "
               f"What is supported is recorded only in the [compatibility ledger](/support/).\n:::\n\n")
     safe_title = json.dumps(title)

@@ -36,7 +36,7 @@ jobs:
           python3 scripts/validate_catalog.py
           python3 scripts/verify_provenance.py
           python3 scripts/check_source_review.py
-          python3 -m unittest -q tests.test_check_repo tests.test_validate_catalog tests.test_release_pipeline tests.test_release_lifecycle tests.test_publication
+          python3 -m unittest -q tests.test_check_repo tests.test_validate_catalog tests.test_release_pipeline tests.test_release_lifecycle tests.test_publication tests.test_launcher_compat
       - name: Build the product CLI at this release's pinned revision (only when it selects a schema 3 package)
         id: product
         env:

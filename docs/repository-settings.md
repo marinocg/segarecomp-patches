@@ -46,7 +46,7 @@ An unprotected branch has no such endpoint yet: create the rule first (`PUT .../
 
 The `audit` workflow is manual and weekly; it is not a check.
 
-The `site / visual` job (browser rendering, screenshots uploaded as an artifact) is informational and deliberately **not** required: it depends on a downloaded browser, so a CDN outage must not block merges. Review its screenshots on design changes.
+The `site / examples` job builds the product at `scripts/PRODUCT_REF` and verifies the synthetic examples, the first-mod tutorial, the generated reference pages and the product suites behind the documented examples ([examples validation](examples-validation.md)); requiring it is a maintainer decision, like adding any required check. The `hosted-examples` workflow is manual. The `site / visual` job (browser rendering, screenshots uploaded as an artifact) is informational and deliberately **not** required: it depends on a downloaded browser, so a CDN outage must not block merges. Review its screenshots on design changes.
 
 ## Publishing
 
