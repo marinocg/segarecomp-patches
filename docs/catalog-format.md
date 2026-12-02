@@ -35,7 +35,7 @@ Two entry shapes, told apart by `schema_version`. **Schema 1 and 2 entries are e
 | Provenance | `source_revision` (`repository`, exact `commit`, optional `tag`, `tag_commit`), `build` (`writer`, `writer_ref`, `deterministic`) | the same; `build.writer` is `segarecomp mod pack` and `writer_ref` the product revision that produced the archive |
 | Distribution | `asset` (`name`, HTTPS `url`) | the same (the URL is derived from the release that lists the package) |
 | Supersession | `superseded_by` (`<id>@<version>`), optional | the same |
-| ABI deprecation | `abi_status` (`deprecated`), derived by the generator for every `native_abi` 1 entry ([retention policy](abi1-retention.md)) | none |
+| ABI deprecation | none in the file: the site derives `abi_status` (`deprecated`) from `native_abi` 1 ([retention policy](abi1-retention.md)); the launcher refuses an unknown field | none |
 
 `game_path` is the game directory (`patches/<platform>/<game>`) and keeps its historical meaning for every published entry. `source_path` (the patch directory, `patches/<platform>/<game>/<patch>`) is present on entries from releases built in the per-patch layout; when it is absent the sources were under `game_path` at `source_revision.commit`. Master System, Game Gear and Sega CD entries are first-class through `platform`, `source_identity_kind` and `bios_requirement`; no field assumes a cartridge.
 

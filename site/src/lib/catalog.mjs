@@ -89,7 +89,9 @@ export function parseCatalog(text, where = 'catalog') {
   }
   const bad = supersessionErrors(r.data.packages);
   if (bad.length) throw new Error(`${where}: malformed catalog: ${bad.join('; ')}`);
-  return [...r.data.packages].sort((a, b) => (a.platform + a.game + a.id + a.version).localeCompare(b.platform + b.game + b.id + b.version));
+  // `abi_status` is derived here, never stored: the launcher reads catalog/index.json and refuses an unknown field (product ADR 0333). A native ABI 1 package is deprecated but supported (docs/abi1-retention.md).
+  const withStatus = r.data.packages.map((p) => (p.native_abi === 1 ? { ...p, abi_status: 'deprecated' } : p));
+  return withStatus.sort((a, b) => (a.platform + a.game + a.id + a.version).localeCompare(b.platform + b.game + b.id + b.version));
 }
 
 export function loadCatalog(path) { return parseCatalog(readFileSync(path, 'utf8'), path); }

@@ -44,21 +44,16 @@ class Retention(unittest.TestCase):
         e = abi1_errors(lambda ps: ps[0].update(package_sha256="1" * 64))
         self.assertTrue(any("keeps its published digest" in x for x in e), e)
 
-    def test_catalog_marks_exactly_the_abi1_entries(self):
+    def test_catalog_carries_no_abi_status(self):
+        # The launcher refuses an unknown field, so the deprecation label is derived by the site from native_abi (site/scripts/catalog-test.mjs), never stored in the catalog.
         doc = json.loads(build_catalog.build(ROOT))
-        for p in doc["packages"]:
-            self.assertEqual(p.get("abi_status"), "deprecated" if p.get("native_abi") == 1 else None, p["id"])
+        for p in doc["packages"]: self.assertNotIn("abi_status", p, p["id"])
         self.assertEqual(validate_catalog.validate_catalog(doc), [])
 
-    def test_catalog_rejects_the_field_elsewhere_and_other_values(self):
-        for pick, value in (((lambda p: p.get("native_abi") is None), "deprecated"), ((lambda p: p.get("native_abi") == 1), "removed"), ((lambda p: p.get("native_abi") == 2), "deprecated")):
-            doc = catalog(); next(p for p in doc["packages"] if pick(p))["abi_status"] = value
+    def test_catalog_rejects_the_field_anywhere(self):
+        for pick in ((lambda p: p.get("native_abi") is None), (lambda p: p.get("native_abi") == 1), (lambda p: p.get("native_abi") == 2)):
+            doc = catalog(); next(p for p in doc["packages"] if pick(p))["abi_status"] = "deprecated"
             self.assertNotEqual(validate_catalog.validate_catalog(doc), [])
-
-    def test_field_is_additive_over_the_catalog_without_it(self):
-        old = catalog()
-        for p in old["packages"]: p.pop("abi_status", None)
-        self.assertEqual(validate_catalog.immutability_errors(old, catalog()), [])
 
 
 if __name__ == "__main__":
