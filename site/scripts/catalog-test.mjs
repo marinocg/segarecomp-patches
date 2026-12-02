@@ -70,7 +70,9 @@ try {
     catch (e) { check(false, `fixture site SEO checks: ${e.stderr}`); }
   }
   // ---- current-package view -------------------------------------------------------------------------------------------------------------
-  const live = JSON.parse(readFileSync(path.resolve(site, '../catalog/index.json'), 'utf8'));
+  // The file carries no `abi_status` (the launcher refuses unknown fields); the site's reader derives it, so the live view goes through the reader.
+  const liveText = readFileSync(path.resolve(site, '../catalog/index.json'), 'utf8');
+  const live = { ...JSON.parse(liveText), packages: parseCatalog(liveText) };
   const S1 = 'sonic1-native-widescreen@2.0.1', S2 = 'sonic2-native-widescreen@3.0.1', S2R = 'sonic2-native-widescreen-rev01@3.0.1', S3 = 'sonic3k-native-widescreen@1.0.1';
   const CASTLE = ['16x9', '21x9', '32x9'].map((r) => `castle-of-illusion-activation-${r}@0.1.0`);
   const ABI1 = [S1, S2, S2R, S3];
