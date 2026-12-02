@@ -1,12 +1,14 @@
 ---
 title: "Native patch SDK (Genesis, ABI 1)"
-description: "Imported copy of the product document docs/product/native-patch-sdk.md at revision 8fa9f66f839b."
+description: "Imported copy of the product document docs/product/native-patch-sdk.md at revision cd2211ded622."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/native-patch-sdk.md`](https://github.com/marinocg/segarecomp/blob/8fa9f66f839bbd750fb9171ac0d67016ca2b08d4/docs/product/native-patch-sdk.md) at segarecomp revision `8fa9f66f839b`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/native-patch-sdk.md`](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/native-patch-sdk.md) at segarecomp revision `cd2211ded622`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
+
+> **ABI 1 is deprecated, not removed** ([ADR 0322](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/decisions/0322-abi-1-deprecation-and-removal-gate.md)). Write new providers against [ABI 2](/product/native-sdk-abi-2/) using the [migration guide](/product/native-abi-migration/) and the [ABI 2 sample](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/sdk-sample/abi2/src/provider.c). Existing ABI 1 packages keep loading and running unchanged; this page remains their reference.
 
 Segarecomp provides a **generic** native-patch interface; a patch package owns every game-specific detail. A new game's widescreen provider can be written, packaged, distributed, imported, approved and built **without
 modifying or recompiling segarecomp**: the launcher compiles the package's `provider.c` with the bundled C11 toolchain into a separate generated-native Patched program. The product contains no game-specific provider, registry or
@@ -29,6 +31,8 @@ and fills a `GenesisNativeCompat` table: `abi_version` (`GENESIS_NATIVE_COMPAT_A
   `vram`/`lines` (the frame's VRAM and per-line registers/CRAM/VSRAM), the picture geometry, and the `host` helper table.
 * `scenery_word(state, plane, row, x, hscroll, vscroll, &word)` returns the name-table word of the world cell under an off-screen column (the host still decodes patterns, palettes, flips, priority and sprites).
 * `hud(state, overlay)` fills a bounded RGBA overlay (at most 128x256) that the viewer draws after side treatment.
+* `prepare` may also fill the optional `decision->scene` (a token `[a-z0-9_-]`, at most 32 characters) to name the scene the frame belongs to. It is additive to ABI 1 (the host zero-initialises it; older providers leave it empty), is used only to count delivered components per scene against a declared geometry (ADR 0302), is the provider's own claim, and grants nothing.
+* `hud` may also fill the optional **positioned layers** (SEG-140-T004, ADR 0303; additive to ABI 1, zero-defaulted): when `overlay->layer_rgba` is non-NULL, write up to `GENESIS_COMPAT_LAYERS_MAX` (4) RGBA8 images into it and describe each in `overlay->layers[]` (`GenesisCompatLayer`: size, `anchor` 0-8, `reference` 0 = picture / 1 = the whole visible surface, `z`, `dx`/`dy`, optional clip, byte `offset`), then set `layer_count`. The host places each layer against the live geometry; a layer that does not lie wholly inside its reference, or that exceeds the 65,536-pixel budget, is rejected with a diagnostic (never moved or clipped). A provider that does not touch these fields is presented exactly as before.
 
 Helpers (`GenesisCompatHost`): `read_hscroll`, `read_vscroll`, `vscroll_is_per_column`, `cram_rgb` - the runtime's own VDP functions, so a provider never clones VDP decoding.
 
@@ -62,3 +66,7 @@ No dynamic-library loader, JIT, interpreter, scripting VM, second VDP renderer, 
 
 The sample provider is compiled as strict C11 against the SDK header on every CI platform. The complete package-to-generated-native-executable build (`genesis_patch_provider_build_test`) currently runs on Linux only;
 the other platforms validate provider compilation, the launcher/package tests and release packaging. End-to-end portability of the package build is therefore not claimed for Windows and macOS.
+
+## Virtual sprites from an ABI 1 provider (SEG-140-T008/T009, ADR 0306 and 0307)
+
+A provider that declares `GENESIS_COMPAT_SPRITES` in `GenesisNativeCompat::components` (and holds `overlay.rgba`) receives a zeroed `GenesisCompatOverlay::vsprites` set in `hud()`: it fills `count`, the commands and, for `MOD_AUTHORED`, its own pattern/palette pool, sets `space` to `GENESIS_VSPRITE_SPACE_PRESENTATION` to draw in the widescreen side columns, and returns 1. The host validates the whole set and composes it with the VDP's own decoder and priority rules; a rejected set draws nothing. `GAME_STATE_VERIFIED` commands read the frame's own VRAM/CRAM and are accepted only for a provider that also holds `frame.work_ram` and only on a frame whose snapshot is exactly current. The types are in `segarecomp_genesis_vsprite.h`.

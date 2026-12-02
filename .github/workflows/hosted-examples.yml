@@ -1,0 +1,17 @@
+name: hosted-examples
+# Manual, after a release that carries the synthetic examples is published AND recorded (docs/examples-validation.md, "After a release is published"):
+# downloads each example from the GitHub Pages hosted catalog's release asset URL and runs the whole install chain against generated fixtures.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hosted:
+    runs-on: ubuntu-24.04   # see the pin note on the `examples` job in site.yml
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the pinned product CLI (no viewer, no tests)
+        run: scripts/build_product_cli.sh "$(cat scripts/PRODUCT_REF)" "$RUNNER_TEMP/pc"
+      - name: Install validation from the hosted catalog
+        run: python3 scripts/verify_examples.py --catalog hosted --product "$RUNNER_TEMP/pc/src" --segarecomp "$RUNNER_TEMP/pc/build/apps/segarecomp/segarecomp" --cc cc
