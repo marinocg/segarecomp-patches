@@ -1,0 +1,52 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Shinobi III: Return of the Ninja Master",
+  "packages": [
+    {
+      "id": "shinobi-iii-enhanced",
+      "version": "0.1.0",
+      "name": "Shinobi III Enhanced",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "a17f34ccb7ee1456a367af75e18b69961d6287a76a6034b73b3e74fcd962a35e",
+      "package_size": 13770,
+      "package_identity": "c4397f9268e7ebf23f8d7004a7a5d16649e9d65c81fb5149bec3ba00513c26e7",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "e0c50ed80fa1b75325344c2260a26841936d077e2ae1689c2522e3cc484739e3"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. Four options, all off until the player chooses them with a chord: auto-repeat attack, B/C swap, reduced damage and a practice restore of life, shuriken and ninjutsu.",
+      "supported_scope": "16:9 widescreen with picture placement in the verified first-round scrolling stage class, the game's own sprites drawn beside the picture, and the four player-selected options.",
+      "limitations": [
+        "Applies only to the one image this entry lists (USA); any other image is refused by digest.",
+        "Only the first round's scrolling stage class is declared, at 16:9 only; 21:9 is not declared (the 512 px planes cannot fill a 522 px view without authored scenery), and the level end, boss arenas, vehicle and bonus stages and later rounds were not reached or verified: they keep the original presentation.",
+        "Enemy and object creation, spawn distance, collision, timing and progression are the game's own: enemies can appear at the wider edges exactly when the original game creates them.",
+        "The options write the declared guest-memory ranges (shuriken, ninjutsu, life) only when chosen; reduced damage can prevent a death the original game would have had; there is no on-screen indicator of the chosen options.",
+        "Needs a segarecomp build that can install schema 3 / native ABI 2 packages; the package is native code that the user approves by its exact identity."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "cd2211ded622dd64c79b9602dd5405faa0c88b80",
+        "deterministic": true
+      }
+    }
+  ]
+}

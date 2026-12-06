@@ -1,0 +1,51 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Beyond Oasis",
+  "packages": [
+    {
+      "id": "beyond-oasis-enhanced",
+      "version": "0.1.0",
+      "name": "Beyond Oasis Enhanced",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "d7465fd2e5de71a1fb4de13e965e8d837650e60417463209a544299116b70257",
+      "package_size": 7168,
+      "package_identity": "c46f01d7eeb7571607b9105ecda54ad841f9037569dbc7329f2160bc06a32d43",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "eb19bda4982366a2fd43d65ab8a7f9709d83a8cc902c14a682c088c16359c263"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. Two input options, off until the player chooses them with a chord: auto-repeat B and B/C swap. The package writes no guest memory and never touches the cartridge save.",
+      "supported_scope": "16:9 widescreen in the verified beach class using the host's generic extension and the game's own sprites, and the two player-selected input options.",
+      "limitations": [
+        "Applies only to the one image this entry lists (USA); any other image is refused by digest.",
+        "Only the beach class is declared, at 16:9 only, centred; village, cave and dungeon classes, map edges and 21:9 were not verified and keep the original presentation.",
+        "Enemy and object creation, spawn distance, collision, timing and progression are the game's own.",
+        "Against the vanilla viewer the modded program is not frame-for-frame identical on the controlled route (a no-op mod shows the same difference); the package adds no difference of its own.",
+        "Needs a segarecomp build that can install schema 3 / native ABI 2 packages; the package is native code that the user approves by its exact identity."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "cd2211ded622dd64c79b9602dd5405faa0c88b80",
+        "deterministic": true
+      }
+    }
+  ]
+}

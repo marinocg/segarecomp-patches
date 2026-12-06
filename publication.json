@@ -1,6 +1,10 @@
 {
   "publication_format": 1,
   "patches": {
+    "genesis/beyond-oasis/enhanced": {
+      "state": "candidate",
+      "note": "SEG-153-T055 (delivery W05). Source project with a pinned package identity; not selected by any release. Publication is the separate task SEG-153-T025 and needs the per-file source review."
+    },
     "genesis/castle-of-illusion/activation-16x9": {
       "state": "eligible",
       "review": "Approved for release selection after the per-file source review (docs/source-review.md): original C11 provider, guest assembly and typed edit set against the exact pinned image, no cartridge data, asset or disassembly; gameplay-changing early object activation, disclosed in the package metadata."
@@ -24,6 +28,10 @@
     "genesis/castle-of-illusion/widescreen-practice": {
       "state": "candidate",
       "note": "v0.2.0 was withdrawn by the maintainer; superseded for publication by the activation variants in v0.3.0."
+    },
+    "genesis/shinobi-iii/enhanced": {
+      "state": "candidate",
+      "note": "SEG-153-T022 (delivery W05). Source project with a pinned package identity; not selected by any release. Publication is the separate task SEG-153-T025 and needs the per-file source review."
     },
     "genesis/sonic-1/native-widescreen": {
       "state": "eligible",

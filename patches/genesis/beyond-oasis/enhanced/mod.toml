@@ -1,0 +1,52 @@
+# Beyond Oasis (Genesis, USA): widescreen for the verified beach class and chord-selected control options as ONE schema 3 / native ABI 2 package.
+# The package never writes guest memory and requests no cartridge SRAM access: the game's own save routine is the only writer of the battery SRAM.
+# Unpublished source project until the publication task selects it (publication.json). Native code is host code: the user approves the exact package identity.
+[mod]
+id = "beyond-oasis-enhanced"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Beyond Oasis Enhanced"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "eb19bda4982366a2fd43d65ab8a7f9709d83a8cc902c14a682c088c16359c263"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[abi]
+native = 2
+
+[capabilities]
+required = ["input.intercept", "input.read", "memory.read.m68k.work_ram", "scenery.words", "state.mod"]
+
+[state]
+schema = 1
+
+# The game's mode word (0x035C): the beach class is recognised by two observed values.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 860
+length = 2
+access = "read"
+
+# The player's screen-relative position (0x1972 x, 0x1974 y): nonzero only while a controllable player is on a map.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 6514
+length = 4
+access = "read"
+
+[geometry]
+aspect_max = "16:9"
+
+[[scene]]
+id = "beach"
+components = ["scenery", "actors"]
