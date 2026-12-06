@@ -1,0 +1,147 @@
+# Beyond Oasis (Genesis, USA): authored widescreen scenery, chord-selected control, practice and damage options as ONE schema 3 / native ABI 2 package.
+# The package requests no cartridge SRAM access: the game's own save routine is the only writer of the battery SRAM. Its only guest write is the player's hit points, made by two options that are OFF by default.
+# Unpublished source project until the publication task selects it (publication.json). Native code is host code: the user approves the exact package identity.
+[mod]
+id = "beyond-oasis-enhanced"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Beyond Oasis Enhanced"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "eb19bda4982366a2fd43d65ab8a7f9709d83a8cc902c14a682c088c16359c263"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[abi]
+native = 2
+minor = 1
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+
+[state]
+schema = 1
+
+# The current map word (0x0E40: region << 8 | map) and two words that are zero where no map is loaded (0x173C, 0x1D1A).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 3648
+length = 2
+access = "read"
+
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 5948
+length = 2
+access = "read"
+
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 7450
+length = 2
+access = "read"
+
+# The player's maximum hit points (0x1A70, read).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 6768
+length = 2
+access = "read"
+
+# The player's hit points (0x1A72): zero on the game-over, title and slot screens; written only by the practice restore and the reduced-damage option.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 6770
+length = 2
+access = "read-write"
+
+[geometry]
+aspect_max = "16:9"
+
+[[scene]]
+id = "region-00"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-01"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-02"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-03"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-04"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-05"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-06"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-07"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-08"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-09"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-0a"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-0b"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-0c"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-0e"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-0f"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-10"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-11"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-13"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-14"
+components = ["scenery", "actors"]

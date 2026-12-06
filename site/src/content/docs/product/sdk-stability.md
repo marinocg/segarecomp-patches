@@ -1,14 +1,14 @@
 ---
 title: "SDK stability policy"
-description: "Imported copy of the product document docs/product/sdk-stability.md at revision cd2211ded622."
+description: "Imported copy of the product document docs/product/sdk-stability.md at revision 96b53f1bada1."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/sdk-stability.md`](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/sdk-stability.md) at segarecomp revision `cd2211ded622`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/sdk-stability.md`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/product/sdk-stability.md) at segarecomp revision `96b53f1bada1`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
-What a mod author can rely on, per public interface. The project is **before a public beta**: no beta has been declared, and nothing here is a support or long-term-compatibility commitment. A promise is listed as **checked** only when a test or CI step in this repository would fail if it were broken; everything else is a **review rule**, which people follow and CI cannot prove. Decision: [ADR 0333](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/decisions/0333-sdk-stability-policy-versioned-api-lists-and-catalog-field-evolution.md).
+What a mod author can rely on, per public interface. The project is **before a public beta**: no beta has been declared, and nothing here is a support or long-term-compatibility commitment. A promise is listed as **checked** only when a test or CI step in this repository would fail if it were broken; everything else is a **review rule**, which people follow and CI cannot prove. Decision: [ADR 0333](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/decisions/0333-sdk-stability-policy-versioned-api-lists-and-catalog-field-evolution.md).
 
 ## Tiers
 
@@ -21,13 +21,13 @@ What a mod author can rely on, per public interface. The project is **before a p
 
 ## Interfaces
 
-Each name in the first column is a list in [`sdk-api-versions.json`](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/sdk-api-versions.json), which records its tier and a version log.
+Each name in the first column is a list in [`sdk-api-versions.json`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/product/sdk-api-versions.json), which records its tier and a version log.
 
 | List | Interface | Tier | Promise | Checked by |
 | --- | --- | --- | --- | --- |
 | `package-schema-3` | schema 3 manifest and payload kinds | stable-additive | unknown fields, kinds and capabilities are refused, never ignored, so a package using a new field needs a product that knows it | `mod_package_test`, `mod_project_test` |
 | `native-abi-2` | native C11 headers, ABI major 2 | stable-additive | within major 2, a host accepts a provider that requires a minor less than or equal to its own; tables are size-prefixed and grow at the end ([native SDK ABI 2](/product/native-sdk-abi-2/)) | `sdk_sample_abi2_build_test`, label `abi2-parity` |
-| `native-abi-1` | ABI 1 header | deprecated | not removed until the gate of [ADR 0322](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/decisions/0322-abi-1-deprecation-and-removal-gate.md) is met and removal is separately decided | label `abi1-compat` |
+| `native-abi-1` | ABI 1 header | deprecated | not removed until the gate of [ADR 0322](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/decisions/0322-abi-1-deprecation-and-removal-gate.md) is met and removal is separately decided | label `abi1-compat` |
 | `luau-api` | functions, capabilities and type declarations | beta | the declarations match the running product | `mod_luau_api_test` |
 | `capability-catalogue` | capability names and levels | beta | a capability a platform lacks refuses the package | `mod_package_test`, `mod_platform_conformance_tests` |
 | `cli` | the commands and options in the printed usage texts ([what is monitored](#what-the-cli-list-monitors)) | beta | scripts may depend on command and option names, the JSON members `ok` and `class`, and refusal **class** values; message text is never stable | drift of the usage texts: `api_stability_test`; refusal classes: `mod_workflow_test` (the ones it names) |
@@ -51,20 +51,20 @@ It **cannot** check that a note is true, that the chosen change class is right, 
 
 ## Deprecation (review rule)
 
-1. Announce it in the list's log (class `deprecation`), in the [changelog](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/CHANGELOG.md) and on the interface's own page, naming the replacement.
+1. Announce it in the list's log (class `deprecation`), in the [changelog](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/CHANGELOG.md) and on the interface's own page, naming the replacement.
 2. Keep it working in **at least one published release that carries the announcement**.
 3. Remove it only with a `breaking` entry and a [migration document](/product/migration-guide-template/). ABI 1 and the legacy package readers have the stricter rules above.
 
 ## Documentation versions
 
-* Documentation is versioned **with the source**: the documents of release `vX.Y.Z` are the files at that tag. `main` describes unreleased behaviour, and the [changelog](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/CHANGELOG.md) says what a release contains.
+* Documentation is versioned **with the source**: the documents of release `vX.Y.Z` are the files at that tag. `main` describes unreleased behaviour, and the [changelog](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/CHANGELOG.md) says what a release contains.
 * A site or package that copies these documents pins one product revision and says which one.
 * A list's log revision is not a product version: it counts changes to that list.
 * Migration documents: [schema 1/2 to schema 3](/product/migration-schema-2-to-3/), [ABI 1 to ABI 2](/product/native-abi-migration/); new ones start from the [template](/product/migration-guide-template/).
 
 ## Catalog evolution
 
-The launcher refuses a catalog document with a field it does not know, or beyond its limits, and keeps its saved copy ([ADR 0332](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/decisions/0332-official-catalog-provenance-updates-and-rollback.md)). It stays strict, so that an unrecognised field can never change meaning unnoticed. Therefore the **publisher** carries compatibility:
+The launcher refuses a catalog document with a field it does not know, or beyond its limits, and keeps its saved copy ([ADR 0332](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/decisions/0332-official-catalog-provenance-updates-and-rollback.md)). It stays strict, so that an unrecognised field can never change meaning unnoticed. Therefore the **publisher** carries compatibility:
 
 1. A new field, a widened limit or a changed meaning in `catalog/index.json` takes a **new `catalog_format`**, or is published only after the oldest launcher the publisher states it supports already accepts it.
 2. The publisher's validator should enforce the field set and limits of that oldest supported launcher: besides the `catalog-entry-fields` list, the launcher refuses control and bidirectional-override characters, text over 4096 bytes, lists over 64 items, ids over 128 characters, empty optional texts, documents over 1 MiB and more than 512 entries.

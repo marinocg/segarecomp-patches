@@ -5,8 +5,8 @@ description: This site makes no support claims of its own. The product compatibi
 
 This documentation site does not decide which games or platforms work. The only record of which platforms exist, which games were tried, how far they got and on what evidence is the product's **compatibility ledger**:
 
-* [`compatibility-ledger.json`](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/compatibility-ledger.json) (the data)
-* [How to read it](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/compatibility-ledger.md)
+* [`compatibility-ledger.json`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/product/compatibility-ledger.json) (the data)
+* [How to read it](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/product/compatibility-ledger.md)
 
 What **modding** support exists, per platform and capability, and on what test evidence, is the product's [mod support matrix](/product/mod-support-matrix/). It is shown here as imported; its "public docs and patch distribution" rows describe the product repository at the pinned revision and are updated there, not on this site.
 

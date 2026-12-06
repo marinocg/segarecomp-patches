@@ -1,15 +1,15 @@
 ---
 title: "Luau API reference"
-description: "Imported copy of the product document docs/product/luau/api.json at revision cd2211ded622."
+description: "Imported copy of the product document docs/product/luau/api.json at revision 96b53f1bada1."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is generated from [`docs/product/luau/api.json`](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/luau/api.json) at segarecomp revision `cd2211ded622`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is generated from [`docs/product/luau/api.json`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/product/luau/api.json) at segarecomp revision `96b53f1bada1`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 Every binding a script can use, with the capability it needs and the phases it may be called in. Declare each capability in `mod.toml`.
-Which of them a build path serves is stated in [Luau scripting](/product/luau-scripting/) and the [support matrix](/product/mod-support-matrix/); the type declarations are [`segarecomp.d.luau`](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/luau/segarecomp.d.luau).
+Which of them a build path serves is stated in [Luau scripting](/product/luau-scripting/) and the [support matrix](/product/mod-support-matrix/); the type declarations are [`segarecomp.d.luau`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/product/luau/segarecomp.d.luau).
 
 ## sega
 

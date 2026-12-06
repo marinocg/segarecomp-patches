@@ -1,0 +1,55 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Beyond Oasis",
+  "packages": [
+    {
+      "id": "beyond-oasis-enhanced",
+      "version": "0.1.0",
+      "name": "Beyond Oasis Enhanced",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "54c4b5516f60cb8255af0a69ca6862de530663c6c2a74090980af958ab37e16f",
+      "package_size": 28306,
+      "package_identity": "74def01de338f84d7c1256b1ae5b6a9cf0792d50a0f2b0154146b866ac9e2da2",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "eb19bda4982366a2fd43d65ab8a7f9709d83a8cc902c14a682c088c16359c263"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. Four options, all off until the player chooses them with a chord: auto-repeat B, B/C swap, reduced damage and a practice restore of hit points, with a small on-screen notice. Only the two hit-point options write guest memory (one declared word, the hit points); the package never touches the cartridge save.",
+      "supported_scope": "16:9 widescreen with authored scenery on 174 of the game's 179 maps (the opening beach and the first village included): the columns beside the picture are rebuilt from the map the running game decompressed, checked against every produced frame, with the view placed inside the map; the game's own sprites drawn beside the picture; and the four player-selected options.",
+      "limitations": [
+        "Applies only to the one image this entry lists (USA); any other image is refused by digest.",
+        "174 of 179 maps are declared, at 16:9 only; five are declined with a measured reason (two screens not drawn from a map, a fixed backdrop, a pass-through map, a plane the game changes beyond its map data). A frame that fails the self-check (about 0.1 % of frames) shows the original presentation. 21:9 is not declared. Coverage was measured on bounded walks of every map, not a full play-through.",
+        "Enemy and object creation, spawn distance, collision, timing and progression are the game's own.",
+        "Reduced damage can prevent a death the original game would have had; the practice restore is a cheat by design.",
+        "Runs as documented only on segarecomp product main at 96b53f1 or later, which contains frame-aligned pad input (product task SEG-153-T056) and VDP shadow/highlight rendering (SEG-153-T057, the save-slot screen); no tagged release contains them yet (v0.10.0 and earlier do not), and no compatibility with them is claimed. The package is native code that the user approves by its exact identity."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "96b53f1bada15798176ab0da0eba1fda3db65de9",
+        "deterministic": true
+      }
+    }
+  ]
+}

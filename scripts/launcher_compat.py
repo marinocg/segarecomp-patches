@@ -15,7 +15,7 @@ import json
 import re
 
 SUPPORTED_LAUNCHER_REF = "3daa429d9b8abb8336df382ab677917e8a48dec0"   # the first product revision with the online catalog
-PARSER_VERIFIED_AT_REF = "cd2211ded622dd64c79b9602dd5405faa0c88b80"   # catalog_client.cpp, json_lite.cpp and catalog_client.hpp are identical to the ones at SUPPORTED_LAUNCHER_REF
+PARSER_VERIFIED_AT_REF = "96b53f1bada15798176ab0da0eba1fda3db65de9"   # catalog_client.cpp, json_lite.cpp and catalog_client.hpp are identical to the ones at SUPPORTED_LAUNCHER_REF (re-read at this revision: unchanged since cd2211d)
 READABLE_FORMATS = (1, 2)
 REPOSITORY = "https://github.com/marinocg/segarecomp-patches"
 MAX_BYTES, MAX_ENTRIES, MAX_TEXT_BYTES, MAX_LIST_ITEMS, MAX_DEPTH = 1 << 20, 512, 4096, 64, 24
