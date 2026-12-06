@@ -1,0 +1,75 @@
+# Shinobi III: Return of the Ninja Master (Genesis, USA): genuine widescreen (asymmetric view placement) as ONE schema 3 / native ABI 2 package.
+# Unpublished source project until the publication task selects it (publication.json). Native code is host code: the user approves the exact package identity.
+[mod]
+id = "shinobi-iii-enhanced"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Shinobi III Enhanced"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "e0c50ed80fa1b75325344c2260a26841936d077e2ae1689c2522e3cc484739e3"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[abi]
+native = 2
+
+[capabilities]
+required = ["input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "scenery.words", "state.mod"]
+
+[state]
+schema = 1
+
+# The camera clamp record (0x0146..0x0151: flags, then min/max x, min/max y words) the game's own camera code reads.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 326
+length = 12
+access = "read"
+
+# The camera (0xE000 x, 0xE004 y; the integer part is the high word of each long).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 57344
+length = 8
+access = "read"
+
+# Player resources: shuriken (0x37CF) and ninjutsu (0x37D0) bytes, written only by the practice restore.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 14287
+length = 2
+access = "read-write"
+
+# Life segments (0x37E9, written by the restore and the reduced-damage option) and their maximum (0x37E8, read).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 14312
+length = 2
+access = "read-write"
+
+# The HUD block's copy of the life (0x37D2), kept consistent with the byte above.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 14290
+length = 1
+access = "read-write"
+
+[geometry]
+aspect_max = "16:9"
+
+[[scene]]
+id = "round1-scroller"
+components = ["scenery", "actors"]
