@@ -45,6 +45,8 @@
 #define LIFE_MAX 0x37E8U
 #define LIFE_SHOWN 0x37D2U  /* the copy the HUD block keeps (kept consistent so the bar redraws at once) */
 #define SHURIKEN_FLOOR 50U
+#define TOAST_FRAMES 120U
+static const char *const toast_text[8] = {"", "AUTO-REPEAT ON", "AUTO-REPEAT OFF", "B/C SWAP ON", "B/C SWAP OFF", "REDUCED DAMAGE ON", "REDUCED DAMAGE OFF", "PRACTICE RESTORE"};
 
 typedef struct VerifiedScene { uint32_t round, act, sub, min_x, max_x, min_y, max_y; const char *name; } VerifiedScene;
 /* The stage classes verified at 16:9 (README, "Widescreen coverage"): both planes' margin columns equal the same columns where they became visible, in every valid comparison of at least 5 pairs. */
@@ -76,10 +78,13 @@ typedef struct ModState {
   uint32_t hold;        /* consecutive frames the chord has been held (saturates at HOLD_FRAMES + 1: the action fires once, when it reaches HOLD_FRAMES) */
   uint32_t prev_life;   /* life segments at the previous frame end of a verified scene, 0xFF = unknown (a frame outside a verified scene resets it) */
   uint32_t restores;    /* completed practice restores since reset (kept in the save state) */
+  uint32_t toast;       /* frames left of the option notice (presentation; saved so that rewind and replay show the same) */
+  uint32_t toast_msg;   /* which notice: 1..7 */
   uint32_t carry;       /* reduced damage: 0 or 1 lost segment not yet charged (kept in the save state) */
   uint32_t fire;        /* the restore chord completed at `input`; the write happens at `post-input` (guest memory is not writable at `input`) */
 } ModState;   /* the view itself has no state: it is a pure function of the guest's camera */
 static ModState st;
+static void notify(uint32_t opt_bit, uint32_t base) { st.toast = TOAST_FRAMES; st.toast_msg = (st.options & opt_bit) != 0U ? base : base + 1U; }
 static uint32_t scene_idx;        /* 0 = nothing verified this frame, else 1 + the index in `scenes` */
 static int32_t range_x, cam_x;    /* the clamp record's x span and the camera at the latest frame end */
 static uint32_t margin_learnt;    /* per-side margin of the host's latest produced frame (0 = none / no extension) */
@@ -135,11 +140,13 @@ static void restore(const SegaModHost *h) {
   if (ninjutsu < 1U) (void)wr(h, NINJUTSU, 1U);
   st.prev_life = max;
   ++st.restores;
+  st.toast = TOAST_FRAMES; st.toast_msg = 7U;
 }
 
 /* `input`: sample of player 1. Only inside a verified scene is anything changed. */
 static void intercept(const SegaModHost *h) {
   uint32_t pad = 0U, out;
+  if (st.toast != 0U) --st.toast;
   const uint32_t valid = playing(h);
   if (h->input_get(1U, &pad) != 0) return;
   if (valid == 0U) { st.hold = 0U; return; }
@@ -147,9 +154,9 @@ static void intercept(const SegaModHost *h) {
     if (st.hold <= HOLD_FRAMES) ++st.hold;
     if (st.hold == HOLD_FRAMES) {
       const uint32_t d = pad & DPAD;
-      if (d == BTN_LEFT) st.options ^= OPT_REPEAT;
-      else if (d == BTN_RIGHT) st.options ^= OPT_SWAP;
-      else if (d == BTN_DOWN) st.options ^= OPT_DAMAGE;
+      if (d == BTN_LEFT) { st.options ^= OPT_REPEAT; notify(OPT_REPEAT, 1U); }
+      else if (d == BTN_RIGHT) { st.options ^= OPT_SWAP; notify(OPT_SWAP, 3U); }
+      else if (d == BTN_DOWN) { st.options ^= OPT_DAMAGE; notify(OPT_DAMAGE, 5U); }
       else if (d == BTN_UP) st.fire = 1U;
     }
     (void)h->input_set(1U, pad & ~(CHORD | DPAD));
@@ -186,12 +193,36 @@ static void provider_frame_end(const SegaModHost *h) {
   if (playing(h) != 0U) assist(h); else st.prev_life = 0xFFU;
 }
 
+/* The option notice: one line at the bottom of the picture for two seconds after a change, and the option list while the chord is held. Nothing is drawn otherwise; the game's HUD is never covered. */
+static void draw_notice(const SegaModHost *h, const SegaGenesisRenderApi *render) {
+  char line[40]; uint32_t n = 0U; const char *t;
+  (void)h;
+  if (render->overlay_rect == NULL || render->overlay_text == NULL) return;
+  if (st.hold != 0U && st.hold < HOLD_FRAMES + 1U) {
+    const char *parts[4]; uint32_t i;
+    parts[0] = (st.options & OPT_REPEAT) ? "<AUTO:ON " : "<AUTO:OFF ";
+    parts[1] = (st.options & OPT_SWAP) ? ">SWAP:ON " : ">SWAP:OFF ";
+    parts[2] = (st.options & OPT_DAMAGE) ? "vHALF:ON " : "vHALF:OFF ";
+    parts[3] = "^HEAL";
+    for (i = 0U; i < 4U; ++i) for (t = parts[i]; *t != 0 && n < 39U; ++t) line[n++] = *t;
+  } else if (st.toast != 0U && st.toast_msg >= 1U && st.toast_msg <= 7U) {
+    for (t = toast_text[st.toast_msg]; *t != 0 && n < 39U; ++t) line[n++] = *t;
+  } else return;
+  {
+    const int32_t w = (int32_t)n * 8 + 8, x = (320 - w) / 2;
+    (void)render->overlay_rect(x, 206, w, 12, 0x000000B0U);
+    (void)render->overlay_text(x + 4, 208, line, n, 0xFFFFFFFFU);
+  }
+}
+
 static void provider_render(const SegaModHost *h) {
   uint32_t m = 0U;
   const SegaGenesisFeatures *features = (const SegaGenesisFeatures *)h->platform_features;
   const SegaGenesisRenderApi *render;
-  if (features == NULL || features->size < sizeof(SegaGenesisFeatures) || features->render == NULL || scene_idx == 0U) return;
+  if (features == NULL || features->size < sizeof(SegaGenesisFeatures) || features->render == NULL) return;
   render = features->render;
+  draw_notice(h, render);
+  if (scene_idx == 0U) return;
   { const char *n = scenes[scene_idx - 1U].name; uint32_t len = 0U; while (n[len] != 0) ++len; (void)render->scene(n, len); }
   if (render->view_margin != NULL && render->view_left != NULL && render->view_margin(&m) == 0) {
     margin_learnt = m;
@@ -206,7 +237,7 @@ static int provider_init(void *state, const SegaModHost *host) {
 
 static void provider_phase(void *state, const SegaModHost *host) {
   (void)state;
-  if (host->phase == SEGA_MOD_PHASE_RESET) { scene_idx = 0U; margin_learnt = 0U; st.options = 0U; st.hold = 0U; st.prev_life = 0xFFU; st.restores = 0U; st.fire = 0U; st.carry = 0U; }
+  if (host->phase == SEGA_MOD_PHASE_RESET) { scene_idx = 0U; margin_learnt = 0U; st.options = 0U; st.hold = 0U; st.prev_life = 0xFFU; st.restores = 0U; st.fire = 0U; st.carry = 0U; st.toast = 0U; st.toast_msg = 0U; }
   else if (host->phase == SEGA_MOD_PHASE_INPUT) intercept(host);
   else if (host->phase == SEGA_MOD_PHASE_POST_INPUT) post_input(host);
   else if (host->phase == SEGA_MOD_PHASE_FRAME_END) provider_frame_end(host);
@@ -214,27 +245,29 @@ static void provider_phase(void *state, const SegaModHost *host) {
 }
 
 static int provider_save(void *state, uint8_t *out, uint32_t cap, uint32_t *len) {
-  const uint32_t v[6] = {st.options, st.hold, st.prev_life, st.restores, st.fire, st.carry};
+  const uint32_t v[8] = {st.options, st.hold, st.prev_life, st.restores, st.fire, st.carry, st.toast, st.toast_msg};
   uint32_t i;
   (void)state;
-  if (cap < 24U) return 1;
-  for (i = 0U; i < 24U; ++i) out[i] = (uint8_t)(v[i / 4U] >> (24U - 8U * (i % 4U)));
-  *len = 24U;
+  if (cap < 32U) return 1;
+  for (i = 0U; i < 32U; ++i) out[i] = (uint8_t)(v[i / 4U] >> (24U - 8U * (i % 4U)));
+  *len = 32U;
   return 0;
 }
 
 static int provider_load(void *state, const uint8_t *in, uint32_t len) {
-  uint32_t v[6], i;
+  uint32_t v[8], i;
   (void)state;
-  if (len != 24U) return 1;
-  for (i = 0U; i < 6U; ++i) v[i] = ((uint32_t)in[4U * i] << 24U) | ((uint32_t)in[4U * i + 1U] << 16U) | ((uint32_t)in[4U * i + 2U] << 8U) | (uint32_t)in[4U * i + 3U];
-  if (v[0] > 7U || v[1] > HOLD_FRAMES + 1U || (v[2] > 16U && v[2] != 0xFFU) || v[4] > 1U || v[5] > 1U) return 1;
+  if (len != 32U) return 1;
+  for (i = 0U; i < 8U; ++i) v[i] = ((uint32_t)in[4U * i] << 24U) | ((uint32_t)in[4U * i + 1U] << 16U) | ((uint32_t)in[4U * i + 2U] << 8U) | (uint32_t)in[4U * i + 3U];
+  if (v[0] > 7U || v[1] > HOLD_FRAMES + 1U || (v[2] > 16U && v[2] != 0xFFU) || v[4] > 1U || v[5] > 1U || v[6] > TOAST_FRAMES || v[7] > 7U) return 1;
   st.options = v[0];
   st.hold = v[1];
   st.prev_life = v[2];
   st.restores = v[3];
   st.fire = v[4];
   st.carry = v[5];
+  st.toast = v[6];
+  st.toast_msg = v[7];
   scene_idx = 0U;   /* rebuilt from guest RAM at the next frame end */
   return 0;
 }

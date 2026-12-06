@@ -7,9 +7,11 @@
  * histories (a cell the game did not write itself keeps the previous map's leftovers) and no other measurement contradicted it. The scene id is the map's region.
  *
  * Options (the only code that changes the game's input; every one is OFF in every session and after every reset): the chord A+B+C of pad 1 held for HOLD_FRAMES guest frames together with ONE direction, evaluated when the
- * hold completes (an edge, once per hold): Left = auto-repeat B (B held is delivered as B pressed every other guest frame), Right = B and C swapped. They apply while a map is loaded and the player has hit points (any map, verified for widescreen or not). While the chord is held the game sees neither the chord nor the direction. The options live in the mod state (save states, rewind and replay carry them).
+ * hold completes (an edge, once per hold): Left = auto-repeat B (B held is delivered as B pressed every other guest frame), Right = B and C swapped, Down = reduced damage (half of the hit points lost are kept, the odd one carried),
+ * Up = practice restore (once: hit points to their maximum; a player at 0 is never revived). A one-line notice shows a change for two seconds and the option list while the chord is held. They apply while a map is loaded and the player has hit points (any map, verified for widescreen or not). While the chord is held the game sees neither the chord nor the direction. The options live in the mod state (save states, rewind and replay carry them).
  *
- * This package writes NO guest memory and requests no write capability, and it has no access to the cartridge SRAM: the game's own save routine is the only writer of the battery save. */
+ * Guest writes: ONLY the practice restore and the reduced-damage option, both OFF by default, write one declared word (the player's hit points, 0x1A72; found by a state difference and confirmed by
+ * a write the game kept and then charged its own damage against). The package has no access to the cartridge SRAM: the game's own save routine is the only writer of the battery save. */
 #include <segarecomp_mod_genesis.h>
 
 #define AREA_W0 0x0E40U   /* the current map: region << 8 | map */
@@ -28,13 +30,22 @@
 #define HOLD_FRAMES 8U
 #define OPT_REPEAT 1U
 #define OPT_SWAP 2U
+#define OPT_DAMAGE 4U
+#define PLAYER_HP_MAX 0x1A70U   /* the maximum, the word before the hit points (the status screen shows hp / max) */
+#define TOAST_FRAMES 120U
 
 typedef struct ModState {
   uint32_t options;   /* OPT_* bits; 0 = original */
   uint32_t hold;      /* consecutive frames the chord has been held (saturates at HOLD_FRAMES + 1: the action fires once) */
+  uint32_t prev_hp;   /* hit points at the previous frame end with a map loaded, 0xFFFF = unknown */
+  uint32_t carry;     /* reduced damage: hit points lost but not yet charged (0 or the odd remainder) */
+  uint32_t fire;      /* the restore chord completed at `input`; the write happens at `post-input` */
+  uint32_t toast;     /* frames left of the option notice */
+  uint32_t toast_msg; /* which notice: 1..7 */
 } ModState;
 static ModState st;
-static uint32_t scene;   /* 0, or 1 + the region of the verified map recognised at the latest frame end */
+static const char *const toast_text[8] = {"", "AUTO-REPEAT ON", "AUTO-REPEAT OFF", "B/C SWAP ON", "B/C SWAP OFF", "REDUCED DAMAGE ON", "REDUCED DAMAGE OFF", "PRACTICE RESTORE"};
+static void notify(uint32_t opt_bit, uint32_t base) { st.toast = TOAST_FRAMES; st.toast_msg = (st.options & opt_bit) != 0U ? base : base + 1U; }
 
 static int rd(const SegaModHost *h, uint32_t offset, uint32_t width, uint32_t *value) { return h->read(SEGA_GEN_SPACE_M68K_WORK_RAM, offset, width, value); }
 
@@ -52,25 +63,20 @@ static const uint16_t verified_maps[] = {0x0206U, 0x0302U, 0x0303U, 0x0503U, 0x0
 
 static uint32_t alive(const SegaModHost *h) { uint32_t hp = 0U; return rd(h, PLAYER_HP, 2U, &hp) == 0 && hp != 0U ? 1U : 0U; }
 
-/* 0 = no verified map this frame, else 1 + the map's region (the scene id). */
-static uint32_t verified_scene(const SegaModHost *h) {
-  uint32_t map = 0U, i;
-  if (rd(h, AREA_W0, 2U, &map) != 0 || map == 0U || alive(h) == 0U) return 0U;
-  for (i = 0U; i < VERIFIED_COUNT; ++i)
-    if (verified_maps[i] == map) return (map >> 8) + 1U;
-  return 0U;
-}
 
 static void intercept(const SegaModHost *h) {
   uint32_t pad = 0U, out;
+  if (st.toast != 0U) --st.toast;
   if (h->input_get(1U, &pad) != 0) return;
   if (map_loaded(h) == 0U || alive(h) == 0U) { st.hold = 0U; return; }
   if ((pad & CHORD) == CHORD) {
     if (st.hold <= HOLD_FRAMES) ++st.hold;
     if (st.hold == HOLD_FRAMES) {
       const uint32_t d = pad & DPAD;
-      if (d == BTN_LEFT) st.options ^= OPT_REPEAT;
-      else if (d == BTN_RIGHT) st.options ^= OPT_SWAP;
+      if (d == BTN_LEFT) { st.options ^= OPT_REPEAT; notify(OPT_REPEAT, 1U); }
+      else if (d == BTN_RIGHT) { st.options ^= OPT_SWAP; notify(OPT_SWAP, 3U); }
+      else if (d == BTN_DOWN) { st.options ^= OPT_DAMAGE; notify(OPT_DAMAGE, 5U); }
+      else if (d == BTN_UP) st.fire = 1U;
     }
     (void)h->input_set(1U, pad & ~(CHORD | DPAD));
     return;
@@ -86,14 +92,189 @@ static void intercept(const SegaModHost *h) {
   if (out != pad) (void)h->input_set(1U, out);
 }
 
+/* ---- Practice and reduced damage: the only guest writes (one declared word, the player's hit points at 0x1A72; the game copies it to its HUD) ---- */
+static int hp_read(const SegaModHost *h, uint32_t *hp, uint32_t *max) { return rd(h, PLAYER_HP, 2U, hp) == 0 && rd(h, PLAYER_HP_MAX, 2U, max) == 0 && *max != 0U && *max <= 999U && *hp <= *max ? 1 : 0; }
+
+static void post_input(const SegaModHost *h) {
+  uint32_t hp = 0U, max = 0U;
+  if (st.fire == 0U) return;
+  st.fire = 0U;
+  if (map_loaded(h) == 0U || !hp_read(h, &hp, &max) || hp == 0U) return;   /* a player at 0 is never revived */
+  if (hp < max && h->write(SEGA_GEN_SPACE_M68K_WORK_RAM, PLAYER_HP, 2U, max) == 0) { st.prev_hp = max; st.toast = TOAST_FRAMES; st.toast_msg = 7U; }
+}
+
+static void assist(const SegaModHost *h) {
+  uint32_t hp = 0U, max = 0U;
+  if (map_loaded(h) == 0U || !hp_read(h, &hp, &max)) { st.prev_hp = 0xFFFFU; return; }
+  if ((st.options & OPT_DAMAGE) != 0U && st.prev_hp <= max && hp < st.prev_hp && hp != 0U) {
+    const uint32_t d = st.prev_hp - hp, charged = (st.carry + d) / 2U, kept = st.prev_hp - charged;
+    if (kept == hp || h->write(SEGA_GEN_SPACE_M68K_WORK_RAM, PLAYER_HP, 2U, kept) == 0) { hp = kept; st.carry = (st.carry + d) % 2U; }
+  }
+  st.prev_hp = hp;
+}
+
+/* The option notice: one line at the bottom of the picture for two seconds after a change, and the option list while the chord is held. Nothing is drawn otherwise; the game's HUD is never covered. */
+static void draw_notice(const SegaGenesisRenderApi *render) {
+  char line[40]; uint32_t n = 0U; const char *t;
+  if (render->overlay_rect == NULL || render->overlay_text == NULL) return;
+  if (st.hold != 0U && st.hold < HOLD_FRAMES + 1U) {
+    const char *parts[4]; uint32_t i;
+    parts[0] = (st.options & OPT_REPEAT) ? "<AUTO:ON " : "<AUTO:OFF ";
+    parts[1] = (st.options & OPT_SWAP) ? ">SWAP:ON " : ">SWAP:OFF ";
+    parts[2] = (st.options & OPT_DAMAGE) ? "vHALF:ON " : "vHALF:OFF ";
+    parts[3] = "^HEAL";
+    for (i = 0U; i < 4U; ++i) for (t = parts[i]; *t != 0 && n < 39U; ++t) line[n++] = *t;
+  } else if (st.toast != 0U && st.toast_msg >= 1U && st.toast_msg <= 7U) {
+    for (t = toast_text[st.toast_msg]; *t != 0 && n < 39U; ++t) line[n++] = *t;
+  } else return;
+  {
+    const int32_t w = (int32_t)n * 8 + 8, x = (320 - w) / 2;
+    (void)render->overlay_rect(x, 206, w, 12, 0x000000B0U);
+    (void)render->overlay_text(x + 4, 208, line, n, 0xFFFFFFFFU);
+  }
+}
+
+/* ---- Authored scenery (exact-frame render: presentation only, reads the frame's own copies, writes nothing) ----
+ * The game decompresses the current map into work RAM when it enters a map (loader at ROM 0xD406) and keeps, for each plane, a scroll record (plane A at 0x1716, plane B at 0x173E):
+ *   +0 camera x, +4 camera y (pixels)   +14 the VDP horizontal scroll value, +16 the vertical one   +22 map address (long)   +32 map width, +34 height (cells)   +36 row stride (1 << value bytes)
+ *   +39 flags: bit 0 the plane is drawn from its map (otherwise the game fills it with the blank tile 0x0780).
+ * The game copies map words to the plane verbatim and wraps around the map, but it fills only the 41 x 29 cells around the picture, so the cells beside the picture keep the previous map's leftovers.
+ * This provider rebuilds those cells from the same map and hands them to the host as two scenery windows per plane (left and right of the picture). The camera is clamped by the game to
+ * [0, (width - 40) * 8], so every map column is world the game itself can show; the view is placed inside the map (aligned left at its first column, right at its last).
+ * Everything is read from the frame view of the exact frame being produced (its work-RAM copy and VRAM). Before anything is declared, the provider checks its own model against that frame:
+ * every visible cell of both planes must equal what the model predicts, the scroll must be one value for the whole picture (no per-line or per-column scroll), and the view must stay inside
+ * the map. A frame that fails any check (a transition, a fade, the game-over screen, an effect this model does not describe) declares nothing and keeps the original presentation. */
+#define REC_A 0x1716U
+#define REC_B 0x173EU
+#define BLANK_TILE 0x0780U
+#define WC 16U          /* columns per side window: up to 112 pixels beside the picture plus slack */
+#define WR 30U          /* 28 visible rows, one of slack on each side */
+#define RAMP_DEN 6
+typedef struct Plane { int32_t x, y, hs, vs, kx, ky, vhs, vvs; uint32_t ptr, w, h, stride, drawn, full; } Plane;   /* kx, ky: world cell - plane cell; vhs, vvs: the scroll the produced frame shows */
+static uint16_t win[2][2][WC * WR];   /* [plane][side] */
+static int32_t win_x0[2][2], win_y0[2];
+
+static uint32_t ru16(const uint8_t *m, uint32_t o) { return ((uint32_t)m[o & 0xFFFFU] << 8) | m[(o + 1U) & 0xFFFFU]; }
+static int32_t fdiv8(int32_t v) { return v >= 0 ? v / 8 : -((-v + 7) / 8); }
+static int32_t wrap10(int32_t v) { return ((v + 512) & 1023) - 512; }
+static int32_t imod(int32_t v, int32_t m) { const int32_t r = v % m; return r < 0 ? r + m : r; }
+
+static int read_plane(const uint8_t *ram, uint32_t base, Plane *p) {
+  const uint32_t w = ru16(ram, base + 32U), hh = ru16(ram, base + 34U), sh = ru16(ram, base + 36U), fl = ram[base + 39U];
+  const uint32_t ptr = (ru16(ram, base + 22U) << 16) | ru16(ram, base + 24U);
+  p->x = (int32_t)(int16_t)ru16(ram, base); p->y = (int32_t)(int16_t)ru16(ram, base + 4U);
+  p->hs = wrap10((int32_t)ru16(ram, base + 14U)); p->vs = wrap10((int32_t)ru16(ram, base + 16U));
+  p->drawn = fl & 1U; p->full = (fl >> 1) & 1U;
+  /* the plane's origin in the world: the game keeps its scroll value and its camera in step (the work-RAM copy may already hold the next frame's pair; the offset between them does not change) */
+  if (((p->x + p->hs) & 7) != 0 || ((p->y - p->vs) & 7) != 0) return 0;
+  p->kx = fdiv8(p->x + p->hs); p->ky = fdiv8(p->y - p->vs);
+  if (!p->drawn) return 1;   /* a cleared plane: every cell is the blank tile */
+  if ((w != 32U && w != 64U && w != 128U && w != 256U) || hh < 8U || hh > 256U || sh > 15U || (1U << sh) < 2U * w || (ptr >> 16) != 0xFFU) return 0;
+  p->ptr = ptr & 0xFFFFU; p->w = w; p->h = hh; p->stride = 1U << sh;
+  return p->ptr >= 0x2000U && p->ptr + p->h * p->stride <= 0x10000U;
+}
+
+/* the model: the word the game puts at the plane cell that shows world cell (wx, wy) */
+static uint32_t model_word(const uint8_t *ram, const Plane *p, int32_t wx, int32_t wy) {
+  if (!p->drawn) return BLANK_TILE;
+  return ru16(ram, p->ptr + (uint32_t)imod(wy, (int32_t)p->h) * p->stride + 2U * (uint32_t)imod(wx, (int32_t)p->w));
+}
+
+/* the view [-left, 320 + 2 * side - left) must lie inside the plane's world (a plane the game draws whole, with its own wrap, is exempt) */
+static int view_inside(const Plane *p, int32_t left, int32_t side) {
+  int32_t cam;
+  if (!p->drawn || p->full) return 1;
+  cam = (p->kx + fdiv8(-p->vhs)) * 8 + imod(-p->vhs, 8);   /* the world x of the picture's left edge in the produced frame */
+  return cam - left >= 0 && cam + 320 + 2 * side - left <= (int32_t)p->w * 8;
+}
+
+/* the self-check against the produced frame: one scroll value for the picture, and every visible cell equal to the model */
+static int frame_agrees(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const uint8_t *ram, Plane *p, unsigned plane) {
+  const uint16_t *reg = v->lines[112].registers;
+  const uint32_t base = plane == 0U ? ((uint32_t)(reg[2] & 0x38U) << 10) : ((uint32_t)(reg[4] & 0x07U) << 13);
+  static const uint32_t sizes[4] = {32U, 64U, 0U, 128U};
+  const uint32_t pw = sizes[reg[16] & 3U], ph = sizes[(reg[16] >> 4) & 3U];
+  int32_t hs = 0, vs = 0, h2 = 0;
+  uint32_t line, sx, sy;
+  if (pw == 0U || ph == 0U || vdp->vscroll_is_per_column(reg) != 0) return 0;
+  if (vdp->read_hscroll(v->vram, reg, plane, 0U, &hs) != 0 || vdp->read_vscroll(v->lines[112].vsram, reg, plane, 0U, &vs) != 0) return 0;
+  for (line = 0U; line < 224U && line < v->line_count; ++line)
+    if (vdp->read_hscroll(v->vram, v->lines[line].registers, plane, line, &h2) != 0 || h2 != hs) return 0;   /* per-line scroll: not described by this model */
+  p->vhs = wrap10(hs); p->vvs = wrap10(vs);
+  for (sy = 0U; sy < 224U; sy += 8U)
+    for (sx = 0U; sx < 320U; sx += 8U) {
+      const int32_t pcx = fdiv8((int32_t)sx - p->vhs), pcy = fdiv8((int32_t)sy + p->vvs);
+      const uint32_t pc = (uint32_t)imod(pcx, (int32_t)pw), pr = (uint32_t)imod(pcy, (int32_t)ph), at = base + 2U * (pr * pw + pc);
+      const uint32_t got = ((uint32_t)v->vram[at & 0xFFFFU] << 8) | v->vram[(at + 1U) & 0xFFFFU];
+      if (got != model_word(ram, p, pcx + p->kx, pcy + p->ky)) return 0;
+    }
+  return 1;
+}
+
+/* the windows, in the host's plane coordinates of the produced frame (screen x = 8 * column + its horizontal scroll) */
+static void build(const uint8_t *ram, const Plane *p, uint32_t k, int32_t left) {
+  uint32_t side, c, r;
+  win_y0[k] = fdiv8(p->vvs) - 1;
+  win_x0[k][0] = fdiv8(-left - p->vhs) - 1;
+  win_x0[k][1] = fdiv8(320 - p->vhs) - 1;
+  for (side = 0U; side < 2U; ++side)
+    for (r = 0U; r < WR; ++r)
+      for (c = 0U; c < WC; ++c) win[k][side][r * WC + c] = (uint16_t)model_word(ram, p, win_x0[k][side] + (int32_t)c + p->kx, win_y0[k] + (int32_t)r + p->ky);
+}
+
+static int32_t placement(int32_t cam, int32_t range, int32_t margin) {
+  int64_t zone, lo, hi;
+  if (cam < 0) cam = 0;
+  if (range < 2 * margin) return cam < margin ? cam : margin;
+  if (cam > range) cam = range;
+  zone = range / 2 < (int64_t)RAMP_DEN * margin ? range / 2 : (int64_t)RAMP_DEN * margin;
+  lo = cam < zone ? cam : zone;
+  hi = range - cam < zone ? range - cam : zone;
+  return (int32_t)(((int64_t)margin * lo) / zone + (int64_t)margin - ((int64_t)margin * hi) / zone);
+}
+
+/* 0, or 1 + the region of a verified map in the frame's own RAM copy, with a living player */
+static uint32_t frame_scene(const uint8_t *ram) {
+  const uint32_t map = ru16(ram, AREA_W0), hp = ru16(ram, PLAYER_HP);
+  uint32_t i;
+  if (map == 0U || hp == 0U) return 0U;
+  for (i = 0U; i < VERIFIED_COUNT; ++i) if (verified_maps[i] == map) return (map >> 8) + 1U;
+  return 0U;
+}
+
 static void provider_render(const SegaModHost *h) {
   static const char hx[] = "0123456789abcdef";
   char name[10] = {'r', 'e', 'g', 'i', 'o', 'n', '-', '0', '0', 0};
   const SegaGenesisFeatures *features = (const SegaGenesisFeatures *)h->platform_features;
-  if (features == NULL || features->size < sizeof(SegaGenesisFeatures) || features->render == NULL || scene == 0U) return;
+  const SegaGenesisRenderApi *render;
+  const SegaGenesisFrameView *v;
+  Plane pa, pb;
+  int32_t side, left;
+  uint32_t scene, k, s2;
+  if (features == NULL || features->size < sizeof(SegaGenesisFeatures) || features->render == NULL) return;
+  render = features->render;
+  draw_notice(render);
+  v = features->frame;
+  if (v == NULL || features->vdp == NULL || v->work_ram == NULL || v->vram == NULL || v->lines == NULL || v->height != 224U || v->line_count < 224U) return;
+  side = (int32_t)v->side;
+  if (side <= 0 || side > 100 || render->view_left == NULL) return;   /* Original, exact 4:3, or wider than the windows: original presentation */
+  scene = frame_scene(v->work_ram);
+  if (scene == 0U || !read_plane(v->work_ram, REC_A, &pa) || !read_plane(v->work_ram, REC_B, &pb) || (!pa.drawn && !pb.drawn)) return;
+  if (!frame_agrees(v, features->vdp, v->work_ram, &pa, 0U) || !frame_agrees(v, features->vdp, v->work_ram, &pb, 1U)) return;
+  {
+    const Plane *lead = pa.drawn ? &pa : &pb;
+    const int32_t cam = (lead->kx + fdiv8(-lead->vhs)) * 8 + imod(-lead->vhs, 8);
+    left = placement(cam, ((int32_t)lead->w - 40) * 8, side);
+  }
+  if (!view_inside(&pa, left, side) || !view_inside(&pb, left, side)) return;
+  build(v->work_ram, &pa, 0U, left);
+  build(v->work_ram, &pb, 1U, left);
   name[7] = hx[((scene - 1U) >> 4) & 15U];
   name[8] = hx[(scene - 1U) & 15U];
-  (void)features->render->scene(name, 9U);
+  (void)render->scene(name, 9U);
+  (void)render->view_left((uint32_t)left, (uint32_t)side);
+  for (k = 0U; k < 2U; ++k)
+    for (s2 = 0U; s2 < 2U; ++s2) (void)render->scenery_window(k, win_x0[k][s2], win_y0[k], WC, WR, win[k][s2]);
 }
 
 static int provider_init(void *state, const SegaModHost *host) {
@@ -103,31 +284,34 @@ static int provider_init(void *state, const SegaModHost *host) {
 
 static void provider_phase(void *state, const SegaModHost *host) {
   (void)state;
-  if (host->phase == SEGA_MOD_PHASE_RESET) { scene = 0U; st.options = 0U; st.hold = 0U; }
+  if (host->phase == SEGA_MOD_PHASE_RESET) { st.options = 0U; st.hold = 0U; st.prev_hp = 0xFFFFU; st.carry = 0U; st.fire = 0U; st.toast = 0U; st.toast_msg = 0U; }
   else if (host->phase == SEGA_MOD_PHASE_INPUT) intercept(host);
-  else if (host->phase == SEGA_MOD_PHASE_FRAME_END) scene = verified_scene(host);
+  else if (host->phase == SEGA_MOD_PHASE_POST_INPUT) post_input(host);
+  else if (host->phase == SEGA_MOD_PHASE_FRAME_END) assist(host);
   else if (host->phase == SEGA_MOD_PHASE_RENDER) provider_render(host);
 }
 
 static int provider_save(void *state, uint8_t *out, uint32_t cap, uint32_t *len) {
+  const uint32_t v[7] = {st.options, st.hold, st.prev_hp, st.carry, st.fire, st.toast, st.toast_msg};
+  uint32_t i;
   (void)state;
-  if (cap < 8U) return 1;
-  out[0] = out[1] = out[2] = 0U; out[3] = (uint8_t)st.options;
-  out[4] = out[5] = out[6] = 0U; out[7] = (uint8_t)st.hold;
-  *len = 8U;
+  if (cap < 28U) return 1;
+  for (i = 0U; i < 28U; ++i) out[i] = (uint8_t)(v[i / 4U] >> (24U - 8U * (i % 4U)));
+  *len = 28U;
   return 0;
 }
 
 static int provider_load(void *state, const uint8_t *in, uint32_t len) {
+  uint32_t v[7], i;
   (void)state;
-  if (len != 8U || in[0] != 0U || in[1] != 0U || in[2] != 0U || in[3] > 3U || in[4] != 0U || in[5] != 0U || in[6] != 0U || in[7] > HOLD_FRAMES + 1U) return 1;
-  st.options = in[3];
-  st.hold = in[7];
-  scene = 0U;   /* recognised again at the next frame end */
+  if (len != 28U) return 1;
+  for (i = 0U; i < 7U; ++i) v[i] = ((uint32_t)in[4U * i] << 24U) | ((uint32_t)in[4U * i + 1U] << 16U) | ((uint32_t)in[4U * i + 2U] << 8U) | (uint32_t)in[4U * i + 3U];
+  if (v[0] > 7U || v[1] > HOLD_FRAMES + 1U || (v[2] > 999U && v[2] != 0xFFFFU) || v[3] > 1U || v[4] > 1U || v[5] > TOAST_FRAMES || v[6] > 7U) return 1;
+  st.options = v[0]; st.hold = v[1]; st.prev_hp = v[2]; st.carry = v[3]; st.fire = v[4]; st.toast = v[5]; st.toast_msg = v[6];
   return 0;
 }
 
-static const SegaModProvider provider = {sizeof(SegaModProvider), SEGA_MOD_ABI_MAJOR, 0U, SEGA_MOD_PLATFORM, "beyond-oasis-enhanced", 1U, provider_init, provider_phase, NULL, provider_save, provider_load,
+static const SegaModProvider provider = {sizeof(SegaModProvider), SEGA_MOD_ABI_MAJOR, 1U, SEGA_MOD_PLATFORM, "beyond-oasis-enhanced", 1U, provider_init, provider_phase, NULL, provider_save, provider_load,
                                          {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}};
 
 const SegaModProvider *segarecomp_mod_provider(void **state_out) {

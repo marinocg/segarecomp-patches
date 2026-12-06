@@ -1,5 +1,5 @@
-# Beyond Oasis (Genesis, USA): widescreen for the verified beach class and chord-selected control options as ONE schema 3 / native ABI 2 package.
-# The package never writes guest memory and requests no cartridge SRAM access: the game's own save routine is the only writer of the battery SRAM.
+# Beyond Oasis (Genesis, USA): authored widescreen scenery, chord-selected control, practice and damage options as ONE schema 3 / native ABI 2 package.
+# The package requests no cartridge SRAM access: the game's own save routine is the only writer of the battery SRAM. Its only guest write is the player's hit points, made by two options that are OFF by default.
 # Unpublished source project until the publication task selects it (publication.json). Native code is host code: the user approves the exact package identity.
 [mod]
 id = "beyond-oasis-enhanced"
@@ -21,9 +21,10 @@ path = "src/provider.c"
 
 [abi]
 native = 2
+minor = 1
 
 [capabilities]
-required = ["input.intercept", "input.read", "memory.read.m68k.work_ram", "scenery.words", "state.mod"]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
 
 [state]
 schema = 1
@@ -50,13 +51,21 @@ offset = 7450
 length = 2
 access = "read"
 
-# The player's hit points (0x1A72): zero on the game-over, title and slot screens.
+# The player's maximum hit points (0x1A70, read).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 6768
+length = 2
+access = "read"
+
+# The player's hit points (0x1A72): zero on the game-over, title and slot screens; written only by the practice restore and the reduced-damage option.
 [[memory]]
 revision = "usa"
 space = "m68k.work_ram"
 offset = 6770
 length = 2
-access = "read"
+access = "read-write"
 
 [geometry]
 aspect_max = "16:9"
