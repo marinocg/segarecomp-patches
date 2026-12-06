@@ -28,7 +28,7 @@ required = ["input.intercept", "input.read", "memory.read.m68k.work_ram", "scene
 [state]
 schema = 1
 
-# Three area words (0x0E40, 0x173C, 0x1D1A): constant per loaded area, zero where no map is loaded.
+# The current map word (0x0E40: region << 8 | map) and two words that are zero where no map is loaded (0x173C, 0x1D1A).
 [[memory]]
 revision = "usa"
 space = "m68k.work_ram"
@@ -50,9 +50,57 @@ offset = 7450
 length = 2
 access = "read"
 
+# The player's hit points (0x1A72): zero on the game-over, title and slot screens.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 6770
+length = 2
+access = "read"
+
 [geometry]
 aspect_max = "16:9"
 
 [[scene]]
-id = "beach"
+id = "region-02"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-03"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-05"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-06"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-07"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-09"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-0a"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-0b"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-0c"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-0f"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-11"
 components = ["scenery", "actors"]

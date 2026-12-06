@@ -20,9 +20,9 @@
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "2da506f8c459c2800ebe040ba12640b983ff2fbc6430a22f7b11c9120d4c5817",
-      "package_size": 7458,
-      "package_identity": "5e22ceb88ce67461b9239f202e6e57ad90ad5ccbc1443ea38afd446ce46e9809",
+      "package_sha256": "0c33896294dd6c20be80279bab33c266357bdcfc5a4745d5fdf2ad1907f62049",
+      "package_size": 9245,
+      "package_identity": "6a897b45555e56a5f4279d579de4ccc07500a58c6b19834d66207dfdde084f5e",
       "images": [
         {
           "label": "usa",
@@ -33,10 +33,10 @@
       "author": "segarecomp-patches contributors",
       "evidence_tier": "synthetic-only",
       "gameplay": "Unchanged by default. Two input options, off until the player chooses them with a chord: auto-repeat B and B/C swap. The package writes no guest memory and never touches the cartridge save.",
-      "supported_scope": "16:9 widescreen in the verified beach area using the host's generic extension and the game's own sprites, and the two player-selected input options.",
+      "supported_scope": "16:9 widescreen on the 42 maps (of 179) that passed per-map verification, using the host's generic extension and the game's own sprites, and the two player-selected input options.",
       "limitations": [
         "Applies only to the one image this entry lists (USA); any other image is refused by digest.",
-        "Only the beach area is declared, at 16:9 only, centred. The village was reached and fails the margin test (stale rows after vertical scrolling), so it keeps the original presentation; interiors, caves, dungeons and later areas were not reached and keep the original presentation. 21:9 is not declared.",
+        "Only 42 of the game's 179 maps are declared, at 16:9 only, centred. 112 maps (including the opening beach and the first village) show stale cells beside the picture and keep the original presentation; 25 could not be verified. 21:9 is not declared.",
         "Enemy and object creation, spawn distance, collision, timing and progression are the game's own.",
         "Against the vanilla viewer the modded program is not frame-for-frame identical on the controlled route (a no-op mod shows the same difference); the package adds no difference of its own.",
         "Needs a segarecomp build that can install schema 3 / native ABI 2 packages; the package is native code that the user approves by its exact identity."
