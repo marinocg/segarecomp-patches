@@ -12,17 +12,21 @@
       "schema_version": 3,
       "native_abi": 2,
       "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
         "input.intercept",
         "input.read",
         "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
         "scenery.words",
         "state.mod"
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "0c33896294dd6c20be80279bab33c266357bdcfc5a4745d5fdf2ad1907f62049",
-      "package_size": 9245,
-      "package_identity": "6a897b45555e56a5f4279d579de4ccc07500a58c6b19834d66207dfdde084f5e",
+      "package_sha256": "8e6e84ee475ba304a1dfc2ff72b8d69f81add5851d4e1aceb458e32f443fa81f",
+      "package_size": 25324,
+      "package_identity": "dc2a93fe31e13269da9c4a77119e8b1b733d490906199f4ef2bd2a6fe1725e69",
       "images": [
         {
           "label": "usa",
@@ -32,14 +36,15 @@
       "license": "MIT",
       "author": "segarecomp-patches contributors",
       "evidence_tier": "synthetic-only",
-      "gameplay": "Unchanged by default. Two input options, off until the player chooses them with a chord: auto-repeat B and B/C swap. The package writes no guest memory and never touches the cartridge save.",
-      "supported_scope": "16:9 widescreen on the 42 maps (of 179) that passed per-map verification, using the host's generic extension and the game's own sprites, and the two player-selected input options.",
+      "gameplay": "Unchanged by default. Four options, all off until the player chooses them with a chord: auto-repeat B, B/C swap, reduced damage and a practice restore of hit points, with a small on-screen notice. Only the two hit-point options write guest memory (one declared word, the hit points); the package never touches the cartridge save.",
+      "supported_scope": "16:9 widescreen with authored scenery on 174 of the game's 179 maps (the opening beach and the first village included): the columns beside the picture are rebuilt from the map the running game decompressed, checked against every produced frame, with the view placed inside the map; the game's own sprites drawn beside the picture; and the four player-selected options.",
       "limitations": [
         "Applies only to the one image this entry lists (USA); any other image is refused by digest.",
-        "Only 42 of the game's 179 maps are declared, at 16:9 only, centred. 112 maps (including the opening beach and the first village) show stale cells beside the picture and keep the original presentation; 25 could not be verified. 21:9 is not declared.",
+        "174 of 179 maps are declared, at 16:9 only; five are declined with a measured reason (two screens not drawn from a map, a fixed backdrop, a pass-through map, a plane the game changes beyond its map data). A frame that fails the self-check (about 0.1 % of frames) shows the original presentation. 21:9 is not declared. Coverage was measured on bounded walks of every map, not a full play-through.",
         "Enemy and object creation, spawn distance, collision, timing and progression are the game's own.",
-        "Against the vanilla viewer the modded program is not frame-for-frame identical on the controlled route (a no-op mod shows the same difference); the package adds no difference of its own.",
-        "Needs a segarecomp build that can install schema 3 / native ABI 2 packages; the package is native code that the user approves by its exact identity."
+        "Bit-identical to the vanilla program with every option off only on a segarecomp with frame-aligned pad input (product task SEG-153-T056); on an earlier build the same input-timing difference exists with a no-op mod.",
+        "Reduced damage can prevent a death the original game would have had; the practice restore is a cheat by design.",
+        "Needs a segarecomp build that can install schema 3 / native ABI 2 packages with the exact-frame render view; the package is native code that the user approves by its exact identity."
       ],
       "build": {
         "writer": "segarecomp mod pack",

@@ -115,6 +115,10 @@ id = "stage-2-0-1"
 components = ["scenery", "actors"]
 
 [[scene]]
+id = "stage-2-1-0"
+components = ["scenery", "actors"]
+
+[[scene]]
 id = "stage-3-0-0"
 components = ["scenery", "actors"]
 
@@ -124,6 +128,10 @@ components = ["scenery", "actors"]
 
 [[scene]]
 id = "stage-3-1-1"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-3-2-0"
 components = ["scenery", "actors"]
 
 [[scene]]
@@ -152,4 +160,8 @@ components = ["scenery", "actors"]
 
 [[scene]]
 id = "stage-6-0-0"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-6-1-1"
 components = ["scenery", "actors"]

@@ -16,14 +16,15 @@
         "input.read",
         "memory.read.m68k.work_ram",
         "memory.write.m68k.work_ram",
+        "overlay.rgba",
         "scenery.words",
         "state.mod"
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "973c6da05b9244628a85f1b968331ecbfdf887a1616e67aaf55f4c2985c943a3",
-      "package_size": 17117,
-      "package_identity": "e62f5df3c60b3cbc2e7d61b4b0e49119c6c70697fe3fada88b8c502fea113210",
+      "package_sha256": "23f96eee6d9d91ca350b810fcea9507200f5199674597d782051f851f72d8dd5",
+      "package_size": 20133,
+      "package_identity": "c1ba9d992db55248eeb618a06da6061e3c4e3c61ab08edcb621f7a01bb0bd6c4",
       "images": [
         {
           "label": "usa",
@@ -33,14 +34,14 @@
       "license": "MIT",
       "author": "segarecomp-patches contributors",
       "evidence_tier": "synthetic-only",
-      "gameplay": "Unchanged by default. Four options, all off until the player chooses them with a chord: auto-repeat attack, B/C swap, reduced damage and a practice restore of life, shuriken and ninjutsu.",
-      "supported_scope": "16:9 widescreen with picture placement in the 19 verified stage classes across all seven rounds, the game's own sprites drawn beside the picture, and the four player-selected options.",
+      "gameplay": "Unchanged by default. Four options, all off until the player chooses them with a chord: auto-repeat attack, B/C swap, reduced damage and a practice restore of life, shuriken and ninjutsu, with a small on-screen notice.",
+      "supported_scope": "16:9 widescreen with picture placement in the 22 verified stage classes across all seven rounds, the game's own sprites drawn beside the picture, and the four player-selected options.",
       "limitations": [
         "Applies only to the one image this entry lists (USA); any other image is refused by digest.",
-        "19 of the game's 32 round/act/sub-stage classes are declared, at 16:9 only; the other 13 (vertical climbs, fixed-camera arenas and classes with an unscrolled plane) could not be verified and keep the original presentation. 21:9 is not declared for any class (the 512 px planes cannot fill a 522 px view without authored scenery).",
-        "Class ends, the transition cards between rounds, the ending and two-player were not covered.",
+        "22 of the game's 32 round/act/sub-stage classes are declared, at 16:9 only; three fail the measurement and seven (vertical climbs and fixed-camera arenas) could not be verified on both planes; they keep the original presentation. 21:9 is not declared for any class (the 512 px planes cannot fill a 522 px view without authored scenery).",
+        "The right end of the longest classes, the transition cards between rounds, the ending and two-player were not covered.",
         "Enemy and object creation, spawn distance, collision, timing and progression are the game's own: enemies can appear at the wider edges exactly when the original game creates them.",
-        "The options write the declared guest-memory ranges (shuriken, ninjutsu, life) only when chosen; reduced damage can prevent a death the original game would have had; there is no on-screen indicator of the chosen options.",
+        "The options write the declared guest-memory ranges (shuriken, ninjutsu, life) only when chosen; reduced damage can prevent a death the original game would have had; the practice restore is a cheat by design.",
         "Needs a segarecomp build that can install schema 3 / native ABI 2 packages; the package is native code that the user approves by its exact identity."
       ],
       "build": {

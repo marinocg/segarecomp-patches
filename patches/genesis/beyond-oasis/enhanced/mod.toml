@@ -71,11 +71,23 @@ access = "read-write"
 aspect_max = "16:9"
 
 [[scene]]
+id = "region-00"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-01"
+components = ["scenery", "actors"]
+
+[[scene]]
 id = "region-02"
 components = ["scenery", "actors"]
 
 [[scene]]
 id = "region-03"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-04"
 components = ["scenery", "actors"]
 
 [[scene]]
@@ -88,6 +100,10 @@ components = ["scenery", "actors"]
 
 [[scene]]
 id = "region-07"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-08"
 components = ["scenery", "actors"]
 
 [[scene]]
@@ -107,9 +123,25 @@ id = "region-0c"
 components = ["scenery", "actors"]
 
 [[scene]]
+id = "region-0e"
+components = ["scenery", "actors"]
+
+[[scene]]
 id = "region-0f"
 components = ["scenery", "actors"]
 
 [[scene]]
+id = "region-10"
+components = ["scenery", "actors"]
+
+[[scene]]
 id = "region-11"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-13"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "region-14"
 components = ["scenery", "actors"]

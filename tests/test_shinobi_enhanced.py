@@ -82,7 +82,7 @@ class Shinobi(unittest.TestCase):
         m = tomllib.loads((PROJECT / "mod.toml").read_text())
         self.assertEqual(sorted(names), sorted(x["id"] for x in m["scene"]))
         self.assertEqual(len(names), len(set(names)))
-        self.assertEqual(len(names), 19)
+        self.assertEqual(len(names), 22)
 
     def test_every_class_is_recognised_exactly_under_its_own_state_and_record(self):
         import re
@@ -100,8 +100,16 @@ class Shinobi(unittest.TestCase):
         self.assertEqual(self.setpads(out)[-1], C)
 
     def test_a_camera_outside_its_own_record_is_not_a_verified_scene(self):
-        out = self.run_script(self.frames(0, 2, 1, self.world(RANGE + 1), render=True, margin=39))
+        out = self.run_script(self.frames(0, 2, 1, self.world(RANGE + 17), render=True, margin=39))
         self.assertFalse([l for l in out if l.startswith("scene")])
+        out = self.run_script(self.frames(0, 2, 1, self.world((-17) & 0xFFFF), render=True, margin=39))
+        self.assertFalse([l for l in out if l.startswith("scene")])
+
+    def test_a_camera_a_few_pixels_outside_its_record_is_tolerated_and_clamped(self):
+        out = self.run_script(self.frames(0, 2, 1, self.world(RANGE + 8), render=True, margin=39))
+        self.assertEqual(self.lefts(out)[-1], (78, 39))     # clamped to the last column: right-aligned
+        out = self.run_script(self.frames(0, 2, 1, self.world((-8) & 0xFFFF), render=True, margin=39))
+        self.assertEqual(self.lefts(out)[-1], (0, 39))
 
     def test_placement_is_left_aligned_at_the_first_column_and_right_aligned_at_the_last(self):
         for cam, want in ((0, 0), (RANGE, 78), (1000, 39)):
@@ -161,6 +169,28 @@ class Shinobi(unittest.TestCase):
             out = self.run_script(self.hold(chord, 9, life=10) + hit)
             self.assertEqual([w for w in self.writes(out) if w[0] == LIFE], [], chord)
         self.assertEqual(self.writes(self.run_script(self.frames(0, 5, 1, self.world(300, life=10)) + self.life_to(3, 6))), [])
+
+    def test_reduced_damage_never_touches_a_drop_to_zero(self):
+        out = self.run_script(self.hold(CHORD | DOWN, 9, life=3) + self.life_to(0, 9))
+        self.assertEqual([w for w in self.writes(out) if w[0] in (LIFE, SHOWN)], [])
+
+    def texts(self, out): return [l[5:].split(" ", 2)[2] for l in out if l.startswith("text ")]
+
+    def test_a_notice_shows_each_change_for_two_seconds_and_the_list_while_the_chord_is_held(self):
+        out = self.run_script(self.hold(CHORD | LEFT, 3) + ["phase render"])
+        self.assertIn("<AUTO:OFF >SWAP:OFF vHALF:OFF ^HEAL", self.texts(out))
+        lines = self.hold(CHORD | LEFT, 9) + self.frames(0, 1, 9, render=True)
+        self.assertIn("AUTO-REPEAT ON", self.texts(self.run_script(lines)))
+        lines = self.hold(CHORD | LEFT, 9) + self.frames(0, 140, 9, render=True)
+        shown = self.texts(self.run_script(lines))
+        self.assertTrue(100 <= len(shown) <= 120, len(shown))   # about two seconds, then nothing
+        self.assertEqual(self.texts(self.run_script(self.frames(B, 5, 1, self.world(300), render=True))), [])   # nothing is drawn without a change
+
+    def test_the_notice_timer_is_part_of_the_saved_state(self):
+        out = self.run_script(self.hold(CHORD | RIGHT, 9) + ["save"])
+        st = [l for l in out if l.startswith("state")][-1].split()[1:]
+        self.assertEqual(len(st), 32)
+        self.assertEqual(int("".join(st[24:28]), 16), 119)   # armed (120) at the 8th frame of the hold, one frame counted down since
 
     def test_reduced_damage_never_raises_life_and_ignores_pickups(self):
         base = self.hold(CHORD | DOWN, 9, life=6)

@@ -1,10 +1,12 @@
 /* Beyond Oasis (Genesis, USA): widescreen for the verified maps and chord-selected control options, ONE native ABI 2 provider (strict C11).
  *
- * Widescreen: the picture stays the game's native 320 pixels; the host presents the VDP plane columns and the sprites the game already submitted beyond it (the generic extension). This provider only declares the maps
- * it has verified, so every other map, the title, menus, name entry, cutscene screens without a map and the game-over screen are left to the host's original presentation. The current map is the word at work RAM 0x0E40
- * (region in the high byte, map in the low byte; the game's own map-entry routine stores it). A map is declared only while the player has hit points (work RAM 0x1A72 > 0: zero on the game-over, title and slot
- * screens). Verification (README): every map was entered from three different previous maps and walked in four directions; a map is listed only if no margin pixel that would be visible differed between those
- * histories (a cell the game did not write itself keeps the previous map's leftovers) and no other measurement contradicted it. The scene id is the map's region.
+ * Widescreen (authored scenery): the picture stays the game's native 320 pixels. The game draws only the cells around the picture, so the plane columns beside it hold another map's leftovers; this provider
+ * rebuilds them from the map the game decompressed into work RAM (see "Authored scenery" below) and hands them to the host as scenery windows, and the host composites the sprites the game already
+ * submitted. Nothing is copied into the package: every word comes from the running game's own RAM. A map is declared only when it is in the verified list, the player has hit points (work RAM 0x1A72 > 0:
+ * zero on the game-over, title and slot screens) and the produced frame passes the self-check; every other screen keeps the host's original presentation. The current map is the word at work RAM 0x0E40
+ * (region in the high byte, map in the low byte; the game's own map-entry routine stores it). Verification (README): every reachable map of the game's own map table was entered through its debug
+ * map selector in a development build of this provider, from several histories, and walked in four directions; a map is listed when the self-check accepted it and the windows matched the model
+ * of that map. The scene id is the map's region.
  *
  * Options (the only code that changes the game's input; every one is OFF in every session and after every reset): the chord A+B+C of pad 1 held for HOLD_FRAMES guest frames together with ONE direction, evaluated when the
  * hold completes (an edge, once per hold): Left = auto-repeat B (B held is delivered as B pressed every other guest frame), Right = B and C swapped, Down = reduced damage (half of the hit points lost are kept, the odd one carried),
@@ -58,7 +60,7 @@ static uint32_t map_loaded(const SegaModHost *h) {
   return area_words(h, &a, &b, &c) != 0U && a != 0U && c != 0U ? 1U : 0U;
 }
 
-static const uint16_t verified_maps[] = {0x0206U, 0x0302U, 0x0303U, 0x0503U, 0x0508U, 0x0509U, 0x0601U, 0x0604U, 0x0607U, 0x0608U, 0x0609U, 0x060AU, 0x060DU, 0x060EU, 0x060FU, 0x0700U, 0x0900U, 0x0904U, 0x090AU, 0x090BU, 0x0A05U, 0x0A06U, 0x0A07U, 0x0A08U, 0x0A0AU, 0x0A0DU, 0x0A0EU, 0x0A10U, 0x0A11U, 0x0B05U, 0x0B0FU, 0x0C00U, 0x0C01U, 0x0C03U, 0x0C04U, 0x0C05U, 0x0C08U, 0x0C15U, 0x0F00U, 0x0F01U, 0x1100U, 0x1101U};
+static const uint16_t verified_maps[] = {0x0001U, 0x0002U, 0x0003U, 0x0004U, 0x0005U, 0x0006U, 0x0008U, 0x0009U, 0x000AU, 0x000BU, 0x000CU, 0x000DU, 0x000EU, 0x000FU, 0x0010U, 0x0011U, 0x0012U, 0x0013U, 0x0014U, 0x0015U, 0x0016U, 0x0017U, 0x0018U, 0x001AU, 0x001BU, 0x001CU, 0x0101U, 0x0102U, 0x0108U, 0x0109U, 0x0200U, 0x0201U, 0x0202U, 0x0203U, 0x0204U, 0x0205U, 0x0206U, 0x0207U, 0x0208U, 0x0300U, 0x0301U, 0x0302U, 0x0303U, 0x0304U, 0x0305U, 0x0306U, 0x0400U, 0x0500U, 0x0501U, 0x0502U, 0x0503U, 0x0504U, 0x0505U, 0x0506U, 0x0507U, 0x0508U, 0x0509U, 0x050AU, 0x050BU, 0x050CU, 0x050DU, 0x050EU, 0x0600U, 0x0601U, 0x0602U, 0x0603U, 0x0604U, 0x0605U, 0x0606U, 0x0607U, 0x0608U, 0x0609U, 0x060AU, 0x060BU, 0x060CU, 0x060DU, 0x060EU, 0x060FU, 0x0610U, 0x0700U, 0x0701U, 0x0702U, 0x0703U, 0x0704U, 0x0705U, 0x0800U, 0x0801U, 0x0802U, 0x0803U, 0x0804U, 0x0805U, 0x0806U, 0x0900U, 0x0901U, 0x0902U, 0x0903U, 0x0904U, 0x0905U, 0x0906U, 0x0907U, 0x0908U, 0x0909U, 0x090AU, 0x090BU, 0x090CU, 0x0A00U, 0x0A01U, 0x0A02U, 0x0A03U, 0x0A04U, 0x0A05U, 0x0A06U, 0x0A07U, 0x0A08U, 0x0A09U, 0x0A0AU, 0x0A0BU, 0x0A0CU, 0x0A0DU, 0x0A0EU, 0x0A0FU, 0x0A10U, 0x0A11U, 0x0A12U, 0x0B00U, 0x0B01U, 0x0B03U, 0x0B04U, 0x0B05U, 0x0B06U, 0x0B07U, 0x0B08U, 0x0B09U, 0x0B0AU, 0x0B0BU, 0x0B0CU, 0x0B0DU, 0x0B0EU, 0x0C00U, 0x0C01U, 0x0C02U, 0x0C03U, 0x0C04U, 0x0C05U, 0x0C06U, 0x0C07U, 0x0C08U, 0x0C09U, 0x0C0AU, 0x0C0BU, 0x0C0CU, 0x0C0DU, 0x0C0EU, 0x0C0FU, 0x0C10U, 0x0C11U, 0x0C12U, 0x0C13U, 0x0C14U, 0x0C15U, 0x0C16U, 0x0C17U, 0x0E00U, 0x0E01U, 0x0E02U, 0x0E03U, 0x0E04U, 0x0F00U, 0x0F01U, 0x1000U, 0x1100U, 0x1101U, 0x1300U, 0x1400U};
 #define VERIFIED_COUNT ((uint32_t)(sizeof verified_maps / sizeof verified_maps[0]))
 
 static uint32_t alive(const SegaModHost *h) { uint32_t hp = 0U; return rd(h, PLAYER_HP, 2U, &hp) == 0 && hp != 0U ? 1U : 0U; }
@@ -189,26 +191,38 @@ static int view_inside(const Plane *p, int32_t left, int32_t side) {
 }
 
 /* the self-check against the produced frame: one scroll value for the picture, and every visible cell equal to the model */
+/* does the produced frame show the map at world offset (kx, ky) in every visible cell? */
+static int agrees_at(const SegaGenesisFrameView *v, const uint8_t *ram, const Plane *p, uint32_t base, uint32_t pw, uint32_t ph, int32_t kx, int32_t ky) {
+  uint32_t sx, sy;
+  for (sy = 0U; sy < 224U; sy += 8U)
+    for (sx = 0U; sx < 320U; sx += 8U) {
+      const int32_t pcx = fdiv8((int32_t)sx - p->vhs), pcy = fdiv8((int32_t)sy + p->vvs);
+      const uint32_t at = base + 2U * ((uint32_t)imod(pcy, (int32_t)ph) * pw + (uint32_t)imod(pcx, (int32_t)pw));
+      const uint32_t got = ((uint32_t)v->vram[at & 0xFFFFU] << 8) | v->vram[(at + 1U) & 0xFFFFU];
+      if (got != model_word(ram, p, pcx + kx, pcy + ky)) return 0;
+    }
+  return 1;
+}
+
+/* The self-check against the produced frame: one horizontal scroll for the whole picture, and every visible cell equal to the map at one world offset. The offset comes from the scroll record; the
+ * work-RAM copy can be one camera step ahead of the frame's VRAM, so the eight neighbouring cell offsets are tried too and the frame itself decides (the map's content is what is matched, all 1,120 cells). */
 static int frame_agrees(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const uint8_t *ram, Plane *p, unsigned plane) {
+  static const int32_t order[9][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
   const uint16_t *reg = v->lines[112].registers;
   const uint32_t base = plane == 0U ? ((uint32_t)(reg[2] & 0x38U) << 10) : ((uint32_t)(reg[4] & 0x07U) << 13);
   static const uint32_t sizes[4] = {32U, 64U, 0U, 128U};
   const uint32_t pw = sizes[reg[16] & 3U], ph = sizes[(reg[16] >> 4) & 3U];
   int32_t hs = 0, vs = 0, h2 = 0;
-  uint32_t line, sx, sy;
+  uint32_t line, k;
   if (pw == 0U || ph == 0U || vdp->vscroll_is_per_column(reg) != 0) return 0;
   if (vdp->read_hscroll(v->vram, reg, plane, 0U, &hs) != 0 || vdp->read_vscroll(v->lines[112].vsram, reg, plane, 0U, &vs) != 0) return 0;
   for (line = 0U; line < 224U && line < v->line_count; ++line)
     if (vdp->read_hscroll(v->vram, v->lines[line].registers, plane, line, &h2) != 0 || h2 != hs) return 0;   /* per-line scroll: not described by this model */
   p->vhs = wrap10(hs); p->vvs = wrap10(vs);
-  for (sy = 0U; sy < 224U; sy += 8U)
-    for (sx = 0U; sx < 320U; sx += 8U) {
-      const int32_t pcx = fdiv8((int32_t)sx - p->vhs), pcy = fdiv8((int32_t)sy + p->vvs);
-      const uint32_t pc = (uint32_t)imod(pcx, (int32_t)pw), pr = (uint32_t)imod(pcy, (int32_t)ph), at = base + 2U * (pr * pw + pc);
-      const uint32_t got = ((uint32_t)v->vram[at & 0xFFFFU] << 8) | v->vram[(at + 1U) & 0xFFFFU];
-      if (got != model_word(ram, p, pcx + p->kx, pcy + p->ky)) return 0;
-    }
-  return 1;
+  if (!p->drawn) return agrees_at(v, ram, p, base, pw, ph, 0, 0);
+  for (k = 0U; k < 9U; ++k)
+    if (agrees_at(v, ram, p, base, pw, ph, p->kx + order[k][0], p->ky + order[k][1])) { p->kx += order[k][0]; p->ky += order[k][1]; return 1; }
+  return 0;
 }
 
 /* the windows, in the host's plane coordinates of the produced frame (screen x = 8 * column + its horizontal scroll) */

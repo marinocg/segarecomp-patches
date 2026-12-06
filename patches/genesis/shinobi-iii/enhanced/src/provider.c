@@ -21,6 +21,7 @@
 #define REC_MAXX 0x014AU
 #define REC_MINY 0x014CU
 #define REC_MAXY 0x014EU
+#define CAM_SLACK 16
 #define STAGE_ROUND 0x37A6U
 #define STAGE_ACT 0x37A8U
 #define STAGE_SUB 0x37AAU
@@ -49,7 +50,7 @@
 static const char *const toast_text[8] = {"", "AUTO-REPEAT ON", "AUTO-REPEAT OFF", "B/C SWAP ON", "B/C SWAP OFF", "REDUCED DAMAGE ON", "REDUCED DAMAGE OFF", "PRACTICE RESTORE"};
 
 typedef struct VerifiedScene { uint32_t round, act, sub, min_x, max_x, min_y, max_y; const char *name; } VerifiedScene;
-/* The stage classes verified at 16:9 (README, "Widescreen coverage"): both planes' margin columns equal the same columns where they became visible, in every valid comparison of at least 5 pairs. */
+/* The stage classes verified at 16:9 (README, "Widescreen coverage"): both planes' margin cells equal the same world cells where they became visible after the camera moved (horizontal and vertical motion), and the composed frames were inspected. */
 static const VerifiedScene scenes[] = {
   {0U, 0U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-0-0-0"},
   {0U, 0U, 1U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-0-0-1"},
@@ -60,9 +61,11 @@ static const VerifiedScene scenes[] = {
   {1U, 1U, 0U, 0x0000U, 0x08C0U, 0xFFE8U, 0x0120U, "stage-1-1-0"},
   {2U, 0U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-2-0-0"},
   {2U, 0U, 1U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-2-0-1"},
+  {2U, 1U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-2-1-0"},
   {3U, 0U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-3-0-0"},
   {3U, 1U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-3-1-0"},
   {3U, 1U, 1U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-3-1-1"},
+  {3U, 2U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-3-2-0"},
   {4U, 0U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-4-0-0"},
   {4U, 0U, 1U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-4-0-1"},
   {4U, 1U, 0U, 0x0000U, 0x06C0U, 0xFFE8U, 0x0120U, "stage-4-1-0"},
@@ -70,6 +73,7 @@ static const VerifiedScene scenes[] = {
   {5U, 1U, 0U, 0x0000U, 0x00C0U, 0xFFE8U, 0x0120U, "stage-5-1-0"},
   {5U, 1U, 1U, 0x0000U, 0x02C0U, 0xFFE8U, 0x0120U, "stage-5-1-1"},
   {6U, 0U, 0U, 0x0000U, 0x0AC0U, 0xFFE8U, 0x0120U, "stage-6-0-0"},
+  {6U, 1U, 1U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-6-1-1"},
 };
 #define SCENE_COUNT ((uint32_t)(sizeof scenes / sizeof scenes[0]))
 
@@ -95,7 +99,13 @@ static int rd(const SegaModHost *h, uint32_t offset, uint32_t width, uint32_t *v
 static uint32_t read_record(const SegaModHost *h, uint32_t *minx, uint32_t *maxx, uint32_t *miny, uint32_t *maxy, uint32_t *cx) {
   uint32_t cy;
   if (rd(h, REC_MINX, 2U, minx) || rd(h, REC_MAXX, 2U, maxx) || rd(h, REC_MINY, 2U, miny) || rd(h, REC_MAXY, 2U, maxy) || rd(h, CAM_X, 2U, cx) || rd(h, CAM_Y, 2U, &cy)) return 0U;
-  return *maxx > *minx && *maxx <= 0x2000U && *cx >= *minx && *cx <= *maxx ? 1U : 0U;
+  if (!(*maxx > *minx && *maxx <= 0x2000U)) return 0U;
+  {   /* the camera may sit a few pixels outside its record while the follow code catches up (seen at a stage start): up to CAM_SLACK is tolerated and clamped, anything further is not a running stage */
+    const int32_t c = (int32_t)(int16_t)*cx, lo = (int32_t)*minx, hi = (int32_t)*maxx;
+    if (c < lo - CAM_SLACK || c > hi + CAM_SLACK) return 0U;
+    *cx = (uint32_t)(c < lo ? lo : (c > hi ? hi : c));
+  }
+  return 1U;
 }
 
 static uint32_t playing(const SegaModHost *h) { uint32_t a, b, c, d, e; return read_record(h, &a, &b, &c, &d, &e); }
@@ -181,7 +191,7 @@ static void post_input(const SegaModHost *h) {
 static void assist(const SegaModHost *h) {
   uint32_t life = 0U, max = 0U;
   if (rd(h, LIFE, 1U, &life) || rd(h, LIFE_MAX, 1U, &max) || max == 0U || max > 16U || life > max) { st.prev_life = 0xFFU; return; }
-  if ((st.options & OPT_DAMAGE) != 0U && st.prev_life <= 16U && life < st.prev_life) {
+  if ((st.options & OPT_DAMAGE) != 0U && st.prev_life <= 16U && life < st.prev_life && life != 0U) {   /* a drop to 0 (a lethal hit, a fall, the game's own death sequence) is never touched */
     const uint32_t d = st.prev_life - life, charged = (st.carry + d) / 2U, kept = st.prev_life - charged;
     if (kept == life || (wr(h, LIFE, kept) == 0 && wr(h, LIFE_SHOWN, kept) == 0)) { life = kept; st.carry = (st.carry + d) % 2U; }
   }

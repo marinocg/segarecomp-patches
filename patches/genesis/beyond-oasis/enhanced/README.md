@@ -1,24 +1,24 @@
 # Beyond Oasis (Genesis, USA): Enhanced
 
-> One schema 3 / native ABI 2 mod. **Widescreen:** at 16:9, on the 42 maps (of 179) that passed per-map verification, the host presents real VDP plane columns and the sprites the game already submitted beside the 320-pixel picture. **Options, all OFF by default:** auto-repeat B and B/C swap. The package **never writes guest memory** and has no access to the cartridge SRAM: the game's own save routine is the only writer of the battery save. Every other map (including the opening beach and the first village, which fail), menus, the slot screen, name entry, cutscenes and the game-over screen keep the original presentation.
+> One schema 3 / native ABI 2 mod. **Widescreen with authored scenery:** at 16:9, on **174 of the game's 179 maps** (the opening beach and the first village included), the columns beside the 320-pixel picture are rebuilt from the map the running game itself decompressed into work RAM, checked against the produced frame every frame, and the view is placed inside the map. **Options, all OFF by default:** auto-repeat B, B/C swap, reduced damage and a practice restore of hit points, with a small on-screen notice. The package writes **one** declared guest word (the player's hit points) and only when the reduced-damage or practice option is ON; it has no access to the cartridge SRAM: the game's own save routine is the only writer of the battery save. Menus, the slot screen, name entry, cutscenes, the game-over screen and the five declined maps keep the original presentation.
 
-**Status: unpublished source project (SEG-153-T055, delivery W05).** `publication.json` lists it as `candidate`; publication is the separate task SEG-153-T025. The measured coverage below is bounded by the routes that were played: **it is not a full-game widescreen or playability claim.**
+**Status: unpublished source project (SEG-153-T055, delivery W05).** `publication.json` lists it as `candidate`; publication is the separate task SEG-153-T025. The coverage below is measured on bounded walks of every map, not on a full play-through: **it is not a full-game widescreen or playability claim.**
 
 | | |
 |---|---|
 | Platform | Sega Genesis / Mega Drive |
 | Revision | the one image below (USA, 8 KiB battery SRAM on the odd lane declared by its header). A title, region or file name is never an identity |
-| Package schema / ABI | schema 3, native ABI 2. Trusted native C11 source: executable, **not sandboxed**; the user approves this exact package identity |
-| Required capabilities | `input.intercept`, `input.read`, `memory.read.m68k.work_ram`, `scenery.words`, `state.mod`. No write capability, no SRAM capability, no function hook, no ROM edit |
-| Guest memory | **reads only**: the current map word, two map-loaded words and the player's hit points (four declared read-only ranges) |
-| Geometry claim | `aspect_max = 16:9`, 11 scenes `region-NN` (`scenery`, `actors`) covering the 42 verified maps |
-| Product dependencies | a `segarecomp` with the schema 3 / ABI 2 platform (see `scripts/PRODUCT_REF`) |
+| Package schema / ABI | schema 3, native ABI 2 (`abi.minor = 1`: the exact-frame render view of product ADR 0320). Trusted native C11 source: executable, **not sandboxed**; the user approves this exact package identity |
+| Required capabilities | `frame.vdp`, `frame.work_ram`, `input.intercept`, `input.read`, `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram`, `overlay.rgba`, `scenery.words`, `state.mod`. No SRAM capability, no function hook, no ROM edit |
+| Guest memory | reads: the current map word, two map-loaded words, the hit points and their maximum. **Writes: only the hit points (one declared word, 0x1A72), only by the practice restore and the reduced-damage option.** The widescreen path writes nothing: it reads the frame's own copies of work RAM and VRAM |
+| Geometry claim | `aspect_max = 16:9`, 19 scenes `region-NN` (`scenery`, `actors`) covering the 174 verified maps |
+| Product dependencies | a `segarecomp` with the schema 3 / ABI 2 platform and the exact-frame render view (see `scripts/PRODUCT_REF`); vanilla equivalence with options OFF additionally depends on product task SEG-153-T056 (below) |
 
 | Original image | SHA-256 |
 |---|---|
 | Beyond Oasis (USA) | `eb19bda4982366a2fd43d65ab8a7f9709d83a8cc902c14a682c088c16359c263` |
 
-You must supply the original image yourself. No game data (ROM bytes, maps, graphics, tables, disassembly, traces, screenshots, save files) is in this repository.
+You must supply the original image yourself. No game data (ROM bytes, maps, graphics, tables, disassembly, traces, screenshots, save files) is in this repository, and the package embeds none: every scenery word it presents is read from the running game's memory at the frame being produced.
 
 ```sh
 segarecomp mod check patches/genesis/beyond-oasis/enhanced
@@ -29,254 +29,266 @@ segarecomp mod build patches/genesis/beyond-oasis/enhanced --out beyond-oasis-en
 
 Hold **A + B + C together with one direction on pad 1 for 8 frames** while a map is loaded and the player has hit points (any map, verified for widescreen or not). The option is chosen when the hold completes (once per hold); while the chord is held the game sees neither the chord nor the direction.
 
-| Chord | Effect |
-|---|---|
-| A+B+C + **Left** | toggle **auto-repeat B**: B held is delivered as B pressed every other frame |
-| A+B+C + **Right** | toggle **B and C swapped** |
+| Chord | Effect | Gameplay-changing |
+|---|---|---|
+| A+B+C + **Left** | toggle **auto-repeat B**: B held is delivered as B pressed every other frame | yes (input) |
+| A+B+C + **Right** | toggle **B and C swapped** | yes (input) |
+| A+B+C + **Down** | toggle **reduced damage**: half of the hit points lost are kept, the odd one is carried; a drop to 0 is always charged in full (never a revival) | yes |
+| A+B+C + **Up** | **practice restore** (once per hold): hit points to their maximum. A player at 0 is never revived | yes |
 
-There is no on-screen indicator; toggle again to switch off. The options are part of the mod state (save states, rewind and replay carry them) and reset to OFF with a game reset. They change only the input the game sees, never the game's memory.
+**Indicator.** A one-line notice at the bottom centre of the picture (black box, white text, the existing `overlay.rgba` capability) shows a change for two seconds (`AUTO-REPEAT ON`, `B/C SWAP OFF`, `REDUCED DAMAGE ON`, `PRACTICE RESTORE`), and while A+B+C is held it shows the current set so it can be checked without changing anything. Nothing is drawn otherwise. The notice never reaches guest memory; its timer is part of the mod state, so save states, rewind and replay show it at the same frame. The options are part of the mod state (save states, rewind and replay carry them) and reset to OFF, with the notice, at a game reset.
 
-## Widescreen: how it works and what it recognises
+**Hit points (the earlier contradiction resolved).** An earlier version of this README listed health as "not located" while its own gate already read 0x1A72. Measured: the word at work RAM 0x1A72 is the player's hit points (200 at the start, 0 on the game-over, title and slot screens), the word before it (0x1A70) is their maximum (the status screen shows the pair), and 0x1842 is a display copy. 0x1A72 is the authoritative value: a write to it is kept by the game, which then charges its own damage against it. In the game, on a map where a 600-frame walk costs 120 hit points with the options OFF, reduced damage costs 60 (exactly half), the practice restore returns the hit points to the maximum, and toggling reduced damage twice gives the original outcome.
 
-The picture stays the game's native 320 pixels; the host's generic extension presents the plane columns beside it (the planes are 64 x 32 cells) and the sprites the game already submitted, centred. The provider declares a scene only on the **42 maps that passed verification** (below): the current map is the word at work RAM 0x0E40 (region in the high byte, map in the low byte; the game's own map-entry routine at ROM 0xC8AA stores it), and the player must have hit points (work RAM 0x1A72 > 0), which closes the gate on the game-over screen (the map word keeps its value there) and on the title and slot screens. The scene id is the map's region (`region-02`, ...), because a manifest declares at most 32 scenes; the per-map list is in the provider. Every other map, and every screen without a map, keeps the original presentation. The ring-menu, ITEM, STATUS and MAP screens are drawn over the live map and keep its presentation.
+## Widescreen: authored scenery
 
-## How every map was reached
+The game decompresses the current map into work RAM when it enters a map (its loader puts every map after a 4-byte header) and keeps, for each of the two planes, a scroll record: the camera, the scroll values it writes to the VDP, the map's address, width, height and row stride, and a flag that says whether the plane is drawn from the map or filled with one blank tile. It copies map words to the plane verbatim and wraps around the map, but **it draws only the 41 x 29 cells around the picture**, so the cells beside the picture hold the previous map's leftovers. That is why the generic extension failed on the beach and the village and on most maps (the earlier measurement: 112 maps with stale margins).
 
-The game has 20 map regions; every map change goes through one routine (ROM 0xC90E, called only by the warp code) that turns a map id into the map's record. A **private, never-published** tool replaced that routine with a hook that hands the game a chosen map id, its record and the spawn position taken from one of the game's own exit records, so the game's normal warp loads the chosen map. The exit records list **178 destination maps**; the starting beach (`0x001B`) was added: **179 maps**. The tool is not part of this package.
+This provider rebuilds those cells from the same map and hands them to the host as **two scenery windows per plane** (16 x 30 cells each, left and right of the picture) through the existing `scenery.words` capability; the host composites them and the sprites the game already submitted. It is generic over the game's own map format: no map, tile or table of the game is in the package, no map is special-cased, and the decoder is the game's own (the provider reads its output).
 
-## Method per map (16:9)
+**Self-check against the produced frame (exact-frame render).** Everything is read from the frame view of the frame being produced (its work-RAM copy and VRAM, product ADR 0320). Before anything is declared, every one of the 1,120 visible cells of both planes must equal what the model predicts, the horizontal scroll must be one value for the whole picture (no per-line scroll) and the vertical scroll must not be per column. The work-RAM copy can be one camera step ahead of the frame's VRAM, so the record's offset and its eight neighbours are tried and the frame itself decides. A frame that fails (a fade, a transition, the game-over screen, an effect the model does not describe) declares nothing and keeps the original presentation for that frame.
 
-The generic extension can only be correct where the plane cells beside the picture were written by the game for the current map. A cell the game never writes keeps whatever the previous map left there. So each map was entered **from three different previous maps** (directly from the beach, via map `0x0002`, via map `0x0C05`; chosen so that no plane cell holds the same value in all three) and the player was held still; then the same entry was repeated with **four scripted walks** (right, left, down then right, up then left). For each state, a margin pixel counts as **stale** if its plane cell differs between the three histories **and** the pixel would be seen (plane A on top unless transparent, plane B where A is transparent or where B has priority over a low-priority A; computed from the saved tile data). A map is **verified** only if no stale pixel is visible at entry or after any walk that could be compared, and no other measurement contradicts it (a single-history motion comparison; maps where it disagreed are listed as unverified). The real provider was then run on every map: it opened its gate on exactly the 42 verified maps and on no other (179 of 179 as intended), and closed it on the game-over screen.
+**Placement.** The game clamps its camera to the map ([0, (width - 40) x 8]), so every map column is world the game itself can show. The view is placed inside the map: aligned left at the first column, right at the last, centred in the middle, with a slow ramp in between (at most 1/6 pixel per camera pixel). A map narrower than the 16:9 view is declined.
 
-**Result: 42 verified, 112 declined, 25 unverified.** Most maps fail because their background plane (B) is drawn only for the 320-pixel picture: the cells beside it are the previous map's leftovers and show through the transparent parts of plane A (the median map has 90 % of its plane-B margin cells stale). **The beach, measured this way, fails too:** 526 of 17,472 margin pixels at entry (3 %) and up to 1,311 after walking are stale plane-B cells seen through plane A; these are the two water-edge seams of the earlier survey. It is declined (an earlier version of this package declared it). Making the failing maps correct needs authored scenery, which needs the map's tile-block data: it is not in work RAM (searched), and the provider can read at most 4,096 bytes of ROM per revision at render time (product ADR 0321). 21:9 is not declared for any map (every plane is 512 px; a 21:9 view is 522 px).
+## Widescreen coverage
 
-| Region | Maps | Verified | Declined | Unverified |
+**How every map was reached.** The game has 20 map regions; every map change goes through one routine that turns a map id into the map's record. A **private, never-published** development build replaced that routine with a hook that hands the game a chosen map id, its record and a spawn position taken from one of the game's own exit records, so the game's normal warp loads the chosen map. The exit records list **178 destination maps**; the starting beach (`0x001B`) was added: **179 maps**. The selector is not part of the package.
+
+**Method.** A development build of this provider (the same scenery code, plus the selector and a per-frame decision log) entered every map and walked it in five scripted ways (standing, right, left, down then right, up then left): 895 walks. A map is **verified** when it was declared in every walk that landed on it and the self-check never rejected it persistently. Then: (1) **three-history regression:** every map entered again from three different previous maps (directly from the beach, via `0x0002`, via `0x0C05`); the windows are a pure function of the decompressed map and the camera, and that map is byte-identical in all histories for 164 of the 165 verified maps that landed in at least two of them (the exception, `0x0004`, is a map whose own buffer the game changes; the windows follow the live buffer and are checked every frame); (2) **model check:** on representative states the model predicts the visible cells of 202 of 204 measured map-planes exactly, and the rebuilt margin cells equal the cells the game itself draws when the camera later reaches them in 99.2 % of 2.13 million compared cells (the remainder are the game's own animated tiles); (3) **flicker:** across 60 maps with any rejection after entry, steady-state single-frame fallbacks to the original presentation occur in 0.13 % of frames (excluding the declined `0x0B0F`); (4) **visual inspection** of composed 16:9 frames of the beach, the village and maps of every region.
+
+**Result: 174 verified (97.2 %), 5 declined.** Before this refinement: 42 verified, 112 declined, 25 unverified (generic extension).
+
+| Region | Maps | Verified | Declined |
+|---|---|---|---|
+| 0 | 27 | 26 | 1 |
+| 1 | 4 | 4 | 0 |
+| 2 | 9 | 9 | 0 |
+| 3 | 7 | 7 | 0 |
+| 4 | 1 | 1 | 0 |
+| 5 | 15 | 15 | 0 |
+| 6 | 17 | 17 | 0 |
+| 7 | 6 | 6 | 0 |
+| 8 | 8 | 7 | 1 |
+| 9 | 13 | 13 | 0 |
+| 10 | 19 | 19 | 0 |
+| 11 | 16 | 14 | 2 |
+| 12 | 24 | 24 | 0 |
+| 13 | 1 | 0 | 1 |
+| 14 | 5 | 5 | 0 |
+| 15 | 2 | 2 | 0 |
+| 16 | 1 | 1 | 0 |
+| 17 | 2 | 2 | 0 |
+| 19 | 1 | 1 | 0 |
+| 20 | 1 | 1 | 0 |
+
+**The beach (`0x001B`)**, on the natural new-game route (8,000 frames): declared in 5,017 of the 5,033 frames on the map (99.7 %; the others are the entry fade and two self-check fallbacks); the shoreline, fences and boats continue seamlessly into both margins. **The first village (`0x0001`)**: declared in all five walks with no rejection after the entry fade; the houses and fences continue across both margins in every entry history (the view placement follows the camera, so the HUD sits where the game draws it in the picture).
+
+**21:9 is not declared.** A 21:9 view needs 101 pixels per side and the windows carry at most 100 (16 columns with slack); it is a package version bump with a wider window and new verification, not a redesign, and it was deferred until 16:9 is accepted.
+
+<details><summary>Every map: verdict and measured evidence (179 rows)</summary>
+
+| Map | Region | Map in region | 16:9 | Measured evidence |
 |---|---|---|---|---|
-| 0 | 27 | 0 | 27 | 0 |
-| 1 | 4 | 0 | 4 | 0 |
-| 2 | 9 | 1 | 8 | 0 |
-| 3 | 7 | 2 | 4 | 1 |
-| 4 | 1 | 0 | 1 | 0 |
-| 5 | 15 | 3 | 10 | 2 |
-| 6 | 17 | 9 | 4 | 4 |
-| 7 | 6 | 1 | 4 | 1 |
-| 8 | 8 | 0 | 8 | 0 |
-| 9 | 13 | 4 | 7 | 2 |
-| 10 | 19 | 9 | 7 | 3 |
-| 11 | 16 | 2 | 4 | 10 |
-| 12 | 24 | 7 | 15 | 2 |
-| 13 | 1 | 0 | 1 | 0 |
-| 14 | 5 | 0 | 5 | 0 |
-| 15 | 2 | 2 | 0 | 0 |
-| 16 | 1 | 0 | 1 | 0 |
-| 17 | 2 | 2 | 0 | 0 |
-| 19 | 1 | 0 | 1 | 0 |
-| 20 | 1 | 0 | 1 | 0 |
-
-<details><summary>Every map: verdict and measured reason (179 rows)</summary>
-
-| Map | Region | Map in region | 16:9 | Measured reason |
-|---|---|---|---|---|
-| `0x0001` | 0 | 1 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0002` | 0 | 2 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0003` | 0 | 3 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0004` | 0 | 4 | declined | entry: 17472 of 17472 margin pixels (100.0%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0005` | 0 | 5 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0006` | 0 | 6 | declined | entry: 9023 of 17472 margin pixels (51.6%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0008` | 0 | 8 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0009` | 0 | 9 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x000A` | 0 | 10 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x000B` | 0 | 11 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x000C` | 0 | 12 | declined | entry: 8767 of 17472 margin pixels (50.2%) are stale leftovers that differ between entry histories and would be visible |
-| `0x000D` | 0 | 13 | declined | entry: 8736 of 17472 margin pixels (50.0%) are stale leftovers that differ between entry histories and would be visible |
-| `0x000E` | 0 | 14 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x000F` | 0 | 15 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0010` | 0 | 16 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0011` | 0 | 17 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0012` | 0 | 18 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0013` | 0 | 19 | declined | entry: 8736 of 17472 margin pixels (50.0%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0014` | 0 | 20 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0015` | 0 | 21 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0016` | 0 | 22 | declined | entry: 6405 of 17472 margin pixels (36.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0017` | 0 | 23 | declined | entry: 13821 of 17472 margin pixels (79.1%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0018` | 0 | 24 | declined | entry: 13645 of 17472 margin pixels (78.1%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0019` | 0 | 25 | declined | entry: 8508 of 17472 margin pixels (48.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x001A` | 0 | 26 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x001B` | 0 | 27 | declined | entry: 526 of 17472 margin pixels (3.0%) are stale leftovers that differ between entry histories and would be visible |
-| `0x001C` | 0 | 28 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0101` | 1 | 1 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0102` | 1 | 2 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0108` | 1 | 8 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0109` | 1 | 9 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0200` | 2 | 0 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0201` | 2 | 1 | declined | entry: 12466 of 17472 margin pixels (71.3%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0202` | 2 | 2 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0203` | 2 | 3 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0204` | 2 | 4 | declined | entry: 11875 of 17472 margin pixels (68.0%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0205` | 2 | 5 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0206` | 2 | 6 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0207` | 2 | 7 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0208` | 2 | 8 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0300` | 3 | 0 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0301` | 3 | 1 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0302` | 3 | 2 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0303` | 3 | 3 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x0304` | 3 | 4 | declined | entry: 320 of 17472 margin pixels (1.8%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0305` | 3 | 5 | declined | entry: 270 of 17472 margin pixels (1.5%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0306` | 3 | 6 | declined | entry: 15736 of 17472 margin pixels (90.1%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0400` | 4 | 0 | declined | entry: 10304 of 17472 margin pixels (59.0%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0500` | 5 | 0 | declined | entry: 14688 of 17472 margin pixels (84.1%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0501` | 5 | 1 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0502` | 5 | 2 | declined | entry: 8774 of 17472 margin pixels (50.2%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0503` | 5 | 3 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0504` | 5 | 4 | unverified | entry and walks clean across histories, but the single-history motion comparison disagreed (plane A 1.0, plane B 0.9801) |
-| `0x0505` | 5 | 5 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0506` | 5 | 6 | unverified | entry and walks clean across histories, but the single-history motion comparison disagreed (plane A 0.5185, plane B 0.0247) |
-| `0x0507` | 5 | 7 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0508` | 5 | 8 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0509` | 5 | 9 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x050A` | 5 | 10 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x050B` | 5 | 11 | declined | entry: 86 of 17472 margin pixels (0.5%) are stale leftovers that differ between entry histories and would be visible |
-| `0x050C` | 5 | 12 | declined | entry: 79 of 17472 margin pixels (0.5%) are stale leftovers that differ between entry histories and would be visible |
-| `0x050D` | 5 | 13 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x050E` | 5 | 14 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0600` | 6 | 0 | unverified | entry and walks clean across histories, but the single-history motion comparison disagreed (plane A 0.0, plane B None) |
-| `0x0601` | 6 | 1 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0602` | 6 | 2 | unverified | entry and walks clean across histories, but the single-history motion comparison disagreed (plane A 0.1077, plane B None) |
-| `0x0603` | 6 | 3 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0604` | 6 | 4 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0605` | 6 | 5 | declined | walks: up to 3864 visible stale pixels after scrolling |
-| `0x0606` | 6 | 6 | declined | entry: 155 of 17472 margin pixels (0.9%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0607` | 6 | 7 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0608` | 6 | 8 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0609` | 6 | 9 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x060A` | 6 | 10 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x060B` | 6 | 11 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x060C` | 6 | 12 | declined | entry: 6832 of 17472 margin pixels (39.1%) are stale leftovers that differ between entry histories and would be visible |
-| `0x060D` | 6 | 13 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x060E` | 6 | 14 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x060F` | 6 | 15 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0610` | 6 | 16 | declined | entry: 7611 of 17472 margin pixels (43.6%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0700` | 7 | 0 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0701` | 7 | 1 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0702` | 7 | 2 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0703` | 7 | 3 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0704` | 7 | 4 | unverified | entry clean, but no walk could be compared across histories (the camera differed between histories) |
-| `0x0705` | 7 | 5 | declined | entry: 112 of 17472 margin pixels (0.6%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0800` | 8 | 0 | declined | entry: 8736 of 17472 margin pixels (50.0%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0801` | 8 | 1 | declined | entry: 8736 of 17472 margin pixels (50.0%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0802` | 8 | 2 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0803` | 8 | 3 | declined | entry: 9480 of 17472 margin pixels (54.3%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0804` | 8 | 4 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0805` | 8 | 5 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0806` | 8 | 6 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0807` | 8 | 7 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0900` | 9 | 0 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0901` | 9 | 1 | unverified | entry and walks clean across histories, but the single-history motion comparison disagreed (plane A 0.8139, plane B None) |
-| `0x0902` | 9 | 2 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0903` | 9 | 3 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0904` | 9 | 4 | **verified** | entry: 0 stale visible pixels of 17472; 2 walks compared across histories, 0 stale visible pixels |
-| `0x0905` | 9 | 5 | declined | entry: 8736 of 17472 margin pixels (50.0%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0906` | 9 | 6 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0907` | 9 | 7 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0908` | 9 | 8 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0909` | 9 | 9 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x090A` | 9 | 10 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x090B` | 9 | 11 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x090C` | 9 | 12 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0A00` | 10 | 0 | declined | entry: 430 of 17472 margin pixels (2.5%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0A01` | 10 | 1 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0A02` | 10 | 2 | declined | entry: 9480 of 17472 margin pixels (54.3%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0A03` | 10 | 3 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0A04` | 10 | 4 | unverified | entry and walks clean across histories, but the single-history motion comparison disagreed (plane A 0.2143, plane B None) |
-| `0x0A05` | 10 | 5 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0A06` | 10 | 6 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0A07` | 10 | 7 | **verified** | entry: 0 stale visible pixels of 17472; 2 walks compared across histories, 0 stale visible pixels |
-| `0x0A08` | 10 | 8 | **verified** | entry: 0 stale visible pixels of 17472; 2 walks compared across histories, 0 stale visible pixels |
-| `0x0A09` | 10 | 9 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0A0A` | 10 | 10 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0A0B` | 10 | 11 | declined | entry: 71 of 17472 margin pixels (0.4%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0A0C` | 10 | 12 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0A0D` | 10 | 13 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0A0E` | 10 | 14 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0A0F` | 10 | 15 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0A10` | 10 | 16 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0A11` | 10 | 17 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0A12` | 10 | 18 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0B00` | 11 | 0 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0B01` | 11 | 1 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0B02` | 11 | 2 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0B03` | 11 | 3 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0B04` | 11 | 4 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0B05` | 11 | 5 | **verified** | entry: 0 stale visible pixels of 17472; 2 walks compared across histories, 0 stale visible pixels |
-| `0x0B06` | 11 | 6 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0B07` | 11 | 7 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0B08` | 11 | 8 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0B09` | 11 | 9 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0B0A` | 11 | 10 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0B0B` | 11 | 11 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0B0C` | 11 | 12 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0B0D` | 11 | 13 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0B0E` | 11 | 14 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0B0F` | 11 | 15 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x0C00` | 12 | 0 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x0C01` | 12 | 1 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x0C02` | 12 | 2 | declined | entry: 15808 of 17472 margin pixels (90.5%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C03` | 12 | 3 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x0C04` | 12 | 4 | **verified** | entry: 0 stale visible pixels of 17472; 2 walks compared across histories, 0 stale visible pixels |
-| `0x0C05` | 12 | 5 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x0C06` | 12 | 6 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C07` | 12 | 7 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C08` | 12 | 8 | **verified** | entry: 0 stale visible pixels of 17472; 2 walks compared across histories, 0 stale visible pixels |
-| `0x0C09` | 12 | 9 | declined | entry: 8736 of 17472 margin pixels (50.0%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C0A` | 12 | 10 | declined | entry: 14349 of 17472 margin pixels (82.1%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C0B` | 12 | 11 | declined | entry: 9087 of 17472 margin pixels (52.0%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C0C` | 12 | 12 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0C0D` | 12 | 13 | unverified | not reachable by redirect: the map sends the player to a neighbouring map on entry at this story state, or never landed |
-| `0x0C0E` | 12 | 14 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C0F` | 12 | 15 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C10` | 12 | 16 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C11` | 12 | 17 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C12` | 12 | 18 | declined | entry: 14176 of 17472 margin pixels (81.1%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C13` | 12 | 19 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C14` | 12 | 20 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C15` | 12 | 21 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x0C16` | 12 | 22 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0C17` | 12 | 23 | declined | entry: 82 of 17472 margin pixels (0.5%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0D00` | 13 | 0 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0E00` | 14 | 0 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0E01` | 14 | 1 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0E02` | 14 | 2 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0E03` | 14 | 3 | declined | entry: 8736 of 17472 margin pixels (50.0%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0E04` | 14 | 4 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x0F00` | 15 | 0 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x0F01` | 15 | 1 | **verified** | entry: 0 stale visible pixels of 17472; 3 walks compared across histories, 0 stale visible pixels |
-| `0x1000` | 16 | 0 | declined | entry: 12952 of 17472 margin pixels (74.1%) are stale leftovers that differ between entry histories and would be visible |
-| `0x1100` | 17 | 0 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x1101` | 17 | 1 | **verified** | entry: 0 stale visible pixels of 17472; 4 walks compared across histories, 0 stale visible pixels |
-| `0x1300` | 19 | 0 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
-| `0x1400` | 20 | 0 | declined | entry: 15680 of 17472 margin pixels (89.7%) are stale leftovers that differ between entry histories and would be visible |
+| `0x0001` | 0 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0002` | 0 | 2 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0003` | 0 | 3 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0004` | 0 | 4 | **verified** | declared in 5 of 5 walks; map data differs between 3 entry histories (the game's own buffer changes; the windows follow it and are checked every frame) |
+| `0x0005` | 0 | 5 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 2 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0006` | 0 | 6 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0008` | 0 | 8 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 1 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0009` | 0 | 9 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1439 steady frames |
+| `0x000A` | 0 | 10 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 2 single-frame self-check fallbacks in 1440 steady frames |
+| `0x000B` | 0 | 11 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 960 steady frames |
+| `0x000C` | 0 | 12 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 3 single-frame self-check fallbacks in 1440 steady frames |
+| `0x000D` | 0 | 13 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1440 steady frames |
+| `0x000E` | 0 | 14 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 1 single-frame self-check fallbacks in 1440 steady frames |
+| `0x000F` | 0 | 15 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0010` | 0 | 16 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0011` | 0 | 17 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 959 steady frames |
+| `0x0012` | 0 | 18 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0013` | 0 | 19 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 600 steady frames |
+| `0x0014` | 0 | 20 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0015` | 0 | 21 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 1 single-frame self-check fallbacks in 960 steady frames |
+| `0x0016` | 0 | 22 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0017` | 0 | 23 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 3 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0018` | 0 | 24 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0019` | 0 | 25 | declined | plane B is a fixed backdrop (its camera stays at 0 while plane A scrolls): a wider view needs backdrop columns left of its first column, which the map does not have (view outside the map, every frame) |
+| `0x001A` | 0 | 26 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x001C` | 0 | 28 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0101` | 1 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0102` | 1 | 2 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1438 steady frames |
+| `0x0108` | 1 | 8 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0109` | 1 | 9 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0200` | 2 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0201` | 2 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 960 steady frames |
+| `0x0202` | 2 | 2 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0203` | 2 | 3 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 960 steady frames |
+| `0x0204` | 2 | 4 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0205` | 2 | 5 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1438 steady frames |
+| `0x0206` | 2 | 6 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0207` | 2 | 7 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0208` | 2 | 8 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0300` | 3 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0301` | 3 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0302` | 3 | 2 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0303` | 3 | 3 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0304` | 3 | 4 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0305` | 3 | 5 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0306` | 3 | 6 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 2 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0400` | 4 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 8 single-frame self-check fallbacks in 1436 steady frames |
+| `0x0500` | 5 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0501` | 5 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0502` | 5 | 2 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 600 steady frames |
+| `0x0503` | 5 | 3 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0504` | 5 | 4 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0505` | 5 | 5 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0506` | 5 | 6 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0507` | 5 | 7 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0508` | 5 | 8 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0509` | 5 | 9 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x050A` | 5 | 10 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 5 single-frame self-check fallbacks in 1439 steady frames |
+| `0x050B` | 5 | 11 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x050C` | 5 | 12 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x050D` | 5 | 13 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x050E` | 5 | 14 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0600` | 6 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0601` | 6 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0602` | 6 | 2 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0603` | 6 | 3 | **verified** | declared in 5 of 5 walks; only the selector route landed at this story state (one history); 0 single-frame self-check fallbacks in 0 steady frames |
+| `0x0604` | 6 | 4 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0605` | 6 | 5 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0606` | 6 | 6 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0607` | 6 | 7 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0608` | 6 | 8 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0609` | 6 | 9 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x060A` | 6 | 10 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x060B` | 6 | 11 | **verified** | declared in 5 of 5 walks; map data identical in 2 of 2 entry histories |
+| `0x060C` | 6 | 12 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x060D` | 6 | 13 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x060E` | 6 | 14 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x060F` | 6 | 15 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0610` | 6 | 16 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0700` | 7 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0701` | 7 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 1 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0702` | 7 | 2 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 2 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0703` | 7 | 3 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 2 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0704` | 7 | 4 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 39 single-frame self-check fallbacks in 471 steady frames |
+| `0x0705` | 7 | 5 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0800` | 8 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0801` | 8 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1080 steady frames |
+| `0x0802` | 8 | 2 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 1 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0803` | 8 | 3 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0804` | 8 | 4 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1438 steady frames |
+| `0x0805` | 8 | 5 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0806` | 8 | 6 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0807` | 8 | 7 | declined | neither plane is drawn from a map (both are filled with the blank tile): a screen the game builds another way; nothing to rebuild |
+| `0x0900` | 9 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0901` | 9 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0902` | 9 | 2 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 960 steady frames |
+| `0x0903` | 9 | 3 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0904` | 9 | 4 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0905` | 9 | 5 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0906` | 9 | 6 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0907` | 9 | 7 | **verified** | declared in 5 of 5 walks; only the selector route landed at this story state (one history) |
+| `0x0908` | 9 | 8 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0909` | 9 | 9 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x090A` | 9 | 10 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x090B` | 9 | 11 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x090C` | 9 | 12 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A00` | 10 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A01` | 10 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 1 single-frame self-check fallbacks in 960 steady frames |
+| `0x0A02` | 10 | 2 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A03` | 10 | 3 | **verified** | declared in 5 of 5 walks; only the selector route landed at this story state (one history) |
+| `0x0A04` | 10 | 4 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A05` | 10 | 5 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A06` | 10 | 6 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A07` | 10 | 7 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A08` | 10 | 8 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A09` | 10 | 9 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 959 steady frames |
+| `0x0A0A` | 10 | 10 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A0B` | 10 | 11 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A0C` | 10 | 12 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 1 single-frame self-check fallbacks in 960 steady frames |
+| `0x0A0D` | 10 | 13 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A0E` | 10 | 14 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A0F` | 10 | 15 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1438 steady frames |
+| `0x0A10` | 10 | 16 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A11` | 10 | 17 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0A12` | 10 | 18 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0B00` | 11 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 960 steady frames |
+| `0x0B01` | 11 | 1 | **verified** | declared in 5 of 5 walks; only the selector route landed at this story state (one history); 0 single-frame self-check fallbacks in 480 steady frames |
+| `0x0B02` | 11 | 2 | declined | a pass-through at this story state (the game moves the player on to 0x0B03 at once); while it is shown the wider view would leave the map |
+| `0x0B03` | 11 | 3 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0B04` | 11 | 4 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0B05` | 11 | 5 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0B06` | 11 | 6 | **verified** | declared in 5 of 5 walks; only the selector route landed at this story state (one history); 0 single-frame self-check fallbacks in 600 steady frames |
+| `0x0B07` | 11 | 7 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 960 steady frames |
+| `0x0B08` | 11 | 8 | **verified** | declared in 5 of 5 walks; only the selector route landed at this story state (one history); 0 single-frame self-check fallbacks in 0 steady frames |
+| `0x0B09` | 11 | 9 | **verified** | declared in 5 of 5 walks; map data identical in 2 of 2 entry histories |
+| `0x0B0A` | 11 | 10 | **verified** | declared in 5 of 5 walks; only the selector route landed at this story state (one history); 0 single-frame self-check fallbacks in 0 steady frames |
+| `0x0B0B` | 11 | 11 | **verified** | declared in 5 of 5 walks; only the selector route landed at this story state (one history) |
+| `0x0B0C` | 11 | 12 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0B0D` | 11 | 13 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0B0E` | 11 | 14 | **verified** | declared in 5 of 5 walks; only the selector route landed at this story state (one history) |
+| `0x0B0F` | 11 | 15 | declined | plane B disagrees with the model in every frame after entry (the game changes that plane beyond the map data); the self-check rejects it |
+| `0x0C00` | 12 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C01` | 12 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C02` | 12 | 2 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 5 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0C03` | 12 | 3 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C04` | 12 | 4 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C05` | 12 | 5 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C06` | 12 | 6 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C07` | 12 | 7 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0C08` | 12 | 8 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C09` | 12 | 9 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1080 steady frames |
+| `0x0C0A` | 12 | 10 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0C0B` | 12 | 11 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C0C` | 12 | 12 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 600 steady frames |
+| `0x0C0D` | 12 | 13 | **verified** | declared in 5 of 5 walks; map data identical in 2 of 2 entry histories; 0 single-frame self-check fallbacks in 720 steady frames |
+| `0x0C0E` | 12 | 14 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C0F` | 12 | 15 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 720 steady frames |
+| `0x0C10` | 12 | 16 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C11` | 12 | 17 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C12` | 12 | 18 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0C13` | 12 | 19 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C14` | 12 | 20 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C15` | 12 | 21 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C16` | 12 | 22 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0C17` | 12 | 23 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0D00` | 13 | 0 | declined | neither plane is drawn from a map (both are filled with the blank tile): a screen the game builds another way; nothing to rebuild |
+| `0x0E00` | 14 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1439 steady frames |
+| `0x0E01` | 14 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1440 steady frames |
+| `0x0E02` | 14 | 2 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 0 single-frame self-check fallbacks in 1439 steady frames |
+| `0x0E03` | 14 | 3 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0E04` | 14 | 4 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0F00` | 15 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x0F01` | 15 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x1000` | 16 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x1100` | 17 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x1101` | 17 | 1 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories |
+| `0x1300` | 19 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 3 single-frame self-check fallbacks in 1439 steady frames |
+| `0x1400` | 20 | 0 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 2 single-frame self-check fallbacks in 1440 steady frames |
+| `0x001B` | 0 | 27 | **verified** | declared in 5 of 5 walks; map data identical in 3 of 3 entry histories; 3 single-frame self-check fallbacks in 1758 steady frames |
 
 </details>
 
-## Persistence (the three cases of the G05 specification, all measured)
+## Persistence (the three cases of the G05 specification, all measured with the final package)
 
 The mod never writes cartridge SRAM (no capability exists). That is necessary, not sufficient; the cases:
 
-1. **Options OFF, same route and save timing (the T049 route including SAVE, 12,003 frames).** The modded program's battery save is **byte-identical to the one written by a no-op reference mod** (same host path), and differs from the vanilla program's save in 6 bytes (three bytes stored in two copies; not attributed, consistent with play-time fields). The same difference exists with the no-op mod, so it comes from the product's scheduled-mod-host path, not from this provider; see "Vanilla equivalence" below. This case's byte-equality criterion against the vanilla program is therefore **not met**; the measured delta is recorded, not hidden.
-2. **Options ON.** With auto-repeat enabled before the ring menu, the in-game SAVE (B, UP, B) succeeds, the program shuts down cleanly (`commit stored`), and the restart reads the save back: the game's slot screen shows Diary 1 populated (Rank 1, HP 200/200, play time 0:02) and Diaries 2 to 4 "New Data"; selecting it resumes in the opening area. The written save equals the options-OFF save in this run (the option only changes input timing, not saved state).
-3. **Cross-variant.** A controlled copy of each program's save file into the other program's save directory (a test action, not a product behaviour; the product's per-variant save isolation is untouched): the modded program loads the vanilla-written save and the vanilla program loads the modded-written one; the slot screens are identical to each other and to the same-program restart, and both files are unchanged by the load. An option that makes a save unusable by vanilla does not exist in this package (it writes nothing).
+1. **Options OFF, same route and save timing (the T049 route including SAVE, 12,003 frames).** On the frame-aligned input timing of product task SEG-153-T056, the modded program's battery save is **byte-identical to the vanilla program's**, and so are the final frame, the audio and the full work RAM at the end of the route, at two host slice sizes.
+2. **Options ON.** With auto-repeat enabled on the beach before the ring menu, the in-game SAVE (B, UP, B) succeeds and the written save is **byte-identical** to the options-OFF and vanilla saves (the option changes input timing only, not saved state).
+3. **Cross-variant.** The vanilla program and the modded program each load the vanilla-written save and the options-ON save: the four slot screens are identical (Diary 1 populated) and every file is unchanged by the load. An option that makes a save unusable by vanilla does not exist in this package.
 
 ## Verification (aggregate; the commercial image, frames and traces stay local)
 
-* **Vanilla equivalence, options OFF: partial, with a recorded host-path delta.** The modded program is bit-identical (final frame at the two checkpoints compared, 8,000 and 12,003; audio and save at 12,003) to a **no-op reference mod** on the T049 route, so the provider adds nothing beyond the host's scheduled-mod path. Against the vanilla viewer build, the final frame is identical at 4 of 10 checkpoints (3,000, 6,100, 7,000, 10,200) and at the end of the route (12,003), and differs at the others (animation-phase differences; the audio digest also differs). This is a product-level observation (**named consumer: Beyond Oasis Enhanced; reproducible with any no-op provider on this image; smallest correction: unknown, needs a product investigation of the scheduled-mod-host frame path; not part of this package**), recorded under the G06 contract and not worked around here.
-* **Save state, rewind, replay:** a run that toggled the option off and then loaded a state taken with it on gives the same final frame as the run that never toggled, and differs from the run that toggled without loading; one rewind restore, no fault; two identical runs give identical digests, audio and save.
-* **Unit tests:** `tests/test_beyond_oasis_enhanced.py` (12 tests on fabricated RAM through the mock ABI 2 host: every verified map declared under its region and the manifest listing exactly those regions, unverified maps and screens without a map declined, the game-over screen declined, the manifest requesting no write capability and no writable range, the options, the state codec).
-* **Performance (unthrottled, 12,003 frames of the T049 route; relative cost only):** vanilla about 34.6 s, modded 4:3 about 43.9 s, 16:9 about 42.9 s, 21:9 about 55.5 s, that is about 0.8 ms per frame at 4:3 and 16:9 and about 1.7 ms at 21:9, against a 16.7 ms frame at 60 Hz (the host ran about 3.6 times faster than real time at 21:9).
+* **Vanilla equivalence, options OFF: met on the frame-aligned input timing of product task SEG-153-T056.** Investigation of the earlier delta: the viewer applied the host's pad sample at the end of each host slice, which falls inside a guest frame, so the same input reached the guest at a different instruction whenever anything changed the slice timing; the vanilla build itself diverged from itself under a different slice size, and runs without input were always identical. That is a product defect, not this package's: product task **SEG-153-T056** commits the pad at the guest frame boundary (with a regression test that fails without the correction). With it, the final package with options OFF is bit-identical to vanilla (final frame, audio, save, full work RAM) on two routes (the T049 save route, 12,003 frames, and the 8,000-frame beach route) at two slice sizes each. **On the product pinned in `scripts/PRODUCT_REF` (before T056), the delta remains** and is the same with a no-op reference mod; W05's eligibility depends on T056.
+* **Save state, rewind, replay:** a run that toggled the option off and then loaded a state taken with it on gives the same final frame as the run that never toggled, and differs from the run that toggled without loading; rewind restores without a fault; two identical runs give identical digests, audio and save.
+* **Unit tests:** `tests/test_beyond_oasis_enhanced.py` (20 tests on fabricated RAM and a fabricated frame through the mock ABI 2 host: the verified list against the manifest's regions, the windows built from the map at the frame's own offset, the one-step calibration and the rejection of a larger offset, a frame that disagrees with the model, per-line scroll, unverified maps, the game-over screen and the original presentation declined, the hit-point options, the notice and its timer in the state, the state codec).
+* **Performance (unthrottled, 12,003 frames of the T049 route; relative cost only):** vanilla about 35.1 s, modded 4:3 about 43.7 s, 16:9 about 43.6 s (authored scenery included), 21:9 (host path only, nothing declared) about 56.5 s: about 0.7 ms per frame at 4:3 and 16:9 against a 16.7 ms frame at 60 Hz; the scenery itself costs no measurable time beyond the host's scheduled-mod path.
 
 ## Limitations and deferred features
 
-* Only the 42 verified maps are declared, 16:9 only, centred; no authored scenery; no placement (no camera or bounds record was located). 112 maps fail with measured stale margins (including the opening beach and the first village) and 25 could not be verified (16 send the player to a neighbouring map on entry at this story state, others were contradicted or could not be compared); they keep the original presentation. On the normal new-game route nothing is extended until the first verified map is reached.
-* **Deferred, with the measured reason:** practice and accessibility (health and spirit refill, damage scale: the player's health and spirit scalars were not located within the step 0 budget), HUD numerics (same), ring-menu or inventory convenience (not located), direct save features (non-goal: the mod never writes SRAM). Nothing was emulated by guesswork.
-* There is no on-screen indicator for the options. The vanilla-equivalence delta above is a product-level limitation.
+* 174 of 179 maps at 16:9; five declined with the measured reason above; single-frame fallbacks to the original presentation at about 0.1 % of frames (fail-closed by design). Bounded walks of every map, not a full play-through: maps whose content changes with story state were checked at the story state the selector reached.
+* 21:9 is deferred (above). Objects appear when the original game creates them, so pop-in at the wider edges is a documented limitation.
+* **Deferred, with the reason:** spirit refill (the spirit scalar was not confirmed by a write), HUD numerics (the native HUD is sufficient), ring-menu or inventory convenience (not located), direct save features (non-goal: the mod never writes SRAM).
 * Other regions and revisions fail closed (the identity is the SHA-256 above).
