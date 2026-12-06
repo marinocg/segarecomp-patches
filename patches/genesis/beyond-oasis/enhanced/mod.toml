@@ -28,20 +28,26 @@ required = ["input.intercept", "input.read", "memory.read.m68k.work_ram", "scene
 [state]
 schema = 1
 
-# The game's mode word (0x035C): the beach class is recognised by two observed values.
+# Three area words (0x0E40, 0x173C, 0x1D1A): constant per loaded area, zero where no map is loaded.
 [[memory]]
 revision = "usa"
 space = "m68k.work_ram"
-offset = 860
+offset = 3648
 length = 2
 access = "read"
 
-# The player's screen-relative position (0x1972 x, 0x1974 y): nonzero only while a controllable player is on a map.
 [[memory]]
 revision = "usa"
 space = "m68k.work_ram"
-offset = 6514
-length = 4
+offset = 5948
+length = 2
+access = "read"
+
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 7450
+length = 2
 access = "read"
 
 [geometry]

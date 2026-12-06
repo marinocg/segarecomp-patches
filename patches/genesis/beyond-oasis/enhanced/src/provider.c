@@ -1,19 +1,20 @@
 /* Beyond Oasis (Genesis, USA): widescreen for the verified beach class and chord-selected control options, ONE native ABI 2 provider (strict C11).
  *
  * Widescreen: the picture stays the game's native 320 pixels; the host presents the VDP plane columns and the sprites the game already submitted beyond it (the generic extension). This provider only declares the scene
- * class it has verified, so every other class (menus, name entry, cutscenes, caves, any map not verified) is left to the host's original presentation. The beach is recognised by the game's mode word at work RAM 0x035C
- * (the two values observed there on the beach: 0x0903 in play and 0x0D03 in the opening) together with a controllable player on screen (screen-relative position words 0x1972/0x1974 inside the picture). No camera,
- * map edge or placement is read: the host centres the view. Nothing is authored: plane data of the margins was compared with the same columns when they became visible and equalled them (see README).
+ * class it has verified, so every other class (menus, name entry, cutscenes, the village, caves, any map not verified) is left to the host's original presentation. The beach is recognised by three work-RAM words that
+ * hold a constant, area-specific value while the beach is loaded and zero in every menu, cutscene and screen without a map: 0x0E40 = 27, 0x173C = 3 and 0x1D1A = 20 (the village, the other area that was reached, holds
+ * 1, 1 and 10). No camera, map edge or placement is read: the host centres the view. Nothing is authored: plane data of the beach margins was compared with the same columns when they became visible and equalled them
+ * (see README); the same comparison failed in the village (stale rows after vertical scrolling), which is therefore declined.
  *
  * Options (the only code that changes the game's input; every one is OFF in every session and after every reset): the chord A+B+C of pad 1 held for HOLD_FRAMES guest frames together with ONE direction, evaluated when the
- * hold completes (an edge, once per hold): Left = auto-repeat B (B held is delivered as B pressed every other guest frame), Right = B and C swapped. They apply while a controllable player is on screen (any map, not only the
- * beach). While the chord is held the game sees neither the chord nor the direction. The options live in the mod state (save states, rewind and replay carry them).
+ * hold completes (an edge, once per hold): Left = auto-repeat B (B held is delivered as B pressed every other guest frame), Right = B and C swapped. They apply while a map is loaded (any area, not only the beach). While the chord is held the game sees neither the chord nor the direction. The options live in the mod state (save states, rewind and replay carry them).
  *
  * This package writes NO guest memory and requests no write capability, and it has no access to the cartridge SRAM: the game's own save routine is the only writer of the battery save. */
 #include <segarecomp_mod_genesis.h>
 
-#define MODE_WORD 0x035CU
-#define PLAYER_SCREEN 0x1972U   /* x word, then y word */
+#define AREA_W0 0x0E40U
+#define AREA_W1 0x173CU
+#define AREA_W2 0x1D1AU
 #define BTN_UP 0x01U
 #define BTN_DOWN 0x02U
 #define BTN_LEFT 0x04U
@@ -36,22 +37,24 @@ static uint32_t beach;   /* the beach class was recognised at the latest frame e
 
 static int rd(const SegaModHost *h, uint32_t offset, uint32_t width, uint32_t *value) { return h->read(SEGA_GEN_SPACE_M68K_WORK_RAM, offset, width, value); }
 
-static uint32_t player_on_screen(const SegaModHost *h) {
-  uint32_t x = 0U, y = 0U;
-  if (rd(h, PLAYER_SCREEN, 2U, &x) || rd(h, PLAYER_SCREEN + 2U, 2U, &y)) return 0U;
-  return x >= 1U && x < 320U && y >= 1U && y < 224U ? 1U : 0U;
+static uint32_t area_words(const SegaModHost *h, uint32_t *a, uint32_t *b, uint32_t *c) {
+  return rd(h, AREA_W0, 2U, a) == 0 && rd(h, AREA_W1, 2U, b) == 0 && rd(h, AREA_W2, 2U, c) == 0 ? 1U : 0U;
+}
+
+static uint32_t map_loaded(const SegaModHost *h) {
+  uint32_t a = 0U, b = 0U, c = 0U;
+  return area_words(h, &a, &b, &c) != 0U && a != 0U && c != 0U ? 1U : 0U;
 }
 
 static uint32_t is_beach(const SegaModHost *h) {
-  uint32_t mode = 0U;
-  if (rd(h, MODE_WORD, 2U, &mode)) return 0U;
-  return (mode == 0x0903U || mode == 0x0D03U) && player_on_screen(h) != 0U ? 1U : 0U;
+  uint32_t a = 0U, b = 0U, c = 0U;
+  return area_words(h, &a, &b, &c) != 0U && a == 27U && b == 3U && c == 20U ? 1U : 0U;
 }
 
 static void intercept(const SegaModHost *h) {
   uint32_t pad = 0U, out;
   if (h->input_get(1U, &pad) != 0) return;
-  if (player_on_screen(h) == 0U) { st.hold = 0U; return; }
+  if (map_loaded(h) == 0U) { st.hold = 0U; return; }
   if ((pad & CHORD) == CHORD) {
     if (st.hold <= HOLD_FRAMES) ++st.hold;
     if (st.hold == HOLD_FRAMES) {

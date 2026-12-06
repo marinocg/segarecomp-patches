@@ -10,7 +10,7 @@
 | Revision | the one image below (USA, 8 KiB battery SRAM on the odd lane declared by its header). A title, region or file name is never an identity |
 | Package schema / ABI | schema 3, native ABI 2. Trusted native C11 source: executable, **not sandboxed**; the user approves this exact package identity |
 | Required capabilities | `input.intercept`, `input.read`, `memory.read.m68k.work_ram`, `scenery.words`, `state.mod`. No write capability, no SRAM capability, no function hook, no ROM edit |
-| Guest memory | **reads only**: the mode word and the player's screen-relative position (two declared read-only ranges) |
+| Guest memory | **reads only**: three area words (three declared read-only ranges) |
 | Geometry claim | `aspect_max = 16:9`, one scene `beach` (`scenery`, `actors`) |
 | Product dependencies | a `segarecomp` with the schema 3 / ABI 2 platform (see `scripts/PRODUCT_REF`) |
 
@@ -27,7 +27,7 @@ segarecomp mod build patches/genesis/beyond-oasis/enhanced --out beyond-oasis-en
 
 ## Controls and options (every one OFF in every session and after every reset)
 
-Hold **A + B + C together with one direction on pad 1 for 8 frames** while a controllable player is on screen (any map). The option is chosen when the hold completes (once per hold); while the chord is held the game sees neither the chord nor the direction.
+Hold **A + B + C together with one direction on pad 1 for 8 frames** while a map is loaded (any area, not only the beach). The option is chosen when the hold completes (once per hold); while the chord is held the game sees neither the chord nor the direction.
 
 | Chord | Effect |
 |---|---|
@@ -38,20 +38,26 @@ There is no on-screen indicator; toggle again to switch off. The options are par
 
 ## Widescreen: how it works and what it recognises
 
-The picture stays the game's native 320 pixels; the host's generic extension presents the plane columns beside it (the planes are 64 x 32 cells) and the sprites the game already submitted, centred (no placement is requested: no camera, map edge or bounds record was located). The provider only declares the class it has verified, which it recognises by the game's mode word (work RAM 0x035C: the two values observed on the beach, 0x0903 in play and 0x0D03 in the opening) together with a controllable player on screen. Every other value is declined.
+The picture stays the game's native 320 pixels; the host's generic extension presents the plane columns beside it (the planes are 64 x 32 cells) and the sprites the game already submitted, centred (no placement is requested: no camera, map edge or bounds record was located). The provider only declares the class it has verified. It recognises the beach by three work-RAM words that hold a constant, area-specific value while an area is loaded and zero in every menu, cutscene and screen without a map: 0x0E40 = 27, 0x173C = 3 and 0x1D1A = 20 (found by comparing 25 beach states with 64 village states and checked against the title, slot, name-entry and cave-cutscene frames). The village, the other area that was reached, holds 1, 1 and 10 and is declined. Every other value is declined. (An earlier version keyed on a mode word, which is not an area identifier: the village reads the same mode value as the beach. It was replaced.)
 
-**Beach seams, attributed before any scenery was authored.** Two frames of the earlier survey showed a visible water-edge seam near the margin. Measured: the plane A margin columns equal the same plane columns when they become visible, in every valid comparison at 16:9 (56 of 56 and 140 of 140 cells) and at 21:9 (56 of 56 and 168 of 168), including after a leftward and a rightward walk from the seam frame, so the margins are **not** stale or wrong plane data; plane B is not scrolled (hscroll 0), so its margin is its own wrapped content. A pixel profile of the margin against the native picture of a state with a shifted camera matches to the baseline (86 to 99 % per column; the control inside the picture is 91 %), except in the animated shoreline band (the rows around the water edge change colour between frames) and under sprites. The seams therefore lie in the animated shoreline band, not in plane data; the animation phase was **not** separately proven. Because plane data is correct, **no authored scenery was written**; the generic extension is used.
+**Beach seams, attributed before any scenery was authored.** Two frames of the earlier survey showed a visible water-edge seam near the margin. Measured: the plane A margin columns equal the same plane columns when they become visible, in every valid comparison at 16:9 (56 of 56 and 140 of 140 cells) and at 21:9 (56 of 56 and 168 of 168), including after a leftward and a rightward walk from the seam frame, so the margins are **not** stale or wrong plane data; plane B is not scrolled (hscroll 0), so its margin is its own wrapped content. A pixel profile of the margin against the native picture of a state with a shifted camera matches to the baseline (86 to 99 % per column; the control inside the picture is 91 %), except in the animated shoreline band (the rows around the water edge change colour between frames) and under sprites. The seams therefore lie in the animated shoreline band, not in plane data; the animation phase was **not** separately proven. Because plane data is correct on the beach, **no authored scenery was written** there; the generic extension is used. (The village, measured later, fails the same test through stale rows after vertical scrolling; no such failure was measured on the beach.)
 
 ## Widescreen coverage (per scene class and aspect)
 
-| Scene class | 16:9 | 21:9 | Evidence |
+**How areas were reached.** Beyond Oasis has no level select and its area variable was not located. Areas were reached by natural play: the T049 new-game route to the beach, then scripted walks from saved states (loading a saved state is the cheap restart): north from the beach into the village, and 42 randomised walks of 1,500 to 2,500 frames from two village checkpoints. **All of them stayed in the village: no building interior, cave, dungeon or other area was reached**, so those classes are unverified. The scripted exploration was bounded; the village contains hostile soldiers that kept the player busy.
+
+**Method per class.** Plane-margin comparison (`E2`, 39-pixel margin: the margin columns of a state against the same plane columns where they are visible in a state with a nearby camera; only geometrically valid pairs are counted), composed frames, and the real provider run on the route and on the village walk to prove which frames are accepted.
+
+| Scene class | 16:9 | 21:9 | Evidence / measured reason |
 |---|---|---|---|
-| Beach / outdoor (opening beach and the area north of it, the T049 route, 12,003 frames) | **verified** | **not declared** | composed frames at 6 route points; plane margin comparisons above; the gauge HUD (sprites) stays inside the original 320 pixels, drawn on the side opposite the player, acceptable; the ring menu over the beach is shown with the extension |
-| Village / indoor, cave, dungeon | **unverified: declined** | unverified | the T049 route does not reach them (the opening cave scene shows a different mode word and is declined); no map-select exists; they fall back to the original presentation |
-| Title, slot screen, name entry, cutscenes | declined (original presentation) | declined | composed frames at the slot screen, the name entry and the title show the original 4:3 picture |
+| Beach (opening and the area north to the village edge) | **verified** | **not declared** | plane A: 375 valid comparisons, 42,616 cells, **100.0 %** equal; plane B is not scrolled (hscroll 0), so it shows its own wrapped content; composed frames at 6 route points; the gauge HUD (sprites) stays inside the original 320 pixels, acceptable; the ring menu over the beach is shown with the extension |
+| Village (outdoor, reached by walking north from the beach) | **unverified: declined, measured failure** | declined | plane A: 158 valid comparisons, 19,740 cells, **33.2 %** equal. The village scrolls vertically, and the game redraws the plane only across the picture's width when new rows scroll in, so margin cells of recently scrolled rows are stale; authored scenery (decoding the village map) would be required and was not written |
+| Interior of a building, cave, dungeon, other outdoor areas | **unverified: declined** | declined | not reached (see above); they carry other area words, so the host shows the original picture |
+| Title, slot screen, name entry, opening cave cutscene | declined (original presentation) | declined | composed frames at the slot screen, the name entry and the title show the original 4:3 picture; the gate logged no acceptance at any of those frames |
+| Ring menu over the beach | shown with the extension | | the menu is drawn by the game's own sprites in the picture |
 | Map edges | unverified | unverified | no edge record was located; the centred view may show wrapped plane content beyond a world edge |
 
-21:9 is not declared for lack of its own pass (the extension at 21:9 was run on the route and is presented by the host, but no per-class verification was done beyond the plane comparisons above). The default feature writes no guest memory and does not change enemy or object creation, spawn distance, collision, timing or progression.
+21:9 is not declared for lack of its own verification pass (every plane is 512 px, a 21:9 view is 522 px). The default feature writes no guest memory and does not change enemy or object creation, spawn distance, collision, timing or progression.
 
 ## Persistence (the three cases of the G05 specification, all measured)
 
@@ -65,12 +71,12 @@ The mod never writes cartridge SRAM (no capability exists). That is necessary, n
 
 * **Vanilla equivalence, options OFF: partial, with a recorded host-path delta.** The modded program is bit-identical (final frame at the two checkpoints compared, 8,000 and 12,003; audio and save at 12,003) to a **no-op reference mod** on the T049 route, so the provider adds nothing beyond the host's scheduled-mod path. Against the vanilla viewer build, the final frame is identical at 4 of 10 checkpoints (3,000, 6,100, 7,000, 10,200) and at the end of the route (12,003), and differs at the others (animation-phase differences; the audio digest also differs). This is a product-level observation (**named consumer: Beyond Oasis Enhanced; reproducible with any no-op provider on this image; smallest correction: unknown, needs a product investigation of the scheduled-mod-host frame path; not part of this package**), recorded under the G06 contract and not worked around here.
 * **Save state, rewind, replay:** a run that toggled the option off and then loaded a state taken with it on gives the same final frame as the run that never toggled, and differs from the run that toggled without loading; one rewind restore, no fault; two identical runs give identical digests, audio and save.
-* **Unit tests:** `tests/test_beyond_oasis_enhanced.py` (10 tests on fabricated RAM through the mock ABI 2 host, including that the manifest requests no write capability and no writable range).
+* **Unit tests:** `tests/test_beyond_oasis_enhanced.py` (10 tests on fabricated RAM through the mock ABI 2 host: the area gate against the beach, the village and near misses, the manifest requesting no write capability and no writable range, the options, the state codec).
 * **Performance (unthrottled, 12,003 frames of the T049 route; relative cost only):** vanilla about 34.6 s, modded 4:3 about 43.9 s, 16:9 about 42.9 s, 21:9 about 55.5 s, that is about 0.8 ms per frame at 4:3 and 16:9 and about 1.7 ms at 21:9, against a 16.7 ms frame at 60 Hz (the host ran about 3.6 times faster than real time at 21:9).
 
 ## Limitations and deferred features
 
-* Only the beach class, 16:9, centred view; no authored scenery; no placement (no camera or bounds record was located); no per-map verification of village, cave or dungeon classes.
+* Only the beach class, 16:9, centred view; no authored scenery; no placement (no camera or bounds record was located). The village was reached and measured: it fails the margin test and is declined. Interiors, caves, dungeons and every later area were not reached.
 * **Deferred, with the measured reason:** practice and accessibility (health and spirit refill, damage scale: the player's health and spirit scalars were not located within the step 0 budget), HUD numerics (same), ring-menu or inventory convenience (not located), direct save features (non-goal: the mod never writes SRAM). Nothing was emulated by guesswork.
 * There is no on-screen indicator for the options. The vanilla-equivalence delta above is a product-level limitation.
 * Other regions and revisions fail closed (the identity is the SHA-256 above).

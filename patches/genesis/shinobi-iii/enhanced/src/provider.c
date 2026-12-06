@@ -8,7 +8,7 @@
  * min x, max x, min y, max y (words) and the code at ROM 0x1C38 clamps the camera to it. The scene is declared only while the record equals the verified Round 1 record (x 0..3776, y -24..288) and the camera lies inside it;
  * every other record (other rounds, menus, round cards, cutscenes, transitions) is left to the host's original presentation.
  *
- * Options (the only code that changes the game; every one is OFF in every session and after every reset and is switched only while a verified scene runs). They are chosen with the chord A+B+C of pad 1 held for HOLD_FRAMES guest
+ * Options (the only code that changes the game; every one is OFF in every session and after every reset and is switched only while a stage runs, verified for widescreen or not). They are chosen with the chord A+B+C of pad 1 held for HOLD_FRAMES guest
  * frames together with ONE direction, evaluated when the hold completes (an edge, once per hold): Left = auto-repeat attack (B held is delivered as B pressed every other guest frame), Right = B and C swapped, Down = reduced damage
  * (half of the life segments lost are kept, with the odd one carried: single-segment hits alternate between costing one and nothing), Up = Practice restore (once: life to its maximum, shuriken to at least 50, ninjutsu to at least 1; the game's own HUD redraw shows it). While the chord is held the game sees neither the
  * chord nor the direction. Facts (work RAM of this image, found by a state difference and one confirmed write): the player's resources are bytes at 0x37CF (shuriken), 0x37D0 (ninjutsu), 0x37E9 (life segments, the byte the game's damage code reads and writes), 0x37E8 (their maximum) and 0x37D2 (the HUD block's copy of the life).
@@ -21,6 +21,9 @@
 #define REC_MAXX 0x014AU
 #define REC_MINY 0x014CU
 #define REC_MAXY 0x014EU
+#define STAGE_ROUND 0x37A6U
+#define STAGE_ACT 0x37A8U
+#define STAGE_SUB 0x37AAU
 #define PICTURE_W 320
 #define RAMP_DEN 6
 #define BTN_B 0x10U
@@ -43,8 +46,30 @@
 #define LIFE_SHOWN 0x37D2U  /* the copy the HUD block keeps (kept consistent so the bar redraws at once) */
 #define SHURIKEN_FLOOR 50U
 
-typedef struct VerifiedScene { uint32_t min_x, max_x, min_y, max_y; const char *name; } VerifiedScene;
-static const VerifiedScene scenes[] = {{0U, 0x0EC0U, 0xFFE8U, 0x0120U, "round1-scroller"}};
+typedef struct VerifiedScene { uint32_t round, act, sub, min_x, max_x, min_y, max_y; const char *name; } VerifiedScene;
+/* The stage classes verified at 16:9 (README, "Widescreen coverage"): both planes' margin columns equal the same columns where they became visible, in every valid comparison of at least 5 pairs. */
+static const VerifiedScene scenes[] = {
+  {0U, 0U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-0-0-0"},
+  {0U, 0U, 1U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-0-0-1"},
+  {0U, 1U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-0-1-0"},
+  {0U, 1U, 1U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-0-1-1"},
+  {0U, 2U, 0U, 0x0000U, 0x00C0U, 0x0120U, 0x0120U, "stage-0-2-0"},
+  {1U, 0U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-1-0-0"},
+  {1U, 1U, 0U, 0x0000U, 0x08C0U, 0xFFE8U, 0x0120U, "stage-1-1-0"},
+  {2U, 0U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-2-0-0"},
+  {2U, 0U, 1U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-2-0-1"},
+  {3U, 0U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-3-0-0"},
+  {3U, 1U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-3-1-0"},
+  {3U, 1U, 1U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-3-1-1"},
+  {4U, 0U, 0U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-4-0-0"},
+  {4U, 0U, 1U, 0x0000U, 0x0EC0U, 0xFFE8U, 0x0120U, "stage-4-0-1"},
+  {4U, 1U, 0U, 0x0000U, 0x06C0U, 0xFFE8U, 0x0120U, "stage-4-1-0"},
+  {4U, 1U, 1U, 0x0000U, 0x06C0U, 0xFFE8U, 0x0120U, "stage-4-1-1"},
+  {5U, 1U, 0U, 0x0000U, 0x00C0U, 0xFFE8U, 0x0120U, "stage-5-1-0"},
+  {5U, 1U, 1U, 0x0000U, 0x02C0U, 0xFFE8U, 0x0120U, "stage-5-1-1"},
+  {6U, 0U, 0U, 0x0000U, 0x0AC0U, 0xFFE8U, 0x0120U, "stage-6-0-0"},
+};
+#define SCENE_COUNT ((uint32_t)(sizeof scenes / sizeof scenes[0]))
 
 typedef struct ModState {
   uint32_t options;     /* OPT_* bits; 0 = original */
@@ -61,12 +86,21 @@ static uint32_t margin_learnt;    /* per-side margin of the host's latest produc
 
 static int rd(const SegaModHost *h, uint32_t offset, uint32_t width, uint32_t *value) { return h->read(SEGA_GEN_SPACE_M68K_WORK_RAM, offset, width, value); }
 
+/* A stage is running when the clamp record is a real one (a positive x span) and the camera lies inside it: the title, menus and the first round card leave the record zeroed. */
+static uint32_t read_record(const SegaModHost *h, uint32_t *minx, uint32_t *maxx, uint32_t *miny, uint32_t *maxy, uint32_t *cx) {
+  uint32_t cy;
+  if (rd(h, REC_MINX, 2U, minx) || rd(h, REC_MAXX, 2U, maxx) || rd(h, REC_MINY, 2U, miny) || rd(h, REC_MAXY, 2U, maxy) || rd(h, CAM_X, 2U, cx) || rd(h, CAM_Y, 2U, &cy)) return 0U;
+  return *maxx > *minx && *maxx <= 0x2000U && *cx >= *minx && *cx <= *maxx ? 1U : 0U;
+}
+
+static uint32_t playing(const SegaModHost *h) { uint32_t a, b, c, d, e; return read_record(h, &a, &b, &c, &d, &e); }
+
 static uint32_t classify(const SegaModHost *h, int32_t *range, int32_t *cam) {
-  uint32_t minx, maxx, miny, maxy, cx, cy, i;
-  if (rd(h, REC_MINX, 2U, &minx) || rd(h, REC_MAXX, 2U, &maxx) || rd(h, REC_MINY, 2U, &miny) || rd(h, REC_MAXY, 2U, &maxy) || rd(h, CAM_X, 2U, &cx) || rd(h, CAM_Y, 2U, &cy)) return 0U;
-  for (i = 0U; i < sizeof scenes / sizeof scenes[0]; ++i) {
+  uint32_t minx, maxx, miny, maxy, cx, r, a, sub, i;
+  if (!read_record(h, &minx, &maxx, &miny, &maxy, &cx) || rd(h, STAGE_ROUND, 1U, &r) || rd(h, STAGE_ACT, 1U, &a) || rd(h, STAGE_SUB, 1U, &sub)) return 0U;
+  for (i = 0U; i < SCENE_COUNT; ++i) {
     const VerifiedScene *s = &scenes[i];
-    if (minx == s->min_x && maxx == s->max_x && miny == s->min_y && maxy == s->max_y && cx <= maxx) {
+    if (r == s->round && a == s->act && sub == s->sub && minx == s->min_x && maxx == s->max_x && miny == s->min_y && maxy == s->max_y) {
       *range = (int32_t)(maxx - minx);
       *cam = (int32_t)(cx - minx);
       return i + 1U;
@@ -106,8 +140,7 @@ static void restore(const SegaModHost *h) {
 /* `input`: sample of player 1. Only inside a verified scene is anything changed. */
 static void intercept(const SegaModHost *h) {
   uint32_t pad = 0U, out;
-  int32_t range, cam;
-  const uint32_t valid = classify(h, &range, &cam);
+  const uint32_t valid = playing(h);
   if (h->input_get(1U, &pad) != 0) return;
   if (valid == 0U) { st.hold = 0U; return; }
   if ((pad & CHORD) == CHORD) {
@@ -150,7 +183,7 @@ static void assist(const SegaModHost *h) {
 
 static void provider_frame_end(const SegaModHost *h) {
   scene_idx = classify(h, &range_x, &cam_x);
-  if (scene_idx != 0U) assist(h); else st.prev_life = 0xFFU;
+  if (playing(h) != 0U) assist(h); else st.prev_life = 0xFFU;
 }
 
 static void provider_render(const SegaModHost *h) {

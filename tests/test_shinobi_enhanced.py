@@ -14,6 +14,7 @@ if os.environ.get("SEGARECOMP_REQUIRE_EXEC") == "1" and (not SDK or tomllib is N
     raise RuntimeError("SEGARECOMP_REQUIRE_EXEC=1 but SEGARECOMP_SDK_DIR is not set or Python lacks tomllib: the Shinobi III tests would be skipped")
 
 CAMX, CAMY, REC = 0xE000, 0xE004, 0x0148
+STAGE = 0x37A6   # round, then (at +2) act and (at +4) sub-stage bytes
 SHUR, NINJ, LIFE, LMAX, SHOWN = 0x37CF, 0x37D0, 0x37E9, 0x37E8, 0x37D2
 UP, DOWN, LEFT, RIGHT, B, C, A, START = 1, 2, 4, 8, 0x10, 0x20, 0x40, 0x80
 CHORD = A | B | C
@@ -45,8 +46,8 @@ class Shinobi(unittest.TestCase):
         return r.stdout.splitlines()
 
     @staticmethod
-    def world(cam=0, life=16, lmax=16, shuriken=50, ninjutsu=1, record=(0, RANGE, 0xFFE8, 0x120)):
-        r = ["ram %x 2 %x" % (REC + 2 * i, v) for i, v in enumerate(record)]
+    def world(cam=0, life=16, lmax=16, shuriken=50, ninjutsu=1, record=(0, RANGE, 0xFFE8, 0x120), stage=(0, 0, 0)):
+        r = ["ram %x 2 %x" % (REC + 2 * i, v) for i, v in enumerate(record)] + ["ram %x 1 %x" % (STAGE + 2 * i, v) for i, v in enumerate(stage)]
         return r + ["ram %x 2 %x" % (CAMX, cam), "ram %x 1 %x" % (LIFE, life), "ram %x 1 %x" % (LMAX, lmax), "ram %x 1 %x" % (SHUR, shuriken), "ram %x 1 %x" % (NINJ, ninjutsu)]
 
     def frames(self, pad, n=1, first=0, world=(), render=False, margin=0):
@@ -62,10 +63,41 @@ class Shinobi(unittest.TestCase):
     # ---- widescreen scene and placement ----
     def test_scene_is_declared_only_for_the_verified_round_1_record(self):
         out = self.run_script(self.frames(0, 2, 1, self.world(100), render=True, margin=39))
-        self.assertIn("scene round1-scroller", out)
+        self.assertIn("scene stage-0-0-0", out)
         for rec in ((0, 0x0F00, 0xFFE8, 0x120), (0, 0, 0, 0), (0, RANGE, 0xFFE8, 0x200)):
             out = self.run_script(self.frames(0, 2, 1, self.world(100, record=rec), render=True, margin=39))
             self.assertFalse([l for l in out if l.startswith("scene") or l.startswith("view_left")], rec)
+
+    def test_the_stage_state_is_part_of_the_gate_because_several_stages_never_rewrite_the_record(self):
+        out = self.run_script(self.frames(0, 2, 1, self.world(100, stage=(1, 0, 0)), render=True, margin=39))
+        self.assertIn("scene stage-1-0-0", out)                                    # the same record, another verified stage
+        for stage in ((1, 2, 0), (3, 3, 0), (0, 0, 2), (7, 0, 0)):                 # a record of a verified class under a stage state that is not one of its own
+            out = self.run_script(self.frames(0, 2, 1, self.world(100, stage=stage), render=True, margin=39))
+            self.assertFalse([l for l in out if l.startswith("scene")], stage)
+
+    def test_every_verified_class_is_declared_in_the_manifest_and_unique(self):
+        import re
+        src = (PROJECT / "src/provider.c").read_text()
+        names = re.findall(r'"(stage-\d-\d-\d)"', src)
+        m = tomllib.loads((PROJECT / "mod.toml").read_text())
+        self.assertEqual(sorted(names), sorted(x["id"] for x in m["scene"]))
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(len(names), 19)
+
+    def test_every_class_is_recognised_exactly_under_its_own_state_and_record(self):
+        import re
+        src = (PROJECT / "src/provider.c").read_text()
+        for r, a, sub, x0, x1, y0, y1, name in re.findall(r'\{(\d)U, (\d)U, (\d)U, 0x([0-9A-F]{4})U, 0x([0-9A-F]{4})U, 0x([0-9A-F]{4})U, 0x([0-9A-F]{4})U, "([^"]+)"\}', src):
+            rec = (int(x0, 16), int(x1, 16), int(y0, 16), int(y1, 16))
+            out = self.run_script(self.frames(0, 2, 1, self.world(int(x0, 16) + 1, record=rec, stage=(int(r), int(a), int(sub))), render=True, margin=39))
+            self.assertIn("scene " + name, out, name)
+
+    def test_a_running_but_unverified_stage_gets_no_scene_yet_the_options_work(self):
+        rec = (0, 0xC0, 0xFFE8, 0xF20)       # a vertical stage that was not verified
+        out = self.run_script(self.frames(0, 2, 1, self.world(10, record=rec, stage=(5, 0, 0)), render=True, margin=39))
+        self.assertFalse([l for l in out if l.startswith("scene") or l.startswith("view_left")])
+        out = self.run_script(self.frames(CHORD | RIGHT, 9, 1, self.world(10, record=rec, stage=(5, 0, 0))) + self.frames(B, 1, 9))
+        self.assertEqual(self.setpads(out)[-1], C)
 
     def test_a_camera_outside_its_own_record_is_not_a_verified_scene(self):
         out = self.run_script(self.frames(0, 2, 1, self.world(RANGE + 1), render=True, margin=39))

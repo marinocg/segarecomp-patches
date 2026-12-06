@@ -13,7 +13,7 @@ SDK, CC = P.SDK, P.CC
 if os.environ.get("SEGARECOMP_REQUIRE_EXEC") == "1" and (not SDK or tomllib is None):
     raise RuntimeError("SEGARECOMP_REQUIRE_EXEC=1 but SEGARECOMP_SDK_DIR is not set or Python lacks tomllib: the Beyond Oasis tests would be skipped")
 
-MODE, SCR = 0x035C, 0x1972
+W0, W1, W2 = 0x0E40, 0x173C, 0x1D1A
 UP, DOWN, LEFT, RIGHT, B, C, A = 1, 2, 4, 8, 0x10, 0x20, 0x40
 CHORD = A | B | C
 
@@ -43,7 +43,7 @@ class BeyondOasis(unittest.TestCase):
         return r.stdout.splitlines()
 
     @staticmethod
-    def world(mode=0x0903, x=141, y=120): return ["ram %x 2 %x" % (MODE, mode), "ram %x 2 %x" % (SCR, x), "ram %x 2 %x" % (SCR + 2, y)]
+    def world(area=(27, 3, 20)): return ["ram %x 2 %x" % (a, v) for a, v in zip((W0, W1, W2), area)]
 
     def frames(self, pad, n=1, first=0, world=(), render=False):
         lines = (["init"] if first else []) + list(world)
@@ -60,15 +60,10 @@ class BeyondOasis(unittest.TestCase):
         self.assertTrue(all(x["access"] == "read" for x in m["memory"]))
         self.assertFalse([c for c in m["capabilities"]["required"] if "sram" in c.lower() or "save" in c.lower()])
 
-    def test_the_beach_is_declared_for_both_observed_mode_values_and_nothing_else(self):
-        for mode in (0x0903, 0x0D03):
-            self.assertIn("scene beach", self.run_script(self.frames(0, 2, 1, self.world(mode), render=True)))
-        for mode in (0x0803, 0x1301, 0, 0x0904):
-            self.assertFalse([l for l in self.run_script(self.frames(0, 2, 1, self.world(mode), render=True)) if l.startswith("scene")], mode)
-
-    def test_no_scene_without_a_controllable_player_on_screen(self):
-        for x, y in ((0, 0), (0, 120), (141, 0), (320, 120), (141, 224)):
-            self.assertFalse([l for l in self.run_script(self.frames(0, 2, 1, self.world(x=x, y=y), render=True)) if l.startswith("scene")], (x, y))
+    def test_the_beach_is_declared_for_its_own_area_words_and_nothing_else(self):
+        self.assertIn("scene beach", self.run_script(self.frames(0, 2, 1, self.world((27, 3, 20)), render=True)))
+        for area in ((1, 1, 10), (0, 0, 0), (27, 3, 10), (27, 1, 20), (1, 3, 20), (27, 3, 0)):   # the village, no map, and near misses
+            self.assertFalse([l for l in self.run_script(self.frames(0, 2, 1, self.world(area), render=True)) if l.startswith("scene")], area)
 
     def test_the_default_feature_writes_nothing_and_never_touches_the_pad(self):
         out = self.run_script(self.frames(RIGHT | B, 40, 1, self.world(), render=True))
@@ -97,9 +92,14 @@ class BeyondOasis(unittest.TestCase):
             out = self.run_script(self.hold(CHORD | d, 9) + self.frames(B, 1, 9))
             self.assertEqual(self.setpads(out)[9:], [], d)
 
-    def test_nothing_is_taken_while_no_player_is_on_screen(self):
-        out = self.run_script(self.frames(CHORD | RIGHT, 12, 1, self.world(x=0, y=0)))
+    def test_nothing_is_taken_while_no_map_is_loaded(self):
+        out = self.run_script(self.frames(CHORD | RIGHT, 12, 1, self.world((0, 0, 0))))
         self.assertEqual(self.setpads(out), [])
+
+    def test_the_options_work_in_any_loaded_map_but_the_village_gets_no_scene(self):
+        out = self.run_script(self.frames(CHORD | RIGHT, 9, 1, self.world((1, 1, 10))) + self.frames(B, 1, 9, render=True))
+        self.assertEqual(self.setpads(out)[-1], C)
+        self.assertFalse([l for l in out if l.startswith("scene")])
 
     def test_state_round_trip_keeps_the_options_and_rejects_foreign_blobs(self):
         out = self.run_script(self.hold(CHORD | RIGHT, 9) + ["save"])

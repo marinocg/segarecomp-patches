@@ -67,9 +67,89 @@ offset = 14290
 length = 1
 access = "read-write"
 
+# The stage state: round, act and sub-stage bytes (0x37A6, 0x37A8, 0x37AA).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 14246
+length = 5
+access = "read"
+
 [geometry]
 aspect_max = "16:9"
 
 [[scene]]
-id = "round1-scroller"
+id = "stage-0-0-0"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-0-0-1"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-0-1-0"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-0-1-1"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-0-2-0"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-1-0-0"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-1-1-0"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-2-0-0"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-2-0-1"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-3-0-0"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-3-1-0"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-3-1-1"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-4-0-0"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-4-0-1"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-4-1-0"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-4-1-1"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-5-1-0"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-5-1-1"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-6-0-0"
 components = ["scenery", "actors"]
