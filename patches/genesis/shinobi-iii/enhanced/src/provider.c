@@ -47,7 +47,7 @@
 #define LIFE_SHOWN 0x37D2U  /* the copy the HUD block keeps (kept consistent so the bar redraws at once) */
 #define SHURIKEN_FLOOR 50U
 #define TOAST_FRAMES 120U
-static const char *const toast_text[8] = {"", "AUTO-REPEAT ON", "AUTO-REPEAT OFF", "B/C SWAP ON", "B/C SWAP OFF", "REDUCED DAMAGE ON", "REDUCED DAMAGE OFF", "PRACTICE RESTORE"};
+static const char *const toast_text[8] = {"", "AUTO-REPEAT ON", "AUTO-REPEAT OFF", "B/C SWAP ON", "B/C SWAP OFF", "HALF DAMAGE ON", "HALF DAMAGE OFF", "RESTORED"};
 
 typedef struct VerifiedScene { uint32_t round, act, sub, min_x, max_x, min_y, max_y; const char *name; } VerifiedScene;
 /* The stage classes verified at 16:9 (README, "Widescreen coverage"): both planes' margin cells equal the same world cells where they became visible after the camera moved (horizontal and vertical motion), and the composed frames were inspected. */
@@ -203,25 +203,27 @@ static void provider_frame_end(const SegaModHost *h) {
   if (playing(h) != 0U) assist(h); else st.prev_life = 0xFFU;
 }
 
-/* The option notice: one line at the bottom of the picture for two seconds after a change, and the option list while the chord is held. Nothing is drawn otherwise; the game's HUD is never covered. */
+/* The option notice, drawn into the host's fixed HUD overlay: 128 x 256 pixels from the picture's top-left corner, and nothing outside it is shown, so every box and line stays within x 0..127
+ * (a notice centred across the 320-pixel picture was clipped to its first characters). Bottom-left of the picture: one line for two seconds after a change, and the option list while the chord is held.
+ * Nothing is drawn otherwise; the game's HUD is never covered. */
 static void draw_notice(const SegaModHost *h, const SegaGenesisRenderApi *render) {
-  char line[40]; uint32_t n = 0U; const char *t;
   (void)h;
   if (render->overlay_rect == NULL || render->overlay_text == NULL) return;
-  if (st.hold != 0U && st.hold < HOLD_FRAMES + 1U) {
-    const char *parts[4]; uint32_t i;
-    parts[0] = (st.options & OPT_REPEAT) ? "<AUTO:ON " : "<AUTO:OFF ";
-    parts[1] = (st.options & OPT_SWAP) ? ">SWAP:ON " : ">SWAP:OFF ";
-    parts[2] = (st.options & OPT_DAMAGE) ? "vHALF:ON " : "vHALF:OFF ";
-    parts[3] = "^HEAL";
-    for (i = 0U; i < 4U; ++i) for (t = parts[i]; *t != 0 && n < 39U; ++t) line[n++] = *t;
-  } else if (st.toast != 0U && st.toast_msg >= 1U && st.toast_msg <= 7U) {
-    for (t = toast_text[st.toast_msg]; *t != 0 && n < 39U; ++t) line[n++] = *t;
-  } else return;
-  {
-    const int32_t w = (int32_t)n * 8 + 8, x = (320 - w) / 2;
-    (void)render->overlay_rect(x, 206, w, 12, 0x000000B0U);
-    (void)render->overlay_text(x + 4, 208, line, n, 0xFFFFFFFFU);
+  if (st.hold != 0U && st.hold < HOLD_FRAMES + 1U) {   /* the option list: four lines, at most 13 characters (112 pixels with the box) */
+    const char *rows[4];
+    uint32_t i;
+    rows[0] = (st.options & OPT_REPEAT) ? "<REPEAT ON" : "<REPEAT OFF";
+    rows[1] = (st.options & OPT_SWAP) ? ">B/C SWAP ON" : ">B/C SWAP OFF";
+    rows[2] = (st.options & OPT_DAMAGE) ? "vHALF DMG ON" : "vHALF DMG OFF";
+    rows[3] = "^RESTORE";
+    (void)render->overlay_rect(0, 166, 112, 52, 0x000000B0U);
+    for (i = 0U; i < 4U; ++i) { uint32_t n = 0U; while (rows[i][n] != 0) ++n; (void)render->overlay_text(4, 168 + 12 * (int32_t)i, rows[i], n, 0xFFFFFFFFU); }
+  } else if (st.toast != 0U && st.toast_msg >= 1U && st.toast_msg <= 7U) {   /* one line, at most 15 characters (128 pixels with the box) */
+    const char *t = toast_text[st.toast_msg];
+    uint32_t n = 0U;
+    while (t[n] != 0 && n < 15U) ++n;
+    (void)render->overlay_rect(0, 206, (int32_t)n * 8 + 8, 12, 0x000000B0U);
+    (void)render->overlay_text(4, 208, t, n, 0xFFFFFFFFU);
   }
 }
 

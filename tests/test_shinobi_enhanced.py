@@ -174,13 +174,31 @@ class Shinobi(unittest.TestCase):
         out = self.run_script(self.hold(CHORD | DOWN, 9, life=3) + self.life_to(0, 9))
         self.assertEqual([w for w in self.writes(out) if w[0] in (LIFE, SHOWN)], [])
 
+    def overlay_within_the_fixed_hud(self, out):
+        """Every box and line lies inside the host's fixed HUD overlay (128 x 256 pixels from the picture's top-left corner; nothing outside it is shown) and inside the 224-line picture."""
+        bad = []
+        for l in out:
+            if l.startswith("rect "):
+                x, y, w, h = map(int, l.split()[1:5])
+                if x < 0 or y < 0 or x + w > 128 or y + h > 224: bad.append(l)
+            elif l.startswith("text "):
+                x, y, s = l.split(" ", 3)[1], l.split(" ", 3)[2], l.split(" ", 3)[3]
+                if int(x) < 0 or int(x) + 8 * len(s) > 128 or int(y) + 8 > 224: bad.append(l)
+        return bad
+
     def texts(self, out): return [l[5:].split(" ", 2)[2] for l in out if l.startswith("text ")]
 
     def test_a_notice_shows_each_change_for_two_seconds_and_the_list_while_the_chord_is_held(self):
         out = self.run_script(self.hold(CHORD | LEFT, 3) + ["phase render"])
-        self.assertIn("<AUTO:OFF >SWAP:OFF vHALF:OFF ^HEAL", self.texts(out))
+        self.assertEqual(self.texts(out), ["<REPEAT OFF", ">B/C SWAP OFF", "vHALF DMG OFF", "^RESTORE"])
+        self.assertEqual(self.overlay_within_the_fixed_hud(out), [])
         lines = self.hold(CHORD | LEFT, 9) + self.frames(0, 1, 9, render=True)
-        self.assertIn("AUTO-REPEAT ON", self.texts(self.run_script(lines)))
+        out = self.run_script(lines)
+        self.assertIn("AUTO-REPEAT ON", self.texts(out))
+        self.assertEqual(self.overlay_within_the_fixed_hud(out), [])
+        for d, text in ((RIGHT, "B/C SWAP ON"), (DOWN, "HALF DAMAGE ON")):
+            out = self.run_script(self.hold(CHORD | d, 9) + self.frames(0, 1, 9, render=True))
+            self.assertIn(text, self.texts(out)); self.assertEqual(self.overlay_within_the_fixed_hud(out), [])
         lines = self.hold(CHORD | LEFT, 9) + self.frames(0, 140, 9, render=True)
         shown = self.texts(self.run_script(lines))
         self.assertTrue(100 <= len(shown) <= 120, len(shown))   # about two seconds, then nothing

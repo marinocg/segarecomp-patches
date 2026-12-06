@@ -22,9 +22,9 @@
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "23f96eee6d9d91ca350b810fcea9507200f5199674597d782051f851f72d8dd5",
-      "package_size": 20133,
-      "package_identity": "c1ba9d992db55248eeb618a06da6061e3c4e3c61ab08edcb621f7a01bb0bd6c4",
+      "package_sha256": "b8a72085b465ef8119fefd5d57884b08f61aeaaa248fa88054800deb6c183767",
+      "package_size": 20582,
+      "package_identity": "37af16eb954c3c8b7fdacf7105bf789e7ec1ae6d27354a2b1d40e12ea345b12f",
       "images": [
         {
           "label": "usa",
@@ -39,14 +39,14 @@
       "limitations": [
         "Applies only to the one image this entry lists (USA); any other image is refused by digest.",
         "22 of the game's 32 round/act/sub-stage classes are declared, at 16:9 only; three fail the measurement and seven (vertical climbs and fixed-camera arenas) could not be verified on both planes; they keep the original presentation. 21:9 is not declared for any class (the 512 px planes cannot fill a 522 px view without authored scenery).",
-        "The right end of the longest classes, the transition cards between rounds, the ending and two-player were not covered.",
+        "The right-hand end was reached in four classes; the right ends of the longer classes, the transition cards between rounds, the ending and two-player were not covered.",
         "Enemy and object creation, spawn distance, collision, timing and progression are the game's own: enemies can appear at the wider edges exactly when the original game creates them.",
         "The options write the declared guest-memory ranges (shuriken, ninjutsu, life) only when chosen; reduced damage can prevent a death the original game would have had; the practice restore is a cheat by design.",
-        "Needs a segarecomp build that can install schema 3 / native ABI 2 packages; the package is native code that the user approves by its exact identity."
+        "Runs as documented only on segarecomp product main at 96b53f1 or later, which contains frame-aligned pad input (product task SEG-153-T056); no tagged release contains it yet (v0.10.0 and earlier do not), and no compatibility with them is claimed. The package is native code that the user approves by its exact identity."
       ],
       "build": {
         "writer": "segarecomp mod pack",
-        "writer_ref": "cd2211ded622dd64c79b9602dd5405faa0c88b80",
+        "writer_ref": "96b53f1bada15798176ab0da0eba1fda3db65de9",
         "deterministic": true
       }
     }

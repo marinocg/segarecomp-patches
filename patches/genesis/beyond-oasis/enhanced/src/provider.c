@@ -10,7 +10,7 @@
  *
  * Options (the only code that changes the game's input; every one is OFF in every session and after every reset): the chord A+B+C of pad 1 held for HOLD_FRAMES guest frames together with ONE direction, evaluated when the
  * hold completes (an edge, once per hold): Left = auto-repeat B (B held is delivered as B pressed every other guest frame), Right = B and C swapped, Down = reduced damage (half of the hit points lost are kept, the odd one carried),
- * Up = practice restore (once: hit points to their maximum; a player at 0 is never revived). A one-line notice shows a change for two seconds and the option list while the chord is held. They apply while a map is loaded and the player has hit points (any map, verified for widescreen or not). While the chord is held the game sees neither the chord nor the direction. The options live in the mod state (save states, rewind and replay carry them).
+ * Up = practice restore (once: hit points to their maximum; a player at 0 is never revived). A short notice in the bottom-left corner shows a change for two seconds, and the option list while the chord is held. They apply while a map is loaded and the player has hit points (any map, verified for widescreen or not). While the chord is held the game sees neither the chord nor the direction. The options live in the mod state (save states, rewind and replay carry them).
  *
  * Guest writes: ONLY the practice restore and the reduced-damage option, both OFF by default, write one declared word (the player's hit points, 0x1A72; found by a state difference and confirmed by
  * a write the game kept and then charged its own damage against). The package has no access to the cartridge SRAM: the game's own save routine is the only writer of the battery save. */
@@ -46,7 +46,7 @@ typedef struct ModState {
   uint32_t toast_msg; /* which notice: 1..7 */
 } ModState;
 static ModState st;
-static const char *const toast_text[8] = {"", "AUTO-REPEAT ON", "AUTO-REPEAT OFF", "B/C SWAP ON", "B/C SWAP OFF", "REDUCED DAMAGE ON", "REDUCED DAMAGE OFF", "PRACTICE RESTORE"};
+static const char *const toast_text[8] = {"", "AUTO-REPEAT ON", "AUTO-REPEAT OFF", "B/C SWAP ON", "B/C SWAP OFF", "HALF DAMAGE ON", "HALF DAMAGE OFF", "RESTORED"};
 static void notify(uint32_t opt_bit, uint32_t base) { st.toast = TOAST_FRAMES; st.toast_msg = (st.options & opt_bit) != 0U ? base : base + 1U; }
 
 static int rd(const SegaModHost *h, uint32_t offset, uint32_t width, uint32_t *value) { return h->read(SEGA_GEN_SPACE_M68K_WORK_RAM, offset, width, value); }
@@ -115,24 +115,26 @@ static void assist(const SegaModHost *h) {
   st.prev_hp = hp;
 }
 
-/* The option notice: one line at the bottom of the picture for two seconds after a change, and the option list while the chord is held. Nothing is drawn otherwise; the game's HUD is never covered. */
+/* The option notice, drawn into the host's fixed HUD overlay: 128 x 256 pixels from the picture's top-left corner, and nothing outside it is shown, so every box and line stays within x 0..127
+ * (a notice centred across the 320-pixel picture was clipped to its first characters). Bottom-left of the picture: one line for two seconds after a change, and the option list while the chord is held.
+ * Nothing is drawn otherwise; the game's HUD is never covered. */
 static void draw_notice(const SegaGenesisRenderApi *render) {
-  char line[40]; uint32_t n = 0U; const char *t;
   if (render->overlay_rect == NULL || render->overlay_text == NULL) return;
-  if (st.hold != 0U && st.hold < HOLD_FRAMES + 1U) {
-    const char *parts[4]; uint32_t i;
-    parts[0] = (st.options & OPT_REPEAT) ? "<AUTO:ON " : "<AUTO:OFF ";
-    parts[1] = (st.options & OPT_SWAP) ? ">SWAP:ON " : ">SWAP:OFF ";
-    parts[2] = (st.options & OPT_DAMAGE) ? "vHALF:ON " : "vHALF:OFF ";
-    parts[3] = "^HEAL";
-    for (i = 0U; i < 4U; ++i) for (t = parts[i]; *t != 0 && n < 39U; ++t) line[n++] = *t;
-  } else if (st.toast != 0U && st.toast_msg >= 1U && st.toast_msg <= 7U) {
-    for (t = toast_text[st.toast_msg]; *t != 0 && n < 39U; ++t) line[n++] = *t;
-  } else return;
-  {
-    const int32_t w = (int32_t)n * 8 + 8, x = (320 - w) / 2;
-    (void)render->overlay_rect(x, 206, w, 12, 0x000000B0U);
-    (void)render->overlay_text(x + 4, 208, line, n, 0xFFFFFFFFU);
+  if (st.hold != 0U && st.hold < HOLD_FRAMES + 1U) {   /* the option list: four lines, at most 13 characters (112 pixels with the box) */
+    const char *rows[4];
+    uint32_t i;
+    rows[0] = (st.options & OPT_REPEAT) ? "<REPEAT ON" : "<REPEAT OFF";
+    rows[1] = (st.options & OPT_SWAP) ? ">B/C SWAP ON" : ">B/C SWAP OFF";
+    rows[2] = (st.options & OPT_DAMAGE) ? "vHALF DMG ON" : "vHALF DMG OFF";
+    rows[3] = "^RESTORE";
+    (void)render->overlay_rect(0, 166, 112, 52, 0x000000B0U);
+    for (i = 0U; i < 4U; ++i) { uint32_t n = 0U; while (rows[i][n] != 0) ++n; (void)render->overlay_text(4, 168 + 12 * (int32_t)i, rows[i], n, 0xFFFFFFFFU); }
+  } else if (st.toast != 0U && st.toast_msg >= 1U && st.toast_msg <= 7U) {   /* one line, at most 15 characters (128 pixels with the box) */
+    const char *t = toast_text[st.toast_msg];
+    uint32_t n = 0U;
+    while (t[n] != 0 && n < 15U) ++n;
+    (void)render->overlay_rect(0, 206, (int32_t)n * 8 + 8, 12, 0x000000B0U);
+    (void)render->overlay_text(4, 208, t, n, 0xFFFFFFFFU);
   }
 }
 
@@ -144,12 +146,14 @@ static void draw_notice(const SegaGenesisRenderApi *render) {
  * This provider rebuilds those cells from the same map and hands them to the host as two scenery windows per plane (left and right of the picture). The camera is clamped by the game to
  * [0, (width - 40) * 8], so every map column is world the game itself can show; the view is placed inside the map (aligned left at its first column, right at its last).
  * Everything is read from the frame view of the exact frame being produced (its work-RAM copy and VRAM). Before anything is declared, the provider checks its own model against that frame:
- * every visible cell of both planes must equal what the model predicts, the scroll must be one value for the whole picture (no per-line or per-column scroll), and the view must stay inside
- * the map. A frame that fails any check (a transition, a fade, the game-over screen, an effect this model does not describe) declares nothing and keeps the original presentation. */
+ * every visible cell of both planes, the partially visible edge cells of an unaligned scroll included, must equal what the model predicts; the scroll must be one value for the whole picture
+ * (no per-line or per-column scroll, horizontal or vertical) and the plane layout the same on every line (no raster change of the registers this model reads); the view must stay inside the map; and the
+ * two windows built for the placement must hold every cell the host will look up beside the picture (left and right of an asymmetric view alike). A frame that fails any check (a transition, a fade, the
+ * game-over screen, a raster effect this model does not describe) declares nothing and keeps the original presentation. */
 #define REC_A 0x1716U
 #define REC_B 0x173EU
 #define BLANK_TILE 0x0780U
-#define WC 16U          /* columns per side window: up to 112 pixels beside the picture plus slack */
+#define WC 16U          /* columns per side window (one of slack before the first needed column): every placement of a 16:9 view (at most 2 x 40 pixels on one side) fits with room to spare */
 #define WR 30U          /* 28 visible rows, one of slack on each side */
 #define RAMP_DEN 6
 typedef struct Plane { int32_t x, y, hs, vs, kx, ky, vhs, vvs; uint32_t ptr, w, h, stride, drawn, full; } Plane;   /* kx, ky: world cell - plane cell; vhs, vvs: the scroll the produced frame shows */
@@ -190,13 +194,13 @@ static int view_inside(const Plane *p, int32_t left, int32_t side) {
   return cam - left >= 0 && cam + 320 + 2 * side - left <= (int32_t)p->w * 8;
 }
 
-/* the self-check against the produced frame: one scroll value for the picture, and every visible cell equal to the model */
-/* does the produced frame show the map at world offset (kx, ky) in every visible cell? */
+/* does the produced frame show the map at world offset (kx, ky) in every visible cell? The plane cells under screen pixels 0..319 and lines 0..223: 40 x 28 when the scroll is cell-aligned, up to 41 x 29 with the
+ * partially visible edge cells when it is not (every one of them is checked). */
 static int agrees_at(const SegaGenesisFrameView *v, const uint8_t *ram, const Plane *p, uint32_t base, uint32_t pw, uint32_t ph, int32_t kx, int32_t ky) {
-  uint32_t sx, sy;
-  for (sy = 0U; sy < 224U; sy += 8U)
-    for (sx = 0U; sx < 320U; sx += 8U) {
-      const int32_t pcx = fdiv8((int32_t)sx - p->vhs), pcy = fdiv8((int32_t)sy + p->vvs);
+  const int32_t cx0 = fdiv8(-p->vhs), cx1 = fdiv8(319 - p->vhs), cy0 = fdiv8(p->vvs), cy1 = fdiv8(223 + p->vvs);
+  int32_t pcx, pcy;
+  for (pcy = cy0; pcy <= cy1; ++pcy)
+    for (pcx = cx0; pcx <= cx1; ++pcx) {
       const uint32_t at = base + 2U * ((uint32_t)imod(pcy, (int32_t)ph) * pw + (uint32_t)imod(pcx, (int32_t)pw));
       const uint32_t got = ((uint32_t)v->vram[at & 0xFFFFU] << 8) | v->vram[(at + 1U) & 0xFFFFU];
       if (got != model_word(ram, p, pcx + kx, pcy + ky)) return 0;
@@ -204,8 +208,20 @@ static int agrees_at(const SegaGenesisFrameView *v, const uint8_t *ram, const Pl
   return 1;
 }
 
+/* The registers this model reads (plane A and B name tables, scroll modes, display width and interlace, horizontal scroll table, plane size, window) must hold one value for the whole picture: the layout is
+ * read once (line 112) and a raster change of any of them is not described by this model. */
+static int layout_steady(const SegaGenesisFrameView *v) {
+  static const struct { uint8_t reg, mask; } used[] = {{2U, 0x38U}, {4U, 0x07U}, {11U, 0x07U}, {12U, 0x87U}, {13U, 0x3FU}, {16U, 0x33U}, {17U, 0x9FU}, {18U, 0x9FU}};
+  const uint16_t *ref = v->lines[112].registers;
+  uint32_t line, i;
+  for (line = 0U; line < 224U; ++line)
+    for (i = 0U; i < sizeof used / sizeof used[0]; ++i)
+      if (((v->lines[line].registers[used[i].reg] ^ ref[used[i].reg]) & used[i].mask) != 0U) return 0;
+  return 1;
+}
+
 /* The self-check against the produced frame: one horizontal scroll for the whole picture, and every visible cell equal to the map at one world offset. The offset comes from the scroll record; the
- * work-RAM copy can be one camera step ahead of the frame's VRAM, so the eight neighbouring cell offsets are tried too and the frame itself decides (the map's content is what is matched, all 1,120 cells). */
+ * work-RAM copy can be one camera step ahead of the frame's VRAM, so the eight neighbouring cell offsets are tried too and the frame itself decides (the map's content is what is matched, in every visible cell). */
 static int frame_agrees(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const uint8_t *ram, Plane *p, unsigned plane) {
   static const int32_t order[9][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
   const uint16_t *reg = v->lines[112].registers;
@@ -214,10 +230,12 @@ static int frame_agrees(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpe
   const uint32_t pw = sizes[reg[16] & 3U], ph = sizes[(reg[16] >> 4) & 3U];
   int32_t hs = 0, vs = 0, h2 = 0;
   uint32_t line, k;
-  if (pw == 0U || ph == 0U || vdp->vscroll_is_per_column(reg) != 0) return 0;
+  if (pw == 0U || ph == 0U || vdp->vscroll_is_per_column(reg) != 0 || !layout_steady(v)) return 0;
   if (vdp->read_hscroll(v->vram, reg, plane, 0U, &hs) != 0 || vdp->read_vscroll(v->lines[112].vsram, reg, plane, 0U, &vs) != 0) return 0;
-  for (line = 0U; line < 224U && line < v->line_count; ++line)
-    if (vdp->read_hscroll(v->vram, v->lines[line].registers, plane, line, &h2) != 0 || h2 != hs) return 0;   /* per-line scroll: not described by this model */
+  for (line = 0U; line < 224U && line < v->line_count; ++line) {   /* per-line scroll, horizontal or vertical (a raster write to VSRAM): not described by this model */
+    if (vdp->read_hscroll(v->vram, v->lines[line].registers, plane, line, &h2) != 0 || h2 != hs) return 0;
+    if (vdp->read_vscroll(v->lines[line].vsram, v->lines[line].registers, plane, 0U, &h2) != 0 || h2 != vs) return 0;
+  }
   p->vhs = wrap10(hs); p->vvs = wrap10(vs);
   if (!p->drawn) return agrees_at(v, ram, p, base, pw, ph, 0, 0);
   for (k = 0U; k < 9U; ++k)
@@ -234,6 +252,16 @@ static void build(const uint8_t *ram, const Plane *p, uint32_t k, int32_t left) 
   for (side = 0U; side < 2U; ++side)
     for (r = 0U; r < WR; ++r)
       for (c = 0U; c < WC; ++c) win[k][side][r * WC + c] = (uint16_t)model_word(ram, p, win_x0[k][side] + (int32_t)c + p->kx, win_y0[k] + (int32_t)r + p->ky);
+}
+
+/* do the two windows of plane k hold every cell the host looks up beside the picture for this placement? (screen x in [-left, 0) and [320, 320 + 2 * side - left) on lines 0..223, at plane x = x - hscroll,
+ * plane y = line + vscroll; the scroll is one value for the picture, checked above) */
+static int windows_cover(const Plane *p, uint32_t k, int32_t left, int32_t side) {
+  const int32_t right = 2 * side - left, y0 = fdiv8(p->vvs), y1 = fdiv8(223 + p->vvs);
+  if (left < 0 || right < 0 || y0 < win_y0[k] || y1 >= win_y0[k] + (int32_t)WR) return 0;
+  if (left > 0 && (fdiv8(-left - p->vhs) < win_x0[k][0] || fdiv8(-1 - p->vhs) >= win_x0[k][0] + (int32_t)WC)) return 0;
+  if (right > 0 && (fdiv8(320 - p->vhs) < win_x0[k][1] || fdiv8(320 + right - 1 - p->vhs) >= win_x0[k][1] + (int32_t)WC)) return 0;
+  return 1;
 }
 
 static int32_t placement(int32_t cam, int32_t range, int32_t margin) {
@@ -271,7 +299,7 @@ static void provider_render(const SegaModHost *h) {
   v = features->frame;
   if (v == NULL || features->vdp == NULL || v->work_ram == NULL || v->vram == NULL || v->lines == NULL || v->height != 224U || v->line_count < 224U) return;
   side = (int32_t)v->side;
-  if (side <= 0 || side > 100 || render->view_left == NULL) return;   /* Original, exact 4:3, or wider than the windows: original presentation */
+  if (side <= 0 || side > 100 || render->view_left == NULL) return;   /* Original, exact 4:3, or wider than this package declares: original presentation (windows_cover below decides the rest) */
   scene = frame_scene(v->work_ram);
   if (scene == 0U || !read_plane(v->work_ram, REC_A, &pa) || !read_plane(v->work_ram, REC_B, &pb) || (!pa.drawn && !pb.drawn)) return;
   if (!frame_agrees(v, features->vdp, v->work_ram, &pa, 0U) || !frame_agrees(v, features->vdp, v->work_ram, &pb, 1U)) return;
@@ -283,6 +311,7 @@ static void provider_render(const SegaModHost *h) {
   if (!view_inside(&pa, left, side) || !view_inside(&pb, left, side)) return;
   build(v->work_ram, &pa, 0U, left);
   build(v->work_ram, &pb, 1U, left);
+  if (!windows_cover(&pa, 0U, left, side) || !windows_cover(&pb, 1U, left, side)) return;
   name[7] = hx[((scene - 1U) >> 4) & 15U];
   name[8] = hx[(scene - 1U) & 15U];
   (void)render->scene(name, 9U);

@@ -24,9 +24,9 @@
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "8e6e84ee475ba304a1dfc2ff72b8d69f81add5851d4e1aceb458e32f443fa81f",
-      "package_size": 25324,
-      "package_identity": "dc2a93fe31e13269da9c4a77119e8b1b733d490906199f4ef2bd2a6fe1725e69",
+      "package_sha256": "54c4b5516f60cb8255af0a69ca6862de530663c6c2a74090980af958ab37e16f",
+      "package_size": 28306,
+      "package_identity": "74def01de338f84d7c1256b1ae5b6a9cf0792d50a0f2b0154146b866ac9e2da2",
       "images": [
         {
           "label": "usa",
@@ -42,13 +42,12 @@
         "Applies only to the one image this entry lists (USA); any other image is refused by digest.",
         "174 of 179 maps are declared, at 16:9 only; five are declined with a measured reason (two screens not drawn from a map, a fixed backdrop, a pass-through map, a plane the game changes beyond its map data). A frame that fails the self-check (about 0.1 % of frames) shows the original presentation. 21:9 is not declared. Coverage was measured on bounded walks of every map, not a full play-through.",
         "Enemy and object creation, spawn distance, collision, timing and progression are the game's own.",
-        "Bit-identical to the vanilla program with every option off only on a segarecomp with frame-aligned pad input (product task SEG-153-T056); on an earlier build the same input-timing difference exists with a no-op mod.",
         "Reduced damage can prevent a death the original game would have had; the practice restore is a cheat by design.",
-        "Needs a segarecomp build that can install schema 3 / native ABI 2 packages with the exact-frame render view; the package is native code that the user approves by its exact identity."
+        "Runs as documented only on segarecomp product main at 96b53f1 or later, which contains frame-aligned pad input (product task SEG-153-T056) and VDP shadow/highlight rendering (SEG-153-T057, the save-slot screen); no tagged release contains them yet (v0.10.0 and earlier do not), and no compatibility with them is claimed. The package is native code that the user approves by its exact identity."
       ],
       "build": {
         "writer": "segarecomp mod pack",
-        "writer_ref": "cd2211ded622dd64c79b9602dd5405faa0c88b80",
+        "writer_ref": "96b53f1bada15798176ab0da0eba1fda3db65de9",
         "deterministic": true
       }
     }

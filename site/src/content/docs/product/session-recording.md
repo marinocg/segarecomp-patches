@@ -1,17 +1,17 @@
 ---
 title: "Recording and replaying a play session"
-description: "Imported copy of the product document docs/product/session-recording.md at revision cd2211ded622."
+description: "Imported copy of the product document docs/product/session-recording.md at revision 96b53f1bada1."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/session-recording.md`](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/session-recording.md) at segarecomp revision `cd2211ded622`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/session-recording.md`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/product/session-recording.md) at segarecomp revision `96b53f1bada1`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 *SEG-146-T006.* A player (or a developer) can record a real play session in the Genesis viewer and replay it deterministically later: against the original game,
 against a presentation-only package, or against any gameplay-changing variant. Recorded sessions are the gameplay input of acceptance tests (they replace hand-written
 pad scripts and bots). The recorder is shared code (`libs/viewer/include/sv_session.h`, no SDL); the Genesis adapter is `platforms/genesis/viewer/genesis_session.h`.
-Sega CD keeps its own recorder (see [sega-cd-play.md](https://github.com/marinocg/segarecomp/blob/cd2211ded622dd64c79b9602dd5405faa0c88b80/docs/product/sega-cd-play.md)); Master System is not wired yet (the shared code does not preclude it).
+Sega CD keeps its own recorder (see [sega-cd-play.md](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/product/sega-cd-play.md)); Master System is not wired yet (the shared code does not preclude it).
 
 ## Using it
 
@@ -97,7 +97,7 @@ profile - work RAM, guest time and frame counter only; checkpoints are enforced 
 to the end but is reported **NOT VERIFIED** (`\"outcome\":\"complete_unverified\"`, `checkpoints_checked` 0): it is never presented as a deterministic reproduction. A divergence is `failed` (exit 6).
 
 **Evidence.** `genesis_session_tests` shows the whole runtime state at the end boundary is byte-identical between the recorded run (random mid-frame host pads, one slicing) and replays at
-slices 1, 500, 7919 and 65536, with and without host pads; `genesis_session_machine_tests` shows the same under the whole-machine digest, including around a real input-intercepting mod
+slices 1, 500, 7919 and 65536, with and without host pads, and the same for a recording made with a staging host (the viewer's frame-aligned input, SEG-153-T056); `genesis_session_machine_tests` shows the same under the whole-machine digest, including around a real input-intercepting mod
 scheduler, and that a single flipped VRAM bit is caught by the power-on checkpoint.
 
 ## Privacy

@@ -11,7 +11,7 @@ The pages, imported references and generated references describe the product at 
 
 ## Tagged releases
 
-The newest tagged release is **v0.10.0**. Its tag points at the product revision these pages are pinned to (`cd2211d`), so everything this site documents is in v0.10.0 and later. The table compares the source trees of the two newest tags. It records which features' sources a tag contains. **The v0.10.0 archives were published on 2026-12-02. All three matched `SHA256SUMS.txt`, and the release workflow's packaging jobs ran the package smoke test on each host before publishing. By hand, only the **Linux** archive was re-run: the same smoke test, and the [first-mod tutorial](/modding/first-mod/) with the archive's own `segarecomp` (both passed). The Windows and macOS archives were **not** run by hand, and no commercial game was built from any archive for these pages ([release notes](https://github.com/marinocg/segarecomp/releases/tag/v0.10.0)).**
+The newest tagged release is **v0.10.0** (its tag points at product revision `cd2211d`). These pages are pinned to a later revision of product `main`, `96b53f1`, which no tagged release contains yet: everything in the table is in v0.10.0 and later, and the few changes after v0.10.0 that these pages describe are listed under [After v0.10.0](#after-v0100-product-main-only). The table compares the source trees of the two newest tags. It records which features' sources a tag contains. **The v0.10.0 archives were published on 2026-12-02. All three matched `SHA256SUMS.txt`, and the release workflow's packaging jobs ran the package smoke test on each host before publishing. By hand, only the **Linux** archive was re-run: the same smoke test, and the [first-mod tutorial](/modding/first-mod/) with the archive's own `segarecomp` (both passed). The Windows and macOS archives were **not** run by hand, and no commercial game was built from any archive for these pages ([release notes](https://github.com/marinocg/segarecomp/releases/tag/v0.10.0)).**
 
 | Feature | v0.9.1 and earlier | v0.10.0 and later |
 | --- | --- | --- |
@@ -25,7 +25,18 @@ The newest tagged release is **v0.10.0**. Its tag points at the product revision
 | Official catalog browsing in the launcher | no | yes |
 | SDK stability policy and the schema 2 to 3 migration guide | no | yes |
 
-A feature added after v0.10.0 will appear here only once a tag contains it. Check the release notes of the build you use. Some imported product pages carry their own availability notes written for older releases; where they differ from this table, this table reflects the comparison above.
+### After v0.10.0 (product `main` only)
+
+These are on product `main` at the pinned revision and in **no tagged release yet**. They move into the table once a tag contains them.
+
+| Change | Product task |
+| --- | --- |
+| The viewer applies the pad at the guest frame boundary, so recorded and scripted input no longer depends on the host's time slicing | SEG-153-T056 |
+| Genesis VDP shadow/highlight rendering (register 12 bit 3) | SEG-153-T057 |
+| The official mod catalog is on by default (one automatic first retrieval; the opt-out makes no request) | SEG-153-T058 |
+| Library and game-page marks for an installable official mod | SEG-153-T059 |
+
+A feature added after v0.10.0 will appear in the table only once a tag contains it. Check the release notes of the build you use. Some imported product pages carry their own availability notes written for older releases; where they differ from this table, this table reflects the comparison above.
 
 ## Build the tool from source
 
