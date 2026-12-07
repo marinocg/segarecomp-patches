@@ -4,7 +4,7 @@
 
 > **Requires segarecomp v0.11.0 or later.** Older releases, v0.10.0 included, can still list, install and run this package, because the catalog format has no minimum-version field and their launcher cannot refuse it; there it does not run as documented (no frame-aligned controller input, so the options-OFF equivalence below does not hold, and no VDP shadow/highlight, so the save-slot screen is lit wrongly). Update segarecomp first.
 
-**Status: selected for the patches release v0.6.0 as version 0.1.1 (SEG-153-T055, delivery W05; published by SEG-153-T025).** `publication.json` lists it as `eligible`. Version 0.1.0 was recorded but never released; 0.1.1 has the same sources and differs only in its version and in naming v0.11.0 as the minimum product release. The coverage below is measured on bounded walks of every map, not on a full play-through: **it is not a full-game widescreen or playability claim.**
+**Status: published in the patches release [v0.6.0](https://github.com/marinocg/segarecomp-patches/releases/tag/v0.6.0) as version 0.1.1 (SEG-153-T055, delivery W05; published by SEG-153-T025).** Version 0.1.0 was recorded but never released; 0.1.1 has the same sources and differs only in its version and in naming v0.11.0 as the minimum product release. The coverage below is measured on bounded walks of every map, not on a full play-through: **it is not a full-game widescreen or playability claim.**
 
 | | |
 |---|---|
