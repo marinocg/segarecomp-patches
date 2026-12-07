@@ -3,6 +3,69 @@
   "packages": [
     {
       "platform": "genesis",
+      "game": "Beyond Oasis",
+      "game_path": "patches/genesis/beyond-oasis",
+      "source_path": "patches/genesis/beyond-oasis/enhanced",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.6.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "2b338080df90c2741606bbc9226f9b02976223ab",
+        "tag": "v0.6.0",
+        "tag_commit": "2b338080df90c2741606bbc9226f9b02976223ab"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "5403e4e7888f35d9680d75bc3f53cb04a4ddea7b",
+        "deterministic": true
+      },
+      "id": "beyond-oasis-enhanced",
+      "version": "0.1.1",
+      "name": "Beyond Oasis Enhanced",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "b89b0f7fc40528984ce0c8f7ec18d2ddfa13a8f5192184cff93b0fa035444c2f",
+      "package_size": 28306,
+      "package_identity": "9c2a633b512722377459b88c69e30e6ababdac9c3232afafafaf95e0fa8accbe",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "eb19bda4982366a2fd43d65ab8a7f9709d83a8cc902c14a682c088c16359c263"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. Four options, all off until the player chooses them with a chord: auto-repeat B, B/C swap, reduced damage and a practice restore of hit points, with a small on-screen notice. Only the two hit-point options write guest memory (one declared word, the hit points); the package never touches the cartridge save.",
+      "license": "MIT",
+      "supported_scope": "16:9 widescreen with authored scenery on 174 of the game's 179 maps (the opening beach and the first village included): the columns beside the picture are rebuilt from the map the running game decompressed, checked against every produced frame, with the view placed inside the map; the game's own sprites drawn beside the picture; and the four player-selected options.",
+      "limitations": [
+        "Requires segarecomp v0.11.0 or later. v0.10.0 and earlier lack frame-aligned controller input and VDP shadow/highlight: they can install and run this package (their launcher cannot enforce a minimum version), but it does not run as documented there (the options-OFF equivalence and the save-slot screen lighting do not hold).",
+        "Applies only to the one image this entry lists (USA); any other image is refused by digest.",
+        "174 of 179 maps are declared, at 16:9 only; five are declined with a measured reason (two screens not drawn from a map, a fixed backdrop, a pass-through map, a plane the game changes beyond its map data). A frame that fails the self-check (about 0.1 % of frames) shows the original presentation. 21:9 is not declared. Coverage was measured on bounded walks of every map, not a full play-through.",
+        "Enemy and object creation, spawn distance, collision, timing and progression are the game's own.",
+        "Reduced damage can prevent a death the original game would have had; the practice restore is a cheat by design.",
+        "The package is native code that the user approves by its exact identity."
+      ],
+      "asset": {
+        "name": "beyond-oasis-enhanced.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.6.0/beyond-oasis-enhanced.segapatch"
+      }
+    },
+    {
+      "platform": "genesis",
       "game": "Castle of Illusion Starring Mickey Mouse",
       "game_path": "patches/genesis/castle-of-illusion",
       "source_path": "patches/genesis/castle-of-illusion/activation-16x9",
@@ -182,6 +245,68 @@
       "asset": {
         "name": "castle-of-illusion-activation-32x9.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.3.0/castle-of-illusion-activation-32x9.segapatch"
+      }
+    },
+    {
+      "platform": "genesis",
+      "game": "Shinobi III: Return of the Ninja Master",
+      "game_path": "patches/genesis/shinobi-iii",
+      "source_path": "patches/genesis/shinobi-iii/enhanced",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.6.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "2b338080df90c2741606bbc9226f9b02976223ab",
+        "tag": "v0.6.0",
+        "tag_commit": "2b338080df90c2741606bbc9226f9b02976223ab"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "5403e4e7888f35d9680d75bc3f53cb04a4ddea7b",
+        "deterministic": true
+      },
+      "id": "shinobi-iii-enhanced",
+      "version": "0.1.1",
+      "name": "Shinobi III Enhanced",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "2f9ae035043c0bb819c7a3a35fbd5faa9b1e9c8766b53dba21ad34622471e846",
+      "package_size": 20582,
+      "package_identity": "7a7b80221b35aec7f8e53a3501570cb296347660406b97967059f483f3db194c",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "e0c50ed80fa1b75325344c2260a26841936d077e2ae1689c2522e3cc484739e3"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. Four options, all off until the player chooses them with a chord: auto-repeat attack, B/C swap, reduced damage and a practice restore of life, shuriken and ninjutsu, with a small on-screen notice.",
+      "license": "MIT",
+      "supported_scope": "16:9 widescreen with picture placement in the 22 verified stage classes across all seven rounds, the game's own sprites drawn beside the picture, and the four player-selected options.",
+      "limitations": [
+        "Requires segarecomp v0.11.0 or later. v0.10.0 and earlier lack frame-aligned controller input: they can install and run this package (their launcher cannot enforce a minimum version), but it does not run as documented there (the options-OFF equivalence does not hold).",
+        "Applies only to the one image this entry lists (USA); any other image is refused by digest.",
+        "22 of the game's 32 round/act/sub-stage classes are declared, at 16:9 only; three fail the measurement and seven (vertical climbs and fixed-camera arenas) could not be verified on both planes; they keep the original presentation. 21:9 is not declared for any class (the 512 px planes cannot fill a 522 px view without authored scenery).",
+        "The right-hand end was reached in four classes; the right ends of the longer classes, the transition cards between rounds, the ending and two-player were not covered.",
+        "Enemy and object creation, spawn distance, collision, timing and progression are the game's own: enemies can appear at the wider edges exactly when the original game creates them.",
+        "The options write the declared guest-memory ranges (shuriken, ninjutsu, life) only when chosen; reduced damage can prevent a death the original game would have had; the practice restore is a cheat by design.",
+        "The package is native code that the user approves by its exact identity."
+      ],
+      "asset": {
+        "name": "shinobi-iii-enhanced.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.6.0/shinobi-iii-enhanced.segapatch"
       }
     },
     {
