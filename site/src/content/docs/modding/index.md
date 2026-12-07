@@ -5,7 +5,7 @@ description: What you can change in a recompiled Genesis, Master System or Sega 
 
 segarecomp translates a supported program ahead of time into portable C and builds a native program from it. A **mod** is a separate, opt-in change to **one exact image**. It is built into a separate **variant**; the original image, the Vanilla program and its saves are not modified.
 
-Read [availability](/modding/availability/) before you start: these pages describe the product at v0.10.0, and several features (Master System and Sega CD mods, the audio API, mod sets, catalog browsing in the launcher) are not in v0.9.1 or earlier.
+Read [availability](/modding/availability/) before you start: these pages describe the product at v0.11.0. Several features (Master System and Sega CD mods, the audio API, mod sets, catalog browsing in the launcher) are not in v0.9.1 or earlier, and frame-aligned input and shadow/highlight are new in v0.11.0.
 
 ## Choose your approach
 

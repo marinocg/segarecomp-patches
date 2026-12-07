@@ -2,7 +2,9 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen:** at 16:9, in the 22 verified stage classes (of the game's 32 round/act/sub-stage combinations, across all 7 rounds), the host presents real VDP plane columns and the sprites the game already submitted beside the 320-pixel picture, and this provider places the picture in that wider view (left-aligned at the level's first column, centred in the middle, right-aligned at the last). **Options, all OFF by default:** auto-repeat attack, B/C swap, reduced damage and a practice restore of life, shuriken and ninjutsu. Everything else (menus, round cards, cutscenes, the 10 stage classes that could not be verified) keeps the original presentation.
 
-**Status: unpublished source project (SEG-153-T022, delivery W05).** `publication.json` lists it as `candidate`; publication is the separate task SEG-153-T025. The measured coverage below is bounded by the routes that were played: **it is not a full-game widescreen or playability claim.**
+> **Requires segarecomp v0.11.0 or later.** Older releases, v0.10.0 included, can still list, install and run this package, because the catalog format has no minimum-version field and their launcher cannot refuse it; there it does not run as documented (no frame-aligned controller input, so the options-OFF equivalence below does not hold). Update segarecomp first.
+
+**Status: selected for the patches release v0.6.0 as version 0.1.1 (SEG-153-T022, delivery W05; published by SEG-153-T025).** `publication.json` lists it as `eligible`. Version 0.1.0 was recorded but never released; 0.1.1 has the same sources and differs only in its version and in naming v0.11.0 as the minimum product release. The measured coverage below is bounded by the routes that were played: **it is not a full-game widescreen or playability claim.**
 
 | | |
 |---|---|
@@ -12,7 +14,7 @@
 | Required capabilities | `input.intercept`, `input.read`, `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram`, `overlay.rgba` (the option notice only), `scenery.words`, `state.mod`. No optional capability, no function hook, no ROM edit |
 | Guest memory | reads: the camera clamp record, the camera, the stage-state bytes, the player's resources. **Writes: only the practice restore and the reduced-damage option, four declared ranges** (shuriken and ninjutsu bytes, life byte and its maximum, the HUD block's copy of the life). The widescreen path writes nothing |
 | Geometry claim | `aspect_max = 16:9`, 22 scenes `stage-<round>-<act>-<sub>` (`scenery`, `actors`). 21:9 and wider are **not** declared (see "Widescreen coverage") |
-| Product dependencies | builds with the schema 3 / ABI 2 platform and ADR 0315 (`view_margin` / `view_left`); the SDK headers are the product's at `scripts/PRODUCT_REF`. **Validated only on a `segarecomp` that contains product task SEG-153-T056 (frame-aligned pad input: the vanilla equivalence below), that is product `main` at `96b53f1` or later. No tagged release contains it yet: v0.10.0 and earlier do not, and this package does not claim to be compatible with them.** |
+| Product dependencies | builds with the schema 3 / ABI 2 platform and ADR 0315 (`view_margin` / `view_left`); the SDK headers are the product's at `scripts/PRODUCT_REF`. **Requires segarecomp v0.11.0 or later**: the first release with product task SEG-153-T056 (frame-aligned pad input: the vanilla equivalence below). The measurements below were taken on product `main` at `96b53f1`, which v0.11.0 contains (v0.11.0 differs from it only in CI files). v0.10.0 and earlier lack the correction: no compatibility with them is claimed. |
 
 | Original image | SHA-256 |
 |---|---|

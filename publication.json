@@ -2,8 +2,8 @@
   "publication_format": 1,
   "patches": {
     "genesis/beyond-oasis/enhanced": {
-      "state": "candidate",
-      "note": "SEG-153-T055 (delivery W05). Source project with a pinned package identity; not selected by any release. Publication is the separate task SEG-153-T025 and needs the per-file source review."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-07 (SEG-153-T025, patches release v0.6.0, version 0.1.1), after the per-file source review (docs/source-review.md): one original C11 provider (work-RAM offsets of the current map, hit points and their maximum; a list of 174 verified map identifiers; the VDP registers it checks; option and notice logic) and a mod.toml. No cartridge data, map content, asset or disassembly: the scenery is rebuilt at run time from the map the running game decompressed. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Gameplay-changing options are OFF by default and disclosed in the package metadata."
     },
     "genesis/castle-of-illusion/activation-16x9": {
       "state": "eligible",
@@ -30,8 +30,8 @@
       "note": "v0.2.0 was withdrawn by the maintainer; superseded for publication by the activation variants in v0.3.0."
     },
     "genesis/shinobi-iii/enhanced": {
-      "state": "candidate",
-      "note": "SEG-153-T022 (delivery W05). Source project with a pinned package identity; not selected by any release. Publication is the separate task SEG-153-T025 and needs the per-file source review."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-07 (SEG-153-T025, patches release v0.6.0, version 0.1.1), after the per-file source review (docs/source-review.md): one original C11 provider (work-RAM offsets of the camera, stage state and player resources; a 22-row table of verified stage classes with their measured camera bounds; option and notice logic) and a mod.toml. No cartridge data, asset or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Gameplay-changing options are OFF by default and disclosed in the package metadata."
     },
     "genesis/sonic-1/native-widescreen": {
       "state": "eligible",

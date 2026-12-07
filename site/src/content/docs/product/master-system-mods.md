@@ -1,24 +1,24 @@
 ---
 title: "Master System mods (developer preview)"
-description: "Imported copy of the product document docs/product/master-system-mods.md at revision 96b53f1bada1."
+description: "Imported copy of the product document docs/product/master-system-mods.md at revision 5403e4e7888f."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/master-system-mods.md`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/product/master-system-mods.md) at segarecomp revision `96b53f1bada1`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/master-system-mods.md`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/master-system-mods.md) at segarecomp revision `5403e4e7888f`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 A Master System mod can change gameplay through Luau or a native C11 provider, change what is **presented**, keep its own state across save states and rewind, and change sound through the game's own PSG
-driver. Design and limits: [ADR 0325](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/decisions/0325-master-system-mod-lifecycle-state-presentation-and-psg-sound-mods.md), [ADR 0324](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/decisions/0324-master-system-target-edits-z80-injection-and-asset-adapters.md).
+driver. Design and limits: [ADR 0325](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/decisions/0325-master-system-mod-lifecycle-state-presentation-and-psg-sound-mods.md), [ADR 0324](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/decisions/0324-master-system-target-edits-z80-injection-and-asset-adapters.md).
 Support levels: [support matrix](/product/mod-support-matrix/). Everything below runs on **synthetic, project-authored cartridges**; nothing here is evidence about any commercial game.
 
 Examples (`platforms/master-system/sdk/examples/`):
 
-* [`gameplay`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/platforms/master-system/sdk/examples/gameplay/README.md): hold button 2 to run (Luau), with HUD, tint and an authored marker;
-* [`gameplay-native`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/platforms/master-system/sdk/examples/gameplay-native/README.md): the identical mod in C11;
-* [`sound`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/platforms/master-system/sdk/examples/sound/README.md): PSG data edits and a driver patch;
-* [`audio-api`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/platforms/master-system/sdk/examples/audio-api/README.md): the game's own sounds through declared mappings (Luau and C11);
-* [`asset-replace`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/platforms/master-system/sdk/examples/asset-replace/README.md): art, palette and text.
+* [`gameplay`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/platforms/master-system/sdk/examples/gameplay/README.md): hold button 2 to run (Luau), with HUD, tint and an authored marker;
+* [`gameplay-native`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/platforms/master-system/sdk/examples/gameplay-native/README.md): the identical mod in C11;
+* [`sound`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/platforms/master-system/sdk/examples/sound/README.md): PSG data edits and a driver patch;
+* [`audio-api`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/platforms/master-system/sdk/examples/audio-api/README.md): the game's own sounds through declared mappings (Luau and C11);
+* [`asset-replace`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/platforms/master-system/sdk/examples/asset-replace/README.md): art, palette and text.
 
 ## Workflow
 

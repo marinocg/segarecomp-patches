@@ -1,14 +1,14 @@
 ---
 title: "Mod sets (developer preview)"
-description: "Imported copy of the product document docs/product/mod-sets.md at revision 96b53f1bada1."
+description: "Imported copy of the product document docs/product/mod-sets.md at revision 5403e4e7888f."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/mod-sets.md`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/product/mod-sets.md) at segarecomp revision `96b53f1bada1`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/mod-sets.md`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/mod-sets.md) at segarecomp revision `5403e4e7888f`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
-A **mod set** is an ordered list of up to 16 schema 3 mods for one platform and one exact original image. This developer preview checks, composes, identifies and **builds** a set for Genesis and Master System games ([support matrix](/product/mod-support-matrix/)). Sega CD sets of more than one mod are refused (`E_SET_PLATFORM_UNSUPPORTED`). The launcher cannot select or play a set yet. Decisions: [ADR 0326](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/decisions/0326-ordered-mod-sets-verified-composition-and-relations.md), [ADR 0327](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/decisions/0327-mod-set-programs-dispatch-hook-ownership-and-save-namespaces.md).
+A **mod set** is an ordered list of up to 16 schema 3 mods for one platform and one exact original image. This developer preview checks, composes, identifies and **builds** a set for Genesis and Master System games ([support matrix](/product/mod-support-matrix/)). Sega CD sets of more than one mod are refused (`E_SET_PLATFORM_UNSUPPORTED`). The launcher cannot select or play a set yet. Decisions: [ADR 0326](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/decisions/0326-ordered-mod-sets-verified-composition-and-relations.md), [ADR 0327](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/decisions/0327-mod-set-programs-dispatch-hook-ownership-and-save-namespaces.md).
 
 ```text
 segarecomp mod set check <dir|package.segapatch>... [--rom <original>]       relations; with --rom also composition
