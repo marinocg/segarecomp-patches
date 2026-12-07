@@ -3,6 +3,24 @@
   "scope": "source files of every patch that publication.json marks eligible (v0.1.0: patches/genesis/<game>/source/, moved to patches/<platform>/<game>/<patch>/source/ with identical bytes)",
   "files": [
     {
+      "path": "patches/genesis/beyond-oasis/enhanced/mod.toml",
+      "sha256": "7d9f031fda42cb448ce31fc1a6dcbfc133ea83277ac2f660e4667eadfad1869b",
+      "size": 3134,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/beyond-oasis/enhanced/src/provider.c",
+      "sha256": "e9e7d338f5185af6055a6bdb457c0580f0bba10887f1526ec5fe81a93824914d",
+      "size": 25836,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
       "path": "patches/genesis/castle-of-illusion/activation-16x9/mod.toml",
       "sha256": "42b661e651273423851c2e00a96e521d304fe51bd3aeb19f563143693869bca1",
       "size": 5410,
@@ -109,6 +127,24 @@
       "class": "guest-asm-source",
       "decision": "published",
       "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/shinobi-iii/enhanced/mod.toml",
+      "sha256": "12c25d1950913cf46f5f4b868857685a19c0bf2c7ae66c9fc7000e1b30d6d0f6",
+      "size": 3472,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/shinobi-iii/enhanced/src/provider.c",
+      "sha256": "d6910d8877231d6dca31876ea2c3550625758fd8f722442c84b287ea0214eb7d",
+      "size": 17849,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
     },
     {
       "path": "patches/genesis/sonic-1/native-widescreen/source/provider.c",

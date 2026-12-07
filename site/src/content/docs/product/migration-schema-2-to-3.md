@@ -1,11 +1,11 @@
 ---
 title: "Migrating a package from schema 1 or 2 to schema 3"
-description: "Imported copy of the product document docs/product/migration-schema-2-to-3.md at revision 96b53f1bada1."
+description: "Imported copy of the product document docs/product/migration-schema-2-to-3.md at revision 5403e4e7888f."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/migration-schema-2-to-3.md`](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/product/migration-schema-2-to-3.md) at segarecomp revision `96b53f1bada1`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/migration-schema-2-to-3.md`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/migration-schema-2-to-3.md) at segarecomp revision `5403e4e7888f`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 A legacy package that only changes the ROM is **schema 1**; one that also carries native (ABI 1) code is **schema 2**. Both **keep working**: they stay readable with unchanged meaning ([schema 3 section 1](/product/segapatch-schema-3/#1-scope-and-compatibility), [stability policy](/product/sdk-stability/)). Migrate when you want what only schema 3 has: typed edits, assets, Luau, ABI 2, declared geometry or relations to other mods. A migrated package is a **different package**: it has a new identity, needs its own approval and gets its own build and save namespace. Nothing is moved from the old package.
@@ -69,7 +69,7 @@ length = 4
 access = "read"
 ```
 
-The last three blocks (`state.mod`, `[state]`, `[[memory]]`) are what the [ABI 2 sample](https://github.com/marinocg/segarecomp/blob/96b53f1bada15798176ab0da0eba1fda3db65de9/docs/product/sdk-sample/abi2/mod.toml) needs; yours may differ. Declare `[geometry]` and `[[scene]]` only for what you have verified: the host reports coverage against the claim, it does not grant it ([mod projects](/product/mod-projects/)).
+The last three blocks (`state.mod`, `[state]`, `[[memory]]`) are what the [ABI 2 sample](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/sdk-sample/abi2/mod.toml) needs; yours may differ. Declare `[geometry]` and `[[scene]]` only for what you have verified: the host reports coverage against the claim, it does not grant it ([mod projects](/product/mod-projects/)).
 
 ## 3. Check, build and compare
 
