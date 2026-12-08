@@ -3,7 +3,7 @@
 
   artifact_budget.py [--root DIR]
 
-Reads catalog/index.json and compares the measured package sizes with the thresholds below. Exits non-zero when a threshold is crossed, so
+Reads catalog/index-3.json (every published package; catalog/index.json when it is absent) and compares the measured package sizes with the thresholds below. Exits non-zero when a threshold is crossed, so
 the day a package outgrows the chosen store the CI check forces the decision to be revisited instead of failing silently in production.
 """
 import argparse, json, pathlib, sys
@@ -16,7 +16,8 @@ LIMITS = {"largest_package_bytes": 20 * MIB, "all_packages_bytes": 500 * MIB, "s
 
 
 def measure(root):
-    cat = json.loads((pathlib.Path(root) / "catalog" / "index.json").read_text()); sizes = [p["package_size"] for p in cat["packages"]]
+    d = pathlib.Path(root) / "catalog"; f = d / "index-3.json" if (d / "index-3.json").is_file() else d / "index.json"   # index-3.json lists every published package
+    cat = json.loads(f.read_text()); sizes = [p["package_size"] for p in cat["packages"]]
     return {"packages": len(sizes), "largest_package_bytes": max(sizes, default=0), "all_packages_bytes": sum(sizes)}
 
 

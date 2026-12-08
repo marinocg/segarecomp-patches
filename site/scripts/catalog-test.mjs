@@ -3,17 +3,21 @@
 //  2. two independent builds of the example produce byte-identical catalog pages (deterministic);
 //  3. every generated page shows the package SHA-256 and the exact source revision;
 //  4. a malformed catalog fails `astro build` (non-zero exit), so it can never be deployed;
-//  5. the current-package view (scenarios A-F) on the published catalog and on SYNTHETIC successors added to a copy of it (nothing here is a real publication).
+//  5. the current-package view (scenarios A-F) on the published catalog and on SYNTHETIC successors added to a copy of it (nothing here is a real publication);
+//  6. the catalog_format 3 document (catalog/index-3.json) is read strictly, served byte for byte, and lists every format-2 entry unchanged;
+//  7. the pages are generated from that format 3 document: data-only and minimum-version packages are listed with their pages, downloads and requirement.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { currentPackages, parseCatalog, ref } from '../src/lib/catalog.mjs';
+import { currentPackages, onlyFormat3, parseCatalog, ref } from '../src/lib/catalog.mjs';
 
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const example = path.resolve(site, '../catalog/examples/valid-catalog.json');
+const example3 = path.resolve(site, '../catalog/examples/valid-catalog-3.json');
+const doc3 = JSON.parse(readFileSync(example3, 'utf8'));
 const doc = JSON.parse(readFileSync(example, 'utf8'));
 let failed = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) failed++; };
@@ -26,7 +30,7 @@ check(rejects((d) => delete d.packages[0].package_sha256), 'reader rejects a mis
 check(rejects((d) => { d.packages[0].source_revision.commit = 'abc'; }), 'reader rejects an unpinned source revision');
 check(rejects((d) => { d.packages[0].asset.url = 'http://example.com/x'; }), 'reader rejects a non-HTTPS asset URL');
 check(rejects((d) => { d.packages[1] = d.packages[0]; }), 'reader rejects a duplicate (id, version)');
-check(rejects((d) => { d.catalog_format = 3; }), 'reader rejects an unknown catalog_format');
+check(rejects((d) => { d.catalog_format = 4; }), 'reader rejects an unknown catalog_format');
 const MODI = 2;
 check(rejects((d) => { d.packages[MODI].bps_sha256 = 'a'.repeat(64); }), 'reader rejects a fabricated BPS digest on a schema 3 mod');
 check(rejects((d) => { d.packages[MODI].patched_image_sha256 = 'a'.repeat(64); }), 'reader rejects a fabricated patched-image digest on a schema 3 mod');
@@ -34,36 +38,54 @@ check(rejects((d) => { d.packages[MODI].native_abi = 1; }), 'reader rejects a sc
 check(rejects((d) => { d.packages[MODI].capabilities = []; }), 'reader rejects a schema 3 mod without capabilities');
 check(rejects((d) => { delete d.packages[MODI].images; }), 'reader rejects a schema 3 mod without its target images');
 
+// catalog_format 3 (docs/catalog-format.md): format 2 plus `minimum_product_version` and data-only schema 3 entries; neither may appear in a format 1/2 document.
+const rejects3 = (mutate) => { const d = structuredClone(doc3); mutate(d); try { parseCatalog(JSON.stringify(d), 'catalog', 3); return false; } catch { return true; } };
+const DATA = doc3.packages.findIndex((p) => p.trust === 'data-only' && p.schema_version === 3), LATE = doc3.packages.findIndex((p) => p.minimum_product_version && p.trust !== 'data-only');
+check(parseCatalog(JSON.stringify(doc3), 'catalog', 3).length === doc.packages.length + 2, 'reader accepts the format 3 example (the format 2 entries, one minimum_product_version entry and one data-only schema 3 entry)');
+check(JSON.stringify(doc3.packages.slice(0, doc.packages.length)) === JSON.stringify(doc.packages), 'the format 3 example lists every format 2 entry unchanged');
+check(rejects((d) => { d.packages[MODI].minimum_product_version = '0.11.0'; }), 'reader rejects minimum_product_version in a format 2 document');
+check(rejects((d) => { d.packages.push(structuredClone(doc3.packages[DATA])); }), 'reader rejects a data-only schema 3 entry in a format 2 document');
+check(rejects3((d) => { d.catalog_format = 2; }), 'the format 3 endpoint refuses a document of another format');
+for (const bad of ['v0.11.0', '0.11', '0.11.0-rc.1', '0.11.0+build', '01.0.0', '>=0.11.0', '1234567890.0.0', ''])
+  check(rejects3((d) => { d.packages[LATE].minimum_product_version = bad; }), `reader rejects minimum_product_version ${JSON.stringify(bad)}`);
+check(rejects3((d) => { d.packages[DATA].native_abi = 2; }), 'reader rejects a data-only schema 3 entry with a native ABI');
+check(rejects3((d) => { d.packages[DATA].executable_code = true; }), 'reader rejects a data-only schema 3 entry with executable code');
+check(rejects3((d) => { d.packages[DATA].license = 'not applicable (data-only BPS)'; }), 'reader rejects a data-only schema 3 entry without an MIT or MPL-2.0 license');
+check(!rejects3((d) => { d.packages[DATA].native_abi = null; d.packages[DATA].capabilities = []; }), 'reader accepts a data-only schema 3 entry with a null native ABI and empty capabilities');
+
 const tmp = mkdtempSync(path.join(tmpdir(), 'catalog-test-'));
 const tree = (dir) => readdirSync(dir, { recursive: true }).filter((f) => statSync(path.join(dir, f)).isFile()).sort();
 const digest = (dir) => createHash('sha256').update(tree(dir).map((f) => f + '\0' + createHash('sha256').update(readFileSync(path.join(dir, f))).digest('hex')).join('\n')).digest('hex');
-const build = (out, catalog) => spawnSync('npx', ['astro', 'build', '--outDir', out], { cwd: site, env: { ...process.env, CATALOG_PATH: catalog }, encoding: 'utf8' });
+const build = (out, catalog, catalog3 = example3) => spawnSync('npx', ['astro', 'build', '--outDir', out], { cwd: site, env: { ...process.env, CATALOG_PATH: catalog, CATALOG3_PATH: catalog3 }, encoding: 'utf8' });
 try {
   const a = path.join(tmp, 'a'), b = path.join(tmp, 'b');
   const ra = build(a, example), rb = build(b, example);
   check(ra.status === 0 && rb.status === 0, 'example catalog builds');
   if (ra.status === 0 && rb.status === 0) {
     check(digest(path.join(a, 'catalog')) === digest(path.join(b, 'catalog')), 'catalog pages are byte-identical across two builds');
-    for (const p of doc.packages) {
+    for (const p of doc3.packages) {
       const html = readFileSync(path.join(a, 'catalog', p.id, p.version, 'index.html'), 'utf8');
       check(html.includes(p.package_sha256) && html.includes(p.source_revision.commit), `${p.id}@${p.version} page shows SHA-256 and exact source commit`);
       const buttons = [...html.matchAll(/<a [^>]*class="[^"]*download-button[^"]*"[^>]*>/g)].map((m) => m[0]);
       check(buttons.length >= 2 && buttons.every((b) => b.includes(`href="${p.asset.url}"`) && b.includes('data-patch-download') && b.includes(`data-patch-id="${p.id}"`) && b.includes(`data-patch-version="${p.version}"`)), `${p.id}@${p.version} page has prominent download buttons that link to the release asset and carry the event data`);
       if (p.schema_version === 3) {
-        check(p.images.every((i) => html.includes(i.sha256)) && p.capabilities.every((c) => html.includes(c)), `${p.id}@${p.version} page lists the target images and capabilities`);
+        check(p.images.every((i) => html.includes(i.sha256)) && (p.capabilities ?? []).every((c) => html.includes(c)), `${p.id}@${p.version} page lists the target images and capabilities`);
+        if (p.trust === 'data-only') check(html.includes('data-only schema 3 mod package') && html.includes('no native code and no script') && !html.includes('native ABI 2') && !html.includes('Trusted native source') && !html.includes('a BPS delta and a manifest'), `${p.id}@${p.version} page describes a data-only mod truthfully`);
         check(!/BPS SHA-256|Patched image SHA-256|Source image SHA-256|Native source SHA-256/.test(html), `${p.id}@${p.version} page shows no fictitious BPS or patched-image fields`);
         check(html.includes(`${p.source_path}`) , `${p.id}@${p.version} page links its source directory`);
       } else check(html.includes('BPS SHA-256') && html.includes(p.patched_image_sha256), `${p.id}@${p.version} legacy page still shows the BPS and patched-image digests`);
+      check(p.minimum_product_version ? html.includes(`Requires Segarecomp ${p.minimum_product_version} or newer.`) : !html.includes('Requires Segarecomp'), `${p.id}@${p.version} page shows a minimum product version exactly when the entry declares one`);
     }
     // The public machine-readable catalog is the validated input, byte for byte, and the schemas are served at their `$id` URLs.
     check(readFileSync(path.join(a, 'catalog', 'index.json'), 'utf8') === readFileSync(example, 'utf8'), 'public /catalog/index.json equals the validated catalog');
-    for (const n of ['catalog-1', 'catalog-2', 'release-1', 'release-2', 'package-1']) {
+    check(readFileSync(path.join(a, 'catalog', 'index-3.json'), 'utf8') === readFileSync(example3, 'utf8'), 'public /catalog/index-3.json equals the validated format 3 catalog');
+    for (const n of ['catalog-1', 'catalog-2', 'catalog-3', 'release-1', 'release-2', 'package-1']) {
       const s = JSON.parse(readFileSync(path.join(a, 'schema', `${n}.schema.json`), 'utf8'));
       check(s.$id.endsWith(`/schema/${n}.schema.json`), `schema ${n} is served at its $id`);
     }
     const idx = readFileSync(path.join(a, 'catalog', 'index.html'), 'utf8');
-    check(doc.packages.every((p) => idx.includes(`/catalog/${p.id}/${p.version}/`)), 'index links every package (current in the list, superseded in the collapsed history)');
-    check((idx.match(/<a [^>]*data-patch-download/g) ?? []).length === currentPackages(parseCatalog(JSON.stringify(doc))).length, 'the catalog list has one download button per current package');
+    check(doc3.packages.every((p) => idx.includes(`/catalog/${p.id}/${p.version}/`)), 'index links every package of the format 3 catalog (current in the list, superseded in the collapsed history)');
+    check((idx.match(/<a [^>]*data-patch-download/g) ?? []).length === currentPackages(parseCatalog(JSON.stringify(doc3))).length, 'the catalog list has one download button per current package');
     execFileSync('python3', [path.resolve(site, '../scripts/check_site_a11y.py'), a, '--only', 'catalog/']);
     check(true, 'catalog pages pass the accessibility checks');
     try { execFileSync('python3', [path.resolve(site, '../scripts/check_site_seo.py'), a], { stdio: 'pipe' }); check(true, 'fixture site passes the SEO, JSON-LD, sitemap, robots and public-catalog checks'); }
@@ -72,7 +94,13 @@ try {
   // ---- current-package view -------------------------------------------------------------------------------------------------------------
   // The file carries no `abi_status` (the launcher refuses unknown fields); the site's reader derives it, so the live view goes through the reader.
   const liveText = readFileSync(path.resolve(site, '../catalog/index.json'), 'utf8');
-  const live = { ...JSON.parse(liveText), packages: parseCatalog(liveText) };
+  const live2 = JSON.parse(liveText);
+  // The live format 3 document: valid, and every live format 2 entry appears in it unchanged (docs/catalog-format.md).
+  const live3Path = path.resolve(site, '../catalog/index-3.json'), live3 = JSON.parse(readFileSync(live3Path, 'utf8'));
+  check(parseCatalog(readFileSync(live3Path, 'utf8'), live3Path, 3).length === live3.packages.length, 'the published catalog/index-3.json is a valid format 3 document');
+  const byRef3 = new Map(live3.packages.map((p) => [ref(p), JSON.stringify(p)]));
+  check(live2.packages.every((p) => byRef3.get(ref(p)) === JSON.stringify(p)), 'every catalog/index.json entry appears unchanged in catalog/index-3.json');
+  const live = { ...live3, packages: parseCatalog(readFileSync(live3Path, 'utf8')) };
   const S1 = 'sonic1-native-widescreen@2.0.1', S2 = 'sonic2-native-widescreen@3.0.1', S2R = 'sonic2-native-widescreen-rev01@3.0.1', S3 = 'sonic3k-native-widescreen@1.0.1';
   const CASTLE = ['16x9', '21x9', '32x9'].map((r) => `castle-of-illusion-activation-${r}@0.1.0`);
   const ABI1 = [S1, S2, S2R, S3];
@@ -91,9 +119,14 @@ try {
     if (point) old.superseded_by = ref(e);
     return ref(e);
   };
+  const format2 = (d) => {   // catalog/index.json of a format 3 document (scripts/build_catalog.py `format_2_view`)
+    const omitted = new Set(d.packages.filter(onlyFormat3).map(ref));
+    return { catalog_format: 2, packages: d.packages.filter((p) => !onlyFormat3(p)).map((p) => { if (!omitted.has(p.superseded_by)) return p; const { superseded_by, ...rest } = p; return rest; }) };
+  };
   const buildFixture = (name, d) => {
-    const file = path.join(tmp, `${name}.json`), out = path.join(tmp, name); writeFileSync(file, JSON.stringify(d, null, 2) + '\n');
-    const r = build(out, file);
+    const file = path.join(tmp, `${name}.json`), file3 = path.join(tmp, `${name}-3.json`), out = path.join(tmp, name);
+    writeFileSync(file, JSON.stringify(format2(d), null, 2) + '\n'); writeFileSync(file3, JSON.stringify(d, null, 2) + '\n');
+    const r = build(out, file, file3);
     check(r.status === 0, `${name}: the site builds`);
     if (r.status !== 0) { console.log(r.stdout + r.stderr); return null; }
     for (const [script, what] of [['check_site_links.py', 'link'], ['check_site_a11y.py', 'accessibility'], ['check_site_seo.py', 'SEO']]) {
@@ -107,7 +140,8 @@ try {
     const page = (r) => readFileSync(path.join(out, 'catalog', ...r.split('@'), 'index.html'), 'utf8');
     check(JSON.stringify(refs(main)) === JSON.stringify(current(d)) && JSON.stringify(buttons) === JSON.stringify(current(d)), `${name}: the browse list and its download buttons are exactly the current packages`);
     check(d.packages.every((p) => page(ref(p)).includes(`href="${p.asset.url}"`)), `${name}: every published version keeps its detail page and download`);
-    check(readFileSync(path.join(out, 'catalog', 'index.json'), 'utf8') === readFileSync(file, 'utf8'), `${name}: the public JSON catalog holds every published version`);
+    check(readFileSync(path.join(out, 'catalog', 'index.json'), 'utf8') === readFileSync(file, 'utf8'), `${name}: the public format 2 catalog is served unchanged`);
+    check(readFileSync(path.join(out, 'catalog', 'index-3.json'), 'utf8') === readFileSync(file3, 'utf8'), `${name}: the public format 3 catalog is served unchanged and holds every published version`);
     return { main, history, page };
   };
   const NOTICE = 'Deprecated ABI 1 — supported; replacement not yet published.';
@@ -157,6 +191,25 @@ try {
     check(!M.page(v1).includes('retention policy'), 'E: the ABI 1 retention statement is not applied to a superseded ABI 2 package');
   }
 
+  // G. entries only the format 3 catalog lists: a data-only successor of a format 2 entry, a native successor with a minimum version, a standalone data-only one.
+  const g = structuredClone(base);
+  const asData = (r, minimum) => { const e = of(g, r); delete e.native_abi; Object.assign(e, { trust: 'data-only', executable_code: false, capabilities: [] }); if (minimum) e.minimum_product_version = minimum; return r; };
+  const dataNext = asData(succeed(g, S1, 'synthetic-sonic1-data', '1.0.0'));
+  const lateNext = succeed(g, S3, 'synthetic-sonic3k-late', '1.0.0'); of(g, lateNext).minimum_product_version = '0.11.0';
+  const lone = succeed(g, S2, 'synthetic-sonic2-data', '1.0.0', false); asData(lone, '0.12.0');
+  const G = buildFixture('G-format3-only', g);
+  if (G) {
+    const two = format2(g);
+    check([dataNext, lateNext, lone].every((r) => !of(two, r) && of(g, r)) && of(two, S1) && !of(two, S1).superseded_by && !of(two, S3).superseded_by, 'G: format 2 omits the three entries and keeps their predecessors current');
+    check([dataNext, lateNext, lone].every((r) => G.main.includes(link(r)) && G.page(r).includes(`href="${of(g, r).asset.url}"`)), 'G: each format-3-only package is listed with its page and download');
+    check([S1, S3].every((r) => !G.main.includes(link(r)) && G.history.includes(link(r))), 'G: a format 2 entry superseded by a format-3-only one moves to the history on the site');
+    check(G.page(S1).includes(link(dataNext)) && G.page(S3).includes(link(lateNext)) && G.page(S3).includes('The current package requires Segarecomp 0.11.0 or newer.'), 'G: the predecessor pages name the successor and its minimum version');
+    check(G.page(lateNext).includes('aria-label="Minimum Segarecomp version"') && G.page(lateNext).indexOf('Requires Segarecomp 0.11.0 or newer.') < G.page(lateNext).indexOf('download-button') && G.page(lone).includes('Requires Segarecomp 0.12.0 or newer.'), 'G: the minimum version is shown above the first download button');
+    check(count(G.main, 'Requires Segarecomp 0.11.0 or newer.') === 1 && count(G.main, 'Requires Segarecomp 0.12.0 or newer.') === 1 && !G.page(dataNext).includes('Requires Segarecomp'), 'G: the list shows each requirement once and none where there is none');
+    check(G.page(dataNext).includes('none declared') && G.page(dataNext).includes('Listed only in'), 'G: a data-only page says it declares no capability and that older launchers do not list it');
+    check(base.packages.every((p) => G.page(ref(p)).length > 0), 'G: every previously published package keeps its page URL');
+  }
+
   // F. invalid supersession metadata is refused by the reader (and therefore fails the build)
   const invalid = (name, mutate, expected) => {
     const d = structuredClone(m); mutate(d);
@@ -176,11 +229,13 @@ try {
   let threw = false; try { currentPackages(missing.packages); } catch { threw = true; }
   check(threw, 'F: the selection helper itself never recommends from invalid metadata');
   const missingPath = path.join(tmp, 'missing.json'); writeFileSync(missingPath, JSON.stringify(missing));
-  const rm = build(path.join(tmp, 'f'), missingPath);
+  const rm = build(path.join(tmp, 'f'), example, missingPath);
   check(rm.status !== 0 && /malformed catalog/.test(rm.stdout + rm.stderr), 'F: invalid supersession metadata fails the site build');
 
   const bad = clone(); delete bad.packages[1].package_identity; const badPath = path.join(tmp, 'bad.json'); writeFileSync(badPath, JSON.stringify(bad));
   const rbad = build(path.join(tmp, 'c'), badPath);
   check(rbad.status !== 0 && /malformed catalog/.test(rbad.stdout + rbad.stderr), 'a malformed catalog entry fails the build');
+  const rswap = build(path.join(tmp, 'd'), example3, example3);
+  check(rswap.status !== 0 && /format 2 document/.test(rswap.stdout + rswap.stderr), 'a format 3 document can never be served as /catalog/index.json');
 } finally { rmSync(tmp, { recursive: true, force: true }); }
 process.exit(failed ? 1 : 0);

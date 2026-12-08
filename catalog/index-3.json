@@ -1,0 +1,896 @@
+{
+  "catalog_format": 3,
+  "packages": [
+    {
+      "platform": "genesis",
+      "game": "Beyond Oasis",
+      "game_path": "patches/genesis/beyond-oasis",
+      "source_path": "patches/genesis/beyond-oasis/enhanced",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.6.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "2b338080df90c2741606bbc9226f9b02976223ab",
+        "tag": "v0.6.0",
+        "tag_commit": "2b338080df90c2741606bbc9226f9b02976223ab"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "5403e4e7888f35d9680d75bc3f53cb04a4ddea7b",
+        "deterministic": true
+      },
+      "id": "beyond-oasis-enhanced",
+      "version": "0.1.1",
+      "name": "Beyond Oasis Enhanced",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "b89b0f7fc40528984ce0c8f7ec18d2ddfa13a8f5192184cff93b0fa035444c2f",
+      "package_size": 28306,
+      "package_identity": "9c2a633b512722377459b88c69e30e6ababdac9c3232afafafaf95e0fa8accbe",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "eb19bda4982366a2fd43d65ab8a7f9709d83a8cc902c14a682c088c16359c263"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. Four options, all off until the player chooses them with a chord: auto-repeat B, B/C swap, reduced damage and a practice restore of hit points, with a small on-screen notice. Only the two hit-point options write guest memory (one declared word, the hit points); the package never touches the cartridge save.",
+      "license": "MIT",
+      "supported_scope": "16:9 widescreen with authored scenery on 174 of the game's 179 maps (the opening beach and the first village included): the columns beside the picture are rebuilt from the map the running game decompressed, checked against every produced frame, with the view placed inside the map; the game's own sprites drawn beside the picture; and the four player-selected options.",
+      "limitations": [
+        "Requires segarecomp v0.11.0 or later. v0.10.0 and earlier lack frame-aligned controller input and VDP shadow/highlight: they can install and run this package (their launcher cannot enforce a minimum version), but it does not run as documented there (the options-OFF equivalence and the save-slot screen lighting do not hold).",
+        "Applies only to the one image this entry lists (USA); any other image is refused by digest.",
+        "174 of 179 maps are declared, at 16:9 only; five are declined with a measured reason (two screens not drawn from a map, a fixed backdrop, a pass-through map, a plane the game changes beyond its map data). A frame that fails the self-check (about 0.1 % of frames) shows the original presentation. 21:9 is not declared. Coverage was measured on bounded walks of every map, not a full play-through.",
+        "Enemy and object creation, spawn distance, collision, timing and progression are the game's own.",
+        "Reduced damage can prevent a death the original game would have had; the practice restore is a cheat by design.",
+        "The package is native code that the user approves by its exact identity."
+      ],
+      "asset": {
+        "name": "beyond-oasis-enhanced.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.6.0/beyond-oasis-enhanced.segapatch"
+      }
+    },
+    {
+      "platform": "genesis",
+      "game": "Castle of Illusion Starring Mickey Mouse",
+      "game_path": "patches/genesis/castle-of-illusion",
+      "source_path": "patches/genesis/castle-of-illusion/activation-16x9",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.3.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "7975a4aa6e9c24eadb8330dceb1fa59ccfefc89f",
+        "tag": "v0.3.0",
+        "tag_commit": "7975a4aa6e9c24eadb8330dceb1fa59ccfefc89f"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "8d419ab029c2222ab6b699b516c6fee53bac650c",
+        "deterministic": true
+      },
+      "id": "castle-of-illusion-activation-16x9",
+      "version": "0.1.0",
+      "name": "Castle of Illusion activation 16x9 (gameplay-changing)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.work_ram",
+        "hook.function",
+        "host.log",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "ecf93225df6551f08e3499af2c24630fce9e9d26bb5472829774037fa4586685",
+      "package_size": 48854,
+      "package_identity": "cdd386e9794e07a37a6fb4f9ef89539c4b2bf85d06bc38ee59dc0c617abed35a",
+      "images": [
+        {
+          "label": "usa-europe",
+          "sha256": "2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Changed: layout objects are activated earlier and farther away for 16:9 (widescreen scenery and actors are presentation only; user-invoked Practice+ restores power)",
+      "license": "MIT",
+      "supported_scope": "Castle of Illusion widescreen for 16:9 with authored scenery in the verified scrolling scenes, actors beside the picture, a gameplay-changing early object activation sized for 16:9, and the user-invoked Practice+ power restore.",
+      "limitations": [
+        "Applies only to the one image this entry lists (USA, Europe); any other image is refused by digest.",
+        "Gameplay-changing: objects farther from the camera exist earlier than in the original, so enemy contact and damage events can differ (damage-event counts differed on some stages in the maintainers' deterministic-route measurement). Items, collisions, RNG effects, boss completion and natural level progression were not verified.",
+        "Authored scenery covers the verified scrolling scenes only; menus, cutscenes, level loads and any other layout use the host's generic extension.",
+        "Needs a segarecomp build that can install schema 3 / native ABI 2 packages (v0.9.0 or later). See docs/installation.md."
+      ],
+      "asset": {
+        "name": "castle-of-illusion-activation-16x9.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.3.0/castle-of-illusion-activation-16x9.segapatch"
+      }
+    },
+    {
+      "platform": "genesis",
+      "game": "Castle of Illusion Starring Mickey Mouse",
+      "game_path": "patches/genesis/castle-of-illusion",
+      "source_path": "patches/genesis/castle-of-illusion/activation-21x9",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.3.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "7975a4aa6e9c24eadb8330dceb1fa59ccfefc89f",
+        "tag": "v0.3.0",
+        "tag_commit": "7975a4aa6e9c24eadb8330dceb1fa59ccfefc89f"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "8d419ab029c2222ab6b699b516c6fee53bac650c",
+        "deterministic": true
+      },
+      "id": "castle-of-illusion-activation-21x9",
+      "version": "0.1.0",
+      "name": "Castle of Illusion activation 21x9 (gameplay-changing)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.work_ram",
+        "hook.function",
+        "host.log",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "bb19345a94a28d7ab48628bbc5caf9fd2e140ef4a26e1349ecb5b68674834e7d",
+      "package_size": 48854,
+      "package_identity": "534f3d7a333609eeec2bb21030f210b4f53cb16ad6fa54d8be81596d3f285d24",
+      "images": [
+        {
+          "label": "usa-europe",
+          "sha256": "2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Changed: layout objects are activated earlier and farther away for 21:9 (widescreen scenery and actors are presentation only; user-invoked Practice+ restores power)",
+      "license": "MIT",
+      "supported_scope": "Castle of Illusion widescreen for 21:9 with authored scenery in the verified scrolling scenes, actors beside the picture, a gameplay-changing early object activation sized for 21:9, and the user-invoked Practice+ power restore.",
+      "limitations": [
+        "Applies only to the one image this entry lists (USA, Europe); any other image is refused by digest.",
+        "Gameplay-changing: objects farther from the camera exist earlier than in the original, so enemy contact and damage events can differ (damage-event counts differed on some stages in the maintainers' deterministic-route measurement). Items, collisions, RNG effects, boss completion and natural level progression were not verified.",
+        "Authored scenery covers the verified scrolling scenes only; menus, cutscenes, level loads and any other layout use the host's generic extension.",
+        "Needs a segarecomp build that can install schema 3 / native ABI 2 packages (v0.9.0 or later). See docs/installation.md."
+      ],
+      "asset": {
+        "name": "castle-of-illusion-activation-21x9.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.3.0/castle-of-illusion-activation-21x9.segapatch"
+      }
+    },
+    {
+      "platform": "genesis",
+      "game": "Castle of Illusion Starring Mickey Mouse",
+      "game_path": "patches/genesis/castle-of-illusion",
+      "source_path": "patches/genesis/castle-of-illusion/activation-32x9",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.3.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "7975a4aa6e9c24eadb8330dceb1fa59ccfefc89f",
+        "tag": "v0.3.0",
+        "tag_commit": "7975a4aa6e9c24eadb8330dceb1fa59ccfefc89f"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "8d419ab029c2222ab6b699b516c6fee53bac650c",
+        "deterministic": true
+      },
+      "id": "castle-of-illusion-activation-32x9",
+      "version": "0.1.0",
+      "name": "Castle of Illusion activation 32x9 (gameplay-changing)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.work_ram",
+        "hook.function",
+        "host.log",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "61f8fe3d90888ebe4f9925fc4600f87e1389936e59907a8518e83f7ba075d00e",
+      "package_size": 48854,
+      "package_identity": "f4680cf77e476f001e05ac5708e683f5c839b6f8a9f93edeebe5a82827c16b04",
+      "images": [
+        {
+          "label": "usa-europe",
+          "sha256": "2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Changed: layout objects are activated earlier and farther away for 32:9 (widescreen scenery and actors are presentation only; user-invoked Practice+ restores power)",
+      "license": "MIT",
+      "supported_scope": "Castle of Illusion widescreen for 32:9 with authored scenery in the verified scrolling scenes, actors beside the picture, a gameplay-changing early object activation sized for 32:9, and the user-invoked Practice+ power restore.",
+      "limitations": [
+        "Applies only to the one image this entry lists (USA, Europe); any other image is refused by digest.",
+        "Gameplay-changing: objects farther from the camera exist earlier than in the original, so enemy contact and damage events can differ (damage-event counts differed on some stages in the maintainers' deterministic-route measurement). Items, collisions, RNG effects, boss completion and natural level progression were not verified.",
+        "Authored scenery covers the verified scrolling scenes only; menus, cutscenes, level loads and any other layout use the host's generic extension.",
+        "Needs a segarecomp build that can install schema 3 / native ABI 2 packages (v0.9.0 or later). See docs/installation.md."
+      ],
+      "asset": {
+        "name": "castle-of-illusion-activation-32x9.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.3.0/castle-of-illusion-activation-32x9.segapatch"
+      }
+    },
+    {
+      "platform": "genesis",
+      "game": "Shinobi III: Return of the Ninja Master",
+      "game_path": "patches/genesis/shinobi-iii",
+      "source_path": "patches/genesis/shinobi-iii/enhanced",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.6.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "2b338080df90c2741606bbc9226f9b02976223ab",
+        "tag": "v0.6.0",
+        "tag_commit": "2b338080df90c2741606bbc9226f9b02976223ab"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "5403e4e7888f35d9680d75bc3f53cb04a4ddea7b",
+        "deterministic": true
+      },
+      "id": "shinobi-iii-enhanced",
+      "version": "0.1.1",
+      "name": "Shinobi III Enhanced",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "2f9ae035043c0bb819c7a3a35fbd5faa9b1e9c8766b53dba21ad34622471e846",
+      "package_size": 20582,
+      "package_identity": "7a7b80221b35aec7f8e53a3501570cb296347660406b97967059f483f3db194c",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "e0c50ed80fa1b75325344c2260a26841936d077e2ae1689c2522e3cc484739e3"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. Four options, all off until the player chooses them with a chord: auto-repeat attack, B/C swap, reduced damage and a practice restore of life, shuriken and ninjutsu, with a small on-screen notice.",
+      "license": "MIT",
+      "supported_scope": "16:9 widescreen with picture placement in the 22 verified stage classes across all seven rounds, the game's own sprites drawn beside the picture, and the four player-selected options.",
+      "limitations": [
+        "Requires segarecomp v0.11.0 or later. v0.10.0 and earlier lack frame-aligned controller input: they can install and run this package (their launcher cannot enforce a minimum version), but it does not run as documented there (the options-OFF equivalence does not hold).",
+        "Applies only to the one image this entry lists (USA); any other image is refused by digest.",
+        "22 of the game's 32 round/act/sub-stage classes are declared, at 16:9 only; three fail the measurement and seven (vertical climbs and fixed-camera arenas) could not be verified on both planes; they keep the original presentation. 21:9 is not declared for any class (the 512 px planes cannot fill a 522 px view without authored scenery).",
+        "The right-hand end was reached in four classes; the right ends of the longer classes, the transition cards between rounds, the ending and two-player were not covered.",
+        "Enemy and object creation, spawn distance, collision, timing and progression are the game's own: enemies can appear at the wider edges exactly when the original game creates them.",
+        "The options write the declared guest-memory ranges (shuriken, ninjutsu, life) only when chosen; reduced damage can prevent a death the original game would have had; the practice restore is a cheat by design.",
+        "The package is native code that the user approves by its exact identity."
+      ],
+      "asset": {
+        "name": "shinobi-iii-enhanced.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.6.0/shinobi-iii-enhanced.segapatch"
+      }
+    },
+    {
+      "platform": "genesis",
+      "game": "Sonic the Hedgehog",
+      "game_path": "patches/genesis/sonic-1",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.1.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "6ec76f71f968c4898b0ebd11b439f7b7ce923cd4",
+        "tag": "v0.1.0",
+        "tag_commit": "7cd83e7a5495dc8ddc3993e5ff6bfa8343a03e5f"
+      },
+      "build": {
+        "writer": "segapatch.py write_zip",
+        "writer_ref": "55c494b914b93af91c68f09ed8217571d03aa062",
+        "deterministic": true
+      },
+      "id": "sonic1-native-widescreen",
+      "version": "2.0.1",
+      "name": "Sonic 1 Native Widescreen (REV00)",
+      "revision": "REV00",
+      "region": "USA/Europe",
+      "schema_version": 2,
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "636342c8a44516cc86bed4325c7f75d5721f0b38de8e852e2964a015566a5921",
+      "package_size": 8037,
+      "package_identity": "3f02775928030587a2fe11236f627afdd9276ac3dfd7e447aea9c363b2d22d37",
+      "source_image_sha256": "46160baa06362c711c9f1a5017cb7371026444936c8af5e93a78996cf32ff2a6",
+      "patched_image_sha256": "985d25fff81cf1506072869e013e7eabb0b26572061cf6c5aa4b5383091d2b7f",
+      "bps_sha256": "d621b3f75fb7fdb5341243d142135162896428c35aba7514d125e2b3a758bd9d",
+      "evidence_tier": "maintainer-attested",
+      "gameplay": "changes slightly",
+      "license": "MPL-2.0",
+      "supported_scope": "Running levels of Green Hill, Labyrinth, Marble, Star Light, Spring Yard, Scrap Brain and Final Zone: reconstructed scenery, relocated HUD, and extended actor initialisation (the sprite builder's visibility test is widened by 64 pixels per side so objects do not pop in at the edge of the 16:9 picture). Special-stage background is the VDP's own wrapped plane.",
+      "limitations": [
+        "Only the exact REV00 image is covered.",
+        "Gameplay can differ slightly: objects that wait for the on-screen flag start acting up to 64 pixels earlier than in the original, and a scripted natural-play route through Green Hill 1 did not reproduce identical play.",
+        "The object manager's own load and despawn windows are unchanged, the margin is 64 pixels (the 16:9 strips need 39), and the hardware sprite limits still apply.",
+        "Special-stage background is the VDP's own wrapped plane (no reconstruction)."
+      ],
+      "asset": {
+        "name": "sonic1-native-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.1.0/sonic1-native-widescreen.segapatch"
+      },
+      "native_abi": 1,
+      "capabilities": [
+        "frame.work_ram",
+        "frame.vdp",
+        "scenery.words",
+        "overlay.rgba"
+      ],
+      "native_source_sha256": "1693d65d0a248f053cc0d10cb8c32e2389dc099a818d6d7c0fe4742d9dcef4d5",
+      "license_declared_in_package": false,
+      "default_widescreen": "enhanced_gameplay",
+      "default_side_style": "raw",
+      "widescreen_width_max": 100
+    },
+    {
+      "platform": "genesis",
+      "game": "Sonic the Hedgehog 2",
+      "game_path": "patches/genesis/sonic-2",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.1.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "6ec76f71f968c4898b0ebd11b439f7b7ce923cd4",
+        "tag": "v0.1.0",
+        "tag_commit": "7cd83e7a5495dc8ddc3993e5ff6bfa8343a03e5f"
+      },
+      "build": {
+        "writer": "segapatch.py write_zip",
+        "writer_ref": "55c494b914b93af91c68f09ed8217571d03aa062",
+        "deterministic": true
+      },
+      "id": "sonic2-native-widescreen",
+      "version": "3.0.1",
+      "name": "Sonic 2 Native Widescreen (World REV00)",
+      "revision": "World REV00",
+      "region": "World",
+      "schema_version": 2,
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "9763ffe11a2753a6bba49589de40faa4d6b5ee0b8ed9a912026b0fb79fa5bcca",
+      "package_size": 9096,
+      "package_identity": "8692f66ce203e93a503270ce2eaef2b19735b699837d67e8302baa948ec21ee3",
+      "source_image_sha256": "07329f4561044a504923eb0742894485c61fc42ebb0891eebff247ca2e086d61",
+      "patched_image_sha256": "1dc384e493b0ac53424046bcd0acc793ef0fde6427de323f1f047550dbf8ecac",
+      "bps_sha256": "a02f2bea54d5d067487253bb9ad6c336e001a4fa36535b15fd8313b0c1fb6461",
+      "evidence_tier": "maintainer-attested",
+      "gameplay": "changes slightly",
+      "license": "MIT",
+      "supported_scope": "Single-player zones with reconstructed scenery, relocated HUD and widened actor coverage.",
+      "limitations": [
+        "Each package covers only its own exact image: World REV00 or JUE REV01.",
+        "Gameplay can differ slightly: additional actors become active or visible in the widened margins.",
+        "Hill Top's lower lava background band, Wing Fortress beyond its first sections, the ending and special-stage presentation fall back to the generic renderer.",
+        "Two-player mode and 240-line PAL frames are not covered."
+      ],
+      "asset": {
+        "name": "sonic2-native-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.1.0/sonic2-native-widescreen.segapatch"
+      },
+      "native_abi": 1,
+      "capabilities": [
+        "frame.work_ram",
+        "frame.vdp",
+        "scenery.words",
+        "overlay.rgba"
+      ],
+      "native_source_sha256": "b5551f6c9d923a746c45aa7095d1f999da55011638c9f1fd3434acc8e0900ed0",
+      "license_declared_in_package": true,
+      "default_widescreen": "enhanced_gameplay",
+      "default_side_style": "raw",
+      "widescreen_width_max": 100,
+      "superseded_by": "sonic2-native-widescreen-abi2-rev00@0.1.1"
+    },
+    {
+      "platform": "genesis",
+      "game": "Sonic the Hedgehog 2",
+      "game_path": "patches/genesis/sonic-2",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.1.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "6ec76f71f968c4898b0ebd11b439f7b7ce923cd4",
+        "tag": "v0.1.0",
+        "tag_commit": "7cd83e7a5495dc8ddc3993e5ff6bfa8343a03e5f"
+      },
+      "build": {
+        "writer": "segapatch.py write_zip",
+        "writer_ref": "55c494b914b93af91c68f09ed8217571d03aa062",
+        "deterministic": true
+      },
+      "id": "sonic2-native-widescreen-rev01",
+      "version": "3.0.1",
+      "name": "Sonic 2 Native Widescreen (JUE REV01)",
+      "revision": "JUE REV01",
+      "region": "Japan/USA/Europe",
+      "schema_version": 2,
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "3466a9482740901b06768c0e448bf11dce04217ab2295d72b8d34154a052a90d",
+      "package_size": 9099,
+      "package_identity": "d2e57164f4d9e1b157e811d0dfa24ab787d7624071aeed3e74b878f72ad1d0cb",
+      "source_image_sha256": "193bc4064ce0daf27ea9e908ed246d87ec576cc294833badebb590b6ad8e8f6b",
+      "patched_image_sha256": "e67cba1f637709bc254fc3ab0fdfbca02d0212148579ade4bc6ca375ba80a513",
+      "bps_sha256": "b5021f9e1ced1b620fdf4407da0b8162177e402e84c96d2f1eeddbde492e6236",
+      "evidence_tier": "maintainer-attested",
+      "gameplay": "changes slightly",
+      "license": "MIT",
+      "supported_scope": "Same provider and scope as the World REV00 package, with this image's own BPS bytes.",
+      "limitations": [
+        "Each package covers only its own exact image: World REV00 or JUE REV01.",
+        "Gameplay can differ slightly: additional actors become active or visible in the widened margins.",
+        "Hill Top's lower lava background band, Wing Fortress beyond its first sections, the ending and special-stage presentation fall back to the generic renderer.",
+        "Two-player mode and 240-line PAL frames are not covered."
+      ],
+      "asset": {
+        "name": "sonic2-native-widescreen-rev01.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.1.0/sonic2-native-widescreen-rev01.segapatch"
+      },
+      "native_abi": 1,
+      "capabilities": [
+        "frame.work_ram",
+        "frame.vdp",
+        "scenery.words",
+        "overlay.rgba"
+      ],
+      "native_source_sha256": "b5551f6c9d923a746c45aa7095d1f999da55011638c9f1fd3434acc8e0900ed0",
+      "license_declared_in_package": true,
+      "default_widescreen": "enhanced_gameplay",
+      "default_side_style": "raw",
+      "widescreen_width_max": 100,
+      "superseded_by": "sonic2-native-widescreen-abi2-rev01@0.1.1"
+    },
+    {
+      "platform": "genesis",
+      "game": "Sonic the Hedgehog 2",
+      "game_path": "patches/genesis/sonic-2",
+      "source_path": "patches/genesis/sonic-2/native-widescreen-abi2-rev00",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.5.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "849358cd97678dbb7de97144dac1abe27afd4b3a",
+        "tag": "v0.5.0",
+        "tag_commit": "849358cd97678dbb7de97144dac1abe27afd4b3a"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "cd2211ded622dd64c79b9602dd5405faa0c88b80",
+        "deterministic": true
+      },
+      "id": "sonic2-native-widescreen-abi2-rev00",
+      "version": "0.1.1",
+      "name": "Sonic 2 Native Widescreen (World REV00, ABI 2)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "memory.read.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "07ee2aee995659bf448a20509df6443294bf0c46ed3a7ba4d5c64c4d8b3e0145",
+      "package_size": 34326,
+      "package_identity": "37003441e8d5c38ffb491581f509e4706003d9cac83abbc8abeaef719d38ebcf",
+      "images": [
+        {
+          "label": "world-rev00",
+          "sha256": "07329f4561044a504923eb0742894485c61fc42ebb0891eebff247ca2e086d61"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "changes slightly",
+      "license": "MPL-2.0",
+      "supported_scope": "Single-player running levels and attract demos of World REV00 with reconstructed scenery and the relocated animated HUD (the ABI 2 successor of the published ABI 1 package: same scope, same BPS delta, same verification).",
+      "limitations": [
+        "Applies only to the one image this entry lists (World REV00); any other image is refused by digest.",
+        "Gameplay can differ slightly: additional actors become active or visible in the widened margins (the BPS delta is the ABI 1 package's).",
+        "Hill Top's lower lava background band, Wing Fortress beyond its first sections, the ending and special-stage presentation fall back to the generic renderer. Two-player mode and 240-line PAL frames are not covered.",
+        "Needs segarecomp v0.10.0 or later (native ABI 2 with the frame, scenery and overlay capabilities this package declares); v0.9.1 and earlier cannot install it. The ABI 1 package of this image stays published and unchanged."
+      ],
+      "asset": {
+        "name": "sonic2-native-widescreen-abi2-rev00.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.5.0/sonic2-native-widescreen-abi2-rev00.segapatch"
+      }
+    },
+    {
+      "platform": "genesis",
+      "game": "Sonic the Hedgehog 2",
+      "game_path": "patches/genesis/sonic-2",
+      "source_path": "patches/genesis/sonic-2/native-widescreen-abi2-rev01",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.5.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "849358cd97678dbb7de97144dac1abe27afd4b3a",
+        "tag": "v0.5.0",
+        "tag_commit": "849358cd97678dbb7de97144dac1abe27afd4b3a"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "cd2211ded622dd64c79b9602dd5405faa0c88b80",
+        "deterministic": true
+      },
+      "id": "sonic2-native-widescreen-abi2-rev01",
+      "version": "0.1.1",
+      "name": "Sonic 2 Native Widescreen (JUE REV01, ABI 2)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "memory.read.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "06b46b049acde05456f45c3f4eee52483fb40d1e71a9e58fe40d6de05826be7c",
+      "package_size": 34310,
+      "package_identity": "1f95f84ae0f9328aa3e55037bca759fa7d95ab47fd9a0cea36436c091c25d53b",
+      "images": [
+        {
+          "label": "jue-rev01",
+          "sha256": "193bc4064ce0daf27ea9e908ed246d87ec576cc294833badebb590b6ad8e8f6b"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "changes slightly",
+      "license": "MPL-2.0",
+      "supported_scope": "Single-player running levels and attract demos of JUE REV01 with reconstructed scenery and the relocated animated HUD (the ABI 2 successor of the published ABI 1 package: same scope, same BPS delta, same verification).",
+      "limitations": [
+        "Applies only to the one image this entry lists (JUE REV01); any other image is refused by digest.",
+        "Gameplay can differ slightly: additional actors become active or visible in the widened margins (the BPS delta is the ABI 1 package's).",
+        "Hill Top's lower lava background band, Wing Fortress beyond its first sections, the ending and special-stage presentation fall back to the generic renderer. Two-player mode and 240-line PAL frames are not covered.",
+        "Needs segarecomp v0.10.0 or later (native ABI 2 with the frame, scenery and overlay capabilities this package declares); v0.9.1 and earlier cannot install it. The ABI 1 package of this image stays published and unchanged."
+      ],
+      "asset": {
+        "name": "sonic2-native-widescreen-abi2-rev01.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.5.0/sonic2-native-widescreen-abi2-rev01.segapatch"
+      }
+    },
+    {
+      "platform": "genesis",
+      "game": "Sonic 3 & Knuckles",
+      "game_path": "patches/genesis/sonic-3-and-knuckles",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.1.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "6ec76f71f968c4898b0ebd11b439f7b7ce923cd4",
+        "tag": "v0.1.0",
+        "tag_commit": "7cd83e7a5495dc8ddc3993e5ff6bfa8343a03e5f"
+      },
+      "build": {
+        "writer": "segapatch.py write_zip",
+        "writer_ref": "55c494b914b93af91c68f09ed8217571d03aa062",
+        "deterministic": true
+      },
+      "id": "sonic3k-native-widescreen",
+      "version": "1.0.1",
+      "name": "Sonic 3 & Knuckles Native Widescreen (lock-on)",
+      "revision": "lock-on composite (JUE)",
+      "region": "Japan/USA/Europe",
+      "schema_version": 2,
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "8d08e4dbf13642331ba821fc46e29d576d8c6c6c017bbaea17f5f52771bf995a",
+      "package_size": 8941,
+      "package_identity": "6ef4f17a9ccd46eac666ca8034a3fe1730d08bfe74630037089fd87671c72ff0",
+      "source_image_sha256": "fba0677fde9f76df93f3e98d6310d8af68b9847bde16e253d73cd4dd8134ed23",
+      "patched_image_sha256": "8d31e8b6288f0f35304daaa33a8ea7431b514e4cf2f34993594a21b3d44e7c43",
+      "bps_sha256": "0a6067e3824b1870f184c9559fa26258fa3c502036584da30e9bfc8724e00640",
+      "evidence_tier": "maintainer-attested",
+      "gameplay": "changes slightly",
+      "license": "MIT",
+      "supported_scope": "Single-player Sonic route of the 4 MiB Sonic & Knuckles + Sonic 3 lock-on composite, built with the lock-on cartridge declaration. Native foreground, background where the level layout explains it, relocated HUD and widened actor coverage.",
+      "limitations": [
+        "Only the exact 4 MiB lock-on composite is covered; standalone Sonic 3 or Sonic & Knuckles images are different identities.",
+        "Must be built as a declared lock-on cartridge (the launcher selects it automatically for this image; CLI builds need --mapper lock_on).",
+        "Some backgrounds still use the VDP's own wrapped scenery.",
+        "Some scenes may exhibit minor background wrapping (the VDP's own wrapped scenery), visual seams or other graphical imperfections.",
+        "Gameplay can differ slightly: additional actors and rings become active in the widened margins.",
+        "Sprite budget and per-line limits can be reached sooner in busy scenes."
+      ],
+      "asset": {
+        "name": "sonic3k-native-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.1.0/sonic3k-native-widescreen.segapatch"
+      },
+      "native_abi": 1,
+      "capabilities": [
+        "frame.work_ram",
+        "frame.vdp",
+        "scenery.words",
+        "overlay.rgba"
+      ],
+      "native_source_sha256": "881f1e2d702a9ab7af2426b36f6aae285a56419d5b8de119a755901ee24bd5da",
+      "license_declared_in_package": true,
+      "default_widescreen": "enhanced_gameplay",
+      "default_side_style": "raw",
+      "widescreen_width_max": 100
+    },
+    {
+      "platform": "genesis",
+      "game": "Streets of Rage 2",
+      "game_path": "patches/genesis/streets-of-rage-2",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.1.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "6ec76f71f968c4898b0ebd11b439f7b7ce923cd4",
+        "tag": "v0.1.0",
+        "tag_commit": "7cd83e7a5495dc8ddc3993e5ff6bfa8343a03e5f"
+      },
+      "build": {
+        "writer": "segapatch.py write_zip",
+        "writer_ref": "55c494b914b93af91c68f09ed8217571d03aa062",
+        "deterministic": true
+      },
+      "id": "sor2-widescreen",
+      "version": "1.0.0",
+      "name": "Streets of Rage 2 Widescreen (USA)",
+      "revision": "USA",
+      "region": "USA",
+      "schema_version": 1,
+      "trust": "data-only",
+      "executable_code": false,
+      "package_sha256": "fb0f99422fa8c8b5cbf5f9c3c622fe22e786ed3387200dfdf159bb48c47c1eec",
+      "package_size": 656,
+      "package_identity": "413caf861453d03490f44743d1cad70b3856492f17e0dae50a7b42f0ba68b110",
+      "source_image_sha256": "4a314edbfee92282850fe95c4c764921916efd9d3c2277fdec2581279b1369b1",
+      "patched_image_sha256": "a2bb0feddd7fd5c0dca6e25a4b9c29c86a0064bc004c7aa604521c129ec2deca",
+      "bps_sha256": "79786e7c19d938e87b7378d349261f8976e10937b56f1fc2859a9fb67dcc95ca",
+      "evidence_tier": "maintainer-attested",
+      "gameplay": "none intended",
+      "license": "not applicable (data-only BPS)",
+      "supported_scope": "Widens the sprite-piece submission window so additional enemies are drawn in the horizontal margins in all levels. Side scenery comes from the generic renderer.",
+      "limitations": [
+        "Only the exact USA image is covered.",
+        "No custom background reconstruction and no HUD relocation: the HUD stays in its original place and the side scenery is generic wrapped scenery.",
+        "Other revisions are not covered."
+      ],
+      "asset": {
+        "name": "sor2-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.1.0/sor2-widescreen.segapatch"
+      },
+      "native_abi": null,
+      "capabilities": [],
+      "native_source_sha256": null,
+      "license_declared_in_package": false,
+      "default_widescreen": "enhanced_gameplay",
+      "default_side_style": "raw",
+      "widescreen_width_max": 100
+    },
+    {
+      "platform": "genesis",
+      "game": "Synthetic Genesis fixture (not a game)",
+      "game_path": "patches/genesis/synthetic-fixture",
+      "source_path": "patches/genesis/synthetic-fixture/gameplay-example",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.4.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "adb6dbda67cc2b8aabbb00749aec19abbd5202b9",
+        "tag": "v0.4.0",
+        "tag_commit": "adb6dbda67cc2b8aabbb00749aec19abbd5202b9"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "3daa429d9b8abb8336df382ab677917e8a48dec0",
+        "deterministic": true
+      },
+      "id": "synthetic-gameplay-genesis",
+      "version": "1.0.0",
+      "name": "Synthetic gameplay example (Genesis)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "host.log",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "3f38cd2ebb38145269657be5f18bfadefb0f45fb99b571d1f36a658e855d14d6",
+      "package_size": 4551,
+      "package_identity": "d5965053d0c0018b5e2c244400210ebd8606a25c86515b019db19cda18f64100",
+      "images": [
+        {
+          "label": "fixture",
+          "sha256": "fc7126ee2497cfbc7e1e3337c230a967d21c4c98e44493a4dfd01ae3ff6a5a34"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "While button C is held, adds 10 per frame to the fixture's score word and shows a HUD panel.",
+      "license": "MIT",
+      "supported_scope": "The fixture image of the product's gameplay example (SHA-256 above). Validated on Linux by mod test, install from the package and a bounded build and run.",
+      "limitations": [
+        "Runs only against the project-generated fixture; it changes no game.",
+        "Needs a segarecomp built from product main at the pinned revision; the tagged release v0.9.1 predates what this example was validated with.",
+        "Validated on Linux only."
+      ],
+      "asset": {
+        "name": "synthetic-gameplay-genesis.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.4.0/synthetic-gameplay-genesis.segapatch"
+      }
+    },
+    {
+      "platform": "master-system",
+      "game": "Synthetic Master System fixture (not a game)",
+      "game_path": "patches/master-system/synthetic-fixture",
+      "source_path": "patches/master-system/synthetic-fixture/gameplay-example",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.4.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "adb6dbda67cc2b8aabbb00749aec19abbd5202b9",
+        "tag": "v0.4.0",
+        "tag_commit": "adb6dbda67cc2b8aabbb00749aec19abbd5202b9"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "3daa429d9b8abb8336df382ab677917e8a48dec0",
+        "deterministic": true
+      },
+      "id": "synthetic-gameplay-master-system",
+      "version": "1.0.0",
+      "name": "Synthetic gameplay example (Master System)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.work_ram",
+        "host.log",
+        "input.intercept",
+        "input.read",
+        "memory.write.z80.work_ram",
+        "overlay.rgba",
+        "present.transform",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "3e4144cafbfeb4b5c40aef745d8c6fb7cc753181610149d65cf50667e00e074c",
+      "package_size": 6041,
+      "package_identity": "1befa2e45188bb4622c9d9a85d2543c76e470e52702d6c036718d836b90df33b",
+      "images": [
+        {
+          "label": "fixture",
+          "sha256": "f5a52a6d439868bc80a5b49d39b75811d1dbaa03b60c5e6b4e0e748c2c522a4a"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "While button 2 is held, holds Right and writes speed 3 into the fixture's speed byte; adds a presentation-only HUD, tint, offset and marker.",
+      "license": "MIT",
+      "supported_scope": "The fixture cartridge of the product's Master System gameplay example (SHA-256 above). Validated on Linux by mod test, install from the package and a bounded build and run.",
+      "limitations": [
+        "Runs only against the project-generated fixture; it changes no game.",
+        "Needs a segarecomp built from product main at the pinned revision; no tagged release installs Master System mods.",
+        "The launcher does not install Master System mods; use the command line."
+      ],
+      "asset": {
+        "name": "synthetic-gameplay-master-system.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.4.0/synthetic-gameplay-master-system.segapatch"
+      }
+    },
+    {
+      "platform": "sega-cd",
+      "game": "Synthetic Sega CD fixture (not a game)",
+      "game_path": "patches/sega-cd/synthetic-fixture",
+      "source_path": "patches/sega-cd/synthetic-fixture/gameplay-example",
+      "source_identity_kind": "disc-image-identity",
+      "bios_requirement": "required",
+      "release": "v0.4.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "adb6dbda67cc2b8aabbb00749aec19abbd5202b9",
+        "tag": "v0.4.0",
+        "tag_commit": "adb6dbda67cc2b8aabbb00749aec19abbd5202b9"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "3daa429d9b8abb8336df382ab677917e8a48dec0",
+        "deterministic": true
+      },
+      "id": "synthetic-gameplay-sega-cd",
+      "version": "1.0.0",
+      "name": "Synthetic gameplay example (Sega CD, experimental)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.work_ram",
+        "host.log",
+        "input.intercept",
+        "input.read",
+        "memory.write.main.work_ram",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "546f35babbd655a6d45c97bf7d82af63cc292e902a473547c58423c0bc7f5c04",
+      "package_size": 4818,
+      "package_identity": "46cbd45ffc466b44d245a202743d94ea6a782775a0d84f17db55f0794d70f673",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "ec3e0826db0524bd91a033c6945eb3af77dea3f17fe55ef41522421760a701e2"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "While C is held, shows the fixture game Right instead of C and writes speed 3 into its speed byte.",
+      "license": "MIT",
+      "supported_scope": "The synthetic disc and project-authored test BIOS generated by the product's tools/sega_cd_bios_loader_fixture.py case mod_game. Validated on Linux by mod test, install from the package and a bounded build and run.",
+      "limitations": [
+        "Runs only against the project-generated fixture; it changes no game.",
+        "Needs a segarecomp built from product main at the pinned revision; no tagged release installs Sega CD mods.",
+        "Experimental. Runtime-only: carries no disc edit. The launcher does not install Sega CD mods; use the command line. No console BIOS was used or validated.",
+        "Validated with GCC 13. With GCC 15, Sega CD mod test fails to link at the pinned product revision."
+      ],
+      "asset": {
+        "name": "synthetic-gameplay-sega-cd.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.4.0/synthetic-gameplay-sega-cd.segapatch"
+      }
+    }
+  ]
+}

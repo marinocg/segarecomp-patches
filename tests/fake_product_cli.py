@@ -18,15 +18,18 @@ def say(doc, rc=0): print(json.dumps(doc)); sys.exit(rc)
 
 def facts(d):
     m = tomllib.loads((pathlib.Path(d) / "mod.toml").read_text())
+    kinds = [s["kind"] for s in m.get("source", [])]
     return {"ok": True, "id": m["mod"]["id"], "version": m["mod"]["version"], "name": m["mod"]["name"], "platform": m["target"]["platform"],
             "source_identity_kind": "cartridge-image", "revisions": [{"label": r["label"], "sha256": r["sha256"]} for r in m["target"]["revision"]],
-            "trust_class": "native", "capabilities": m.get("capabilities", {}).get("required", []), "abi_native": m["abi"]["native"]}
+            "trust_class": "native" if "native-c11" in kinds else "luau" if "luau-source" in kinds else "data",
+            "capabilities": m.get("capabilities", {}).get("required", []), "abi_native": m.get("abi", {}).get("native", 0),
+            "payloads": {"native": kinds.count("native-c11"), "luau": kinds.count("luau-source")}}
 
 
 def pack(d, out):
     d = pathlib.Path(d); f = facts(d)
-    if "BROKEN" in (d / "src/provider.c").read_text(): say({"ok": False, "error": "synthetic build failure"}, 1)
-    files = [("manifest.json", json.dumps(f, sort_keys=True).encode())] + [(p.relative_to(d).as_posix(), p.read_bytes()) for p in sorted((d / "src").rglob("*")) if p.is_file()]
+    if (d / "src/provider.c").is_file() and "BROKEN" in (d / "src/provider.c").read_text(): say({"ok": False, "error": "synthetic build failure"}, 1)
+    files = [("manifest.json", json.dumps(f, sort_keys=True).encode())] + [(p.relative_to(d).as_posix(), p.read_bytes()) for top in ("src", "scripts", "edits", "asm") for p in sorted((d / top).rglob("*")) if p.is_file()]
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name, data in files:
             i = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; z.writestr(i, data)

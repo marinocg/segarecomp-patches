@@ -7,8 +7,13 @@ import validate_catalog as vc
 
 EXAMPLE = json.loads((ROOT / "catalog/examples/valid-catalog.json").read_text())
 EXAMPLE_1 = json.loads((ROOT / "catalog/examples/valid-catalog-1.json").read_text())   # catalog_format 1 stays valid for the documents published under it
+EXAMPLE_3 = json.loads((ROOT / "catalog/examples/valid-catalog-3.json").read_text())   # catalog_format 3: the format 2 example plus a minimum_product_version and a data-only entry
 REAL = json.loads((ROOT / "catalog/index.json").read_text())
+REAL_3 = json.loads((ROOT / "catalog/index-3.json").read_text())
 MOD = 2   # index of the schema 3 entry in the example
+LATE = next(i for i, p in enumerate(EXAMPLE_3["packages"]) if p.get("minimum_product_version") and p["trust"] != "data-only")
+DATA = next(i for i, p in enumerate(EXAMPLE_3["packages"]) if p["schema_version"] == 3 and p["trust"] == "data-only")
+BAD_MINIMUMS = ("v0.11.0", "0.11", "0.11.0-rc.1", "0.11.0+build", "01.0.0", "0.011.0", ">=0.11.0", "0.11.x", "1234567890.0.0", "", " 0.11.0", "0.11.0\n")
 
 
 def mutated(fn, doc=EXAMPLE):
@@ -27,7 +32,7 @@ class Accepts(unittest.TestCase):
     def test_repository(self):
         e = []; vc.validate_repository(ROOT, e); self.assertEqual(e, [])
     def test_schema_uses_only_implemented_keywords(self):
-        for n, versions in (("catalog", (1, 2)), ("release", (1, 2)), ("package", (1,))):
+        for n, versions in (("catalog", (1, 2, 3)), ("release", (1, 2)), ("package", (1,))):
             for v in versions:
                 def walk(s):
                     self.assertFalse(set(s) - vc.SUPPORTED, set(s) - vc.SUPPORTED)
@@ -55,7 +60,7 @@ class Rejects(unittest.TestCase):
     def test_duplicate_version(self): self.bad(lambda d: d["packages"].append(copy.deepcopy(d["packages"][0])), "duplicate")
     def test_missing_provenance(self): self.bad(lambda d: d["packages"][0].pop("source_revision"), "source_revision")
     def test_short_commit(self): self.bad(lambda d: d["packages"][0]["source_revision"].update(commit="abc1234"), "commit")
-    def test_catalog_format(self): self.bad(lambda d: d.update(catalog_format=3), "catalog_format")
+    def test_catalog_format(self): self.bad(lambda d: d.update(catalog_format=4), "catalog_format")
     def test_format_1_reader_contract_refuses_a_schema_3_entry(self):
         doc = copy.deepcopy(EXAMPLE); doc["catalog_format"] = 1
         e = vc.validate_catalog(doc); self.assertTrue(e, "a schema 3 entry must not validate as catalog_format 1")
@@ -87,6 +92,60 @@ class Rejects(unittest.TestCase):
         e = vc.schema_errors("x", {"type": "string", "format": "uri"}); self.assertTrue(any("not implemented" in x for x in e))
 
 
+class FormatThree(unittest.TestCase):
+    """catalog/index-3.json (catalog_format 3, product ADR 0351): format 2 plus `minimum_product_version` and data-only schema 3 entries."""
+    def bad(self, fn, needle, doc=EXAMPLE_3):
+        e = vc.validate_catalog(mutated(fn, doc)); self.assertTrue(any(needle in x for x in e), (needle, e))
+
+    def test_example_validates(self): self.assertEqual(vc.validate_catalog(EXAMPLE_3), [])
+    def test_example_keeps_every_format_2_entry_unchanged(self): self.assertEqual(EXAMPLE_3["packages"][:3], EXAMPLE["packages"])
+    def test_published_document_validates(self): self.assertEqual(vc.validate_catalog(REAL_3), [])
+    def test_published_documents_agree(self): self.assertEqual(vc.cross_format_errors(REAL, REAL_3), [])
+    def test_today_every_published_entry_is_in_both_documents(self):
+        self.assertEqual(REAL_3["packages"], REAL["packages"], "no published entry needs format 3 yet: index-3.json lists exactly the index.json entries")
+
+    def test_valid_minimums(self):
+        for v in ("0.0.0", "0.11.0", "1.2.3", "999999999.999999999.999999999"):
+            self.assertEqual(vc.validate_catalog(mutated(lambda d, v=v: d["packages"][LATE].update(minimum_product_version=v), EXAMPLE_3)), [], v)
+    def test_malformed_minimum_is_rejected(self):
+        for v in BAD_MINIMUMS: self.bad(lambda d, v=v: d["packages"][LATE].update(minimum_product_version=v), "minimum_product_version")
+        self.bad(lambda d: d["packages"][LATE].update(minimum_product_version=11), "minimum_product_version")
+    def test_minimum_is_refused_in_format_2(self):
+        e = vc.validate_catalog(mutated(lambda d: d["packages"][0].update(minimum_product_version="0.11.0"))); self.assertTrue(any("unknown field" in x for x in e), e)
+    def test_data_only_mod_is_refused_in_format_2(self):
+        e = vc.validate_catalog(mutated(lambda d: d["packages"].append(copy.deepcopy(EXAMPLE_3["packages"][DATA])))); self.assertTrue(e)
+    def test_data_only_mod_variants(self):
+        self.assertEqual(vc.validate_catalog(mutated(lambda d: d["packages"][DATA].update(native_abi=None, capabilities=[]), EXAMPLE_3)), [])
+        self.assertEqual(vc.validate_catalog(mutated(lambda d: d["packages"][DATA].update(capabilities=["frame.vdp"]), EXAMPLE_3)), [])
+        self.bad(lambda d: d["packages"][DATA].update(native_abi=2), "native_abi")
+        self.bad(lambda d: d["packages"][DATA].update(executable_code=True), "executable")
+        self.bad(lambda d: d["packages"][DATA].update(license="not applicable (data-only BPS)"), "not one of")
+        self.bad(lambda d: d["packages"][DATA].update(bps_sha256="0" * 64), "unknown field")
+        self.bad(lambda d: d["packages"][DATA].pop("images"), "images")
+    def test_native_mod_rules_are_unchanged_in_format_3(self):
+        self.bad(lambda d: d["packages"][MOD].update(capabilities=[]), "fewer than 1")
+        self.bad(lambda d: d["packages"][MOD].update(executable_code=False), "alternatives")
+    def test_unknown_format_is_rejected(self): self.bad(lambda d: d.update(catalog_format=4), "catalog_format")
+
+    def test_cross_format_rules(self):
+        legacy = {"catalog_format": 2, "packages": [p for p in EXAMPLE_3["packages"] if vc.format_2_representable(p)]}
+        self.assertEqual(legacy["packages"], EXAMPLE["packages"]); self.assertEqual(vc.cross_format_errors(legacy, EXAMPLE_3), [])
+        self.assertTrue(vc.cross_format_errors(mutated(lambda d: d["packages"].pop()), EXAMPLE_3), "an entry missing from index.json")
+        self.assertTrue(vc.cross_format_errors(mutated(lambda d: d["packages"][0].update(name="other")), EXAMPLE_3), "an entry that differs between the documents")
+        self.assertTrue(vc.cross_format_errors(mutated(lambda d: d["packages"].append(EXAMPLE_3["packages"][LATE]), legacy), EXAMPLE_3), "a format 3 entry in index.json")
+
+    def test_package_facts_accept_the_new_facts(self):
+        meta = {"package_format": 1, "platform": "genesis", "source_identity_kind": "cartridge-image-sha256", "bios_requirement": "none", "game": "Synthetic", "packages": []}
+        keep = ("id", "version", "name", "schema_version", "native_abi", "capabilities", "trust", "executable_code", "package_sha256", "package_size", "package_identity",
+                "images", "license", "evidence_tier", "gameplay", "supported_scope", "limitations", "build", "superseded_by", "minimum_product_version")
+        native, data = ({k: v for k, v in EXAMPLE_3["packages"][i].items() if k in keep} for i in (LATE, DATA))
+        self.assertEqual(vc.validate_package(dict(meta, packages=[native, data])), [])
+        for v in BAD_MINIMUMS:
+            self.assertTrue(vc.validate_package(dict(meta, packages=[dict(native, minimum_product_version=v)])), v)
+        self.assertTrue(vc.validate_package(dict(meta, packages=[dict(data, native_abi=2)])))
+        self.assertTrue(vc.validate_package(dict(meta, packages=[dict(data, executable_code=True)])))
+
+
 class Immutability(unittest.TestCase):
     def test_additive_supersession_is_allowed(self):
         old = mutated(lambda d: d["packages"][0].pop("superseded_by"))
@@ -115,6 +174,20 @@ class Immutability(unittest.TestCase):
         for k in ("asset", "source_revision", "evidence_tier", "package_identity"):
             new = copy.deepcopy(REAL); new["packages"][0][k] = "tampered"
             self.assertTrue(any(repr(k) in x for x in vc.immutability_errors(REAL, new)), k)
+
+    def test_minimum_product_version_is_never_backfilled(self):
+        new = mutated(lambda d: d["packages"][0].update(minimum_product_version="0.11.0"), REAL)
+        self.assertTrue(any("cannot be added to a published entry" in x for x in vc.immutability_errors(REAL, new)))
+        new = mutated(lambda d: d["packages"][LATE].update(minimum_product_version="0.12.0"), EXAMPLE_3)
+        self.assertTrue(any("'minimum_product_version' changed" in x for x in vc.immutability_errors(EXAMPLE_3, new)))
+        new = mutated(lambda d: d["packages"][LATE].pop("minimum_product_version"), EXAMPLE_3)
+        self.assertTrue(any("'minimum_product_version' was removed" in x for x in vc.immutability_errors(EXAMPLE_3, new)))
+
+    def test_a_format_2_baseline_also_pins_the_format_3_document(self):
+        """A published index.json entry stays unchanged in index-3.json too, even before index-3.json existed at the base."""
+        new3 = mutated(lambda d: d["packages"][0].update(name="renamed"), REAL_3)
+        self.assertTrue(any("'name' changed" in x for x in vc._baseline_errors({"catalog/index.json": REAL}, "catalog/index-3.json", new3)))
+        self.assertEqual(vc._baseline_errors({"catalog/index.json": REAL}, "catalog/index-3.json", REAL_3), [])
 
     def test_git_baseline_round_trip(self):
         d = pathlib.Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, d)
@@ -145,9 +218,91 @@ class Repository(unittest.TestCase):
         (d / "catalog/index.json").write_text(build_catalog.build(d))   # even a regenerated catalog cannot drop a published entry
         e = []; vc.validate_repository(d, e, REAL); self.assertTrue(any("was removed" in x for x in e), e)
 
+    def test_backfilled_minimum_fails_against_baseline(self):
+        """Declaring minimum_product_version on an already published package version is caught: it disappears from index.json and gains a field in index-3.json."""
+        import build_catalog
+        d = self.copy(); pj = d / "patches/genesis/streets-of-rage-2/widescreen/package.json"; j = json.loads(pj.read_text())
+        j["packages"][0]["minimum_product_version"] = "0.11.0"; pj.write_text(json.dumps(j))
+        for rel, text in build_catalog.documents(d).items(): (d / rel).write_text(text)
+        e = []; vc.validate_repository(d, e, {"catalog/index.json": REAL, "catalog/index-3.json": REAL_3})
+        self.assertTrue(any("catalog/index.json" in x and "was removed" in x for x in e), e)
+        self.assertTrue(any("catalog/index-3.json" in x and "cannot be added" in x for x in e), e)
+
     def test_mutated_published_digest_fails_against_baseline(self):
         d = self.copy(); f = d / "catalog/index.json"; j = json.loads(f.read_text()); j["packages"][0]["package_sha256"] = "7" * 64; f.write_text(json.dumps(j))
         e = []; vc.validate_repository(d, e, REAL); self.assertTrue(any("package_sha256" in x for x in e), e)
+
+
+class BuildCatalog(unittest.TestCase):
+    """scripts/build_catalog.py: one source (package facts + release records), two deterministic documents. All added packages are SYNTHETIC."""
+    def copy(self): return Repository.copy(self)
+
+    def add_format_3_packages(self, d):
+        """A published synthetic release with a native mod that declares minimum_product_version and a data-only schema 3 package (no real package, no image)."""
+        keep = ("id", "version", "name", "schema_version", "native_abi", "capabilities", "trust", "executable_code", "package_sha256", "package_size", "package_identity",
+                "images", "license", "evidence_tier", "gameplay", "supported_scope", "limitations", "build", "minimum_product_version")
+        refs, pub = [], json.loads((d / "publication.json").read_text())
+        for name, i, pid in (("late", LATE, "synthetic-format3-late"), ("data", DATA, "synthetic-format3-data")):
+            e = {k: v for k, v in EXAMPLE_3["packages"][i].items() if k in keep}; e["id"] = pid
+            e["package_sha256"], e["package_identity"] = (("e" if name == "late" else "f") + c * 63 for c in "01")
+            pd = d / "patches/genesis/synthetic-format3" / name; pd.mkdir(parents=True)
+            (pd / "package.json").write_text(json.dumps({"package_format": 1, "platform": "genesis", "source_identity_kind": "cartridge-image-sha256", "bios_requirement": "none",
+                                                         "game": "Synthetic Format 3", "packages": [e]}, indent=2) + "\n")
+            pub["patches"][f"genesis/synthetic-format3/{name}"] = {"state": "eligible", "review": "synthetic test fixture"}; refs.append(f"{pid}@{e['version']}")
+        (d / "publication.json").write_text(json.dumps(pub, indent=2) + "\n")
+        (d / "releases/v99.0.0.json").write_text(json.dumps({"release_format": 2, "release": "v99.0.0", "status": "published", "source_layout": "patch-dir",
+            "source_revision": {"repository": "https://github.com/marinocg/segarecomp-patches", "commit": "d" * 40, "tag": "v99.0.0", "tag_commit": "d" * 40},
+            "packages": sorted(refs)}, indent=2) + "\n")
+        return sorted(refs)
+
+    def test_documents_are_deterministic_and_current(self):
+        import build_catalog
+        self.assertEqual(build_catalog.documents(ROOT), build_catalog.documents(ROOT))
+        self.assertEqual(build_catalog.build(ROOT), (ROOT / "catalog/index.json").read_text(), "index.json is byte-identical to today's file")
+        self.assertEqual(build_catalog.build3(ROOT), (ROOT / "catalog/index-3.json").read_text())
+        self.assertEqual(build_catalog.stale(ROOT), [])
+
+    def test_format_3_entries_appear_only_in_index_3(self):
+        import build_catalog
+        d = self.copy(); legacy = (d / "catalog/index.json").read_text(); refs = self.add_format_3_packages(d)
+        self.assertEqual(sorted(build_catalog.stale(d)), ["catalog/index-3.json"], "only index-3.json changes")
+        self.assertEqual(build_catalog.build(d), legacy, "the legacy document stays byte-identical: entries it cannot represent are omitted, never degraded")
+        docs = build_catalog.documents(d); doc3 = json.loads(docs["catalog/index-3.json"])
+        by = {f"{p['id']}@{p['version']}": p for p in doc3["packages"]}
+        self.assertTrue(set(refs) <= set(by))
+        self.assertEqual(by[refs[1]]["minimum_product_version"], "0.11.0")
+        data = by[refs[0]]; self.assertEqual((data["trust"], data["executable_code"]), ("data-only", False)); self.assertNotIn("native_abi", data)
+        self.assertEqual([p for p in doc3["packages"] if f"{p['id']}@{p['version']}" not in refs], REAL["packages"], "every published entry is unchanged in index-3.json")
+        self.assertEqual(build_catalog.documents(d), docs, "deterministic")
+        for rel, text in docs.items(): (d / rel).write_text(text)
+        e = []; vc.validate_repository(d, e, {"catalog/index.json": REAL, "catalog/index-3.json": REAL_3}); self.assertEqual(e, [])
+
+    def test_a_format_3_only_successor_is_not_named_in_index_json(self):
+        """A format-2 entry superseded by an entry only format 3 can list stays current in index.json (its pointer would name a missing entry there)."""
+        import build_catalog
+        d = self.copy(); self.add_format_3_packages(d)
+        pj = d / "patches/genesis/synthetic-format3/late/package.json"; j = json.loads(pj.read_text()); late = j["packages"][0]
+        old = {k: v for k, v in late.items() if k != "minimum_product_version"}
+        old.update(version="0.1.0", package_sha256="c" * 64, package_identity="b" * 64, superseded_by=f"{late['id']}@{late['version']}")
+        j["packages"].insert(0, old); pj.write_text(json.dumps(j, indent=2) + "\n")
+        rf = d / "releases/v99.0.0.json"; r = json.loads(rf.read_text()); r["packages"] = sorted(r["packages"] + [f"{old['id']}@0.1.0"]); rf.write_text(json.dumps(r, indent=2) + "\n")
+        docs = build_catalog.documents(d); legacy, doc3 = (json.loads(docs[k])["packages"] for k in ("catalog/index.json", "catalog/index-3.json"))
+        in2 = next(p for p in legacy if (p["id"], p["version"]) == (old["id"], "0.1.0")); in3 = next(p for p in doc3 if (p["id"], p["version"]) == (old["id"], "0.1.0"))
+        self.assertNotIn("superseded_by", in2); self.assertEqual(in3["superseded_by"], old["superseded_by"])
+        for rel, text in docs.items(): (d / rel).write_text(text)
+        e = []; vc.validate_repository(d, e); self.assertEqual(e, [])
+
+    def test_check_covers_both_documents(self):
+        d = self.copy(); self.add_format_3_packages(d)
+        r = subprocess.run([sys.executable, str(ROOT / "scripts/build_catalog.py"), "--root", str(d), "--check"], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0); self.assertIn("catalog/index-3.json", r.stderr); self.assertNotIn("catalog/index.json,", r.stderr)
+        subprocess.run([sys.executable, str(ROOT / "scripts/build_catalog.py"), "--root", str(d)], check=True)
+        self.assertEqual(subprocess.run([sys.executable, str(ROOT / "scripts/build_catalog.py"), "--root", str(d), "--check"]).returncode, 0)
+        (d / "catalog/index-3.json").unlink(); e = []; vc.validate_repository(d, e); self.assertIn("catalog/index-3.json missing", e)
+
+    def test_a_hand_edited_index_3_is_caught(self):
+        d = self.copy(); f = d / "catalog/index-3.json"; j = json.loads(f.read_text()); j["packages"][0]["name"] = "edited"; f.write_text(json.dumps(j, indent=2) + "\n")
+        e = []; vc.validate_repository(d, e); self.assertTrue(any("differs between catalog/index.json and catalog/index-3.json" in x for x in e), e)
 
 
 if __name__ == "__main__": unittest.main()

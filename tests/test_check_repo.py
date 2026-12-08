@@ -51,6 +51,12 @@ class Checks(unittest.TestCase):
         d = self.copy(); (d / "docs/x.md").write_text("see private-corpus/")
         self.assertTrue(any("marker" in e for e in self.errs(d)))
 
+    def test_private_marker_in_data_only_sources(self):
+        # Data-only mod sources (guest assembly and typed edits) are text and are scanned like any other source.
+        for name in ("x.asm", "x.edits"):
+            d = self.copy(); (d / "docs" / name).write_text("; see private-corpus/\n")
+            self.assertTrue(any("marker" in e for e in self.errs(d)), name)
+
     def test_secret_scan(self):
         # Credential-shaped strings are assembled at run time so this file itself never contains one.
         cases = {"private key block": "-----BEGIN " + "RSA PRIVATE KEY-----", "GitHub token": "gh" + "p_" + "a1B2" * 9,

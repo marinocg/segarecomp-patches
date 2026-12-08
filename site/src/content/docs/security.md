@@ -15,17 +15,18 @@ A digest proves that a file is the one the manifest names. It does **not** prove
 
 ## What the launcher does
 
-The launcher shows an approval sheet (author, licence, package identity, source digest, declared capabilities, "contains executable source, not sandboxed") and builds only the exact package identity you approved. A changed package has a new identity and needs a new approval. See [patch packages](/product/patch-packages/#trust).
+For a native package the launcher shows an approval sheet (author, licence, package identity, source digest, declared capabilities, "contains executable source, not sandboxed") and builds only the exact package identity you approved. A changed package has a new identity and needs a new approval. A data-only package carries no executable code: it gets an ordinary install confirmation with its package identity and no native-code approval. See [patch packages](/product/patch-packages/#trust).
 
 ## Trust classes
 
 | Class | Executes code | Available today |
 |---|---|---|
 | BPS-only (`data-only`) | No | Yes |
+| Data-only mod, schema 3 (`data-only`: typed ROM edits and guest assembly, built into your own copy of the game) | No host code: no native provider or script. It does change the game's own code and data | Yes |
 | Native (`trusted-native-source`) | Yes, unsandboxed | Yes |
 | Scripted or mixed classes | not applicable | Reserved; none exists to install |
 
-A package with any native source is native whatever else it contains. The repository policy is in [docs/policy.md](https://github.com/marinocg/segarecomp-patches/blob/main/docs/policy.md).
+Schema 3 mods are a developer-preview feature: [what is available in which release](/modding/availability/). A package with any native source is native whatever else it contains. The repository policy is in [docs/policy.md](https://github.com/marinocg/segarecomp-patches/blob/main/docs/policy.md).
 
 ## Reporting
 

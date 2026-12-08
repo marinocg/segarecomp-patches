@@ -4,7 +4,7 @@
 
 **Release artifacts live on GitHub Releases. The documentation and catalog site is static files on GitHub Pages. Cloudflare R2 (and any other extra store) is not used.**
 
-Measured by `python3 scripts/artifact_budget.py` on `catalog/index.json` (recorded here and asserted by `tests/test_release_pipeline.py`):
+Measured by `python3 scripts/artifact_budget.py` on `catalog/index-3.json`, which lists every published package (`catalog/index.json` before it existed; recorded here and asserted by `tests/test_release_pipeline.py`):
 
 | Measure | Value | Threshold that would justify R2 |
 |---|---|---|

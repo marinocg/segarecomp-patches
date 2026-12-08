@@ -170,18 +170,30 @@ def check(dist):
         if f"Sitemap: {ORIGIN}{BASE}/sitemap-index.xml" not in t: errs.append("robots.txt does not announce the real sitemap URL")
         if re.search(r"(?im)^disallow:\s*/\s*$", t): errs.append("robots.txt blocks the whole site")
     # public catalog and schemas, orphans
-    cj = dist / "catalog" / "index.json"
+    cj, c3 = dist / "catalog" / "index.json", dist / "catalog" / "index-3.json"
+    legacy = []
     if not cj.is_file(): errs.append("catalog/index.json is not published")
     else:
-        cat = json.loads(cj.read_text())
-        if cat.get("catalog_format") not in (1, 2): errs.append("published catalog has an unexpected format")
+        doc = json.loads(cj.read_text()); legacy = doc.get("packages", [])
+        if doc.get("catalog_format") not in (1, 2): errs.append("published catalog has an unexpected format")
+    # The pages are generated from the catalog_format 3 document (docs/catalog-format.md), which lists every published package.
+    if not c3.is_file(): errs.append("catalog/index-3.json is not published")
+    else:
+        cat = json.loads(c3.read_text())
+        if cat.get("catalog_format") != 3: errs.append("published catalog/index-3.json is not catalog_format 3")
+        listed = {(e["id"], e["version"]) for e in cat.get("packages", [])}
+        for e in legacy:
+            if (e["id"], e["version"]) not in listed: errs.append(f"catalog entry {e['id']}@{e['version']} is in index.json but not in index-3.json")
         idxp = parsed.get("catalog/index.html"); linked = set(idxp.hrefs) if idxp else set()
         for e in cat.get("packages", []):
             rel = f"catalog/{e['id']}/{e['version']}/index.html"
-            if rel not in pages: errs.append(f"catalog entry {e['id']}@{e['version']} has no page")
-            elif f"{BASE}/catalog/{e['id']}/{e['version']}/" not in linked: errs.append(f"catalog page {e['id']}@{e['version']} is not linked from the catalog index (orphan)")
+            if rel not in pages: errs.append(f"catalog entry {e['id']}@{e['version']} has no page"); continue
+            if e["asset"]["url"] not in parsed[rel].hrefs: errs.append(f"catalog page {e['id']}@{e['version']} does not link its download")
+            m = e.get("minimum_product_version")
+            if m and f"Requires Segarecomp {m} or newer." not in " ".join("".join(parsed[rel].text).split()): errs.append(f"catalog page {e['id']}@{e['version']} does not show its minimum Segarecomp version")
+            if f"{BASE}/catalog/{e['id']}/{e['version']}/" not in linked: errs.append(f"catalog page {e['id']}@{e['version']} is not linked from the catalog index (orphan)")
         if len([r for r in pages if re.match(r"catalog/[^/]+/[^/]+/index.html", r)]) != len(cat.get("packages", [])): errs.append("catalog pages and catalog entries differ in number")
-    for n in ("catalog-1", "catalog-2", "release-1", "release-2", "package-1"):
+    for n in ("catalog-1", "catalog-2", "catalog-3", "release-1", "release-2", "package-1"):
         f = dist / "schema" / f"{n}.schema.json"
         if not f.is_file(): errs.append(f"schema/{n}.schema.json is not published")
         elif json.loads(f.read_text()).get("$id") != f"{ORIGIN}{BASE}/schema/{n}.schema.json": errs.append(f"schema {n} $id does not equal its public URL")

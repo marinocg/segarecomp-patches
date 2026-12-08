@@ -1,0 +1,248 @@
+{
+  "catalog_format": 3,
+  "packages": [
+    {
+      "platform": "genesis",
+      "game": "Synthetic Example",
+      "game_path": "patches/genesis/synthetic-example",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v1.0.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "v1.0.0",
+        "tag_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "build": {
+        "writer": "segapatch.py write_zip",
+        "writer_ref": "cccccccccccccccccccccccccccccccccccccccc",
+        "deterministic": true
+      },
+      "id": "synthetic-demo",
+      "version": "1.0.0",
+      "name": "Synthetic demo synthetic-demo",
+      "revision": "synthetic",
+      "region": "none",
+      "schema_version": 1,
+      "native_abi": null,
+      "trust": "data-only",
+      "executable_code": false,
+      "package_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "package_size": 1024,
+      "package_identity": "1111111111111111111111111111111111111111111111111111111111111111",
+      "source_image_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "patched_image_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "bps_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "native_source_sha256": null,
+      "evidence_tier": "synthetic-only",
+      "gameplay": "unchanged",
+      "license": "not applicable (data-only BPS)",
+      "supported_scope": "A fabricated example entry; it describes no commercial image.",
+      "limitations": [
+        "Synthetic data only."
+      ],
+      "asset": {
+        "name": "synthetic-demo.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v1.0.0/synthetic-demo.segapatch"
+      },
+      "superseded_by": "synthetic-demo-2@1.0.1"
+    },
+    {
+      "platform": "genesis",
+      "game": "Synthetic Example",
+      "game_path": "patches/genesis/synthetic-example",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v1.0.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "v1.0.0",
+        "tag_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "build": {
+        "writer": "segapatch.py write_zip",
+        "writer_ref": "cccccccccccccccccccccccccccccccccccccccc",
+        "deterministic": true
+      },
+      "id": "synthetic-demo-2",
+      "version": "1.0.1",
+      "name": "Synthetic demo synthetic-demo-2",
+      "revision": "synthetic",
+      "region": "none",
+      "schema_version": 1,
+      "native_abi": null,
+      "trust": "data-only",
+      "executable_code": false,
+      "package_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+      "package_size": 1024,
+      "package_identity": "1111111111111111111111111111111111111111111111111111111111111111",
+      "source_image_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "patched_image_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "bps_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "native_source_sha256": null,
+      "evidence_tier": "synthetic-only",
+      "gameplay": "unchanged",
+      "license": "not applicable (data-only BPS)",
+      "supported_scope": "A fabricated example entry; it describes no commercial image.",
+      "limitations": [
+        "Synthetic data only."
+      ],
+      "asset": {
+        "name": "synthetic-demo-2.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v1.0.0/synthetic-demo-2.segapatch"
+      }
+    },
+    {
+      "platform": "genesis",
+      "game": "Synthetic Example",
+      "game_path": "patches/genesis/synthetic-example",
+      "source_path": "patches/genesis/synthetic-example/mod-example",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v1.1.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "v1.1.0",
+        "tag_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "cccccccccccccccccccccccccccccccccccccccc",
+        "deterministic": true
+      },
+      "id": "synthetic-mod",
+      "version": "0.1.0",
+      "name": "Synthetic Mod",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "overlay.rgba"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "package_size": 4096,
+      "package_identity": "2222222222222222222222222222222222222222222222222222222222222222",
+      "images": [
+        {
+          "label": "synthetic-image",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "unchanged",
+      "license": "MIT",
+      "supported_scope": "A fabricated source-based mod used only to exercise the catalog pages.",
+      "limitations": [
+        "Synthetic: not a real package."
+      ],
+      "asset": {
+        "name": "synthetic-mod.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v1.1.0/synthetic-mod.segapatch"
+      }
+    },
+    {
+      "platform": "genesis",
+      "game": "Synthetic Example",
+      "game_path": "patches/genesis/synthetic-example",
+      "source_path": "patches/genesis/synthetic-example/mod-example",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v1.2.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "v1.2.0",
+        "tag_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "cccccccccccccccccccccccccccccccccccccccc",
+        "deterministic": true
+      },
+      "id": "synthetic-mod",
+      "version": "0.2.0",
+      "name": "Synthetic Mod",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "overlay.rgba"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "package_size": 4096,
+      "package_identity": "8888888888888888888888888888888888888888888888888888888888888888",
+      "images": [
+        {
+          "label": "synthetic-image",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "unchanged",
+      "license": "MIT",
+      "supported_scope": "A fabricated source-based mod that needs a newer Segarecomp; listed only in the format 3 catalog.",
+      "limitations": [
+        "Synthetic: not a real package."
+      ],
+      "asset": {
+        "name": "synthetic-mod.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v1.2.0/synthetic-mod.segapatch"
+      },
+      "minimum_product_version": "0.11.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Synthetic Example",
+      "game_path": "patches/genesis/synthetic-example",
+      "source_path": "patches/genesis/synthetic-example/data-example",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v1.2.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tag": "v1.2.0",
+        "tag_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "cccccccccccccccccccccccccccccccccccccccc",
+        "deterministic": true
+      },
+      "id": "synthetic-data-mod",
+      "version": "0.1.0",
+      "name": "Synthetic Data Mod",
+      "schema_version": 3,
+      "trust": "data-only",
+      "executable_code": false,
+      "package_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+      "package_size": 2048,
+      "package_identity": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "images": [
+        {
+          "label": "synthetic-image",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "unchanged",
+      "license": "MIT",
+      "supported_scope": "A fabricated data-only schema 3 package (ROM data edits, no executable code); listed only in the format 3 catalog.",
+      "limitations": [
+        "Synthetic: not a real package."
+      ],
+      "asset": {
+        "name": "synthetic-data-mod.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v1.2.0/synthetic-data-mod.segapatch"
+      },
+      "minimum_product_version": "0.11.0"
+    }
+  ]
+}

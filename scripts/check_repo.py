@@ -17,7 +17,7 @@ FORBIDDEN_EXT = {".bin", ".gen", ".smd", ".sms", ".gg", ".iso", ".cue", ".img", 
                  ".segapatch", ".zip", ".7z", ".rar", ".gz", ".tar", ".png.raw", ".vram", ".dump", ".sav", ".srm",
                  ".exe", ".dll", ".so", ".dylib", ".o", ".a", ".nsp", ".xci", ".pk3", ".wad"}
 FORBIDDEN_TEXT = ["private-corpus", ".worktrees", "segarecomp-harness", "/root/dev"]
-TEXT_EXT = {".md", ".json", ".py", ".yml", ".yaml", ".txt", ".toml", ".mjs", ".js", ".ts", ".astro", ".mdx", ".css", ".c", ".h", ".sh", ".cfg"}
+TEXT_EXT = {".md", ".json", ".py", ".yml", ".yaml", ".txt", ".toml", ".mjs", ".js", ".ts", ".astro", ".mdx", ".css", ".c", ".h", ".sh", ".cfg", ".asm", ".edits"}
 MAX_BYTES = 512 * 1024
 LOCKFILE_MAX_BYTES = 2 * 1024 * 1024   # the only larger tracked file: the site's npm lockfile (text, integrity hashes)
 LOCKFILES = {"site/package-lock.json"}
@@ -141,9 +141,12 @@ def check_mod_facts(root, pt, errs):
         if "asset" in p or "package_file" in p and p["package_file"] != f"{p.get('id')}.segapatch": errs.append(f"{n}: asset and package_file are derived from the release, not stored")
         if p.get("evidence_tier") not in TIERS: errs.append(f"{n}: unknown evidence tier")
         if p.get("version") != m.get("version"): continue    # an older version: its sources are at its pinned commit (verified by verify_provenance.py / on-demand audit)
+        if build_catalog.data_only_mod(p) and any(s.get("kind") in ("native-c11", "luau-source") for s in mod.get("source") or []):
+            errs.append(f"{n}: recorded as data-only but mod.toml declares host code or a script (native-c11 / luau-source)")
         for k, want in (("id", m.get("id")), ("name", m.get("name")), ("license", m.get("license")), ("native_abi", (mod.get("abi") or {}).get("native")),
                         ("capabilities", (mod.get("capabilities") or {}).get("required")), ("images", revs)):
-            if p.get(k) != want: errs.append(f"{n}: {k} {p.get(k)!r} disagrees with mod.toml ({want!r})")
+            if (p.get(k) or None if k == "capabilities" else p.get(k)) != (want or None if k == "capabilities" else want):   # a data-only package may list no capabilities
+                errs.append(f"{n}: {k} {p.get(k)!r} disagrees with mod.toml ({want!r})")
         if not p.get("build", {}).get("writer_ref"): errs.append(f"{n}: build.writer_ref missing")
         pin = pt.dir / "tests" / "package.json"
         if pin.is_file():
@@ -165,8 +168,8 @@ def check(root, errs):
     for f in ("README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", ".github/CODEOWNERS",
               ".github/PULL_REQUEST_TEMPLATE.md", ".github/ISSUE_TEMPLATE/config.yml", ".github/workflows/check.yml",
               "docs/installation.md", "docs/compatibility.md", "docs/creating-patches.md", "docs/releases.md", "docs/policy.md",
-              "docs/repository-settings.md", "docs/publication-restrictions.md", "docs/layout-and-versioning.md", "catalog/index.json",
-              "catalog/schema/catalog-1.schema.json", "catalog/schema/release-1.schema.json", "catalog/schema/catalog-2.schema.json",
+              "docs/repository-settings.md", "docs/publication-restrictions.md", "docs/layout-and-versioning.md", "catalog/index.json", "catalog/index-3.json",
+              "catalog/schema/catalog-1.schema.json", "catalog/schema/release-1.schema.json", "catalog/schema/catalog-2.schema.json", "catalog/schema/catalog-3.schema.json",
               "catalog/schema/release-2.schema.json", "catalog/schema/package-1.schema.json", "publication.json",
               "docs/catalog-format.md", "docs/artifact-hosting.md", "docs/abi1-retention.md",
               "docs/source-review.md", "docs/source-review.json", "docs/analytics-and-privacy.md", "docs/seo.md"):
@@ -205,7 +208,7 @@ def check(root, errs):
     try: validate_catalog.validate_repository(root, errs)
     except Exception as e: errs.append(f"catalog schema: {e}")
     try:
-        if (root / "catalog/index.json").read_text() != build_catalog.build(root): errs.append("catalog/index.json is stale")
+        for rel in build_catalog.stale(root): errs.append(f"{rel} is stale")
     except Exception as e: errs.append(f"catalog: {e}")
 
 
@@ -295,7 +298,10 @@ def check_assets(root, assets, cli, errs, release=None):
             r = subprocess.run([cli, "mod", "inspect", "--json", str(f)], capture_output=True, text=True)
             try: i = json.loads(r.stdout)
             except Exception: errs.append(f"{n}: mod inspect failed"); continue
-            want = {"ok": True, "id": p["id"], "version": p["version"], "package_identity": p["package_identity"], "abi_native": p["native_abi"], "capabilities": p["capabilities"]}
+            want = {"ok": True, "id": p["id"], "version": p["version"], "package_identity": p["package_identity"]}
+            if build_catalog.data_only_mod(p):   # no ABI is recorded: the product must report none, the data trust class and the recorded capabilities
+                want.update({"trust_class": "data", "abi_native": 0, "capabilities": p.get("capabilities", [])})
+            else: want.update({"abi_native": p["native_abi"], "capabilities": p["capabilities"]})
             for k, v in want.items():
                 if i.get(k) != v: errs.append(f"{n}: inspect {k} differs")
         elif cli:

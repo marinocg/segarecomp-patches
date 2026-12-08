@@ -1,4 +1,5 @@
-"""The publisher's half of the catalog compatibility rule (product ADR 0333): `catalog/index.json` must be accepted by the oldest launcher this repository supports.
+"""The publisher's half of the catalog compatibility rule (product ADR 0333): `catalog/index.json` must be accepted by the oldest launcher this repository supports,
+and `catalog/index-3.json` (catalog_format 3, product ADR 0351) by the first launcher that reads format 3.
 
 The launcher refuses the WHOLE document for one unknown field or one value beyond its limits, and keeps its saved copy. So a new field, a wider limit or a changed meaning takes a new
 `catalog_format`, unless the supported launcher already accepts it. This module mirrors that launcher's reader (product `apps/segarecomp-launcher/catalog_client.cpp` and `json_lite.cpp`)
@@ -9,6 +10,10 @@ It is a mirror, not the launcher. Two revisions are recorded, and they mean diff
 * SUPPORTED_LAUNCHER_REF is the **oldest** launcher this repository supports. It changes only by an explicit decision about the compatibility window, never because the documentation pin moved.
 * PARSER_VERIFIED_AT_REF is the product revision at which the rules below were last verified equivalent to the parser. It moves with `scripts/PRODUCT_REF` (a test requires them to match), and moving it means re-reading the parser files first.
 
+Format 3 is mirrored separately (`check3` / `errors3`), from FORMAT_3_PARSER_REF: the product revision that introduced it (ADR 0351). Its rules are the format-2 rules plus
+an optional `minimum_product_version` (plain MAJOR.MINOR.PATCH, numeric parts of at most 9 digits without leading zeros, at most 32 bytes) and data-only schema 3 entries
+(trust `data-only`, `executable_code` false, `native_abi` absent or null, `capabilities` absent or a possibly empty list). A format 1/2 document is read exactly as before.
+
 Standard library only; no network.
 """
 import json
@@ -17,6 +22,10 @@ import re
 SUPPORTED_LAUNCHER_REF = "3daa429d9b8abb8336df382ab677917e8a48dec0"   # the first product revision with the online catalog
 PARSER_VERIFIED_AT_REF = "5403e4e7888f35d9680d75bc3f53cb04a4ddea7b"   # catalog_client.cpp, json_lite.cpp and catalog_client.hpp are identical to the ones at SUPPORTED_LAUNCHER_REF (re-read at v0.11.0 = 5403e4e: unchanged since cd2211d)
 READABLE_FORMATS = (1, 2)
+# The product revision whose launcher parser the format-3 rules mirror (catalog_client.cpp/.hpp of ADR 0351; json_lite.cpp unchanged): the merge commit of product PR #289
+# (SEG-153-T065), whose parser files are identical to its reviewed implementation commit 48dbc3e. Moving it means re-reading the parser files first.
+FORMAT_3_PARSER_REF = "8d45c00ac9f6a97ca71eb46d2c35dfbd402183da"
+READABLE_FORMATS_3 = (1, 2, 3)
 REPOSITORY = "https://github.com/marinocg/segarecomp-patches"
 MAX_BYTES, MAX_ENTRIES, MAX_TEXT_BYTES, MAX_LIST_ITEMS, MAX_DEPTH = 1 << 20, 512, 4096, 64, 24
 MAX_PACKAGE_BYTES = 32 << 20   # what the launcher can install; a larger package is listed as unsupported, which this repository never publishes
@@ -26,9 +35,11 @@ COMMON = {"id", "version", "name", "schema_version", "native_abi", "capabilities
           "build", "source_path"}
 LEGACY_ONLY = {"revision", "region", "source_image_sha256", "patched_image_sha256", "bps_sha256", "native_source_sha256", "default_widescreen", "default_side_style", "widescreen_width_max",
                "license_declared_in_package"}
+FORMAT_3_FIELDS = {"minimum_product_version"}
 SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 NUMBER = r"(0|[1-9][0-9]{0,8})"
 CORE = NUMBER + r"\." + NUMBER + r"\." + NUMBER
+MAX_RELEASE_VERSION_BYTES = 32
 
 
 class Refused(Exception):
@@ -118,7 +129,7 @@ def _entry(obj, catalog_format):
     mod = schema == 3
     if mod and catalog_format == 1:
         raise Refused("catalog_format 1 has no schema 3 entries")
-    e = _Entry(obj, COMMON | ({"images"} if mod else LEGACY_ONLY))
+    e = _Entry(obj, COMMON | ({"images"} if mod else LEGACY_ONLY) | (FORMAT_3_FIELDS if catalog_format >= 3 else set()))
     identifier, version = e.text("id"), e.text("version")
     for key in ("name", "game", "game_path", "gameplay", "supported_scope"):
         e.text(key)
@@ -138,6 +149,7 @@ def _entry(obj, catalog_format):
     capabilities = e.texts("capabilities") if "capabilities" in obj else []
     native_abi = e.integer("native_abi", 1, 2) if obj.get("native_abi") is not None else 0
     superseded = e.text("superseded_by") if "superseded_by" in obj else ""
+    minimum = e.text("minimum_product_version") if "minimum_product_version" in obj else None
     if "source_path" in obj or mod:
         e.text("source_path")
     if mod:
@@ -177,6 +189,8 @@ def _entry(obj, catalog_format):
         raise Refused("'id' is not a package id")
     if len(version) > 64 or not re.fullmatch(CORE + r"(-(?!\.)(?!.*\.\.)[0-9A-Za-z.-]*[0-9A-Za-z-])?", version):
         raise Refused("'version' is not a version")
+    if minimum is not None and (len(minimum) > MAX_RELEASE_VERSION_BYTES or not re.fullmatch(CORE, minimum)):
+        raise Refused("'minimum_product_version' is not a plain release version (MAJOR.MINOR.PATCH)")
     if not re.fullmatch("v" + CORE, release):
         raise Refused("'release' is not a release tag")
     if repository != REPOSITORY:
@@ -187,8 +201,10 @@ def _entry(obj, catalog_format):
         raise Refused("the asset URL is not the pinned release URL")
     native = trust == "trusted-native-source"
     if mod:
-        if not (native and executable and native_abi == 2 and capabilities):
-            raise Refused("a schema 3 entry is trusted native source with native ABI 2 and its capabilities")
+        data_only = catalog_format >= 3 and trust == "data-only" and not executable and native_abi == 0
+        if not data_only and not (native and executable and native_abi == 2 and capabilities):
+            raise Refused("a schema 3 entry is either trusted native source with native ABI 2 and its capabilities, or data-only without executable code or a native ABI"
+                          if catalog_format >= 3 else "a schema 3 entry is trusted native source with native ABI 2 and its capabilities")
     else:
         if native != (schema == 2) or native != executable:
             raise Refused("trust, schema_version and executable_code disagree")
@@ -205,8 +221,8 @@ def _precedence(version):
     return [int(p) for p in core.split(".")], (0, parts) if pre else (1, [])
 
 
-def check(raw):
-    """Raises Refused with the first reason the supported launcher would refuse the document `raw` (bytes)."""
+def check(raw, readable=READABLE_FORMATS):
+    """Raises Refused with the first reason the supported launcher would refuse the document `raw` (bytes). `readable` = the formats that launcher reads."""
     if len(raw) > MAX_BYTES:
         raise Refused("the document is too large")
     try:
@@ -219,7 +235,7 @@ def check(raw):
     catalog_format = document.get("catalog_format")
     if type(catalog_format) is not int:
         raise Refused("it has no catalog_format")
-    if catalog_format not in READABLE_FORMATS:
+    if catalog_format not in readable:
         raise Refused("its format is newer than the supported launcher reads")
     packages = document.get("packages")
     if not isinstance(packages, list) or len(packages) > MAX_ENTRIES:
@@ -246,9 +262,22 @@ def check(raw):
             current, hops = following, hops + 1
 
 
+def check3(raw):
+    """Raises Refused with the first reason the first format-3 launcher (FORMAT_3_PARSER_REF) would refuse the document `raw` (bytes)."""
+    check(raw, READABLE_FORMATS_3)
+
+
 def errors(raw):
     try:
         check(raw)
     except Refused as error:
         return [f"the supported launcher (product {SUPPORTED_LAUNCHER_REF[:7]}) would refuse the catalog: {error}"]
+    return []
+
+
+def errors3(raw):
+    try:
+        check3(raw)
+    except Refused as error:
+        return [f"the format-3 launcher (product {FORMAT_3_PARSER_REF[:7]}) would refuse the catalog: {error}"]
     return []

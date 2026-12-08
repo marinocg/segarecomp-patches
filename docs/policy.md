@@ -7,6 +7,7 @@ Trust is decided by what a package can *execute*, not by who published it. The c
 | Class | `package.json` `trust` | Executes code? | Status in this repository | User consent in the launcher |
 |---|---|---|---|---|
 | BPS-only (data-only) | `data-only` | No. A verified BPS delta produces a patched image that is then recompiled. | Published today (schema 1). | Install; no native-code approval. |
+| Data-only mod (schema 3) | `data-only` | No host code: typed ROM edits, guest assembly or a delta are applied to the image, which is then recompiled. | Accepted (listed only in `catalog/index-3.json`); none published yet. | Install; no native-code approval. |
 | Native (trusted native source) | `trusted-native-source` | **Yes.** `provider.c` is compiled into the Patched program and runs with its operating-system permissions. **Not sandboxed.** | Published today (schema 2). | Explicit approval of the exact package identity (author, licence, source digest, capabilities, "contains executable source, not sandboxed"). |
 | Luau-only | _reserved_ | Scripted logic in the product's Luau runtime. | **Not available.** Not accepted by `scripts/check_repo.py`; no package of this class is published. | Would need consent but not native-code approval. |
 | Mixed (native + Luau) | _reserved_ | Inherits the **native** class: a mixed package is exactly as trusted as native. | **Not available.** | Native approval. |
@@ -15,7 +16,7 @@ Rules that follow:
 
 1. A package that contains any native source is native, whatever else it contains. A BPS delta next to a provider does not lower the class.
 2. Safety is a property of host bindings, configuration and adversarial tests, never of "it is only a script" or of the language alone. This repository makes no sandbox claim for any class.
-3. `check_repo.py` accepts only the classes marked "Published today"; adding a class is a policy change that must update this table, the CI check and the product's launcher together.
+3. `check_repo.py` accepts only the classes marked "Published today" or "Accepted"; adding a class is a policy change that must update this table, the CI check and the product's launcher together.
 4. There are no signatures. Do not describe a digest or a catalog entry as a trust endorsement.
 
 ## Licensing

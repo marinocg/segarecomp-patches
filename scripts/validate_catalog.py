@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Validate the static catalog and per-release metadata (standard library only; docs/catalog-format.md).
 
-  validate_catalog.py                                  schemas + semantic rules for every package.json, releases/*.json, publication.json and catalog/index.json
-  validate_catalog.py --baseline-ref origin/main       also enforce immutability against the catalog at that Git ref
-  validate_catalog.py --baseline FILE                  ... or against a catalog file
+  validate_catalog.py                                  schemas + semantic rules for every package.json, releases/*.json, publication.json, catalog/index.json (format 2)
+                                                       and catalog/index-3.json (format 3), and the agreement of the two catalog documents
+  validate_catalog.py --baseline-ref origin/main       also enforce immutability against both catalog documents at that Git ref
+  validate_catalog.py --baseline FILE                  ... or against a catalog file (its entries stay unchanged in both documents)
   validate_catalog.py --catalog FILE                   validate one catalog document (examples, a built site's input)
 
 The JSON Schemas under catalog/schema/ are the format contract. This script implements exactly the JSON Schema keywords those
@@ -11,6 +12,7 @@ files use (`SUPPORTED`); a schema using any other keyword is itself an error, so
 """
 import argparse, json, pathlib, re, subprocess, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import build_catalog
 import launcher_compat
 import release_meta
 
@@ -20,6 +22,9 @@ SUPPORTED = {"$schema", "$id", "title", "description", "type", "enum", "const", 
              "properties", "additionalProperties", "items", "oneOf"}
 TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "integer": int}
 CURRENT = {"catalog": 2, "release": 2, "package": 1}   # the schema version each document kind is validated against today (older schemas stay served for the formats they describe)
+CATALOG_FORMATS = (1, 2, 3)   # catalog/index.json is format 2 and catalog/index-3.json format 3 (scripts/build_catalog.py); format 1 stays valid for the documents published under it
+CATALOG_DOCUMENTS = {"catalog/index.json": 2, "catalog/index-3.json": 3}
+NOT_BACKFILLED = ("minimum_product_version",)   # recorded with a package version or never: a published entry cannot gain it (that would change what older offers meant)
 NULLABLE = "null"   # `"type": ["integer", "null"]`: data-only packages carry explicit nulls for native-only fields (release.json format 1 has always done so)
 
 
@@ -27,6 +32,11 @@ def _type_ok(v, t):
     if t == "integer": return isinstance(v, int) and not isinstance(v, bool)
     if t in ("string", "object", "array"): return isinstance(v, TYPES[t])
     return isinstance(v, bool)
+
+
+def _ecma_anchors(pattern):
+    """JSON Schema patterns are ECMA-262: an unescaped `$` matches only at the very end, while Python's `$` also matches before a final newline."""
+    return re.sub(r"(?<!\\)\$", r"\\Z", pattern)
 
 
 def schema_errors(value, schema, where="$"):
@@ -47,7 +57,7 @@ def schema_errors(value, schema, where="$"):
     if "enum" in schema and not any(type(value) is type(x) and value == x for x in schema["enum"]): errs.append(f"{where}: {value!r} is not one of {schema['enum']}")
     if "const" in schema and value != schema["const"]: errs.append(f"{where}: {value!r} is not {schema['const']!r}")
     if isinstance(value, str):
-        if "pattern" in schema and not re.search(schema["pattern"], value): errs.append(f"{where}: {value!r} does not match {schema['pattern']}")
+        if "pattern" in schema and not re.search(_ecma_anchors(schema["pattern"]), value): errs.append(f"{where}: {value!r} does not match {schema['pattern']}")
         if len(value) < schema.get("minLength", 0): errs.append(f"{where}: shorter than {schema['minLength']}")
     if isinstance(value, int) and not isinstance(value, bool) and value < schema.get("minimum", value): errs.append(f"{where}: below {schema['minimum']}")
     if isinstance(value, list):
@@ -79,14 +89,19 @@ def _semver(v):
     m = re.match(r"^(\d+)\.(\d+)\.(\d+)", str(v)); return tuple(map(int, m.groups())) if m else (0, 0, 0)
 
 
-def _kind_errors(p, n):
-    """Rules every entry of a package.json or the catalog obeys, whatever its release: trust/schema agreement and the fields only one kind may carry."""
+def _kind_errors(p, n, data_only_mods=True):
+    """Rules every entry of a package.json or the catalog obeys, whatever its release: trust/schema agreement and the fields only one kind may carry.
+    `data_only_mods`: whether a data-only schema 3 package may appear (package facts and catalog_format 3; never format 1 or 2)."""
     errs, schema = [], p.get("schema_version")
     native = p.get("trust") == "trusted-native-source"
     if "abi_status" in p: errs.append(f"{n}: abi_status is derived by the site from native_abi and must not appear in the catalog (the launcher refuses unknown fields)")
     if schema == 3:
-        if not native or not p.get("executable_code"): errs.append(f"{n}: a schema 3 package is trusted native source and executable")
-        if p.get("native_abi") != 2 or not p.get("capabilities"): errs.append(f"{n}: a schema 3 package needs native_abi 2 and its capabilities")
+        if data_only_mods and p.get("trust") == "data-only":   # ADR 0351: no executable code, no native ABI (absent or null, never fabricated), capabilities optional
+            if p.get("executable_code") is not False: errs.append(f"{n}: a data-only schema 3 package carries no executable code")
+            if p.get("native_abi") is not None: errs.append(f"{n}: a data-only schema 3 package declares no native_abi")
+        else:
+            if not native or not p.get("executable_code"): errs.append(f"{n}: a schema 3 package is trusted native source and executable" + (" (or data-only)" if data_only_mods else ""))
+            if p.get("native_abi") != 2 or not p.get("capabilities"): errs.append(f"{n}: a schema 3 package needs native_abi 2 and its capabilities")
         for k in ("source_image_sha256", "patched_image_sha256", "bps_sha256", "bps", "native_source_sha256", "revision", "region"):
             if k in p: errs.append(f"{n}: a schema 3 mod package has no {k}: it is not a BPS/ROM transformation (its images are listed in `images`)")
         if len({i.get("sha256") for i in p.get("images", [])}) != len(p.get("images", [])): errs.append(f"{n}: duplicate image digest")
@@ -100,8 +115,9 @@ def _kind_errors(p, n):
 
 
 def semantic_errors(doc, kind="catalog"):
-    """Rules a JSON Schema cannot express for catalog/index.json (flat entries, each carrying its own release and source revision)."""
+    """Rules a JSON Schema cannot express for a catalog document (flat entries, each carrying its own release and source revision)."""
     errs, seen, hashes = [], set(), set()
+    data_only_mods = isinstance(doc, dict) and doc.get("catalog_format") == 3
     ids = {_key(p) for p in _entries(doc)}
     for p in _entries(doc):
         n = f"{p.get('id')}@{p.get('version')}"
@@ -114,7 +130,7 @@ def semantic_errors(doc, kind="catalog"):
         rev = p.get("source_revision") or {}
         want = f"{rev.get('repository')}/releases/download/{p.get('release')}/{a.get('name')}"
         if a.get("url") != want: errs.append(f"{n}: asset URL must be the version-pinned release URL {want} (never 'latest' or a branch)")
-        errs += _kind_errors(p, n)
+        errs += _kind_errors(p, n, data_only_mods)
     return errs + supersession_errors(_entries(doc))
 
 
@@ -143,13 +159,34 @@ def supersession_errors(entries):
 
 
 def validate_catalog(doc, schema=None):
-    """A catalog is validated against the schema of its own `catalog_format` (1 or 2); anything else falls to the current one and fails its enum."""
+    """A catalog is validated against the schema of its own `catalog_format` (1, 2 or 3); anything else falls to the current one and fails its enum."""
     fmt = doc.get("catalog_format") if isinstance(doc, dict) else None
-    return schema_errors(doc, schema or load_schema("catalog", version=fmt if fmt in (1, 2) else None)) + (semantic_errors(doc) if isinstance(doc, dict) else [])
+    return schema_errors(doc, schema or load_schema("catalog", version=fmt if fmt in CATALOG_FORMATS else None)) + (semantic_errors(doc) if isinstance(doc, dict) else [])
+
+
+def format_2_representable(p):
+    """Whether catalog_format 2 can list this entry truthfully: not a data-only schema 3 package and no format-3-only field (scripts/build_catalog.py omits the others)."""
+    return not build_catalog.needs_format_3(p)
+
+
+def cross_format_errors(doc2, doc3):
+    """catalog/index.json is exactly the format-2-representable part of catalog/index-3.json: the same entries, in the same order, with identical fields (a
+    `superseded_by` naming an omitted entry is left out, build_catalog.format_2_view)."""
+    errs = []
+    want = build_catalog.format_2_view([p for p in _entries(doc3) if isinstance(p, dict)])
+    have = _entries(doc2)
+    if [_key(p) for p in have] != [_key(p) for p in want]:
+        errs.append("catalog/index.json does not list exactly the format-2-representable entries of catalog/index-3.json, in the same order")
+    for o, c in zip(have, want):
+        if o != c: errs.append(f"{o.get('id')}@{o.get('version')}: differs between catalog/index.json and catalog/index-3.json")
+    for p in have:
+        if isinstance(p, dict) and not format_2_representable(p): errs.append(f"{p.get('id')}@{p.get('version')}: needs catalog_format 3 and must be omitted from catalog/index.json")
+    return errs
 
 
 def validate_package(doc, schema=None):
-    """One patch's package.json: its schema plus the per-entry rules. Duplicate versions across patches are release_meta.consistency_errors."""
+    """One patch's package.json: its schema plus the per-entry rules (a data-only schema 3 package and `minimum_product_version` are package facts since ADR 0351).
+    Duplicate versions across patches are release_meta.consistency_errors."""
     errs = schema_errors(doc, schema or load_schema("package"))
     if isinstance(doc, dict):
         for p in _entries(doc):
@@ -170,7 +207,7 @@ def withdrawn(root=ROOT):
 def immutability_errors(old, new):
     """A published (id, version) never changes: every field it already had keeps its exact value, and none is removed. Permitted evolution is purely additive:
     new entries, new optional fields introduced by a compatible format revision (the v0.1.0 entries gained `source_revision` and `build` this way), and a
-    `superseded_by` pointer, which once set is itself immutable."""
+    `superseded_by` pointer, which once set is itself immutable. `minimum_product_version` (NOT_BACKFILLED) is never added to a published entry."""
     errs, cur = [], {_key(p): p for p in _entries(new)}
     for o in _entries(old):
         n = f"{o.get('id')}@{o.get('version')}"
@@ -180,30 +217,56 @@ def immutability_errors(old, new):
         for k in sorted(o):
             if k not in c: errs.append(f"{n}: published field {k!r} was removed"); continue
             if o[k] != c[k]: errs.append(f"{n}: published field {k!r} changed ({o[k]!r} -> {c[k]!r}); publish a new version instead")
+        for k in NOT_BACKFILLED:
+            if k in c and k not in o: errs.append(f"{n}: {k!r} cannot be added to a published entry; publish a new version that declares it")
     return errs
 
 
-def baseline_from_ref(root, ref):
-    r = subprocess.run(["git", "show", f"{ref}:catalog/index.json"], cwd=root, capture_output=True, text=True)
+def baseline_from_ref(root, ref, path="catalog/index.json"):
+    r = subprocess.run(["git", "show", f"{ref}:{path}"], cwd=root, capture_output=True, text=True)
     if r.returncode != 0: return None
     return json.loads(r.stdout)
 
 
+def baselines_from_ref(root, ref):
+    """{document path: catalog at `ref`} for each catalog document that existed there (catalog/index-3.json is absent before format 3); None when neither did."""
+    out = {rel: doc for rel in CATALOG_DOCUMENTS if (doc := baseline_from_ref(root, ref, rel)) is not None}
+    return out or None
+
+
+def _baseline_errors(baseline, rel, doc):
+    """Immutability of one current document against the baseline: a format-2 entry stays unchanged in BOTH documents (index-3.json lists every published entry),
+    a format-3 entry in index-3.json. `baseline` is a catalog (applied to both documents) or {document path: catalog}."""
+    if baseline is None: return []
+    if "packages" in baseline or "catalog_format" in baseline: baseline = {p: baseline for p in CATALOG_DOCUMENTS}
+    errs = []
+    sources = [baseline.get(rel)] + ([baseline.get("catalog/index.json")] if rel == "catalog/index-3.json" else [])
+    for old in sources:
+        if old is not None: errs += [e for e in immutability_errors(old, doc) if e not in errs]
+    return errs
+
+
 def validate_repository(root, errs, baseline=None):
+    """`baseline`: a catalog document, or {document path: catalog} (baselines_from_ref)."""
     root = pathlib.Path(root)
-    pkg_schema, rel_schema, cat_schema = load_schema("package", root), load_schema("release", root), load_schema("catalog", root)
+    pkg_schema, rel_schema = load_schema("package", root), load_schema("release", root)
     for pj in sorted((root / "patches").glob("*/*/*/package.json")):
         for e in validate_package(json.loads(pj.read_text()), pkg_schema): errs.append(f"{pj.relative_to(root).as_posix()}: {e}")
     for rj in sorted((root / "releases").glob("*.json")):
         for e in schema_errors(json.loads(rj.read_text()), rel_schema): errs.append(f"{rj.relative_to(root).as_posix()}: {e}")
     for e in release_meta.consistency_errors(root): errs.append(f"releases: {e}")
-    cp = root / "catalog" / "index.json"
-    if not cp.is_file(): errs.append("catalog/index.json missing"); return
-    doc = json.loads(cp.read_text())
-    for e in validate_catalog(doc, cat_schema): errs.append(f"catalog/index.json: {e}")
-    for e in launcher_compat.errors(cp.read_bytes()): errs.append(f"catalog/index.json: {e}")
-    if baseline is not None:
-        for e in immutability_errors(baseline, doc): errs.append(f"catalog/index.json: {e}")
+    docs = {}
+    for rel, fmt in CATALOG_DOCUMENTS.items():
+        cp = root / rel
+        if not cp.is_file(): errs.append(f"{rel} missing"); continue
+        doc = docs[rel] = json.loads(cp.read_text())
+        if not isinstance(doc, dict) or doc.get("catalog_format") != fmt: errs.append(f"{rel}: catalog_format must be {fmt}")
+        for e in validate_catalog(doc, load_schema("catalog", root, fmt)): errs.append(f"{rel}: {e}")
+        gate = launcher_compat.errors if fmt == 2 else launcher_compat.errors3   # index.json: the oldest supported launcher; index-3.json: the first launcher reading format 3
+        for e in gate(cp.read_bytes()): errs.append(f"{rel}: {e}")
+        for e in _baseline_errors(baseline, rel, doc): errs.append(f"{rel}: {e}")
+    if len(docs) == 2:
+        for e in cross_format_errors(docs["catalog/index.json"], docs["catalog/index-3.json"]): errs.append(f"catalog: {e}")
 
 
 def main(argv=None):
@@ -212,11 +275,11 @@ def main(argv=None):
     base = None
     if a.baseline: base = json.loads(pathlib.Path(a.baseline).read_text())
     elif a.baseline_ref:
-        base = baseline_from_ref(a.root, a.baseline_ref)
+        base = baselines_from_ref(a.root, a.baseline_ref)
         if base is None: print(f"note: no catalog at {a.baseline_ref}; immutability not checked", file=sys.stderr)
     if a.catalog:
         doc = json.loads(pathlib.Path(a.catalog).read_text()); errs += validate_catalog(doc)
-        if base is not None: errs += immutability_errors(base, doc)
+        if base is not None: errs += _baseline_errors(base, "catalog/index-3.json" if doc.get("catalog_format") == 3 else "catalog/index.json", doc)
     else: validate_repository(a.root, errs, base)
     for e in errs: print("FAIL:", e, file=sys.stderr)
     print("ok" if not errs else f"{len(errs)} problem(s)")
