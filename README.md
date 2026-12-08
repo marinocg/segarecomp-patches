@@ -48,7 +48,7 @@ Screenshots are real captures of generated-native gameplay, linked from [segarec
 
 Details, command-line verification and troubleshooting: [docs/installation.md](docs/installation.md). Compatibility: [docs/compatibility.md](docs/compatibility.md). Release process: [docs/releases.md](docs/releases.md). Writing a patch: [docs/creating-patches.md](docs/creating-patches.md).
 
-segarecomp needs a build that includes the patch installer and native patch SDK (v0.8.0 or later). Schema 3 (source-based mod) packages need `segarecomp mod install` (v0.9.0 or later for Genesis). Master System and Sega CD mods, the audio API, mod sets and catalog browsing in the launcher need **v0.10.0 or later**. Beyond Oasis Enhanced and Shinobi III Enhanced need **v0.11.0 or later**.
+segarecomp needs a build that includes the patch installer and native patch SDK (v0.8.0 or later). Schema 3 (source-based mod) packages need `segarecomp mod install` (v0.9.0 or later for Genesis). Master System and Sega CD mods, the audio API, mod sets and catalog browsing in the launcher need **v0.10.0 or later**. Beyond Oasis Enhanced and Shinobi III Enhanced need **v0.11.0 or later**. Comix Zone Scheduler Compatibility runs on **v0.11.0 or later** and is offered by the launcher's catalog from **v0.12.0**.
 
 ## Modding documentation and examples
 
