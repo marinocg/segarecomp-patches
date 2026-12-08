@@ -1,4 +1,5 @@
-"""The publisher's catalog gate (scripts/launcher_compat.py, product ADR 0333): the published catalog is readable by the supported launcher, and each rule that launcher enforces refuses."""
+"""The publisher's catalog gate (scripts/launcher_compat.py, product ADR 0333): the published catalog is readable by the supported launcher, and each rule that launcher enforces refuses.
+The format-3 document (product ADR 0351) is checked against the mirror of the first launcher that reads it."""
 import copy, json, pathlib, shutil, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -7,6 +8,7 @@ import launcher_compat  # noqa: E402
 import validate_catalog  # noqa: E402
 
 CATALOG = json.loads((ROOT / "catalog" / "index.json").read_text())
+EXAMPLE_3 = json.loads((ROOT / "catalog" / "examples" / "valid-catalog-3.json").read_text())
 
 
 def entry(schema):
@@ -90,6 +92,7 @@ def whole_documents():
         ("the published catalog", (ROOT / "catalog" / "index.json").read_bytes(), True),
         ("empty package list", json.dumps(document()).encode(), True),
         ("a newer format", json.dumps(document(one, catalog_format=3)).encode(), False),
+        ("format 2 with minimum_product_version", json.dumps(document(dict(one, minimum_product_version="0.11.0"))).encode(), False),
         ("format 1 with a mod entry", json.dumps(document(one, catalog_format=1)).encode(), False),
         ("a third top-level member", json.dumps(dict(document(one), generated="today")).encode(), False),
         ("duplicate member name", base.replace(b'"catalog_format": 2', b'"catalog_format": 2, "catalog_format": 2'), False),
@@ -98,6 +101,48 @@ def whole_documents():
         ("over 1 MiB", base + b" " * (1 << 20), False),
         ("513 entries", json.dumps(document(*many), separators=(",", ":")).encode(), False),
     ]
+
+
+def data_entry():
+    return copy.deepcopy(next(p for p in EXAMPLE_3["packages"] if p["schema_version"] == 3 and p["trust"] == "data-only"))
+
+
+def unset(*keys):
+    def edit(e):
+        for key in keys:
+            e.pop(key, None)
+    return edit
+
+
+# Format 3 (product ADR 0351, FORMAT_3_PARSER_REF): (name, base entry factory, edit, accepted in a format 3 document, accepted in a format 2 document by the format-3 launcher)
+VECTORS_3 = [
+    ("unchanged mod entry", lambda: entry(3), lambda e: None, True, True),
+    ("unchanged native patch entry", lambda: entry(2), lambda e: None, True, True),
+    ("minimum_product_version on a mod", lambda: entry(3), set_in("minimum_product_version", value="0.11.0"), True, False),
+    ("minimum_product_version on a patch", lambda: entry(2), set_in("minimum_product_version", value="0.11.0"), True, False),
+    ("nine-digit parts", lambda: entry(3), set_in("minimum_product_version", value="999999999.999999999.999999999"), True, False),
+    ("ten-digit part", lambda: entry(3), set_in("minimum_product_version", value="1234567890.0.0"), False, False),
+    ("leading zero", lambda: entry(3), set_in("minimum_product_version", value="0.011.0"), False, False),
+    ("v prefix", lambda: entry(3), set_in("minimum_product_version", value="v0.11.0"), False, False),
+    ("pre-release", lambda: entry(3), set_in("minimum_product_version", value="0.11.0-rc.1"), False, False),
+    ("build metadata", lambda: entry(3), set_in("minimum_product_version", value="0.11.0+x"), False, False),
+    ("operator", lambda: entry(3), set_in("minimum_product_version", value=">=0.11.0"), False, False),
+    ("two parts", lambda: entry(3), set_in("minimum_product_version", value="0.11"), False, False),
+    ("empty minimum", lambda: entry(3), set_in("minimum_product_version", value=""), False, False),
+    ("trailing newline", lambda: entry(3), set_in("minimum_product_version", value="0.11.0\n"), False, False),
+    ("numeric minimum", lambda: entry(3), set_in("minimum_product_version", value=11), False, False),
+    ("null minimum", lambda: entry(3), set_in("minimum_product_version", value=None), False, False),
+    ("data-only schema 3 without native_abi or capabilities", data_entry, lambda e: None, True, False),
+    ("data-only schema 3 with a null native_abi and empty capabilities", data_entry, lambda e: (e.update(native_abi=None, capabilities=[])), True, False),
+    ("data-only schema 3 with capabilities", data_entry, set_in("capabilities", value=["frame.vdp"]), True, False),
+    ("data-only schema 3 with a native ABI", data_entry, set_in("native_abi", value=2), False, False),
+    ("data-only schema 3 with executable code", data_entry, set_in("executable_code", value=True), False, False),
+    ("data-only schema 3 with the BPS licence", data_entry, set_in("license", value="not applicable (data-only BPS)"), False, False),
+    ("data-only schema 3 without images", data_entry, unset("images"), False, False),
+    ("native schema 3 without capabilities", lambda: entry(3), set_in("capabilities", value=[]), False, False),
+    ("native schema 3 without executable code", lambda: entry(3), set_in("executable_code", value=False), False, False),
+    ("schema 1 data-only with native ABI", lambda: entry(2), lambda e: e.update(trust="data-only", executable_code=False, schema_version=1), False, False),
+]
 
 
 class SupportedLauncher(unittest.TestCase):
@@ -113,6 +158,28 @@ class SupportedLauncher(unittest.TestCase):
         for name, raw, accepted in whole_documents():
             with self.subTest(name):
                 self.assertEqual(not launcher_compat.errors(raw), accepted, launcher_compat.errors(raw))
+
+    def test_format_3_vectors(self):
+        for name, base, edit, in_3, in_2 in VECTORS_3:
+            e = base(); edit(e)
+            for fmt, accepted in ((3, in_3), (2, in_2)):
+                raw = json.dumps(document(e, catalog_format=fmt), ensure_ascii=False).encode()
+                with self.subTest(name, catalog_format=fmt):
+                    self.assertEqual(not launcher_compat.errors3(raw), accepted, launcher_compat.errors3(raw))
+                    if fmt == 2:   # the oldest supported launcher reads format 2 exactly as before: nothing format 3 adds is accepted there
+                        self.assertEqual(not launcher_compat.errors(raw), accepted, launcher_compat.errors(raw))
+
+    def test_published_format_3_document(self):
+        raw = (ROOT / "catalog" / "index-3.json").read_bytes()
+        self.assertEqual(launcher_compat.errors3(raw), [])
+        self.assertTrue(launcher_compat.errors(raw), "a format 1/2 launcher refuses the format 3 document (it reads catalog/index.json)")
+        self.assertEqual(launcher_compat.errors3((ROOT / "catalog" / "index.json").read_bytes()), [], "the format-3 launcher still reads the legacy document")
+        self.assertEqual(launcher_compat.errors3((ROOT / "catalog" / "examples" / "valid-catalog-3.json").read_bytes()), [])
+        self.assertTrue(launcher_compat.errors3(json.dumps(document(catalog_format=4)).encode()), "format 4 is newer than the format-3 launcher reads")
+
+    def test_format_3_mirror_records_its_product_revision(self):
+        self.assertEqual(launcher_compat.FORMAT_3_PARSER_REF, "8d45c00ac9f6a97ca71eb46d2c35dfbd402183da",
+                         "the format-3 rules mirror product ADR 0351's parser: re-read catalog_client.cpp/.hpp at the new revision (its merge commit) before moving this pin")
 
     def test_the_pin_and_the_verified_parser_revision_move_together(self):
         self.assertEqual(launcher_compat.PARSER_VERIFIED_AT_REF, (ROOT / "scripts" / "PRODUCT_REF").read_text().strip(),

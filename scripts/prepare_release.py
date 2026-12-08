@@ -2,9 +2,11 @@
 """Move patches and releases through their lifecycle (docs/releases.md). Edits only `patches/*/*/*/package.json`, `releases/*.json` and a release-notes stub.
 
   prepare_release.py pin PATCH_DIR --segarecomp BIN [--cc CC --sdk-dir DIR] --game NAME --gameplay TEXT --scope TEXT [--limitation TEXT ...] [--evidence-tier T]
+                         [--minimum-product-version X.Y.Z]
       Record a schema 3 patch's package version in its package.json: the digest, size and identity come from the product's `segarecomp mod pack`
       (or `mod build` when --cc/--sdk-dir are given), everything else from mod.toml. Re-running it for an unchanged version verifies; a changed one is refused
-      (a published or pinned version is never rewritten: bump the version in mod.toml).
+      (a published or pinned version is never rewritten: bump the version in mod.toml). `--minimum-product-version` records the oldest Segarecomp release the
+      version needs; such a version is listed only in catalog/index-3.json (docs/catalog-format.md), and it can only be declared when the version is recorded.
   prepare_release.py begin   --tag v0.2.0 --package id@1.0.0 [--package ...]
       Start a release as `prepared` with this EXPLICIT allowlist (releases/v0.2.0.json). Only eligible patches can be selected; unknown, duplicate, internal,
       candidate and already released versions fail. Nothing else is touched: no other release, no other patch.
@@ -82,7 +84,7 @@ def supersede(root, old, new):
                 if p.get("superseded_by") not in (None, new): raise SystemExit(f"{old} is already superseded by {p['superseded_by']}")
                 path = pt.dir / "package.json"; before = path.read_text()
                 p["superseded_by"] = new; dump(path, meta)
-                errs = validate_catalog.supersession_errors(json.loads(build_catalog.build(root))["packages"])
+                errs = validate_catalog.supersession_errors(json.loads(build_catalog.build3(root))["packages"])   # every published entry (catalog/index-3.json)
                 if errs:
                     path.write_text(before)
                     raise SystemExit("supersession not recorded:\n  " + "\n  ".join(errs))
@@ -90,7 +92,7 @@ def supersede(root, old, new):
     raise SystemExit(f"{old} not found")
 
 
-def pin(root, patch_dir, cli, extra, game, gameplay, scope, limitations, tier):
+def pin(root, patch_dir, cli, extra, game, gameplay, scope, limitations, tier, minimum_product_version=None):
     import tempfile, check_repo
     pt = release_meta.Patch(root, (root / patch_dir).resolve())
     if not pt.is_mod: raise SystemExit(f"{patch_dir}: only a schema 3 project (mod.toml) is pinned this way; schema 1/2 packages are recorded by hand with their BPS")
@@ -111,7 +113,8 @@ def pin(root, patch_dir, cli, extra, game, gameplay, scope, limitations, tier):
              "package_sha256": hashlib.sha256(data).hexdigest(), "package_size": len(data), "package_identity": info["package_identity"],
              "images": release_meta.mod_images(mod), "license": m["license"],
              "author": m.get("author"), "evidence_tier": tier, "gameplay": gameplay, "supported_scope": scope, "limitations": limitations,
-             "build": {"writer": MOD_WRITER, "writer_ref": _ref(root, "PRODUCT_REF"), "deterministic": True}}
+             "build": {"writer": MOD_WRITER, "writer_ref": _ref(root, "PRODUCT_REF"), "deterministic": True},
+             "minimum_product_version": minimum_product_version}
     entry = {k: v for k, v in entry.items() if v is not None}
     meta = pt.meta or {"package_format": 1, "platform": pt.platform, "source_identity_kind": KINDS[chk["source_identity_kind"]], "bios_requirement": release_meta.mod_bios_requirement(mod), "game": game, "packages": []}
     if not meta["packages"] and not game: raise SystemExit("--game NAME is required the first time a patch is recorded")
@@ -138,11 +141,12 @@ def main(argv=None):
     n = sub.add_parser("pin"); n.add_argument("patch_dir"); n.add_argument("--segarecomp", required=True); n.add_argument("--cc"); n.add_argument("--sdk-dir")
     n.add_argument("--game", default=""); n.add_argument("--gameplay", required=True); n.add_argument("--scope", required=True)
     n.add_argument("--limitation", action="append", default=[]); n.add_argument("--evidence-tier", default="synthetic-only", choices=["synthetic-only", "maintainer-attested", "automated"])
+    n.add_argument("--minimum-product-version", help="oldest Segarecomp release this version needs (plain MAJOR.MINOR.PATCH)")
     a = ap.parse_args(argv); root = pathlib.Path(a.root)
     if a.cmd == "begin": begin(root, a.tag, a.package)
     elif a.cmd == "publish": publish(root, a.tag, a.commit, a.tag_commit)
     elif a.cmd == "supersede": supersede(root, a.old, a.new)
-    else: pin(root, a.patch_dir, a.segarecomp, [x for k, v in (("--cc", a.cc), ("--sdk-dir", a.sdk_dir)) if v for x in (k, v)], a.game, a.gameplay, a.scope, a.limitation, a.evidence_tier)
+    else: pin(root, a.patch_dir, a.segarecomp, [x for k, v in (("--cc", a.cc), ("--sdk-dir", a.sdk_dir)) if v for x in (k, v)], a.game, a.gameplay, a.scope, a.limitation, a.evidence_tier, a.minimum_product_version)
     return 0
 
 

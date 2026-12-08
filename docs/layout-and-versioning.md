@@ -64,7 +64,7 @@ Releases before this layout kept their sources in `patches/<platform>/<game>/sou
 | `.segapatch` schema | `schema_version` 1 (BPS only), 2 (BPS and/or native C11 source) or 3 (a source-based mod; it may carry the product's own optional `bps-image` payload, one BPS delta applied to the exact original image, declared in `mod.toml` with its `target_sha256`; a schema 1/2 package carries its BPS in `game.bps` instead). A new schema is additive: existing packages stay valid and keep their schema. |
 | SDK ABI | A schema 2 package declares `native_abi` `1`, a schema 3 package `native_abi` `2`, and the capabilities it needs. A provider built for ABI N is not assumed to work on ABI N+1; a package for a new ABI is a new package version declaring it. The lint accepts only supported ABIs. |
 | Relation | Package SemVer is independent of schema and ABI. Changing the schema or ABI of a package is at least a `MINOR` bump and is stated in the README. |
-| Catalog | `catalog_format` versions `catalog/index.json`, `release_format` versions `releases/<tag>.json` and `package_format` versions a patch's `package.json`; each has a JSON Schema under `catalog/schema/`. Policy, immutability and supersession: [catalog-format.md](catalog-format.md). |
+| Catalog | `catalog_format` versions the catalog documents (`catalog/index.json` is format 2 and stays readable by every released launcher; `catalog/index-3.json` is format 3), `release_format` versions `releases/<tag>.json` and `package_format` versions a patch's `package.json`; each has a JSON Schema under `catalog/schema/`. Policy, immutability and supersession: [catalog-format.md](catalog-format.md). |
 
 ## Synthetic tests are the mandatory public validation
 

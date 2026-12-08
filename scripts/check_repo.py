@@ -143,7 +143,8 @@ def check_mod_facts(root, pt, errs):
         if p.get("version") != m.get("version"): continue    # an older version: its sources are at its pinned commit (verified by verify_provenance.py / on-demand audit)
         for k, want in (("id", m.get("id")), ("name", m.get("name")), ("license", m.get("license")), ("native_abi", (mod.get("abi") or {}).get("native")),
                         ("capabilities", (mod.get("capabilities") or {}).get("required")), ("images", revs)):
-            if p.get(k) != want: errs.append(f"{n}: {k} {p.get(k)!r} disagrees with mod.toml ({want!r})")
+            if (p.get(k) or None if k == "capabilities" else p.get(k)) != (want or None if k == "capabilities" else want):   # a data-only package may list no capabilities
+                errs.append(f"{n}: {k} {p.get(k)!r} disagrees with mod.toml ({want!r})")
         if not p.get("build", {}).get("writer_ref"): errs.append(f"{n}: build.writer_ref missing")
         pin = pt.dir / "tests" / "package.json"
         if pin.is_file():
@@ -165,8 +166,8 @@ def check(root, errs):
     for f in ("README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", ".github/CODEOWNERS",
               ".github/PULL_REQUEST_TEMPLATE.md", ".github/ISSUE_TEMPLATE/config.yml", ".github/workflows/check.yml",
               "docs/installation.md", "docs/compatibility.md", "docs/creating-patches.md", "docs/releases.md", "docs/policy.md",
-              "docs/repository-settings.md", "docs/publication-restrictions.md", "docs/layout-and-versioning.md", "catalog/index.json",
-              "catalog/schema/catalog-1.schema.json", "catalog/schema/release-1.schema.json", "catalog/schema/catalog-2.schema.json",
+              "docs/repository-settings.md", "docs/publication-restrictions.md", "docs/layout-and-versioning.md", "catalog/index.json", "catalog/index-3.json",
+              "catalog/schema/catalog-1.schema.json", "catalog/schema/release-1.schema.json", "catalog/schema/catalog-2.schema.json", "catalog/schema/catalog-3.schema.json",
               "catalog/schema/release-2.schema.json", "catalog/schema/package-1.schema.json", "publication.json",
               "docs/catalog-format.md", "docs/artifact-hosting.md", "docs/abi1-retention.md",
               "docs/source-review.md", "docs/source-review.json", "docs/analytics-and-privacy.md", "docs/seo.md"):
@@ -205,7 +206,7 @@ def check(root, errs):
     try: validate_catalog.validate_repository(root, errs)
     except Exception as e: errs.append(f"catalog schema: {e}")
     try:
-        if (root / "catalog/index.json").read_text() != build_catalog.build(root): errs.append("catalog/index.json is stale")
+        for rel in build_catalog.stale(root): errs.append(f"{rel} is stale")
     except Exception as e: errs.append(f"catalog: {e}")
 
 

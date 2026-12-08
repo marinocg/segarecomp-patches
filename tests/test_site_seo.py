@@ -50,7 +50,8 @@ def site(test, **over):
     (d / "sitemap-index.xml").write_text(f'<?xml version="1.0"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>{O}{B}/sitemap-0.xml</loc></sitemap></sitemapindex>')
     (d / "robots.txt").write_text(over.get("robots", f"User-agent: *\nAllow: /\n\nSitemap: {O}{B}/sitemap-index.xml\n"))
     (d / "catalog/index.json").write_text(json.dumps({"catalog_format": 2, "packages": [ENTRY]}))
-    for n in ("catalog-1", "catalog-2", "release-1", "release-2", "package-1"):
+    (d / "catalog/index-3.json").write_text(json.dumps({"catalog_format": 3, "packages": [ENTRY]}))
+    for n in ("catalog-1", "catalog-2", "catalog-3", "release-1", "release-2", "package-1"):
         (d / "schema").mkdir(exist_ok=True); (d / f"schema/{n}.schema.json").write_text(json.dumps({"$id": f"{O}{B}/schema/{n}.schema.json"}))
     return d
 
@@ -109,6 +110,9 @@ class Seo(unittest.TestCase):
     def test_catalog_json_and_schema_ids(self):
         d = site(self); (d / "schema/catalog-1.schema.json").write_text(json.dumps({"$id": "https://example.com/x"})); self.has(seo.check(d), "$id")
         d = site(self); (d / "catalog/index.json").unlink(); self.has(seo.check(d), "not published")
+        d = site(self); (d / "catalog/index-3.json").unlink(); self.has(seo.check(d), "index-3.json is not published")
+        d = site(self); (d / "catalog/index-3.json").write_text(json.dumps({"catalog_format": 2, "packages": []})); self.has(seo.check(d), "not catalog_format 3")
+        d = site(self); (d / "schema/catalog-3.schema.json").unlink(); self.has(seo.check(d), "catalog-3.schema.json is not published")
 
 
 if __name__ == "__main__": unittest.main()

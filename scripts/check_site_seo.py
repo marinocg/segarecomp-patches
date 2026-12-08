@@ -181,7 +181,10 @@ def check(dist):
             if rel not in pages: errs.append(f"catalog entry {e['id']}@{e['version']} has no page")
             elif f"{BASE}/catalog/{e['id']}/{e['version']}/" not in linked: errs.append(f"catalog page {e['id']}@{e['version']} is not linked from the catalog index (orphan)")
         if len([r for r in pages if re.match(r"catalog/[^/]+/[^/]+/index.html", r)]) != len(cat.get("packages", [])): errs.append("catalog pages and catalog entries differ in number")
-    for n in ("catalog-1", "catalog-2", "release-1", "release-2", "package-1"):
+    c3 = dist / "catalog" / "index-3.json"   # the catalog_format 3 document (docs/catalog-format.md); its entries are not all pages
+    if not c3.is_file(): errs.append("catalog/index-3.json is not published")
+    elif json.loads(c3.read_text()).get("catalog_format") != 3: errs.append("published catalog/index-3.json is not catalog_format 3")
+    for n in ("catalog-1", "catalog-2", "catalog-3", "release-1", "release-2", "package-1"):
         f = dist / "schema" / f"{n}.schema.json"
         if not f.is_file(): errs.append(f"schema/{n}.schema.json is not published")
         elif json.loads(f.read_text()).get("$id") != f"{ORIGIN}{BASE}/schema/{n}.schema.json": errs.append(f"schema {n} $id does not equal its public URL")
