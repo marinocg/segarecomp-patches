@@ -22,10 +22,11 @@ The launcher shows an approval sheet (author, licence, package identity, source 
 | Class | Executes code | Available today |
 |---|---|---|
 | BPS-only (`data-only`) | No | Yes |
+| Data-only mod, schema 3 (`data-only`: typed ROM edits and guest assembly, built into your own copy of the game) | No host code: no native provider or script. It does change the game's own code and data | Yes |
 | Native (`trusted-native-source`) | Yes, unsandboxed | Yes |
 | Scripted or mixed classes | not applicable | Reserved; none exists to install |
 
-A package with any native source is native whatever else it contains. The repository policy is in [docs/policy.md](https://github.com/marinocg/segarecomp-patches/blob/main/docs/policy.md).
+Schema 3 mods are a developer-preview feature: [what is available in which release](/modding/availability/). A package with any native source is native whatever else it contains. The repository policy is in [docs/policy.md](https://github.com/marinocg/segarecomp-patches/blob/main/docs/policy.md).
 
 ## Reporting
 

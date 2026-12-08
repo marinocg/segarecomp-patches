@@ -17,7 +17,7 @@ FORBIDDEN_EXT = {".bin", ".gen", ".smd", ".sms", ".gg", ".iso", ".cue", ".img", 
                  ".segapatch", ".zip", ".7z", ".rar", ".gz", ".tar", ".png.raw", ".vram", ".dump", ".sav", ".srm",
                  ".exe", ".dll", ".so", ".dylib", ".o", ".a", ".nsp", ".xci", ".pk3", ".wad"}
 FORBIDDEN_TEXT = ["private-corpus", ".worktrees", "segarecomp-harness", "/root/dev"]
-TEXT_EXT = {".md", ".json", ".py", ".yml", ".yaml", ".txt", ".toml", ".mjs", ".js", ".ts", ".astro", ".mdx", ".css", ".c", ".h", ".sh", ".cfg"}
+TEXT_EXT = {".md", ".json", ".py", ".yml", ".yaml", ".txt", ".toml", ".mjs", ".js", ".ts", ".astro", ".mdx", ".css", ".c", ".h", ".sh", ".cfg", ".asm", ".edits"}
 MAX_BYTES = 512 * 1024
 LOCKFILE_MAX_BYTES = 2 * 1024 * 1024   # the only larger tracked file: the site's npm lockfile (text, integrity hashes)
 LOCKFILES = {"site/package-lock.json"}
