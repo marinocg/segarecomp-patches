@@ -1,0 +1,6 @@
+# Comix Zone (USA) scheduler compatibility: the task resume and task-frame constants (see README.md). Each line: revision, width, site, asserted original value, replacement.
+rev-a u32 0x0000218c 0x00002258 0x001fff0a
+rev-a u32 0x00002192 0x00002214 0x001fff00
+rev-a u32 0x000021e2 0x00002258 0x001fff0a
+rev-a u32 0x000021e8 0x00002214 0x001fff00
+rev-a u32 0x00002254 0x4e754afc 0x225f4ed1

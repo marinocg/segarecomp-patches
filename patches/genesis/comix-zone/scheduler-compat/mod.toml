@@ -1,0 +1,35 @@
+# Comix Zone (Genesis, USA): scheduler compatibility. ONE schema 3, data-only package: five typed ROM edits, one 16-byte guest-asm routine placed in
+# verified 0xFF fill, and the header checksum repair. No native code, no Luau, no capability. It makes the modified image run under segarecomp; it is not an
+# Enhanced package and it does not qualify the original image. Unpublished source project until the publication task selects it (publication.json).
+[mod]
+id = "comix-zone-scheduler-compat"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Comix Zone Scheduler Compatibility"
+license = "MPL-2.0"
+
+[target]
+platform = "genesis"
+
+# The one exact original image this package supports.
+[[target.revision]]
+label = "rev-a"
+sha256 = "6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/main.edits"
+
+[[source]]
+kind = "guest-asm"
+path = "asm/task.asm"
+cpu = "m68k"
+
+[build]
+header_repair = "genesis-checksum"
+
+[[symbol]]
+name = "task_exit"
+revision = "rev-a"
+address = "0x00002258"
+provenance = "verified"

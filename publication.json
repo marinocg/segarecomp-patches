@@ -29,6 +29,10 @@
       "state": "candidate",
       "note": "v0.2.0 was withdrawn by the maintainer; superseded for publication by the activation variants in v0.3.0."
     },
+    "genesis/comix-zone/scheduler-compat": {
+      "state": "eligible",
+      "review": "Proposed for release selection on the maintainer's instruction of 2026-12-08 (SEG-153-T067). The maintainer's merge of this pull request is the approval. Per-file source review (docs/source-review.md): a mod.toml (identifiers, the exact image digest, two declared sources, the header repair and one verified symbol address), a typed edit set of five longword lines (sites, asserted original values and replacements: four task-frame pointer constants and one two-instruction site), and an eight-line original guest-assembly routine (stack adjust, clear, load and call of the task entry pointer, jump to the game's task exit). No cartridge data, asset, table or disassembly. Data-only: no native code, no Luau, no capability. Compatibility package for the modified image only; it does not qualify the original image."
+    },
     "genesis/shinobi-iii/enhanced": {
       "state": "eligible",
       "review": "Approved for release selection by the maintainer's instruction of 2026-12-07 (SEG-153-T025, patches release v0.6.0, version 0.1.1), after the per-file source review (docs/source-review.md): one original C11 provider (work-RAM offsets of the camera, stage state and player resources; a 22-row table of verified stage classes with their measured camera bounds; option and notice logic) and a mod.toml. No cartridge data, asset or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Gameplay-changing options are OFF by default and disclosed in the package metadata."
