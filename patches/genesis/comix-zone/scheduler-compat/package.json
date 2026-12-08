@@ -1,0 +1,47 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Comix Zone",
+  "packages": [
+    {
+      "id": "comix-zone-scheduler-compat",
+      "version": "0.1.0",
+      "name": "Comix Zone Scheduler Compatibility",
+      "schema_version": 3,
+      "capabilities": [],
+      "trust": "data-only",
+      "executable_code": false,
+      "package_sha256": "d24e2f870f13b750eea4f57242d596ed99a652f571a139d4bac32c28912907b9",
+      "package_size": 1708,
+      "package_identity": "2cf972856b57b18ad41d9469e2507b715c17e97bd1628b13201ffd8f44f0452e",
+      "images": [
+        {
+          "label": "rev-a",
+          "sha256": "6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0"
+        }
+      ],
+      "license": "MPL-2.0",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "maintainer-attested",
+      "gameplay": "Compatibility only: makes Comix Zone (USA) run under segarecomp by redirecting the game's task resume to a 16-byte routine. No gameplay, presentation or option is changed. Data-only: no native code, no Luau.",
+      "supported_scope": "The modified image runs in Compatibility mode and in Optimized mode with the gen2 model (no fallback): the title screen, episode 1, and movement and combat in the first panel on a 9,952-frame scripted route, with identical replay, plus viewer quick save/load and rewind.",
+      "limitations": [
+        "Requires segarecomp v0.11.0 or later to build and run; v0.10.0 cannot translate the game. Discovery in the launcher needs the first release that reads catalog format 3.",
+        "Applies only to the one image this entry lists (USA); any other image is refused by digest.",
+        "Modified-image compatibility only: the original image is not qualified and still stops at frame 7 without this package.",
+        "Optimized mode with the v1 model is not supported (it stops at frame 7); use Compatibility or Optimized with the gen2 model.",
+        "Small timing differences remain compared with the original game (one effect sprite's animation runs in a different phase on a reference emulator).",
+        "Audio is silent: a pre-existing Z80 sound-driver structural mismatch, not changed by this package.",
+        "Gameplay evidence covers the first panel only; later panels and completing the game are untested."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "5403e4e7888f35d9680d75bc3f53cb04a4ddea7b",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.11.0"
+    }
+  ]
+}

@@ -129,6 +129,33 @@
       "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
     },
     {
+      "path": "patches/genesis/comix-zone/scheduler-compat/mod.toml",
+      "sha256": "07e672fc952a3a8056e9546b3651ed9bba04a11acbf87608fec8fbdae1d03d1b",
+      "size": 1085,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/comix-zone/scheduler-compat/asm/task.asm",
+      "sha256": "2932e9fcde923e079dda79476d88b66f25313b439df7804dbcc0792c4996e116",
+      "size": 151,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/comix-zone/scheduler-compat/edits/main.edits",
+      "sha256": "f31f075af599c36ed9236537f111f74ce90548861ae2ef95dc7c54ccbf10d95f",
+      "size": 389,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
       "path": "patches/genesis/shinobi-iii/enhanced/mod.toml",
       "sha256": "12c25d1950913cf46f5f4b868857685a19c0bf2c7ae66c9fc7000e1b30d6d0f6",
       "size": 3472,
