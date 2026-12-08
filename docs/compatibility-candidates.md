@@ -17,7 +17,7 @@ A candidate becomes a normal patch only through the ordinary path ([releases.md]
 | Minimum tested product version | **0.11.0**. Segarecomp 0.10.0 cannot translate the game. When the package is published its catalog entry declares `minimum_product_version` `0.11.0`, so it is listed only in `catalog/index-3.json` ([catalog-format.md](catalog-format.md#catalog_format-3)) |
 | Verified build policies | Compatibility; Optimized with the gen2 model (M3+B35, no fallback) |
 | Not working | Optimized with the v1 model |
-| Status | unpublished candidate awaiting maintainer source review and publication authorization; its sources are not in this repository |
+| Status | unpublished candidate awaiting maintainer source review; its sources are not in this repository |
 
 What it does and does not cover:
 
