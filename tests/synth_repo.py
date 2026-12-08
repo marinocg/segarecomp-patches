@@ -39,6 +39,25 @@ required = ["frame.work_ram", "overlay.rgba"]
 '''
 
 
+DATA_MOD = '''[mod]
+id = "%(id)s"
+version = "%(version)s"
+name = "Synthetic %(id)s"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "fixture"
+sha256 = "%(image)s"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/main.edits"
+'''
+
+
 def sha(b): return hashlib.sha256(b).hexdigest()
 
 
@@ -109,9 +128,16 @@ class Synthetic:
         self.state(f"genesis/{game}/{name}", state)
         if pin: self.pin(d)
 
-    def pin(self, d, check=True):
+    def data_patch(self, game, name, pid, version="0.1.0", state="candidate", pin=True, minimum=None):
+        """A data-only schema 3 project (one typed edit set, no provider, no script); when `pin`, recorded through the fake product CLI."""
+        d = self.patch(game, name); (d / "edits").mkdir(parents=True, exist_ok=True); (d / "README.md").write_text(f"# {pid}\n")
+        (d / "mod.toml").write_text(DATA_MOD % {"id": pid, "version": version, "image": sha(pid.encode())}); (d / "edits/main.edits").write_text(f"# {pid} {version}\n")
+        self.state(f"genesis/{game}/{name}", state)
+        if pin: self.pin(d, minimum=minimum)
+
+    def pin(self, d, check=True, minimum=None):
         return run(S / "prepare_release.py", "--root", self.d, "pin", d.relative_to(self.d), "--segarecomp", self.cli, "--game", "Synthetic Game", "--gameplay", "unchanged",
-                   "--scope", "A fabricated mod.", "--limitation", "Synthetic.", check=check, env=self.env)
+                   "--scope", "A fabricated mod.", "--limitation", "Synthetic.", *(["--minimum-product-version", minimum] if minimum else []), check=check, env=self.env)
 
     # --- lifecycle ---------------------------------------------------------------------------------------------------------------
     def begin(self, tag, *refs, check=True):

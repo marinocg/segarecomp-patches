@@ -21,8 +21,8 @@ def page(path, title, desc, body, extra_head="", otype="website", canon=None, sc
             f'<body><h1>{title}</h1>{body}</body></html>')
 
 
-ENTRY = {"id": "demo", "version": "1.2.3", "name": "Demo Patch"}
 ASSET = f"https://github.com/marinocg/segarecomp-patches/releases/download/v1.0.0/demo.segapatch"
+ENTRY = {"id": "demo", "version": "1.2.3", "name": "Demo Patch", "asset": {"name": "demo.segapatch", "url": ASSET}}
 
 
 def site(test, **over):
@@ -50,7 +50,7 @@ def site(test, **over):
     (d / "sitemap-index.xml").write_text(f'<?xml version="1.0"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>{O}{B}/sitemap-0.xml</loc></sitemap></sitemapindex>')
     (d / "robots.txt").write_text(over.get("robots", f"User-agent: *\nAllow: /\n\nSitemap: {O}{B}/sitemap-index.xml\n"))
     (d / "catalog/index.json").write_text(json.dumps({"catalog_format": 2, "packages": [ENTRY]}))
-    (d / "catalog/index-3.json").write_text(json.dumps({"catalog_format": 3, "packages": [ENTRY]}))
+    (d / "catalog/index-3.json").write_text(json.dumps({"catalog_format": 3, "packages": over.get("entries3", [ENTRY])}))
     for n in ("catalog-1", "catalog-2", "catalog-3", "release-1", "release-2", "package-1"):
         (d / "schema").mkdir(exist_ok=True); (d / f"schema/{n}.schema.json").write_text(json.dumps({"$id": f"{O}{B}/schema/{n}.schema.json"}))
     return d
@@ -104,6 +104,17 @@ class Seo(unittest.TestCase):
     def test_gtm_script_tag(self): self.has(self.errs(pages={"index.html": page("/", "Fixture site", "A fabricated home page used to test the SEO checks thoroughly.", "", scripts=f'<script async src="https://www.googletagmanager.com/gtm.js?id={GTM}"></script>')}), "script tag")
     def test_gtm_id_twice(self): self.has(self.errs(pages={"index.html": page("/", "Fixture site", "A fabricated home page used to test the SEO checks thoroughly.", "", scripts=f"<script>'{GTM}';'{GTM}'</script>")}), "exactly once")
     def test_gtm_id_must_be_present(self): self.has(self.errs(pages={"index.html": page("/", "Fixture site", "A fabricated home page used to test the SEO checks thoroughly.", "", scripts="<script>x</script>")}), "exactly once")
+
+    def test_pages_follow_the_format_3_catalog(self):
+        # a package only format 3 lists needs its page, and a declared minimum version must be on it; format 2 may not list more than format 3
+        late = dict(ENTRY, minimum_product_version="0.11.0")
+        self.has(self.errs(entries3=[late]), "does not show its minimum Segarecomp version")
+        body = f'<p>Version 1.2.3</p><strong>Requires Segarecomp 0.11.0 or newer.</strong><a href="{ASSET}">download</a><code>{"a" * 64}</code>'
+        shown = {"catalog/demo/1.2.3/index.html": page("/catalog/demo/1.2.3/", "Demo Patch 1.2.3", "A fabricated package page used to test the SEO checks thoroughly.", body)}
+        self.assertEqual(self.errs(entries3=[late], pages=shown), [])
+        self.has(self.errs(entries3=[ENTRY, dict(ENTRY, id="missing")]), "missing@1.2.3 has no page")
+        self.has(self.errs(entries3=[]), "is in index.json but not in index-3.json")
+        self.has(self.errs(entries3=[dict(ENTRY, asset={"name": "x", "url": ASSET + "x"})]), "does not link its download")
 
     def test_lastmod_is_artificial(self):
         d = site(self); f = d / "sitemap-0.xml"; f.write_text(f.read_text().replace("</loc>", "</loc><lastmod>2020-01-01</lastmod>", 1)); self.has(seo.check(d), "artificial lastmod")

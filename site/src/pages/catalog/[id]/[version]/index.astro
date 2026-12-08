@@ -1,7 +1,7 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
-import { isMod, kib } from '../../../../lib/catalog.mjs';
+import { isDataMod, isMod, kib, onlyFormat3 } from '../../../../lib/catalog.mjs';
 import DownloadButton from '../../../../components/DownloadButton.astro';
 import { VALIDATION } from '../../../../lib/validation.mjs';
 import { absolute, breadcrumbLd, ldScript, packageDescription, packageLd } from '../../../../lib/seo.mjs';
@@ -22,21 +22,29 @@ while (latest?.superseded_by) latest = all.find((x) => `${x.id}@${x.version}` ==
 const retention = 'https://github.com/marinocg/segarecomp-patches/blob/main/docs/abi1-retention.md';
 const predecessors = all.filter((x) => x.superseded_by === `${e.id}@${e.version}`);
 const mod = isMod(e);
+const dataMod = Boolean(isDataMod(e));   // schema 3 without host code: no native ABI, no capabilities to speak of, nothing to approve as code
+const required = e.minimum_product_version;
+const capabilities: string[] = e.capabilities ?? [];
 // A schema 3 mod is installed with `segarecomp mod install`; the getting-started walkthrough covers only the older patch packages.
 const installHref = mod ? `${base}/modding/distributing/#how-users-install` : `${base}/getting-started/`;
 const sourceDir = e.source_path ?? e.game_path;   // entries published before the per-patch layout kept their sources under game_path
 const trustText = e.trust === 'trusted-native-source'
   ? 'Trusted native source: the package carries C11 source that is compiled and run natively on your machine, unsandboxed. Read the source before you trust it.'
-  : 'Data only: a BPS delta and a manifest, no executable code.';
+  : dataMod
+    ? 'Data only: a manifest and data changes applied to your image when the game is built. The package carries no native code and no script.'
+    : 'Data only: a BPS delta and a manifest, no executable code.';
+const modKind = dataMod ? 'This is a data-only schema 3 mod package (no native code, no script)' : 'This is a schema 3 / native ABI 2 mod package';
 ---
 <StarlightPage frontmatter={{ title: `${e.name} ${e.version}`, description: packageDescription(e), tableOfContents: false, head: [{ tag: 'meta', attrs: { property: 'og:type', content: 'website' } }, ldScript(packageLd(site, base, e)), ldScript(breadcrumbLd([{ name: 'segarecomp patches', url: absolute(site, base, '/') }, { name: 'Patch catalog', url: absolute(site, base, '/catalog/') }, { name: `${e.name} ${e.version}`, url: absolute(site, base, `/catalog/${e.id}/${e.version}/`) }]))] }}>
   <p><a href={`${base}/catalog/`}>Current packages</a></p>
   {deprecated && <aside aria-label="Deprecated"><p><strong>Deprecated ABI 1 — supported{successor ? '.' : '; replacement not yet published.'}</strong> This package stays published and unchanged under the <a href={retention}>ABI 1 retention policy</a>.</p></aside>}
-  {successor && <aside aria-label="Superseded"><p><strong>Superseded</strong> by <a href={`${base}/catalog/${successor.id}/${successor.version}/`}>{successor.id} {successor.version}</a>. {latest !== successor && <>The current package is <a href={`${base}/catalog/${latest!.id}/${latest!.version}/`}>{latest!.id} {latest!.version}</a>. </>}This version stays available and unchanged.</p></aside>}
+  {successor && <aside aria-label="Superseded"><p><strong>Superseded</strong> by <a href={`${base}/catalog/${successor.id}/${successor.version}/`}>{successor.id} {successor.version}</a>. {latest !== successor && <>The current package is <a href={`${base}/catalog/${latest!.id}/${latest!.version}/`}>{latest!.id} {latest!.version}</a>. </>}{latest!.minimum_product_version && <>The current package requires Segarecomp {latest!.minimum_product_version} or newer. </>}This version stays available and unchanged.</p></aside>}
   {predecessors.length > 0 && <p>Supersedes {predecessors.map((p, i) => <><a href={`${base}/catalog/${p.id}/${p.version}/`}>{p.id} {p.version}</a>{i < predecessors.length - 1 ? ', ' : ''}</>)}.</p>}
+  {required && <aside aria-label="Minimum Segarecomp version" class="requirement"><p><strong>Requires Segarecomp {required} or newer.</strong> A launcher that reads the format 3 catalog does not offer or download this package on an older version. A package file installed by hand is not checked.</p></aside>}
+  {onlyFormat3(e) && <p>Listed only in <code>catalog/index-3.json</code>: a launcher that reads only <code>catalog/index.json</code> does not show this package.</p>}
   <p>{e.supported_scope}</p>
   <p class="download-cta"><DownloadButton e={e} location="package_page_top" /></p>
-  <p class="download-note">Verify the <a href="#digests">SHA-256 digest</a> before installing. {mod ? 'This is a schema 3 / native ABI 2 mod package: it needs a segarecomp build that can install schema 3 packages (see the installation notes).' : 'Needs a segarecomp build that includes the patch installer.'} <a href={installHref}>How to install and verify a package</a>.</p>
+  <p class="download-note">Verify the <a href="#digests">SHA-256 digest</a> before installing. {mod ? `${modKind}: it needs a segarecomp build that can install schema 3 packages (see the installation notes).` : 'Needs a segarecomp build that includes the patch installer.'} <a href={installHref}>How to install and verify a package</a>.</p>
   <p>This is a segarecomp patch package for {e.game}, not the game and not the segarecomp recompiler itself: it contains no game image and applies only to an image you own that matches the digest below.</p>
   <h2 id="download">Download</h2>
   <p><DownloadButton e={e} location="package_page_download" /></p>
@@ -64,7 +72,7 @@ const trustText = e.trust === 'trusted-native-source'
   </table>
   <h2 id="images">Compatible images</h2>
   {mod ? (<>
-    <p>Applies only to the exact {e.source_identity_kind === 'cartridge-image-sha256' ? 'cartridge image' : 'disc image'} below, identified by SHA-256 (BIOS: {e.bios_requirement}). A title or region name is not an identity. This is a source-based mod: it has no BPS delta and no patched image, and it is applied to the image you own when it is installed.</p>
+    <p>Applies only to the exact {e.source_identity_kind === 'cartridge-image-sha256' ? 'cartridge image' : 'disc image'} below, identified by SHA-256 (BIOS: {e.bios_requirement}). A title or region name is not an identity. {dataMod ? 'The catalog records no BPS or patched-image digest: the changes are applied to the image you own when the game is built.' : 'This is a source-based mod: it has no BPS delta and no patched image, and it is applied to the image you own when it is installed.'}</p>
     <table>
       <caption>Images this package targets</caption>
       <thead><tr><th scope="col">Label</th><th scope="col">Image SHA-256</th></tr></thead>
@@ -86,7 +94,8 @@ const trustText = e.trust === 'trusted-native-source'
     <tbody>
       <tr><th scope="row">Trust class</th><td><code>{e.trust}</code></td></tr>
       <tr><th scope="row">Package schema / SDK ABI</th><td>{e.schema_version}{e.native_abi ? ` / ${e.native_abi}` : ''}</td></tr>
-      {mod && <tr><th scope="row">Required capabilities</th><td>{e.capabilities.map((c, i) => <><code>{c}</code>{i < e.capabilities.length - 1 ? ', ' : ''}</>)}</td></tr>}
+      {mod && <tr><th scope="row">Required capabilities</th><td>{capabilities.length === 0 ? 'none declared' : capabilities.map((c, i) => <><code>{c}</code>{i < capabilities.length - 1 ? ', ' : ''}</>)}</td></tr>}
+      {required && <tr><th scope="row">Minimum Segarecomp version</th><td>{required}</td></tr>}
       <tr><th scope="row">Evidence tier</th><td><code>{e.evidence_tier}</code></td></tr>
       <tr><th scope="row">Licence</th><td>{e.license}</td></tr>
       <tr><th scope="row">Gameplay</th><td>{e.gameplay}</td></tr>
@@ -97,6 +106,7 @@ const trustText = e.trust === 'trusted-native-source'
   {e.limitations.length > 0 && <><h2 id="limitations">Limitations</h2><ul>{e.limitations.map((l) => <li>{l}</li>)}</ul></>}
 </StarlightPage>
 <style>
+  .requirement { border: 2px solid var(--sl-color-orange); padding: 0.25rem 1rem; margin: 1rem 0; }
   .download-cta { margin: 1.25rem 0 0.5rem; }
   .download-note { margin-top: 0.5rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
 </style>

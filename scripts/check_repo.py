@@ -141,6 +141,8 @@ def check_mod_facts(root, pt, errs):
         if "asset" in p or "package_file" in p and p["package_file"] != f"{p.get('id')}.segapatch": errs.append(f"{n}: asset and package_file are derived from the release, not stored")
         if p.get("evidence_tier") not in TIERS: errs.append(f"{n}: unknown evidence tier")
         if p.get("version") != m.get("version"): continue    # an older version: its sources are at its pinned commit (verified by verify_provenance.py / on-demand audit)
+        if build_catalog.data_only_mod(p) and any(s.get("kind") in ("native-c11", "luau-source") for s in mod.get("source") or []):
+            errs.append(f"{n}: recorded as data-only but mod.toml declares host code or a script (native-c11 / luau-source)")
         for k, want in (("id", m.get("id")), ("name", m.get("name")), ("license", m.get("license")), ("native_abi", (mod.get("abi") or {}).get("native")),
                         ("capabilities", (mod.get("capabilities") or {}).get("required")), ("images", revs)):
             if (p.get(k) or None if k == "capabilities" else p.get(k)) != (want or None if k == "capabilities" else want):   # a data-only package may list no capabilities
@@ -296,7 +298,10 @@ def check_assets(root, assets, cli, errs, release=None):
             r = subprocess.run([cli, "mod", "inspect", "--json", str(f)], capture_output=True, text=True)
             try: i = json.loads(r.stdout)
             except Exception: errs.append(f"{n}: mod inspect failed"); continue
-            want = {"ok": True, "id": p["id"], "version": p["version"], "package_identity": p["package_identity"], "abi_native": p["native_abi"], "capabilities": p["capabilities"]}
+            want = {"ok": True, "id": p["id"], "version": p["version"], "package_identity": p["package_identity"]}
+            if build_catalog.data_only_mod(p):   # no ABI is recorded: the product must report none, the data trust class and the recorded capabilities
+                want.update({"trust_class": "data", "abi_native": 0, "capabilities": p.get("capabilities", [])})
+            else: want.update({"abi_native": p["native_abi"], "capabilities": p["capabilities"]})
             for k, v in want.items():
                 if i.get(k) != v: errs.append(f"{n}: inspect {k} differs")
         elif cli:

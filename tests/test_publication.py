@@ -8,7 +8,7 @@ import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, unitte
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests")); sys.path.insert(0, str(ROOT / "scripts"))
 from synth_repo import PRODUCT_REF, S, Synthetic, git, run
-import check_repo, check_source_review, release_meta
+import check_repo, check_source_review, lint_layout, release_meta
 
 CLI, SDK, CC, SEGAPATCH = os.environ.get("SEGARECOMP_CLI"), os.environ.get("SEGARECOMP_SDK_DIR"), os.environ.get("SEGARECOMP_CC", "cc"), os.environ.get("SEGAPATCH")
 # the product tool built at the revision the historical Castle package records (its build record is history: it is neither rewritten nor claimed for another revision)
@@ -181,6 +181,57 @@ class SchemaThree(unittest.TestCase):
         self.assertEqual(s.assets("v0.2.0", out, cli=True).returncode, 0)
         s.publish("v0.2.0"); self.assertEqual([(p["id"], p["schema_version"]) for p in s.catalog_entries()], [("castle-widescreen", 3), ("old-data", 1)])
         for r in s.checks(): self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
+class DataOnly(unittest.TestCase):
+    """The same pack-and-pin workflow for trust class `data` (the real product CLI: tests/test_data_only_lifecycle.py)."""
+    def repo(self, minimum="0.11.0"):
+        s = Synthetic(self); s.data_patch("game", "data", "synthetic-data", minimum=minimum); return s
+
+    def record(self, s, name="data"): return json.loads((s.patch("game", name) / "package.json").read_text())["packages"][0]
+
+    def test_the_record_invents_no_abi_code_or_capability(self):
+        s = self.repo(); p = self.record(s)
+        self.assertEqual((p["trust"], p["executable_code"], p["capabilities"], p["minimum_product_version"]), ("data-only", False, [], "0.11.0"))
+        self.assertNotIn("native_abi", p)
+        self.assertEqual(s.pin(s.patch("game", "data"), minimum="0.11.0").returncode, 0, "an unchanged version verifies")
+        self.assertNotEqual(s.pin(s.patch("game", "data"), minimum="0.12.0", check=False).returncode, 0, "a recorded version is never rewritten")
+        self.assertNotIn("minimum_product_version", self.record(self.repo(minimum=None)))
+
+    def test_luau_and_any_other_trust_class_are_refused(self):
+        s = Synthetic(self); s.data_patch("game", "data", "synthetic-data", pin=False); d = s.patch("game", "data")
+        (d / "scripts").mkdir(); (d / "scripts/main.luau").write_text("-- synthetic\n")
+        (d / "mod.toml").write_text((d / "mod.toml").read_text() + '\n[[source]]\nkind = "luau-source"\npath = "scripts/main.luau"\n')
+        r = s.pin(d, check=False); self.assertNotEqual(r.returncode, 0); self.assertIn("trust class 'luau'", r.stderr); self.assertFalse((d / "package.json").exists())
+
+    def test_a_hand_edited_data_only_record_over_host_code_is_rejected(self):
+        s = self.repo(); d = s.patch("game", "data"); (d / "scripts").mkdir(); (d / "scripts/main.luau").write_text("-- synthetic\n")
+        (d / "mod.toml").write_text((d / "mod.toml").read_text() + '\n[[source]]\nkind = "luau-source"\npath = "scripts/main.luau"\n')
+        e = []; check_repo.check_mod_facts(s.d, release_meta.Patch(s.d, d), e); self.assertTrue(any("recorded as data-only but" in x for x in e), e)
+
+    def test_guest_assembly_under_asm_is_laid_out_and_reviewed(self):
+        s = Synthetic(self); s.data_patch("game", "data", "synthetic-data", pin=False, state="eligible"); d = s.patch("game", "data")
+        (d / "asm").mkdir(); (d / "asm/main.asm").write_text("; synthetic\n")
+        (d / "mod.toml").write_text((d / "mod.toml").read_text() + '\n[[source]]\nkind = "guest-asm"\npath = "asm/main.asm"\ncpu = "m68k"\n')
+        e = []; lint_layout.lint(s.d, e); self.assertEqual(e, [])
+        (s.d / "docs/source-review.json").write_text(json.dumps({"record_format": 1, "files": [], "excluded": [{"item": "x", "reason": "y"}]}))
+        e = []; check_source_review.check(s.d, e)
+        for f in ("mod.toml", "edits/main.edits", "asm/main.asm"): self.assertTrue(any(f"game/data/{f}: no review record" in x for x in e), (f, e))
+        check_source_review.write(s.d); e = []; check_source_review.check(s.d, e); self.assertEqual(e, [])
+        (d / "asm/extra.asm").write_text("; undeclared\n"); e = []; lint_layout.lint(s.d, e); self.assertTrue(any("asm/extra.asm: not a declared source file" in x for x in e), e)
+        e = []; check_source_review.check(s.d, e); self.assertTrue(any("asm/extra.asm: no review record" in x for x in e), e)
+
+    def test_release_rebuild_and_inspect_of_a_mixed_release(self):
+        s = self.repo(); s.mod_patch("game", "native", "synthetic-native")
+        s.state("genesis/game/native", "eligible"); s.state("genesis/game/data", "eligible")
+        s.begin("v0.2.0", "synthetic-data@0.1.0", "synthetic-native@0.1.0"); s.notes("v0.2.0"); s.catalog(); s.commit("prepare")
+        out = s.tmp / "out"; r = s.build("v0.2.0", out); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        r = s.assets("v0.2.0", out, cli=True); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)   # `mod inspect` of a record without native_abi
+        s.publish("v0.2.0")
+        for c in s.checks(): self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+        self.assertEqual([e["id"] for e in s.catalog_entries()], ["synthetic-native"])
+        three = {e["id"]: e for e in json.loads((s.d / "catalog/index-3.json").read_text())["packages"]}
+        self.assertEqual(set(three), {"synthetic-native", "synthetic-data"}); self.assertNotIn("native_abi", three["synthetic-data"])
 
 
 class Scalability(unittest.TestCase):

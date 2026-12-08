@@ -9,7 +9,7 @@ Everything is generated at build time from real page metadata and the validated 
 | Sitemap | Starlight's built-in `@astrojs/sitemap` (`sitemap-index.xml`, `sitemap-0.xml`); not added a second time | the sitemap lists exactly the canonical URLs of the built pages, no 404, no artificial `lastmod`/`changefreq`/`priority` |
 | `robots.txt` | `site/src/pages/robots.txt.ts`: `Allow: /` and the real sitemap URL | announces the production sitemap, does not block the site |
 | JSON-LD | `site/src/lib/seo.mjs`; docs pages through the Starlight route middleware `site/src/routeData.ts`, catalog pages in `site/src/pages/catalog/` | valid JSON, `@context` `https://schema.org`, known types, required fields, no duplicate identity, internal URLs exist, names/versions/download links visible on the page, no ratings, reviews, offers, authors, publishers, dates or operating systems |
-| Public JSON | `catalog/index.json` and `schema/*.schema.json` ([catalog format](catalog-format.md)) | published, valid, schemas' `$id` equals their URL, every catalog entry has a page linked from the catalog index (no orphans) |
+| Public JSON | `catalog/index.json`, `catalog/index-3.json` and `schema/*.schema.json` ([catalog format](catalog-format.md)) | published, valid, schemas' `$id` equals their URL, `index.json` lists nothing `index-3.json` lacks, every `index-3.json` entry has a page linked from the catalog index (no orphans) with its download link and any minimum version |
 
 ## Structured data used
 

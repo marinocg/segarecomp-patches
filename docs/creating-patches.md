@@ -26,7 +26,7 @@ python3 scripts/check_repo.py --segarecomp <CLI> --cc cc --sdk-dir <product>/pla
 
 **5. How do I select patches for a release?** `python3 scripts/prepare_release.py begin --tag v0.2.0 --package <id>@<version> [--package ...]`. The release is exactly that list: other eligible patches and every earlier release are untouched.
 
-**6 to 8. Draft, publish, catalog.** Run the **release** workflow with the tag (a draft with the selected assets and `SHA256SUMS`), publish the draft on GitHub, record it with `prepare_release.py publish` and regenerate the catalog (`build_catalog.py`); the site lists the package after the Pages deployment. Never edit `catalog/index.json`.
+**6 to 8. Draft, publish, catalog.** Run the **release** workflow with the tag (a draft with the selected assets and `SHA256SUMS`), publish the draft on GitHub, record it with `prepare_release.py publish` and regenerate the catalog (`build_catalog.py`); the site lists the package after the Pages deployment. Never edit `catalog/index.json` or `catalog/index-3.json`.
 
 **9. How do I publish an updated version?** Bump `version` in `mod.toml`, `pin` again, select the new `id@version` in a new release, then `prepare_release.py supersede`. A published version is never replaced.
 

@@ -2,7 +2,7 @@
 """Per-file publication review record for every source file of an ELIGIBLE patch (docs/source-review.md).
 
   check_source_review.py            fail unless docs/source-review.json has an exact, current record for every source file of every patch that
-                                    publication.json marks `eligible` (legacy: source/*; schema 3: mod.toml and the files under src/, scripts/, edits/, bps/)
+                                    publication.json marks `eligible` (legacy: source/*; schema 3: mod.toml and the files under src/, scripts/, edits/, asm/, bps/)
   check_source_review.py --write    regenerate the mechanical fields (path, SHA-256, size, class, measurements); keeps the reviewed rationale
 
 The record is a technical content classification (what the file is, how large it is, that it carries no reconstructable image data). It is
@@ -10,7 +10,7 @@ not a legal clearance: legal and redistribution decisions are the maintainer's a
 """
 import argparse, hashlib, json, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import release_meta
+import lint_layout, release_meta
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CLASSES = {
@@ -44,7 +44,7 @@ def current(root):
     out = {}
     for pt in release_meta.patches(root):
         if release_meta.state_of(root, pt.rel) != "eligible": continue
-        files = [pt.dir / "mod.toml", *sorted(f for top in ("src", "scripts", "edits", "bps") for f in (pt.dir / top).rglob("*") if f.is_file())] if pt.is_mod \
+        files = [pt.dir / "mod.toml", *sorted(f for top in lint_layout.MOD_SOURCE_DIRS for f in (pt.dir / top).rglob("*") if f.is_file())] if pt.is_mod \
             else sorted(f for f in (pt.dir / "source").glob("*") if f.is_file())
         for f in files: out[f.relative_to(root).as_posix()] = (f, classify(f))
     return out

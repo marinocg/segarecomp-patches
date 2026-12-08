@@ -78,7 +78,9 @@ export const dataModEntrySchema = z.object({
 }).strict();
 
 export const isMod = (e) => e.schema_version === 3;
-const isDataMod = (e) => e && typeof e === 'object' && e.schema_version === 3 && e.trust === 'data-only';
+export const isDataMod = (e) => e && typeof e === 'object' && e.schema_version === 3 && e.trust === 'data-only';
+/** Whether catalog/index.json (format 2) omits this entry, so only a reader of catalog/index-3.json sees it (scripts/build_catalog.py `needs_format_3`). */
+export const onlyFormat3 = (e) => isDataMod(e) || e.minimum_product_version !== undefined;
 
 // One entry shape per package schema; the error names the real problem instead of "no alternative matched".
 export const entrySchema = z.unknown().transform((v, ctx) => {
@@ -116,7 +118,7 @@ export function parseCatalog(text, where = 'catalog', format = undefined) {
   return withStatus.sort((a, b) => (a.platform + a.game + a.id + a.version).localeCompare(b.platform + b.game + b.id + b.version));
 }
 
-export function loadCatalog(path) { return parseCatalog(readFileSync(path, 'utf8'), path); }
+export function loadCatalog(path, format = undefined) { return parseCatalog(readFileSync(path, 'utf8'), path, format); }
 
 export const ref = (e) => `${e.id}@${e.version}`;
 const imagesOf = (e) => (isMod(e) ? e.images.map((i) => i.sha256) : [e.source_image_sha256]);
@@ -159,11 +161,11 @@ export const slug = (e) => `${e.id}/${e.version}`;
 export const shortSha = (s) => s.slice(0, 12);
 export const kib = (n) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KiB`);
 
-// The one place the catalog location is decided (CATALOG_PATH is only for the fixture tests): the content collection, the HTML pages and the
-// public /catalog/index.json endpoint all read the same validated file.
+// The one place the catalog locations are decided (the environment variables are only for the fixture tests). The content collection and the HTML pages are
+// generated from the format 3 document, which lists every published package; /catalog/index.json serves the format 2 document unchanged for older launchers.
 // Astro (and its bundled endpoints) always run with the site/ directory as cwd, so the repository root is its parent.
 export const REPO_ROOT = resolve(process.cwd(), '..');
 export const CATALOG_PATH = process.env.CATALOG_PATH ?? resolve(REPO_ROOT, 'catalog/index.json');
-// The format-3 document (served unchanged at <site>/catalog/index-3.json; the pages are generated from CATALOG_PATH). CATALOG3_PATH is only for the fixture tests.
+// The format-3 document: the source of the HTML pages, and served unchanged at <site>/catalog/index-3.json.
 export const CATALOG3_PATH = process.env.CATALOG3_PATH ?? resolve(REPO_ROOT, 'catalog/index-3.json');
 export const SCHEMA_DIR = resolve(REPO_ROOT, 'catalog/schema');

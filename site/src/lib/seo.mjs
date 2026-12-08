@@ -19,7 +19,7 @@ const firstSentence = (s) => (s.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? s);
 
 /** Meta description of a package page, from its own catalog fields. */
 export function packageDescription(e) {
-  const kind = e.schema_version === 3 ? 'source-based mod package (schema 3)' : e.trust === 'trusted-native-source' ? 'native-source patch package' : 'data-only BPS patch package';
+  const kind = e.schema_version === 3 ? (e.trust === 'data-only' ? 'data-only mod package (schema 3)' : 'source-based mod package (schema 3)') : e.trust === 'trusted-native-source' ? 'native-source patch package' : 'data-only BPS patch package';
   return trunc(`${e.name} ${e.version} for ${e.game} on ${PLATFORM[e.platform] ?? e.platform}: a segarecomp ${kind}. ${firstSentence(e.supported_scope)}`, 200);
 }
 

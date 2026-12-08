@@ -1,7 +1,7 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
-import { currentPackages, kib, ref, shortSha } from '../../lib/catalog.mjs';
+import { currentPackages, kib, onlyFormat3, ref, shortSha } from '../../lib/catalog.mjs';
 import DownloadButton from '../../components/DownloadButton.astro';
 import { absolute, breadcrumbLd, collectionLd, ldScript } from '../../lib/seo.mjs';
 
@@ -13,10 +13,10 @@ const description = 'Current segarecomp patch packages for Sega Genesis / Mega D
 const site = Astro.site!;
 const games = [...new Set(entries.map((e) => `${e.platform}|${e.game}`))];
 ---
-<StarlightPage frontmatter={{ title: 'Patch catalog', description, tableOfContents: false, head: [{ tag: 'meta', attrs: { property: 'og:type', content: 'website' } }, ldScript(collectionLd(site, base, entries, description)), ldScript(breadcrumbLd([{ name: 'segarecomp patches', url: absolute(site, base, '/') }, { name: 'Patch catalog', url: absolute(site, base, '/catalog/') }])), { tag: 'link', attrs: { rel: 'alternate', type: 'application/json', href: `${base}/catalog/index.json`, title: 'Machine-readable catalog' } }] }}>
-  <p>Generated from <code>catalog/index.json</code> at build time; there is no hand-maintained copy. Every entry names the exact package digest and the source commit it was built from. An image is identified by its SHA-256, never by its title.</p>
-  <p>Machine-readable: <a href={`${base}/catalog/index.json`}>catalog/index.json</a> and the <a href={`${base}/schema/catalog-2.schema.json`}>catalog</a>, <a href={`${base}/schema/release-2.schema.json`}>release</a> and <a href={`${base}/schema/package-1.schema.json`}>package</a> JSON Schemas.</p>
-  <p>This page lists current packages: those with no published successor. It is not the complete publication history; every published version, current or superseded, is in <code>catalog/index.json</code>.</p>
+<StarlightPage frontmatter={{ title: 'Patch catalog', description, tableOfContents: false, head: [{ tag: 'meta', attrs: { property: 'og:type', content: 'website' } }, ldScript(collectionLd(site, base, entries, description)), ldScript(breadcrumbLd([{ name: 'segarecomp patches', url: absolute(site, base, '/') }, { name: 'Patch catalog', url: absolute(site, base, '/catalog/') }])), { tag: 'link', attrs: { rel: 'alternate', type: 'application/json', href: `${base}/catalog/index-3.json`, title: 'Machine-readable catalog' } }] }}>
+  <p>Generated from <code>catalog/index-3.json</code> at build time; there is no hand-maintained copy. Every entry names the exact package digest and the source commit it was built from. An image is identified by its SHA-256, never by its title.</p>
+  <p>Machine-readable: <a href={`${base}/catalog/index-3.json`}>catalog/index-3.json</a> (every published package) and <a href={`${base}/catalog/index.json`}>catalog/index.json</a> (format 2, for older launchers), with the <a href={`${base}/schema/catalog-3.schema.json`}>format 3 catalog</a>, <a href={`${base}/schema/catalog-2.schema.json`}>format 2 catalog</a>, <a href={`${base}/schema/release-2.schema.json`}>release</a> and <a href={`${base}/schema/package-1.schema.json`}>package</a> JSON Schemas.</p>
+  <p>This page lists current packages: those with no published successor. It is not the complete publication history; every published version, current or superseded, is in <code>catalog/index-3.json</code>.</p>
   <p>{entries.length} current package{entries.length === 1 ? '' : 's'} in {games.length} project{games.length === 1 ? '' : 's'}; {published.length} published in total.</p>
   {games.map((g) => {
     const [platform, game] = g.split('|');
@@ -31,6 +31,7 @@ const games = [...new Set(entries.map((e) => `${e.platform}|${e.game}`))];
                 <h3><a href={`${base}/catalog/${e.id}/${e.version}/`}>{e.name}</a></h3>
                 <DownloadButton e={e} location="catalog_list" compact />
               </div>
+              {e.minimum_product_version && <p class="catalog-note">Requires Segarecomp {e.minimum_product_version} or newer.</p>}
               {e.abi_status === 'deprecated' && <p class="catalog-note">Deprecated ABI 1 — supported; replacement not yet published.</p>}
               <dl>
                 <div><dt>Version</dt><dd>{e.version}</dd></div>
@@ -52,7 +53,7 @@ const games = [...new Set(entries.map((e) => `${e.platform}|${e.game}`))];
     <details>
       <summary>Superseded packages ({older.length})</summary>
       <ul>
-        {older.map((e) => <li><a href={`${base}/catalog/${e.id}/${e.version}/`}>{e.name} {e.version}</a> (<code>{ref(e)}</code>), superseded by <code>{e.superseded_by}</code></li>)}
+        {older.map((e) => <li><a href={`${base}/catalog/${e.id}/${e.version}/`}>{e.name} {e.version}</a> (<code>{ref(e)}</code>), superseded by <code>{e.superseded_by}</code>{onlyFormat3(e) && ' (listed only in the format 3 catalog)'}</li>)}
       </ul>
     </details>
   )}
