@@ -1,7 +1,8 @@
 /* Streets of Rage (Genesis, World): genuine widescreen for ONE exact image, ONE native ABI 2 provider (strict C11), together with the sprite-window ROM edits of edits/sprites.edits.
  *
  * The picture stays the game's native 320 pixels; the host presents the VDP planes and the sprites the game already submitted beyond it. This provider writes no guest memory, reads no input and creates no object:
- * enemy creation, collision, timing and progression are the game's own. It only (1) declares the round it has verified while the game is in play, (2) marks the HUD band (screen rows 0..31, which the game covers
+ * enemy creation, collision and progression are the game's own (guest execution is not cycle-identical: the sprite-window edits make the game's builder also emit the margin pieces). It only (1) declares the
+ * current round while the game is in play, (2) marks the HUD band (screen rows 0..31, which the game covers
  * with the VDP window plane inside the picture) as answered by the planes' own name-table words beside the picture, and (3) in Round 8, which starts at its right end and runs leftward, places the picture at the
  * right of the wider view while the camera is near that end (product ADR 0315), so that the view never shows columns beyond the level.
  *
@@ -23,8 +24,9 @@
 #define ROUND8_LOADED_LEFT 96  /* the plane columns the game keeps loaded left of the camera (12 cells; measured at the round start) */
 #define RAMP_DEN 6             /* the placement moves at most 1/RAMP_DEN pixel per camera pixel */
 
-/* The rounds verified at 16:9 (README, "Widescreen coverage"): both planes' margin cells equal the same world cells where they became visible after the camera moved, and the composed frames were
- * inspected. Round 7 is a fixed-camera round whose planes are empty beside the picture: it is declared for the sprites only (`actors`), and its margins stay the planes' own empty cells. */
+/* The rounds declared at 16:9 (README, "Widescreen coverage"). Rounds 1..5 and 8 were verified to their ends: both planes' margin cells equal the same world cells where they became visible after the
+ * camera moved, and the composed frames were inspected. Round 6 was verified in sections 0..3 up to camera x 3407; its remainder (later camera positions, later sections, the round's end) is declared
+ * as experimental coverage, not verified. Round 7 is a fixed-camera round whose planes are empty beside the picture: it is declared for the sprites only (`actors`), and its margins stay the planes' own empty cells. */
 static const char *const scene_name[ROUND_COUNT] = {"round-1", "round-2", "round-3", "round-4", "round-5", "round-6", "round-7", "round-8"};
 static const uint8_t scene_scenery[ROUND_COUNT] = {1U, 1U, 1U, 1U, 1U, 1U, 0U, 1U};
 

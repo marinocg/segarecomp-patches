@@ -15,7 +15,7 @@
 | Geometry claim | `aspect_max = 16:9`. Eight scenes `round-1` .. `round-8`: `scenery` + `actors`, except `round-7` (`actors` only) |
 | Launcher defaults | `[presentation]`: Enhanced Widescreen with the Raw Extension. No aspect is stated, so a player's own aspect choice is never overwritten |
 | Product dependencies | builds with the schema 3 / ABI 2 platform, ADR 0315 (`view_margin` / `view_left`) and ABI minor 2 (`scenery_generic_rows`). The SDK headers are the product's at `scripts/PRODUCT_REF`. Qualified on product `main` at `48eff85` (after v0.12.0) |
-| Package identity | `fec574ee67000465ffd21db4aeed03746a7252e5e9f59ee05b86d05a89f4a4f5` (this directory; effective image `d0f490053b6932f3d307837f56b40337828f867e0772444a3010ace23ef961df`). Most qualification runs used `619854c166992baafa5faba010be634ca66dc667e004c24f841b71723540126b`, which differs only in source comments: the comment-stripped provider and the edit data are identical, and both produce the same effective image. The final install, variant build, `diff-run` window and smoke run used this exact identity (see Verification) |
+| Package identity | `88d36bec280d712186e992f0a238dcde61da47a6a97188f32838e7c42d91059f` (this directory; effective image `d0f490053b6932f3d307837f56b40337828f867e0772444a3010ace23ef961df`). Most qualification runs used `619854c166992baafa5faba010be634ca66dc667e004c24f841b71723540126b`, which differs only in source comments (provider, manifest and edit comments): the comment-stripped provider, the manifest's declarations and the edit data are identical, and both produce the same effective image. The final install, variant build, `diff-run` window and smoke run used this exact identity (see Verification) |
 
 | Original image | SHA-256 |
 |---|---|
@@ -72,7 +72,7 @@ The sprite window was narrowed to match: pieces no 16:9 view can show stay rejec
 | 3 | `round-3` | 768..3520, sections 0..3, round end | 12,671,382 / 0 / 0 / 849,214 / 0 | 10,873,384 / 1,272,505 / 584 / 1,381,309 / 0 | 20 / 4 vs 413 (another route: 64 / 14 vs 192) | **verified**; plane B animated; 584 mismatch observations unexplained (see below) |
 | 4 | `round-4` | 768..3520, sections 0..3, round end | 9,877,755 / 0 / 0 / 716,955 / 0 | 17,088,576 / 0 / 0 / 8,988,261 / 0 | 0 / 0 vs 0 | **verified** |
 | 5 | `round-5` | 768..5056, sections 0..5, round end | 18,005,288 / 0 / 0 / 4,236,626 / 0 | 14,394,848 / 0 / 0 / 2,089,262 / 0 | 4 / 2 vs 33 | **verified** |
-| 6 | `round-6` | 768..3407, sections 0..3 (section 3 only up to camera 3407) | 21,045,484 / 0 / 0 / 480 / 7,440,486 | 24,039,100 / 0 / 0 / 234,314 / 7,510,312 | 0 / 0 vs 0 | **verified for the part reached**, no mismatch; the run was stopped inside the round, so its last observations stayed open. Camera x 3407 onward was not reached (see Limitations) |
+| 6 | `round-6` | 768..3407, sections 0..3 (section 3 only up to camera 3407) | 21,045,484 / 0 / 0 / 480 / 7,440,486 | 24,039,100 / 0 / 0 / 234,314 / 7,510,312 | 0 / 0 vs 0 | **verified up to camera x 3407** (no mismatch); the run was stopped inside the round, so its last observations stayed open. **Experimental coverage:** camera x 3407 onward, the later sections and the round's end are declared but not verified (see Limitations) |
 | 7 | `round-7` (`actors`) | fixed camera at 768, sections 0..5 | 0 / 0 / 0 / 842,320 / 0 | 0 / 0 / 0 / 16,592,960 / 0 | 0 / 0 vs 88 | **sprites only**: no horizontal scroll, so no margin cell ever reaches the picture (all unverified); the planes are empty beside the picture (black margins); the game's sprites are shown there |
 | 8 | `round-8` | 4800 down to 128, sections 0..6, left end | 25,534,843 / 0 / 0 / 113,035 / 0 | 25,615,712 / 0 / 0 / 159,520 / 0 | 0 / 0 vs 2 | **verified**, including the right-end placement (left 39..78 px) |
 
@@ -140,7 +140,7 @@ After a load or a rewind, the host shows the first frame in the Original layout 
 ## Limitations and deferred features
 
 - 16:9 only. 2:1 is not declared because of Round 8's start; wider views are not declared (see "Why 16:9 and not 2:1").
-- Round 6 was measured in sections 0 to 3, up to camera x 3407. The private explorer could not get past a camera lock in section 3 within the bounded attempt (about 80,000 frames held there, with no change to the shipped game). **Unverified:** the rest of section 3 beyond camera x 3407, every later section, and the round's end. The open observations of the stopped run are undecided, not verified.
+- **Round 6 remainder is experimental coverage.** Round 6 was verified in sections 0 to 3, up to camera x 3407; the private explorer could not get past a camera lock in section 3 within the bounded attempt. The rest of section 3 beyond camera x 3407, every later section and the round's end are declared (the whole round is one scene) but were not verified. The open observations of the stopped run are undecided, not verified.
 - Round 7 has black margins: its planes are empty beside the picture. It is declared for sprites only.
 - Beside a crowded fight, a margin sprite can occasionally make the VDP drop part of an in-picture sprite on a few lines for one frame. In Round 3 the builder's 80-entry table also fills on a handful of extra frames (see "Sprite capacity").
 - The audio output is not bit-identical to the original, for the reason above. No audible degradation, missing command or tempo change was measured.
@@ -150,15 +150,15 @@ After a load or a rewind, the host shows the first frame in the Original layout 
 
 ## Verification (aggregate; the commercial image, frames, audio and traces stay local)
 
-- **Real image, product `main` at `48eff85`**, package identity `619854c1…126b` (comment-only predecessor of `fec574ee…a4f5`, see above). Every run used `--instruction-budget` and a wall-clock timeout.
+- **Real image, product `main` at `48eff85`**, package identity `619854c1…126b` (comment-only predecessor of `88d36bec…059f`, see above). Every run used `--instruction-budget` and a wall-clock timeout.
   - The per-round sweep above (8 runs, up to 165,600 frames each; Round 6 measured again with an improved private explorer).
   - Four `diff-run` windows and a 19,063-frame audio comparison.
   - A natural autopilot run.
   - Save/load, rewind and repeat runs; a 21:9 request.
   - The package reported no fault in any run.
-- **Final identity `fec574ee…a4f5`** (this directory, as committed), product `main` at `48eff85`:
+- **Final identity `88d36bec…059f`** (this directory, as committed), product `main` at `48eff85`:
   - `mod install` (native approval) and `mod variant` succeed; effective image `d0f49005…61df`, as for the qualified identity;
-  - a one-player `diff-run` window at frame 6000 with audio: 64 of 64 Original 4:3 frame digests identical; work-RAM differences only in the builder's entry count and remaining-slot bytes; PCM not bit-identical (accepted above); no mod fault;
+  - a one-player `diff-run` window at frame 6000 with audio: 64 of 64 Original 4:3 frames identical (and 64 of 64 on the modded repeat); watched work RAM differs on 12 frames, first in the builder's entry count and remaining-slot bytes; PCM not bit-identical (accepted above); no mod fault;
   - a smoke run with the installed package loaded: no fault, and the frame compared at 5000 is identical to the qualified build's.
 - **Unit tests:** `tests/test_streets_of_rage_widescreen.py` runs on fabricated work RAM through the mock ABI 2 host, extended with the minor 2 generic-row call. It checks:
   - every round declared in play and nothing outside play;

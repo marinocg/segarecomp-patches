@@ -1,4 +1,4 @@
-# Streets of Rage (Genesis, World): genuine widescreen as ONE schema 3 / native ABI 2 package: a provider that declares the verified rounds and the HUD band's scenery, and two
+# Streets of Rage (Genesis, World): genuine widescreen as ONE schema 3 / native ABI 2 package: a provider that declares the rounds (README, "Widescreen coverage": Round 6's unverified remainder is experimental coverage) and the HUD band's scenery, and two
 # typed ROM edits that let the game's own sprite builder keep the sprites beside the 320-pixel picture.
 # Unpublished source project until the publication task selects it (publication.json). Native code is host code: the user approves the exact package identity.
 [mod]
@@ -76,6 +76,7 @@ id = "round-5"
 components = ["scenery", "actors"]
 
 [[scene]]
+# Verified in sections 0..3 up to camera x 3407; the remainder is experimental coverage (README).
 id = "round-6"
 components = ["scenery", "actors"]
 
