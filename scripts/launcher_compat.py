@@ -20,7 +20,7 @@ import json
 import re
 
 SUPPORTED_LAUNCHER_REF = "3daa429d9b8abb8336df382ab677917e8a48dec0"   # the first product revision with the online catalog
-PARSER_VERIFIED_AT_REF = "5403e4e7888f35d9680d75bc3f53cb04a4ddea7b"   # catalog_client.cpp, json_lite.cpp and catalog_client.hpp are identical to the ones at SUPPORTED_LAUNCHER_REF (re-read at v0.11.0 = 5403e4e: unchanged since cd2211d)
+PARSER_VERIFIED_AT_REF = "de311e85f614cc601f5f625ea24b006156c19cab"   # re-read at v0.12.0 = de311e8: the format 1/2 rules are those at SUPPORTED_LAUNCHER_REF (ADR 0351 added format 3 without changing them, see check3); since FORMAT_3_PARSER_REF only SEG-153-T071 changed file handling (no parsing rule)
 READABLE_FORMATS = (1, 2)
 # The product revision whose launcher parser the format-3 rules mirror (catalog_client.cpp/.hpp of ADR 0351; json_lite.cpp unchanged): the merge commit of product PR #289
 # (SEG-153-T065), whose parser files are identical to its reviewed implementation commit 48dbc3e. Moving it means re-reading the parser files first.

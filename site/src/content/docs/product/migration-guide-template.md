@@ -1,11 +1,11 @@
 ---
 title: "Migrating <interface> from <old> to <new>"
-description: "Imported copy of the product document docs/product/migration-guide-template.md at revision 5403e4e7888f."
+description: "Imported copy of the product document docs/product/migration-guide-template.md at revision de311e85f614."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/migration-guide-template.md`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/migration-guide-template.md) at segarecomp revision `5403e4e7888f`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/migration-guide-template.md`](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/migration-guide-template.md) at segarecomp revision `de311e85f614`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 > Template for a migration document ([stability policy](/product/sdk-stability/)). Copy it, fill every section, delete the quoted notes. A `breaking` entry of the API version log names the finished document.

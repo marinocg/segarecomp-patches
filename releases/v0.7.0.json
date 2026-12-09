@@ -1,10 +1,12 @@
 {
   "release_format": 2,
   "release": "v0.7.0",
-  "status": "prepared",
+  "status": "published",
   "source_layout": "patch-dir",
   "source_revision": {
-    "repository": "https://github.com/marinocg/segarecomp-patches"
+    "repository": "https://github.com/marinocg/segarecomp-patches",
+    "commit": "a9008cc798a028d4504df6cc35794b99b27abc28",
+    "tag": "v0.7.0"
   },
   "packages": [
     "comix-zone-scheduler-compat@0.1.0"

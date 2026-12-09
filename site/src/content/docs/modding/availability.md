@@ -11,7 +11,7 @@ The pages, imported references and generated references describe the product at 
 
 ## Tagged releases
 
-The newest tagged release is **v0.12.0** (its tag points at product revision `de311e8`). These pages are still pinned to the v0.11.0 tag commit `5403e4e`: everything they describe is in v0.11.0 and later, and the v0.12.0 column below lists what v0.12.0 adds. The table compares the source trees of the tags. It records which features' sources a tag contains. The release workflow's packaging jobs ran the package smoke test on each host before publishing v0.11.0 ([release notes](https://github.com/marinocg/segarecomp/releases/tag/v0.11.0)). The earlier v0.10.0 archives (published 2026-12-02) matched `SHA256SUMS.txt`, and by hand only their **Linux** archive was re-run.
+The newest tagged release is **v0.12.0** (its tag points at product revision `de311e8`, which is also the revision these pages are pinned to). Everything these pages describe is in v0.12.0. The table compares the source trees of the tags. It records which features' sources a tag contains. The release workflow's packaging jobs ran the package smoke test on each host before publishing v0.11.0 ([release notes](https://github.com/marinocg/segarecomp/releases/tag/v0.11.0)). The earlier v0.10.0 archives (published 2026-12-02) matched `SHA256SUMS.txt`, and by hand only their **Linux** archive was re-run.
 
 | Feature | v0.9.1 and earlier | v0.10.0 | v0.11.0 | v0.12.0 and later |
 | --- | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ A feature added after v0.12.0 will appear in the table only once a tag contains 
 
 ## Build the tool from source
 
-A release archive (v0.11.0 or later) is enough to follow these pages. To follow them exactly, or to use the C11 headers and examples, build the pinned revision. From a clone of this repository, on Linux:
+A release archive (v0.12.0 or later) is enough to follow these pages. To follow them exactly, or to use the C11 headers and examples, build the pinned revision. From a clone of this repository, on Linux:
 
 ```sh
 scripts/build_product_cli.sh "$(cat scripts/PRODUCT_REF)" /tmp/pc

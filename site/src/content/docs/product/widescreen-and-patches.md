@@ -1,18 +1,18 @@
 ---
 title: "Widescreen and game patches: what exists, what is generic and what is game-specific"
-description: "Imported copy of the product document docs/product/widescreen-and-patches.md at revision 5403e4e7888f."
+description: "Imported copy of the product document docs/product/widescreen-and-patches.md at revision de311e85f614."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/widescreen-and-patches.md`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/widescreen-and-patches.md) at segarecomp revision `5403e4e7888f`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/widescreen-and-patches.md`](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/widescreen-and-patches.md) at segarecomp revision `de311e85f614`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 This page is the entry point. Each section links the detailed document. Status of individual games and packages is in the
-[compatibility ledger](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/compatibility-ledger.json) ([how to read it](/product/compatibility-ledger/)).
+[compatibility ledger](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/compatibility-ledger.json) ([how to read it](/product/compatibility-ledger/)).
 
 > **Availability.** Widescreen up to 16:9 and patch packages first shipped in **v0.8.0**; wider aspects and schema 3 mod packages are in **v0.9.1**, the latest published release (2026-11-22). Parts of this page about later work (including the SEG-144-T005 validation) describe `main`.
-> See [release readiness](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/release-readiness.md).
+> See [release readiness](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/release-readiness.md).
 
 ## 1. Generic widescreen (built in, no patch needed)
 
@@ -36,11 +36,11 @@ Every change applies to the next frame without a restart, reset or rebuild. A pr
 * **Sega CD:** Level 2 and Level 3 use the Genesis producer on the frame that was just composed. They are always Partial because the Sega CD presentation path keeps no VRAM write journal: the scenery is sampled from the frame's final VRAM, so a tile changed mid-frame is not replayed.
 * **Level 3 does not make a game create objects.** It draws sprites the game already submitted. Whether a game loads, updates and submits objects outside its original 320-pixel window is the game's own logic, and most games do not. That is the reason the game-specific patches below exist.
 
-**Up to 32:9, and what that does and does not mean.** `video.widescreen_ratio=N:M` (4:3 through 32:9; the Video page and the launcher offer it as **Widescreen Aspect**) makes the Genesis producer and host show exactly that aspect; the legacy slider (4:3 to 16:9) is unchanged. 32:9 gives a wider *generic* extension (the VDP's own plane scenery and the sprites the game already submitted), which at that width is mostly wrapped or stale scenery and never new gameplay. A game patch that declares a supported aspect range (`geometry` in its manifest) is shown only the native picture, with a notice, outside that range; the viewer reports what each scene actually delivered. The measured table and the limits are in [the aspect matrix](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/architecture/widescreen-aspect-matrix.md).
+**Up to 32:9, and what that does and does not mean.** `video.widescreen_ratio=N:M` (4:3 through 32:9; the Video page and the launcher offer it as **Widescreen Aspect**) makes the Genesis producer and host show exactly that aspect; the legacy slider (4:3 to 16:9) is unchanged. 32:9 gives a wider *generic* extension (the VDP's own plane scenery and the sprites the game already submitted), which at that width is mostly wrapped or stale scenery and never new gameplay. A game patch that declares a supported aspect range (`geometry` in its manifest) is shown only the native picture, with a notice, outside that range; the viewer reports what each scene actually delivered. The measured table and the limits are in [the aspect matrix](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/architecture/widescreen-aspect-matrix.md).
 
 **Asymmetric view (ADR 0315).** The planned extra width at the chosen aspect is one total; a game package may decide how much of it lies left and how much right of the picture, frame by frame (`left_px`), for example to show only the world ahead at the start of a level. Without a package placement, and for every other game, the picture stays centred exactly as before. The viewer shows an asymmetric frame whole, at its own width; if the aspect is narrowed while it is on screen it shows the native picture for that frame rather than a cropped, misleading view. Side presentation (Comfort, Borders, Raw), the HUD and positioned overlays follow the picture.
 
-Details: [viewer UI](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/viewer-ui.md#widescreen-side-presentation-seg-123), [launcher settings](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/launcher-library.md), ADR 0261 to 0265, [Master System](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/platforms/master-system/README.md), [Sega CD](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/platforms/sega-cd/README.md).
+Details: [viewer UI](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/viewer-ui.md#widescreen-side-presentation-seg-123), [launcher settings](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/launcher-library.md), ADR 0261 to 0265, [Master System](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/platforms/master-system/README.md), [Sega CD](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/platforms/sega-cd/README.md).
 
 ## 2. Game patches: the `.segapatch` package
 
@@ -70,14 +70,14 @@ Details: [patch packages](/product/patch-packages/#trust).
 
 New providers use ABI 2; see the [migration guide](/product/native-abi-migration/). ABI 1 packages keep working.
 
-One header, [`platforms/genesis/sdk/segarecomp_genesis_patch.h`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/platforms/genesis/sdk/segarecomp_genesis_patch.h) (`<stdint.h>`/`<stddef.h>` only), is installed with every release package. A provider exports
+One header, [`platforms/genesis/sdk/segarecomp_genesis_patch.h`](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/platforms/genesis/sdk/segarecomp_genesis_patch.h) (`<stdint.h>`/`<stddef.h>` only), is installed with every release package. A provider exports
 `segarecomp_patch_provider()` and may serve:
 
 * **`scenery.words`**: name-table words for the world cells under an off-screen column (the host still decodes patterns, palettes, flips, priority and sprites), so scenery comes from the **game's own level model** instead of wrapped VRAM;
 * **`overlay.rgba`**: a bounded RGBA overlay, used to **redraw the game's original HUD** at the edge of the widened picture; it can also supply up to four positioned layers anchored to the picture or to the whole widened surface (ADR 0303);
 * read-only inputs `frame.work_ram` (a work-RAM snapshot) and `frame.vdp` (per-line VDP state and the frame's VRAM). There is no API to write guest memory or to reach the host.
 
-Every frame is validated by the provider; a frame it declines is shown by the generic path and is never labelled authored. A complete synthetic example is [`sdk-sample/provider.c`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/sdk-sample/provider.c).
+Every frame is validated by the provider; a frame it declines is shown by the generic path and is never labelled authored. A complete synthetic example is [`sdk-sample/provider.c`](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/sdk-sample/provider.c).
 Details: [native patch SDK](/product/native-patch-sdk/), [patch packages](/product/patch-packages/). The sample compiles as strict C11 against the SDK header on every CI platform; the full package-to-executable build test runs on Linux only.
 
 ### Generic Level 2/3 versus a game-authored patch
@@ -107,9 +107,9 @@ command-line builds must pass `--mapper lock_on`. Modified, resized or unidentif
 
 ### What 21:9 and 32:9 mean for these packages (F15 classification)
 
-A later [release validation](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/architecture/widescreen-aspect-matrix.md#8-release-validation-against-stated-budgets-seg-144-t005-2026-12-01) re-ran one Sonic 1 route against stated time and memory budgets. It changes none of the classifications below.
+A later [release validation](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/architecture/widescreen-aspect-matrix.md#8-release-validation-against-stated-budgets-seg-144-t005-2026-12-01) re-ran one Sonic 1 route against stated time and memory budgets. It changes none of the classifications below.
 
-Four different statements must not be confused; the table in the [aspect matrix](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/architecture/widescreen-aspect-matrix.md#5-real-game-classification-seg-140-t006--t007-aggregate-only) and [`widescreen-32x9-classification.json`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/widescreen-32x9-classification.json) say which of them was actually shown, per scene class:
+Four different statements must not be confused; the table in the [aspect matrix](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/architecture/widescreen-aspect-matrix.md#5-real-game-classification-seg-140-t006--t007-aggregate-only) and [`widescreen-32x9-classification.json`](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/widescreen-32x9-classification.json) say which of them was actually shown, per scene class:
 
 1. **Generic 32:9 rendering capability** exists and is tested (planner, producer, host; synthetic and real-game cost aggregates). It shows the VDP's own scenery and the sprites the game already submitted.
 2. **Authored scenery at 32:9.** The existing Sonic 1 and Sonic 2 packages are validated for 16:9. Their providers still accept the same frames at 21:9 and 32:9 (observed), but no evidence shows the reconstructed columns are correct that far out: classified `authored-unverified`, not supported.
@@ -120,11 +120,11 @@ Virtual sprites (ADR 0303, 0306, 0307) do not change this. The viewer now presen
 
 ### Installing a verified patch
 
-See [From install to a patched game](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/README.md#install-a-verified-mod-or-patch-genesis) in the README for the short walk-through.
+See [From install to a patched game](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/README.md#install-a-verified-mod-or-patch-genesis) in the README for the short walk-through.
 
 ## 4. Writing your own provider
 
-1. Read [native SDK ABI 2](/product/native-sdk-abi-2/) and [mod projects](/product/mod-projects/); copy the [`sdk-sample/abi2`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/sdk-sample/abi2/src/provider.c) project and set your image's SHA-256.
+1. Read [native SDK ABI 2](/product/native-sdk-abi-2/) and [mod projects](/product/mod-projects/); copy the [`sdk-sample/abi2`](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/sdk-sample/abi2/src/provider.c) project and set your image's SHA-256.
 2. Compile-check and package it: `segarecomp mod build <project> --out <package> --cc cc --sdk-dir platforms`.
 3. Distribute the single file.
 

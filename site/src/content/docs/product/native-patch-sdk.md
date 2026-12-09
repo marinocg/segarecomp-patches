@@ -1,14 +1,14 @@
 ---
 title: "Native patch SDK (Genesis, ABI 1)"
-description: "Imported copy of the product document docs/product/native-patch-sdk.md at revision 5403e4e7888f."
+description: "Imported copy of the product document docs/product/native-patch-sdk.md at revision de311e85f614."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/native-patch-sdk.md`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/native-patch-sdk.md) at segarecomp revision `5403e4e7888f`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/native-patch-sdk.md`](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/native-patch-sdk.md) at segarecomp revision `de311e85f614`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
-> **ABI 1 is deprecated, not removed** ([ADR 0322](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/decisions/0322-abi-1-deprecation-and-removal-gate.md)). Write new providers against [ABI 2](/product/native-sdk-abi-2/) using the [migration guide](/product/native-abi-migration/) and the [ABI 2 sample](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/sdk-sample/abi2/src/provider.c). Existing ABI 1 packages keep loading and running unchanged; this page remains their reference.
+> **ABI 1 is deprecated, not removed** ([ADR 0322](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/decisions/0322-abi-1-deprecation-and-removal-gate.md)). Write new providers against [ABI 2](/product/native-sdk-abi-2/) using the [migration guide](/product/native-abi-migration/) and the [ABI 2 sample](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/sdk-sample/abi2/src/provider.c). Existing ABI 1 packages keep loading and running unchanged; this page remains their reference.
 
 Segarecomp provides a **generic** native-patch interface; a patch package owns every game-specific detail. A new game's widescreen provider can be written, packaged, distributed, imported, approved and built **without
 modifying or recompiling segarecomp**: the launcher compiles the package's `provider.c` with the bundled C11 toolchain into a separate generated-native Patched program. The product contains no game-specific provider, registry or
