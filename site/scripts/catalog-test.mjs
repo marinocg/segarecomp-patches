@@ -205,7 +205,8 @@ try {
     check([S1, S3].every((r) => !G.main.includes(link(r)) && G.history.includes(link(r))), 'G: a format 2 entry superseded by a format-3-only one moves to the history on the site');
     check(G.page(S1).includes(link(dataNext)) && G.page(S3).includes(link(lateNext)) && G.page(S3).includes('The current package requires Segarecomp 0.11.0 or newer.'), 'G: the predecessor pages name the successor and its minimum version');
     check(G.page(lateNext).includes('aria-label="Minimum Segarecomp version"') && G.page(lateNext).indexOf('Requires Segarecomp 0.11.0 or newer.') < G.page(lateNext).indexOf('download-button') && G.page(lone).includes('Requires Segarecomp 0.12.0 or newer.'), 'G: the minimum version is shown above the first download button');
-    check(count(G.main, 'Requires Segarecomp 0.11.0 or newer.') === 1 && count(G.main, 'Requires Segarecomp 0.12.0 or newer.') === 1 && !G.page(dataNext).includes('Requires Segarecomp'), 'G: the list shows each requirement once and none where there is none');
+    const already = (v) => base.packages.filter((p) => p.minimum_product_version === v && !p.superseded_by).length;   // published entries that already declare it (patches v0.7.0 onwards)
+    check(count(G.main, 'Requires Segarecomp 0.11.0 or newer.') === 1 + already('0.11.0') && count(G.main, 'Requires Segarecomp 0.12.0 or newer.') === 1 + already('0.12.0') && !G.page(dataNext).includes('Requires Segarecomp'), 'G: the list shows each requirement once and none where there is none');
     check(G.page(dataNext).includes('none declared') && G.page(dataNext).includes('Listed only in'), 'G: a data-only page says it declares no capability and that older launchers do not list it');
     check(base.packages.every((p) => G.page(ref(p)).length > 0), 'G: every previously published package keeps its page URL');
   }
