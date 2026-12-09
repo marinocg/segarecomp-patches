@@ -1,0 +1,88 @@
+# Streets of Rage 2 native widescreen: typed edits make the game stream a wider band of both planes and submit sprites beside the picture; a native ABI 2 provider declares verified scenes and places the picture.
+# Unpublished source project: not selected by any release, no catalog entry (publication.json). Native code is host code: the user approves the exact package identity.
+[mod]
+id = "streets-of-rage-2-native-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Streets of Rage 2 Native Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "4a314edbfee92282850fe95c4c764921916efd9d3c2277fdec2581279b1369b1"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/stream.edits"
+
+[[source]]
+kind = "guest-asm"
+path = "src/stream.asm"
+cpu = "m68k"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+
+[capabilities]
+required = ["memory.read.m68k.work_ram", "scenery.words"]
+
+# The game mode, the planes' scroll words, stage and area (0xFC00..0xFC4F).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 64512
+length = 80
+access = "read"
+
+# Stage 6 area 5: the game's copy of the boss arena's sky band (rows 5..12 of a 32-cell-wide map at 0x7000).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 28992
+length = 512
+access = "read"
+
+[geometry]
+aspect_max = "2:1"
+
+[[scene]]
+id = "stage-1"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-2"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-3"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-4"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-5"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-6"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-7"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-8"
+components = ["scenery", "actors"]

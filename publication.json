@@ -65,6 +65,10 @@
       "state": "eligible",
       "review": "Published in v0.1.0 after the per-file source review (docs/source-review.md)."
     },
+    "genesis/streets-of-rage-2/native-widescreen": {
+      "state": "internal",
+      "note": "Unpublished source project: native widescreen (streaming edits, sprite clip, ABI 2 placement provider)."
+    },
     "genesis/streets-of-rage-2/widescreen": {
       "state": "eligible",
       "review": "Published in v0.1.0 after the per-file source review (docs/source-review.md)."

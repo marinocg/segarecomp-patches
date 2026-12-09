@@ -1,0 +1,21 @@
+# <revision> <type> <site> <expected> <value>: every site asserts the original value.
+# Column streamer: the column it streams lies 0x1A0 pixels right of the plane's scroll instead of 0x150 (the three uses of the lookahead).
+usa u16 0x00003bfa 0x0150 0x01a0
+usa u16 0x00003c3c 0x0150 0x01a0
+usa u16 0x00003c5c 0x0150 0x01a0
+# Row streamer start (copied from the plane's scroll): moved left by row_origin_a / row_origin_b (src/stream.asm), plane A and plane B.
+usa bytes 0x0000384c 31f8fc1afc46 4eb90003ab30
+usa bytes 0x000038f6 31f8fc22fc46 4eb90003ab60
+# Chunk numbers read from the layout: bounded to the chunk table (chunk_d1/d2/d3), column streamer (two reads) and row streamer (three reads).
+usa bytes 0x00003c16 0241003fe549 4eb90003ab90
+usa bytes 0x00003c20 0242003fe54a 4eb90003aba0
+usa bytes 0x00003cfe 0241003fe549 4eb90003ab90
+usa bytes 0x00003d08 0242003fe54a 4eb90003aba0
+usa bytes 0x00003d12 0243003fe54b 4eb90003abb0
+# Sprite-piece clip (three builders): horizontal window [0x20, 0x200) instead of [0x60, 0x1C0).
+usa u16 0x00020db2 0x0060 0x0020
+usa u16 0x00020db8 0x01c0 0x0200
+usa u16 0x00021e2e 0x0060 0x0020
+usa u16 0x00021e34 0x01c0 0x0200
+usa u16 0x00021f2a 0x0060 0x0020
+usa u16 0x00021f30 0x01c0 0x0200
