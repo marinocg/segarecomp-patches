@@ -25,7 +25,9 @@ The Genesis planes are 512 pixels wide, wider than the 320-pixel picture, but th
 * **Provider** (`src/provider.c`): reads the game mode, stage, area and the planes' scrolls (read-only), declares a scene per stage and places the picture. The camera is plane A's scroll, or plane B's in areas where plane A stays fixed and plane B carries the world. The picture is centred where both sides fit the streamed band and the sprite range, and never placed left of the area's world x 0: at an area start the view stays at x 0 until the camera has moved by the margin. At 2:1 the centred view puts exactly 64 pixels on each side, the sprite limit. Fixed arenas whose surroundings the game draws on both sides stay centred: stage 2 areas 5 and 6, stage 3 area 6, stage 4 areas 2 and 6-10, stage 6 area 2, stage 7 areas 3 and 4.
 * **Boss sky** (stage 6 area 5): plane A holds this arena's night sky as a band exactly 320 pixels wide with nothing beside it. Without help the margins would show the jungle of plane B instead. The provider reads the game's own work-RAM copy of the band and submits two scenery windows that continue it on both sides: the band's end words for the plain rows, and the 4-cell period of its two cloud rows.
 
-`header_repair = "genesis-checksum"` keeps the header checksum consistent with the edited image.
+* **HUD**: the status bar is the VDP window plane over the top five cell rows. With a segarecomp build that includes ADR 0353, the host keeps it at the centre of the view whatever the placement, while the scenery behind it follows the picture. Older hosts show it at the placed picture's top edge.
+
+`header_repair = "genesis-checksum" keeps the header checksum consistent with the edited image.
 
 ## Coverage
 
