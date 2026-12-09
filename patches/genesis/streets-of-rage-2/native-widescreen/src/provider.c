@@ -11,13 +11,27 @@
  *
  * How a cell is known to be current (the STREAM TAGS, essential cross-frame state kept in `frame-end` and saved with the state): for each of the game's two plane
  * drivers (the "A" driver: scroll 0xFC1A/0xFC1E, name table at the address in 0xFC78; the "B" driver, the world camera: 0xFC22/0xFC26, 0xFC7C) a 64 x 32 table holds,
- * per plane cell, the world cell (x, y) the game last wrote there, or nothing. The game's streamers record the scroll they last streamed for (column: 0xFC80 / 0xFC84;
- * row: 0xFC82 / 0xFC86); a change of a record at a frame end is one streamer call, whose cells are a pure function of the recorded scroll: the columns 0x1A0 and 0x150 right
- * of it, 32 rows from the vertical scroll; the row 0xF0 below (or at) the vertical scroll, from the two row starts. Entering an area whose table asks the game to redraw
- * a plane (bits below) sets that plane's cells to world 0..63 x 0..31; entering one that does not keeps only the cells inside the columns the original game had streamed for its camera (the picture and the original lookahead
- * column) and inside the rows its picture shows: each area has its own layout, and only what the original game shows is continuous with it;
- * leaving the running stage clears every tag. A frame is checked against the tags of the two
- * latest frame ends (a cell must be current in both), so a one-frame offset between the frame's VRAM and the latest frame end can never admit a stale cell.
+ * per plane cell, the world cell (x, y) the game last wrote there, or nothing. Entering an area whose table asks the game to redraw a plane (bits below) sets that
+ * plane's cells to world 0..63 x 0..31; entering one that does not keeps only the cells inside the columns the original game had streamed for its camera (the picture
+ * and the original lookahead column) and inside the rows its picture shows: each area has its own layout, and only what the original game shows is continuous with it;
+ * leaving the running stage clears every tag. A frame is checked against the tags of the two latest frame ends (a cell must be current in both), so a one-frame
+ * offset between the frame's VRAM and the latest frame end can never admit a stale cell.
+ *
+ * Streaming events. The game's streamers record the scroll they last streamed for (column: 0xFC80 / 0xFC84; row: 0xFC82 / 0xFC86); the column streamer writes the
+ * 32 cells of one plane column (world column (camera + 0x150) / 8, and the edited call (camera + 0x1A0) / 8 before it; world rows vertical record / 8 .. + 31), the row
+ * streamer one 44-cell row pass from a start the edited code computes from the camera at the call (the camera is not recorded). What this rests on, from the code of
+ * this one image: the streamers are called only from the two plane drivers' scroll routines, each makes at most one column and one row call per run and records the
+ * scroll it streamed for (the record changes only at a call, to the scroll of that call), the B driver's routine moves its camera one pixel right and its vertical
+ * scroll one pixel down at most per run (row call before the horizontal step), and the other in-stage writers of the scrolls are area set-up and a camera ease that
+ * does not stream. Within one frame a driver's scroll is taken to move monotonically (ASSUMPTION; it holds for every frame end of the recorded routes, lag frames
+ * included, where each record changes by one step at most per frame end). A record change between two frame ends is therefore ONE OR MORE calls: the last one at
+ * the new record, any earlier ones at records strictly between the two (the INTERMEDIATE calls: possible, never assumed), each with a camera and a vertical scroll
+ * inside the interval the two frame ends bracket (the camera one pixel lower: the B row call precedes its step). For every physical cell such a call may overwrite,
+ * the old tag is dropped; a cell is re-tagged only where every possible writer guarantees the same world cell: the last call of a streamer supersedes its earlier
+ * ones (it writes after them), the row and column streamers' writes are combined without assuming an order. On an area-entry frame a call may have read either area's
+ * layout: only its world cells inside the window the original game had streamed for its camera are kept (the window keep_picture keeps: the original game shows
+ * that content as streamed), and against a redraw, whose order is not known, a write is only possible; a row whose camera interval is wider than ROW_SLACK or reaches
+ * left of world x 0 retags nothing it may have written. The records and scrolls are kept at every frame end, in a stage or not.
  *
  * Work-RAM facts of this one image (read-only): game mode word 0xFC02 (0x8014 while a stage runs); stage 0xFC42 and area 0xFC44 (index * 2); the layout grid width
  * 0xFC2C (0 for a one-row layout); the camera limit of each area, a ROM table at 0x3996 (a word offset per stage, then 8 bytes per area, the first the lowest value of
@@ -42,7 +56,8 @@
 #define ROW_LEFT 88         /* the left row pass starts this far left of the camera (never left of world x 0) */
 #define ROW_RIGHT 32        /* the right row pass starts this far right of the camera, inside the camera's chunk column */
 #define ROW_CELLS 44        /* one row streamer pass writes 44 cells */
-#define ROW_SLACK 16        /* the camera may have moved this far between a row streamer call and the frame end that sees its record */
+#define ROW_SLACK 16        /* the widest camera interval (pixels) over which a row call is still claimed: the two passes' cells then stay inside one 64-cell plane row
+                             * (472 + 16 + 1 < 512 pixels), so neither can overwrite the other; the recorded routes never move a camera more than 2 pixels per frame end */
 
 /* Areas per stage (bit n = area n): every area of every stage. */
 static const uint16_t areas[STAGES] = {0x7FU, 0x7FU, 0x1FFU, 0xFFFU, 0x3FU, 0x3FU, 0x3FFU, 0x3FU};
@@ -57,11 +72,12 @@ typedef struct ModState {
   Tags cur[2], prev[2];        /* per driver: after the latest frame end, after the one before */
   uint16_t stage, area;        /* raw words at the latest frame end (valid while `in_stage`) */
   uint16_t mc[2], mr[2];       /* the streamers' records at the latest frame end */
+  uint16_t sc[2], vs[2];       /* the drivers' horizontal and vertical scroll at the latest frame end */
   uint16_t in_stage;           /* the latest frame end was in a running stage */
   uint16_t steady;             /* frame ends in this stage and area, the entry included (saturates at 2): 2 = both tag sets describe it */
 } ModState;
 static ModState st;
-#define STATE_BYTES (16U + 4U * 2U * 2U * CELLS)
+#define STATE_BYTES (24U + 4U * 2U * 2U * CELLS)
 
 static uint8_t all_rows[28];
 
@@ -76,35 +92,115 @@ static void put(Tags *t, int32_t wx, int32_t wy) {
   const uint32_t i = (uint32_t)fmod_(wy, 32) * 64U + (uint32_t)fmod_(wx, 64);
   t->x[i] = (int16_t)wx; t->y[i] = (int16_t)wy;
 }
-static void drop_row(Tags *t, int32_t wy) {
-  const uint32_t r = (uint32_t)fmod_(wy, 32) * 64U;
-  uint32_t c;
-  for (c = 0; c < 64U; ++c) { t->x[r + c] = NONE; t->y[r + c] = NONE; }
+
+/* One streamer's writes between two frame ends, per physical cell: 0 none; 1 SURE: certainly written last with the world cell in (x, y); 2 MAYBE: possibly written,
+ * and only ever with the world cell in (x, y); 3 UNKNOWN: possibly written with a world cell that is not known. A call's world cells are a pure function of its
+ * record and of the scrolls at the call, so what is uncertain is mostly WHETHER a cell was written, not with what. */
+typedef struct Writes { int16_t x[CELLS], y[CELLS]; uint8_t k[CELLS]; } Writes;
+static Writes w_row, w_col;
+
+static uint32_t cell(int32_t wx, int32_t wy) { return (uint32_t)fmod_(wy, 32) * 64U + (uint32_t)fmod_(wx, 64); }
+static void w_clear(Writes *w) { uint32_t i; for (i = 0; i < CELLS; ++i) w->k[i] = 0U; }
+static void w_unknown(Writes *w, uint32_t i) { w->k[i] = 3U; }
+static void w_sure(Writes *w, int32_t wx, int32_t wy) { const uint32_t i = cell(wx, wy); w->k[i] = 1U; w->x[i] = (int16_t)wx; w->y[i] = (int16_t)wy; }   /* a later call of the streamer */
+static void w_maybe(Writes *w, int32_t wx, int32_t wy) {
+  const uint32_t i = cell(wx, wy);
+  if (w->k[i] == 0U) { w->k[i] = 2U; w->x[i] = (int16_t)wx; w->y[i] = (int16_t)wy; }
+  else if (w->k[i] != 3U && (w->x[i] != wx || w->y[i] != wy)) w->k[i] = 3U;
+}
+/* an area-entry frame's writes: a world cell outside the columns and rows the original game had streamed for its camera (the window keep_picture keeps) is not known
+ * to be the new area's (the call may have read either area's layout); `redrawn`: the redraw may come after a call, so a certain write is only possible */
+static void w_entry(Writes *w, int32_t cam, int32_t vscroll, int redrawn) {
+  const int32_t x0 = fdiv(cam, 8), x1 = fdiv(cam + COL_ORIG, 8), y0 = fdiv(vscroll, 8), y1 = fdiv(vscroll + 223, 8);
+  uint32_t i;
+  for (i = 0; i < CELLS; ++i) {
+    if (w->k[i] == 0U || w->k[i] == 3U) continue;
+    if (w->x[i] < x0 || w->x[i] > x1 || w->y[i] < y0 || w->y[i] > y1) w->k[i] = 3U;
+    else if (redrawn) w->k[i] = 2U;
+  }
+}
+static void w_unknown_all(Writes *w) { uint32_t i; for (i = 0; i < CELLS; ++i) w->k[i] = 3U; }
+static void w_unknown_row(Writes *w, int32_t wy) { uint32_t c; for (c = 0; c < 64U; ++c) w->k[(uint32_t)fmod_(wy, 32) * 64U + c] = 3U; }
+
+/* one column call at camera `p`, vertical scroll anywhere in [vlo, vhi], for both of its plane columns (the lookahead call first, then the original one: two
+ * physical columns 10 apart). The call writes all 32 cells of each; a row keeps a known world cell only where every vertical scroll in the interval gives it the
+ * same one. `sure`: the streamer's last call (it writes after its earlier ones); otherwise possible only. */
+static void column_call(Writes *w, int32_t p, int32_t vlo, int32_t vhi, int sure) {
+  static const int32_t off[2] = {COL_AHEAD, COL_ORIG};
+  int32_t k, y;
+  for (k = 0; k < 2; ++k) {
+    const int32_t wx = fdiv(p + off[k], 8);
+    if (!sure) { for (y = fdiv(vlo, 8); y <= fdiv(vhi, 8) + 31; ++y) w_maybe(w, wx, y); continue; }   /* every world row a scroll in the interval gives */
+    for (y = 0; y < 32; ++y) w_unknown(w, (uint32_t)y * 64U + (uint32_t)fmod_(wx, 64));
+    for (y = fdiv(vhi, 8); y <= fdiv(vlo, 8) + 31; ++y) w_sure(w, wx, y);
+  }
 }
 
-/* the two column streamer calls for the scroll they recorded: world columns (camera + 0x1A0) / 8 and (camera + 0x150) / 8, 32 rows from the vertical scroll */
-static void column_event(Tags *t, int32_t scroll, int32_t vscroll) {
-  const int32_t wx = fdiv(-scroll + COL_AHEAD, 8), wo = fdiv(-scroll + COL_ORIG, 8), wy0 = fdiv(vscroll, 8);
-  int32_t k;
-  for (k = 0; k < 32; ++k) put(t, wx, wy0 + k);
-  for (k = 0; k < 32; ++k) put(t, wo, wy0 + k);
+/* the column calls of one record change, `m0` -> `m1` (scrolls, -camera), with the vertical scroll between `v0` and `v1`: the intermediate calls (records strictly
+ * between, possible only), then the last one */
+static void column_calls(Writes *w, int32_t m0, int32_t m1, int32_t v0, int32_t v1) {
+  const int32_t p0 = -m0, p1 = -m1, plo = (p0 < p1 ? p0 : p1) + 1, phi = (p0 < p1 ? p1 : p0) - 1;
+  const int32_t vlo = v0 < v1 ? v0 : v1, vhi = v0 < v1 ? v1 : v0;
+  int32_t p;
+  if (phi - plo >= 512 || vhi - vlo >= 256) { w_unknown_all(w); return; }
+  for (p = plo; p <= phi; p += 8) column_call(w, p, vlo, vhi, 0);   /* one call per 8 pixels reaches every column the range does */
+  if (plo <= phi) column_call(w, phi, vlo, vhi, 0);
+  column_call(w, p1, vlo, vhi, 1);
 }
 
 /* the two row-pass starts (pixels) the edited row stream (src/stream.asm) computes for camera x `cam` (>= 0) */
 static int32_t row_left(int32_t cam) { return cam - ROW_LEFT < 0 ? 0 : cam - ROW_LEFT; }
 static int32_t row_right(int32_t cam) { const int32_t cap = (cam & ~0xFF) + 0xF8; return cam + ROW_RIGHT > cap ? cap : cam + ROW_RIGHT; }
 
-/* one row event. The streamer computes its starts from the camera at the moment it runs, which can differ from the camera this frame end reads (the scroll the row
- * was streamed for is recorded, the camera is not). Both starts are non-decreasing in the camera, so the cells written for EVERY camera within ROW_SLACK pixels of the
- * frame end's camera are the cells from the start for the largest of those cameras to the end of the pass for the smallest: only those are claimed. The range stops at
- * world x 0 (the game keeps the camera in its area, which starts there); a frame end whose camera is left of world x 0 drops the row (the original single pass then runs,
- * and its start is not modelled). */
-static void row_event(Tags *t, int32_t scroll, int32_t wy) {
-  const int32_t cam = -scroll, lo = cam - ROW_SLACK < 0 ? 0 : cam - ROW_SLACK, hi = cam + ROW_SLACK;
+/* one pass of a row call made at a camera in [lo, hi]: written for EVERY such camera from the start for `hi` to the end for `lo` (both starts are non-decreasing in
+ * the camera), possibly from the start for `lo` to the end for `hi`; the world cell of a written plane cell is the world column there and the row */
+static void row_pass(Writes *w, int32_t wy, int32_t s_lo, int32_t s_hi, int sure) {
   int32_t c;
-  if (cam < 0) { drop_row(t, wy); return; }
-  for (c = fdiv(row_left(hi), 8); c < fdiv(row_left(lo), 8) + ROW_CELLS; ++c) put(t, c, wy);
-  for (c = fdiv(row_right(hi), 8); c < fdiv(row_right(lo), 8) + ROW_CELLS; ++c) put(t, c, wy);
+  for (c = fdiv(s_lo, 8); c < fdiv(s_hi, 8) + ROW_CELLS; ++c)
+    if (sure && c >= fdiv(s_hi, 8) && c < fdiv(s_lo, 8) + ROW_CELLS) w_sure(w, c, wy);
+    else w_maybe(w, c, wy);
+}
+
+/* the row calls of one record change, `m0` -> `m1` (vertical scrolls), with the camera between `c0` and `c1` (the B driver's row call precedes its one-pixel step:
+ * one pixel lower). The intermediate calls (records strictly between, either direction's row) are possible only; the last call writes the row `down` ? 0xF0 below
+ * its record : at it, left pass then right pass. A camera interval wider than ROW_SLACK, or one reaching left of world x 0 (the original single pass, not modelled),
+ * makes every physical row such a call may write unknown. */
+static void row_calls(Writes *w, int32_t m0, int32_t m1, int down, int32_t c0, int32_t c1) {
+  const int32_t lo = (c0 < c1 ? c0 : c1) - 1, hi = c0 < c1 ? c1 : c0, a = (m0 < m1 ? m0 : m1) + 1, b = (m0 < m1 ? m1 : m0) - 1;
+  const int wide = lo < 0 || hi - lo > ROW_SLACK;
+  int32_t m, r;
+  if (b - a >= 256) { w_unknown_all(w); return; }
+  for (m = a; m <= b; ++m)
+    for (r = 0; r < 2; ++r) {
+      const int32_t wy = fdiv(m + (r ? 0xF0 : 0), 8);
+      if (wide) { w_unknown_row(w, wy); continue; }
+      row_pass(w, wy, row_left(lo), row_left(hi), 0);
+      row_pass(w, wy, row_right(lo), row_right(hi), 0);
+    }
+  {
+    const int32_t wy = fdiv(m1 + (down ? 0xF0 : 0), 8);
+    if (wide) { w_unknown_row(w, wy); return; }
+    row_pass(w, wy, row_left(lo), row_left(hi), 1);
+    row_pass(w, wy, row_right(lo), row_right(hi), 1);
+  }
+}
+
+/* apply both streamers' writes to the tags (the two streamers' order is not assumed): a cell neither may have written keeps its tag; one either may have written with
+ * an unknown world cell is dropped; otherwise its possible contents are the world cells the streamers write and, when neither certainly wrote it, its old content:
+ * it keeps a tag only if they are all one world cell */
+static void apply(Tags *t) {
+  uint32_t i;
+  for (i = 0; i < CELLS; ++i) {
+    const uint8_t a = w_row.k[i], b = w_col.k[i];
+    int32_t x = NONE, y = NONE, n = 0, same = 1;
+    if (a == 0U && b == 0U) continue;
+    if (a == 3U || b == 3U) { t->x[i] = NONE; t->y[i] = NONE; continue; }
+    if (a != 0U) { x = w_row.x[i]; y = w_row.y[i]; ++n; }
+    if (b != 0U) { if (n && (w_col.x[i] != x || w_col.y[i] != y)) same = 0; x = w_col.x[i]; y = w_col.y[i]; ++n; }
+    if (a != 1U && b != 1U && (t->x[i] != x || t->y[i] != y)) same = 0;   /* possibly neither wrote it: the old content must be the same world cell */
+    if (same) { t->x[i] = (int16_t)x; t->y[i] = (int16_t)y; }
+    else { t->x[i] = NONE; t->y[i] = NONE; }
+  }
 }
 
 /* entering an area that does not redraw this plane: each area has its own layout, which continues the previous one only where the original game shows it, so what was
@@ -135,24 +231,32 @@ static void frame_end(const SegaModHost *h) {
   if (!ok || mode != MODE_STAGE || !known(stage, area)) {
     clear_tags(&st.cur[0]); clear_tags(&st.cur[1]);
     st.in_stage = 0U; st.steady = 0U;
+    if (ok) for (d = 0; d < 2U; ++d) { st.mc[d] = (uint16_t)mc[d]; st.mr[d] = (uint16_t)mr[d]; st.sc[d] = (uint16_t)sc[d]; st.vs[d] = (uint16_t)vs[d]; }
     return;
   }
-  if (!st.in_stage || stage != st.stage || area != st.area) {   /* a new area: the game's redraw, no streamer event is attributed to this frame */
-    for (d = 0; d < 2U; ++d)
-      if ((redraw[d ^ 1U][stage / 2U] >> (area / 2U)) & 1U) full(&st.cur[d]);
-      else keep_picture(&st.cur[d], s16(sc[d]), s16(vs[d]));
-    st.steady = 1U;
-  } else {
+  {
+    const int entry = !st.in_stage || stage != st.stage || area != st.area;   /* a new area: the game's redraw */
     for (d = 0; d < 2U; ++d) {
-      if (mc[d] != st.mc[d]) column_event(&st.cur[d], s16(mc[d]), s16(vs[d]));
-      if (mr[d] != st.mr[d]) {
-        const int down = d == 1U || mr[d] >= st.mr[d];   /* the A driver streams the row above when its vertical scroll decreased; the B driver always the row below */
-        row_event(&st.cur[d], s16(sc[d]), fdiv(s16(mr[d]) + (down ? 0xF0 : 0), 8));
+      if (entry) {
+        if ((redraw[d ^ 1U][stage / 2U] >> (area / 2U)) & 1U) full(&st.cur[d]);
+        else keep_picture(&st.cur[d], s16(sc[d]), s16(vs[d]));
       }
+      w_clear(&w_row); w_clear(&w_col);
+      if (mc[d] != st.mc[d]) column_calls(&w_col, s16(st.mc[d]), s16(mc[d]), s16(st.vs[d]), s16(vs[d]));
+      if (mr[d] != st.mr[d]) {
+        const int down = d == 1U || mr[d] >= st.mr[d];   /* the A driver streams the row above when its vertical scroll decreased (unsigned compare); the B driver always the row below */
+        row_calls(&w_row, s16(st.mr[d]), s16(mr[d]), down, -s16(st.sc[d]), -s16(sc[d]));
+      }
+      if (entry) {   /* around the area change: which area's layout a call read, and its order against the redraw, are not known */
+        const int redrawn = (int)((redraw[d ^ 1U][stage / 2U] >> (area / 2U)) & 1U);
+        w_entry(&w_row, -s16(sc[d]), s16(vs[d]), redrawn); w_entry(&w_col, -s16(sc[d]), s16(vs[d]), redrawn);
+      }
+      apply(&st.cur[d]);
     }
-    if (st.steady < 2U) ++st.steady;
+    if (entry) st.steady = 1U;
+    else if (st.steady < 2U) ++st.steady;
   }
-  for (d = 0; d < 2U; ++d) { st.mc[d] = (uint16_t)mc[d]; st.mr[d] = (uint16_t)mr[d]; }
+  for (d = 0; d < 2U; ++d) { st.mc[d] = (uint16_t)mc[d]; st.mr[d] = (uint16_t)mr[d]; st.sc[d] = (uint16_t)sc[d]; st.vs[d] = (uint16_t)vs[d]; }
   st.stage = (uint16_t)stage; st.area = (uint16_t)area; st.in_stage = 1U;
 }
 
@@ -298,7 +402,7 @@ static int provider_init(void *state, const SegaModHost *host) {
 
 static void reset(void) {
   uint32_t d;
-  for (d = 0; d < 2U; ++d) { clear_tags(&st.cur[d]); clear_tags(&st.prev[d]); st.mc[d] = 0U; st.mr[d] = 0U; }
+  for (d = 0; d < 2U; ++d) { clear_tags(&st.cur[d]); clear_tags(&st.prev[d]); st.mc[d] = 0U; st.mr[d] = 0U; st.sc[d] = 0U; st.vs[d] = 0U; }
   st.stage = 0U; st.area = 0U; st.in_stage = 0U; st.steady = 0U;
 }
 
@@ -309,7 +413,7 @@ static void provider_phase(void *state, const SegaModHost *host) {
   else if (host->phase == SEGA_MOD_PHASE_RENDER) render(host);
 }
 
-/* state.mod (schema 1): eight header words, then the four tag tables (cur A, cur B, prev A, prev B; x then y), all big-endian */
+/* state.mod (schema 2): twelve header words, then the four tag tables (cur A, cur B, prev A, prev B; x then y), all big-endian */
 static void put16(uint8_t **p, uint32_t v) { (*p)[0] = (uint8_t)(v >> 8); (*p)[1] = (uint8_t)v; *p += 2; }
 static uint32_t get16(const uint8_t **p) { const uint32_t v = ((uint32_t)(*p)[0] << 8) | (*p)[1]; *p += 2; return v; }
 
@@ -320,6 +424,7 @@ static int provider_save(void *state, uint8_t *out, uint32_t cap, uint32_t *len)
   (void)state;
   if (cap < STATE_BYTES) return 1;
   put16(&p, st.stage); put16(&p, st.area); put16(&p, st.mc[0]); put16(&p, st.mc[1]); put16(&p, st.mr[0]); put16(&p, st.mr[1]); put16(&p, st.in_stage); put16(&p, st.steady);
+  put16(&p, st.sc[0]); put16(&p, st.sc[1]); put16(&p, st.vs[0]); put16(&p, st.vs[1]);
   for (k = 0; k < 4U; ++k) {
     for (i = 0; i < CELLS; ++i) put16(&p, (uint16_t)t[k]->x[i]);
     for (i = 0; i < CELLS; ++i) put16(&p, (uint16_t)t[k]->y[i]);
@@ -331,13 +436,14 @@ static int provider_save(void *state, uint8_t *out, uint32_t cap, uint32_t *len)
 static int provider_load(void *state, const uint8_t *in, uint32_t len) {
   Tags *t[4] = {&st.cur[0], &st.cur[1], &st.prev[0], &st.prev[1]};
   const uint8_t *p = in;
-  uint32_t head[8], k, i;
+  uint32_t head[12], k, i;
   (void)state;
   if (len != STATE_BYTES) return 1;
-  for (k = 0; k < 8U; ++k) head[k] = get16(&p);
+  for (k = 0; k < 12U; ++k) head[k] = get16(&p);
   if (head[6] > 1U || head[7] > 2U || (head[6] == 0U && head[7] != 0U) || (head[6] == 1U && head[7] == 0U) || (head[6] == 1U && !known(head[0], head[1]))) return 1;
   st.stage = (uint16_t)head[0]; st.area = (uint16_t)head[1]; st.mc[0] = (uint16_t)head[2]; st.mc[1] = (uint16_t)head[3]; st.mr[0] = (uint16_t)head[4]; st.mr[1] = (uint16_t)head[5];
   st.in_stage = (uint16_t)head[6]; st.steady = (uint16_t)head[7];
+  st.sc[0] = (uint16_t)head[8]; st.sc[1] = (uint16_t)head[9]; st.vs[0] = (uint16_t)head[10]; st.vs[1] = (uint16_t)head[11];
   for (k = 0; k < 4U; ++k) {
     for (i = 0; i < CELLS; ++i) t[k]->x[i] = (int16_t)(uint16_t)get16(&p);
     for (i = 0; i < CELLS; ++i) t[k]->y[i] = (int16_t)(uint16_t)get16(&p);

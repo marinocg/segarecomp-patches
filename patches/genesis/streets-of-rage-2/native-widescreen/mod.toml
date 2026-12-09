@@ -38,7 +38,7 @@ minor = 2
 required = ["frame.vdp", "frame.work_ram", "memory.read.m68k.rom", "memory.read.m68k.work_ram", "scenery.words", "state.mod"]
 
 [state]
-schema = 1
+schema = 2
 
 # The game mode, the planes' scroll words, stage, area, grid width, name-table commands and the streamers' records (0xFC00..0xFC87), read at each frame end.
 [[memory]]

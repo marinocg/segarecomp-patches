@@ -116,10 +116,16 @@ class StreetsOfRage2(unittest.TestCase):
     def served(self, out):
         return [l for l in out if l.startswith(("scene", "view_left", "rows", "window", "decline", "FAULT", "BAD"))]
 
+    def start(self, ram, **kw):
+        """init and a fade frame end (mode 0x8010) with the scrolls and records of `ram`: the game enters a stage from a fade, so its first stage frame end sees no record change"""
+        fade = [l if not l.startswith("ram %x " % MODE) else "ram %x 2 8010" % MODE for l in ram]
+        return ["init"] + self.limits(**kw) + self.frame_end(0, fade)
+
     def steady(self, frames=2, **kw):
-        """init + `frames` frame ends in one area (the area entry redraws both planes for stage 1 area 1)."""
+        """init, a fade frame end with the same scrolls and records (the game enters a stage from a fade), then `frames` frame ends in one area (the area entry
+        redraws both planes for stage 1 area 1)."""
         ram = self.ram(**kw)
-        L = ["init"] + self.limits()
+        L = ["init"] + self.limits() + self.frame_end(0, self.ram(**dict(kw, mode=0x8010)))
         for n in range(1, frames + 1): L += self.frame_end(n, ram)
         return L, ram
 
@@ -157,7 +163,7 @@ class StreetsOfRage2(unittest.TestCase):
 
     def test_area_entry_waits_for_two_frame_ends(self):
         ram = self.ram()
-        one = ["init"] + self.limits() + self.frame_end(1, ram)
+        one = self.start(ram) + self.frame_end(1, ram)
         self.assertEqual(self.served(self.run_script(one + self.render(ram))), ["decline 2 3"], "one frame end in the area: not steady")
         other = self.ram(area=1)
         L, _ = self.steady()
@@ -243,27 +249,28 @@ class StreetsOfRage2(unittest.TestCase):
 
     def test_row_claim_survives_camera_motion_between_the_call_and_the_frame_end(self):
         # The row streamer computes its starts from the camera when it runs; the frame end sees only the recorded vertical scroll. A row is claimed only where it is
-        # written for every camera within 16 pixels, so at camera 20 the B driver's row 32 reaches world x 384, not 400: a picture placed 20 pixels from world 0
-        # needs 58 pixels on the right, which that row cannot show, and the frame is declined instead of showing a cell the game may not have written.
-        L, _ = self.steady(cam=(20, 20))
-        for n, v in enumerate((8, 16, 24, 32, 40)):
-            L += self.frame_end(3 + n, self.ram(cam=(20, 20), vcam=(0, v), mark={("r", 1): v}))
-        ram = self.ram(cam=(20, 20), vcam=(0, 40), mark={("r", 1): 40})
-        out = self.served(self.run_script(L + self.render(ram, hs=(-20, -20), vs=(0, 40))))
-        self.assertEqual(len(out), 1, out)
-        self.assertTrue(out[0].startswith("decline 2 "), out)
-        # the same rows with the camera 64 pixels further right: both passes now cover the whole right side, and the picture is served centred
-        L, _ = self.steady(cam=(84, 84))
-        for n, v in enumerate((8, 16, 24, 32, 40)):
-            L += self.frame_end(3 + n, self.ram(cam=(84, 84), vcam=(0, v), mark={("r", 1): v}))
-        ram = self.ram(cam=(84, 84), vcam=(0, 40), mark={("r", 1): 40})
-        self.assertEqual(self.served(self.run_script(L + self.render(ram, hs=(-84, -84), vs=(0, 40))))[:2], ["scene stage-1", "view_left 39 39"])
+        # written for every camera the two frame ends bracket (one pixel lower: the B row call precedes its step). The B driver streams rows 31 and 32 (vertical
+        # scroll 8 and 16), which the picture shows at vertical scroll 40.
+        def run(cams):
+            L, _ = self.steady(cam=(cams[0], cams[0]))
+            for n, v in enumerate((8, 16, 24, 32, 40)):
+                c = cams[min(n, len(cams) - 1)]
+                L += self.frame_end(3 + n, self.ram(cam=(c, c), vcam=(0, v), mark={("r", 1): v}))
+            c = cams[-1]
+            ram = self.ram(cam=(c, c), vcam=(0, 40), mark={("r", 1): 40})
+            return self.served(self.run_script(L + self.frame_end(9, ram) + self.render(ram, hs=(-c, -c), vs=(0, 40))))
+        # a still camera at 20: both passes are known to the pixel (calls at 19 or 20) and reach world x 400, so the picture is served at the world's left end
+        self.assertEqual(run([20])[:2], ["scene stage-1", "view_left 20 39"])
+        # the camera moves 20 pixels between the frame ends around row 32's call: wider than ROW_SLACK, so the row is unknown and the picture's bottom row is not explained
+        self.assertEqual(run([20, 40]), ["decline 2 6"])
+        # 15 pixels (an interval of 16 with the pixel below): still claimed where every camera from 19 to 35 writes it
+        self.assertEqual(run([20, 35])[:2], ["scene stage-1", "view_left 35 39"])
 
     def test_name_table_swap_follows_the_driver(self):
         # driver A at camera 80, driver B at camera 100; the B driver has a stale world column 9 (screen x -28 at camera 100)
         def script(swap):
             ram = self.ram(cam=(80, 100), swap=swap)
-            L = ["init"] + self.limits() + self.frame_end(1, ram) + self.frame_end(2, ram)
+            L = self.start(ram) + self.frame_end(1, ram) + self.frame_end(2, ram)
             moved = self.ram(cam=(80, 100), swap=swap, mark={("c", 1): -168})
             L += self.frame_end(3, moved) + self.frame_end(4, moved)
             hs = (-100, -80) if swap else (-80, -100)   # the VDP plane that shows the B driver's name table scrolls with it
@@ -308,14 +315,14 @@ class StreetsOfRage2(unittest.TestCase):
         # had streamed for its camera (world x 100 .. 100 + 0x150): in this fixed arena its margins are never current again and every frame is declined
         prev = self.ram(stage=5, area=2, cam=(0, 100))
         ram = self.ram(stage=5, area=5, cam=(0, 100))
-        L = ["init"] + self.limits() + self.frame_end(1, prev) + self.frame_end(2, prev) + self.frame_end(3, ram) + self.frame_end(4, ram)
+        L = self.start(prev) + self.frame_end(1, prev) + self.frame_end(2, prev) + self.frame_end(3, ram) + self.frame_end(4, ram)
         self.assertEqual(self.served(self.run_script(L + self.render(ram, hs=(0, -100)))), ["decline 2 6"], "the fixed arena keeps the original presentation")
         # a continuous change, stage 2 area 0 -> 1 (neither plane redrawn): at camera 100 the picture's columns 12..54 are kept and nothing left of them, so the left side is
         # empty and the frame is declined; after the camera moves on to 160, the kept columns 12..19 give 64 pixels on the left, and the columns streamed again under the
         # new area (55..62 by the original calls, 65..72 by the lookahead calls) give 24 pixels on the right (column 63 is not streamed yet): left = 78 - 24 = 54
         prev = self.ram(stage=1, area=0)
         nxt = self.ram(stage=1, area=1)
-        L = ["init"] + self.limits() + self.frame_end(1, prev) + self.frame_end(2, prev) + self.frame_end(3, nxt) + self.frame_end(4, nxt)
+        L = self.start(prev) + self.frame_end(1, prev) + self.frame_end(2, prev) + self.frame_end(3, nxt) + self.frame_end(4, nxt)
         self.assertEqual(self.served(self.run_script(L + self.render(nxt))), ["decline 2 6"], "nothing left of the camera is kept across the change")
         n = 5
         for cam in range(108, 168, 8):
@@ -336,7 +343,7 @@ class StreetsOfRage2(unittest.TestCase):
         tail = self.frame_end(3, moved) + self.frame_end(4, moved) + self.render(moved)
         straight = self.served(self.run_script(L + tail))
         saved = self.run_script(L + ["savef %s" % path])
-        self.assertIn("saved 32784", saved)
+        self.assertIn("saved 32792", saved)
         restored = self.served(self.run_script(["init"] + self.limits() + ["loadf %s" % path] + tail))
         self.assertEqual(restored, straight, "a new process restored from the state serves exactly what the uninterrupted run serves")
         # rewind: restore an OLDER state into a process that has moved on (the camera went back with it)
@@ -347,8 +354,8 @@ class StreetsOfRage2(unittest.TestCase):
     def test_load_rejects_a_state_of_another_shape(self):
         L, ram = self.steady()
         path = self.tmp / "state2.bin"
-        out = self.run_script(L + ["savef %s" % path, "loadf %s" % path, "loadmut 0 0 100", "loadmut 15 3 32784", "loadmut 15 2 32784", "loadmut 13 0 32784", "loadmut 13 1 32784",
-                                   "loadmut 3 1 32784", "loadmut 3 0 32784", "loadmut 15 0 32784"])
+        out = self.run_script(L + ["savef %s" % path, "loadf %s" % path, "loadmut 0 0 100", "loadmut 15 3 32792", "loadmut 15 2 32792", "loadmut 13 0 32792", "loadmut 13 1 32792",
+                                   "loadmut 3 1 32792", "loadmut 3 0 32792", "loadmut 15 0 32792"])
         loads = [l for l in out if l.startswith("load ")]
         self.assertEqual(loads, ["load 0", "load 1", "load 1", "load 0", "load 1", "load 0", "load 1", "load 0", "load 1"],
                          "saved; truncated; steady 3; restored; out of the stage with a steady count; restored; odd area word; restored; in the stage with no frame end")
