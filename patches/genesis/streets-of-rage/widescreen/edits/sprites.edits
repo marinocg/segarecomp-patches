@@ -1,0 +1,10 @@
+# Streets of Rage (World): the sprite-piece horizontal window of the game's own sprite builder.
+# Each piece's VDP x was accepted only in 96..479 (screen -32..351); pieces beside the 320-pixel picture were dropped.
+# The window becomes 1..511, every x the VDP can hold (screen -127..383). Presentation only: the builder's object test,
+# object state, collision and timing are unchanged. x = 0 stays rejected (a sprite at x = 0 masks the sprites after it).
+world u16 0x0000b100 0x0060 0x0001
+world u16 0x0000b106 0x01e0 0x0200
+# The fixed HUD mask pair the builder copies first into the sprite table (two 8x32 entries on lines 0..31, x 64 then x 0: the x = 0 entry hides object
+# pieces behind the HUD, and needs a sprite with x != 0 before it on its lines). The first entry's x moves from 64 (screen -64, a visible piece of
+# pattern 0 in a 2:1 view) to 1 (screen -127, outside every view up to 32:9); the mask still has its x != 0 predecessor. Presentation only.
+world u16 0x0000af3c 0x0040 0x0001

@@ -65,6 +65,10 @@
       "state": "eligible",
       "review": "Published in v0.1.0 after the per-file source review (docs/source-review.md)."
     },
+    "genesis/streets-of-rage/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Streets of Rage (World), version 0.1.0. Internal until a maintainer selects it for publication."
+    },
     "genesis/streets-of-rage-2/widescreen": {
       "state": "eligible",
       "review": "Published in v0.1.0 after the per-file source review (docs/source-review.md)."
