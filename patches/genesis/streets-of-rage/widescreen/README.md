@@ -1,6 +1,6 @@
 # Streets of Rage (Genesis, World): Widescreen
 
-> One schema 3 / native ABI 2 mod. **Widescreen 16:9.** While a round is in play, the host presents the real VDP plane columns beside the 320-pixel picture. The game's own sprites are drawn there too: two typed ROM edits widen the game's sprite window exactly to what a 16:9 view can show. All 8 rounds are declared. Round 7 is a fixed-camera round with empty planes beside the picture, so it is declared for sprites only. Round 8 starts at its right end and runs leftward, so the picture is placed at the right of the view there. Gameplay is unchanged: no guest memory is written, no input is read or changed, and enemy creation, collision, timing and progression are the game's own.
+> One schema 3 / native ABI 2 mod. **Widescreen 16:9.** While a round is in play, the host presents the real VDP plane columns beside the 320-pixel picture. The game's own sprites are drawn there too: two typed ROM edits widen the game's sprite window exactly to what a 16:9 view can show. All 8 rounds are declared. Round 7 is a fixed-camera round with empty planes beside the picture, so it is declared for sprites only. Round 8 starts at its right end and runs leftward, so the picture is placed at the right of the view there. Game logic is unchanged: the provider writes no guest memory and reads or changes no input, and enemy creation, collision and progression are the game's own. Guest execution is not cycle-identical: the game's sprite builder now also processes and emits the margin pieces (see "Equivalence with the original game").
 
 **Status: internal source project (version 0.1.0), not published.** [`publication.json`](../../../../publication.json) lists it as `internal`. The package stays internal until a maintainer accepts it. The measured coverage below is bounded by the routes that were played. **It is not a full-game claim.**
 
@@ -15,7 +15,7 @@
 | Geometry claim | `aspect_max = 16:9`. Eight scenes `round-1` .. `round-8`: `scenery` + `actors`, except `round-7` (`actors` only) |
 | Launcher defaults | `[presentation]`: Enhanced Widescreen with the Raw Extension. No aspect is stated, so a player's own aspect choice is never overwritten |
 | Product dependencies | builds with the schema 3 / ABI 2 platform, ADR 0315 (`view_margin` / `view_left`) and ABI minor 2 (`scenery_generic_rows`). The SDK headers are the product's at `scripts/PRODUCT_REF`. Qualified on product `main` at `48eff85` (after v0.12.0) |
-| Package identity | `e0210feb26c243aae5f1c9b7e303c1989defb2a6302fe8bec547381304545162` (this directory). The qualification ran on `619854c166992baafa5faba010be634ca66dc667e004c24f841b71723540126b`, which differs only in source comments: the comment-stripped provider source and the edit data are identical, and both produce the same effective image `d0f490053b6932f3d307837f56b40337828f867e0772444a3010ace23ef961df` |
+| Package identity | `fec574ee67000465ffd21db4aeed03746a7252e5e9f59ee05b86d05a89f4a4f5` (this directory; effective image `d0f490053b6932f3d307837f56b40337828f867e0772444a3010ace23ef961df`). Most qualification runs used `619854c166992baafa5faba010be634ca66dc667e004c24f841b71723540126b`, which differs only in source comments: the comment-stripped provider and the edit data are identical, and both produce the same effective image. The final install, variant build, `diff-run` window and smoke run used this exact identity (see Verification) |
 
 | Original image | SHA-256 |
 |---|---|
@@ -43,13 +43,15 @@ The picture stays the game's native 320 pixels. Each of the game's planes is 64 
 
 Every other round stays centred. The provider keeps no state: the view is rebuilt from guest RAM at each frame end.
 
-**ROM edits (`edits/sprites.edits`): presentation only.** The game's sprite builder accepts a sprite piece only when its VDP x lies in 96..479, that is screen x −32..351, so pieces beside the picture were dropped before they reached the sprite table. Two edits move that window to 19..486 (screen −109..358). That is every piece that can reach a 16:9 view: 39 pixels beside a centred picture, up to 78 pixels on the left of Round 8's placed view, and pieces up to 32 pixels wide. Pieces no 16:9 view can show stay rejected, as before, so they never take a line's sprite or dot budget from the original picture. The object test, object state, collision and timing are unchanged.
+**ROM edits (`edits/sprites.edits`): presentation only.** The game's sprite builder accepts a sprite piece only when its VDP x lies in 96..479, that is screen x −32..351, so pieces beside the picture were dropped before they reached the sprite table. Two edits move that window to 19..486 (screen −109..358). That is every piece that can reach a 16:9 view: 39 pixels beside a centred picture, up to 78 pixels on the left of Round 8's placed view, and pieces up to 32 pixels wide. Pieces no 16:9 view can show stay rejected, as before, so they never take a line's sprite or dot budget from the original picture. The object test, object state and collision are unchanged. Guest execution is not cycle-identical: the builder now processes and emits the margin pieces (see "Sprite capacity" and "Equivalence with the original game").
 
 The third edit concerns the fixed HUD mask pair the builder copies into the sprite table each frame. It is two 8×32 entries on lines 0..31: the first at x 64 (screen −64), the second at x 0, which masks object pieces behind the HUD and needs a non-zero-x sprite before it. In Round 8's placed view the first entry was visible as a stray piece of pattern 0 at the left edge. It moves to x 1 (screen −127, outside every view), and the mask keeps its non-zero predecessor.
 
 Each edit is checked against the original value it replaces, so any other image is refused.
 
-**Why 16:9 and no wider.** The 2:1 window (every x the VDP can hold) was measured first. In crowded Round 3 fights, it let margin pieces push in-picture pieces past the VDP's per-line sprite limit on about 10 times more lines than the 16:9 window (Round 3: 304 lines over 88 frames, against 30 over 10 on the same route). The 16:9 window keeps genuine 16:9 presentation, with every margin sprite a 16:9 view can show. Beyond 2:1 the VDP's 9-bit sprite x cannot reach the right margin at all, and a 21:9 view (522 pixels) exceeds the 512-pixel planes. A view wider than 16:9 is not declared. Asked for one, the host presents the Original picture (verified at 21:9).
+**Why 16:9 and not 2:1.** 2:1 was reassessed with the full sprite window (every x the VDP can hold) and the same verifier. The deciding problem is geometric, not the sprite limits. Round 8 starts with the camera at the level's right end. A 2:1 view needs 128 pixels beside the picture, but the game keeps only 96 loaded on the left. So at the round's start 32 pixels must sit right of the picture, beyond the level's end, where the planes hold fill the original game never shows as part of this level. In the measured run it stayed visible throughout the opening fight (all 67 sampled in-play frames over about 2,000 frames), because the camera does not move until that fight ends. The existing placement mechanism can only choose where the picture sits, not narrow the view, and replacing those columns would need invented scenery. 2:1 is therefore not declared, and 16:9 shows no column beyond the level.
+
+The sprite window was narrowed to match: pieces no 16:9 view can show stay rejected as in the original game. This is not a capacity measure; the additional sprite overflow inside 16:9 is accepted (see "Sprite capacity"). A 21:9 view (522 pixels) would also exceed the 512-pixel planes. A view wider than 16:9 is not declared; asked for one, the host presents the Original picture (verified at 21:9).
 
 ## Widescreen coverage (per round, 16:9, final package)
 
@@ -59,23 +61,39 @@ Each edit is checked against the original value it replaces, so any other image 
   - a trailing cell against what the picture showed earlier;
   - an upcoming cell against what the picture shows when it arrives;
   - raster-split rows line by line.
-- **Classes.** **verified** (equal); **animated** (a word the picture itself showed for that cell, which changes inside the picture); **mismatch** (a word the picture did not show within 240 frames); **unverified** (the cell never reached the picture before the round, the camera's direction or the measurement ended). Counts below are cell observations, summed over both sides.
+- **Classes.** **verified** (equal); **animated** (a word the picture itself showed for that cell, which changes inside the picture); **mismatch** (a word the picture did not show within 240 frames); **unverified** (the cell never reached the picture before the round, the camera's direction or the measurement ended, or a 240-frame window was still running then); **open** (still undecided when the run's last report was written, for a run stopped inside a round). Counts below are cell observations of the presented view (both sides, every side width the placement used), written verified / animated / mismatch / unverified / open.
+- **Cases not compared.** Lines where the verifier cannot use the cell-for-cell comparison are counted and skipped, not classed: lines covered by the game's window plane (the plane A HUD band), lines with column vertical scroll (unsupported by the verifier), and frames without a frame-start VRAM snapshot. Plane rows split by a mid-frame horizontal scroll change (raster split) are not skipped: they are compared line by line. Where a cell changed more often than the verifier's per-cell history holds, the extra pending observations are counted as unverified (pending overflow). The table after the round table lists these per round.
 - **Sprites.** The whole sprite table every frame and a per-line simulation of the VDP's 20-sprite / 320-dot limits, run with and without the pieces the original window would have rejected. **Margin-caused loss** counts the lines (and frames) where a piece inside the original picture is not fully drawn only because of the margin pieces. **Game's own loss** counts the lines where an in-picture piece is lost even without the margin pieces (on the first Round 3 route this equals a vanilla run's count exactly: 413).
 
-| Round | Scene | Reached (camera x) | Plane A verified / mismatch | Plane B verified / animated / mismatch | Margin-caused loss (lines / frames) vs game's own loss (lines) | Result |
+| Round | Scene | Reached (camera x) | Plane A v / a / m / u / o | Plane B v / a / m / u / o | Margin-caused loss (lines / frames) vs game's own loss (lines) | Result |
 |---|---|---|---|---|---|---|
-| 1 | `round-1` | 768..3520, sections 0..3, round end | 8,599,820 / 0 | 8,605,920 / 0 / 0 | 0 / 0 vs 0 | **verified** |
-| 2 | `round-2` | 768..3520, sections 0..3, round end | 10,141,618 / 0 | 9,964,272 / 0 / 0 | 0 / 0 vs 4 (another route: 12 / 4 vs 0) | **verified** |
-| 3 | `round-3` | 768..3520, sections 0..3, round end | 12,671,382 / 0 | 10,873,384 / 1,272,505 / 584 | 20 / 4 vs 413 (another route: 64 / 14 vs 192) | **verified**; plane B animated (see below) |
-| 4 | `round-4` | 768..3520, sections 0..3, round end | 9,877,755 / 0 | 17,088,576 / 0 / 0 | 0 / 0 vs 0 | **verified** |
-| 5 | `round-5` | 768..5056, sections 0..5, round end | 18,005,288 / 0 | 14,394,848 / 0 / 0 | 4 / 2 vs 33 | **verified** |
-| 6 | `round-6` | 768..897 (first section only) | 15,710,688 / 0 | 12,953,760 / 0 / 0 | 0 / 0 vs 0 | **verified for the part reached**; the rest was not reached (see Limitations) |
-| 7 | `round-7` (`actors`) | fixed camera at 768, sections 0..5 | not measurable: no horizontal scroll | not measurable | 0 / 0 vs 88 | **sprites only**: the planes are empty beside the picture (black margins); the game's sprites are shown there |
-| 8 | `round-8` | 4800 down to 128, sections 0..6, left end | 25,129,123 / 0 | 25,217,336 / 0 / 0 | 0 / 0 vs 2 | **verified**, including the right-end placement (left 39..78 px) |
+| 1 | `round-1` | 768..3520, sections 0..3, round end | 8,599,820 / 0 / 0 / 855,740 / 0 | 8,605,920 / 0 / 0 / 861,840 / 0 | 0 / 0 vs 0 | **verified** |
+| 2 | `round-2` | 768..3520, sections 0..3, round end | 10,141,618 / 0 / 0 / 940,074 / 0 | 9,964,272 / 0 / 0 / 1,151,256 / 0 | 0 / 0 vs 4 (another route: 12 / 4 vs 0) | **verified** |
+| 3 | `round-3` | 768..3520, sections 0..3, round end | 12,671,382 / 0 / 0 / 849,214 / 0 | 10,873,384 / 1,272,505 / 584 / 1,381,309 / 0 | 20 / 4 vs 413 (another route: 64 / 14 vs 192) | **verified**; plane B animated; 584 mismatch observations unexplained (see below) |
+| 4 | `round-4` | 768..3520, sections 0..3, round end | 9,877,755 / 0 / 0 / 716,955 / 0 | 17,088,576 / 0 / 0 / 8,988,261 / 0 | 0 / 0 vs 0 | **verified** |
+| 5 | `round-5` | 768..5056, sections 0..5, round end | 18,005,288 / 0 / 0 / 4,236,626 / 0 | 14,394,848 / 0 / 0 / 2,089,262 / 0 | 4 / 2 vs 33 | **verified** |
+| 6 | `round-6` | 768..3407, sections 0..3 (section 3 only up to camera 3407) | 21,045,484 / 0 / 0 / 480 / 7,440,486 | 24,039,100 / 0 / 0 / 234,314 / 7,510,312 | 0 / 0 vs 0 | **verified for the part reached**, no mismatch; the run was stopped inside the round, so its last observations stayed open. Camera x 3407 onward was not reached (see Limitations) |
+| 7 | `round-7` (`actors`) | fixed camera at 768, sections 0..5 | 0 / 0 / 0 / 842,320 / 0 | 0 / 0 / 0 / 16,592,960 / 0 | 0 / 0 vs 88 | **sprites only**: no horizontal scroll, so no margin cell ever reaches the picture (all unverified); the planes are empty beside the picture (black margins); the game's sprites are shown there |
+| 8 | `round-8` | 4800 down to 128, sections 0..6, left end | 25,534,843 / 0 / 0 / 113,035 / 0 | 25,615,712 / 0 / 0 / 159,520 / 0 | 0 / 0 vs 2 | **verified**, including the right-end placement (left 39..78 px) |
 
-**Round 3, plane B.** Inside the picture the game itself rewrites plane B cells on its bottom rows as time passes: 1,776 cells changed about 745,000 times, nearly always back to an earlier word. Margin observations of those cells are classed **animated**. 584 observations (0.004 % of plane B's) showed a word the picture did not show for that cell within the 240-frame window. *Hypothesis, not demonstrated:* these are animation states whose cycle is longer than the window. The composed frames inspected showed no stale or wrong scenery. Plane A is equal everywhere.
+Unverified observations are cells beside the picture that the camera never brought into it: behind the start, past the end, or on the far side when the camera's direction stays fixed. They are not errors and are not claimed as verified.
 
-**Sprite limits.** Where margin-caused loss occurs, a piece inside the original picture is partly missing on a few lines of a single frame, beside a margin piece on the same line. This is the VDP limit that any 16:9 view with the game's real sprites must share. It is rare (at most 14 frames in a 48,000-frame Round 3 route) and far below the game's own overflow on the same routes. The builder's own 80-entry limit is a second, separate effect. In Round 3 the vanilla game itself fills its table on 16 and 20 frames of the two routes; with the margin pieces it fills on 22 and 24 of the same frames (out of about 50,000 each). On those few extra frames the last pieces in the builder's order are not emitted for that frame. Which pieces they were was not measured, so an in-picture piece missing for one frame there cannot be ruled out. No other round reached the limit, with or without the package. No margin piece was removed and the game's sprite builder was not changed beyond the window.
+| Round | Window-plane lines skipped (A / B) | Column-vscroll lines skipped | Raster-split lines compared line by line (A / B) | Pending overflow (A / B) | Frames without frame-start VRAM |
+|---|---|---|---|---|---|
+| 1 | 9,760 / 0 | 0 | 0 / 0 | 0 / 0 | 0 |
+| 2 | 5,552 / 0 | 0 | 0 / 0 | 0 / 0 | 0 |
+| 3 | 4,304 / 0 | 0 | 0 / 0 | 0 / 488,557 | 0 |
+| 4 | 7,752 / 0 | 0 | 0 / 1,795,160 | 0 / 0 | 0 |
+| 5 | 246,528 / 0 | 0 | 0 / 0 | 0 / 0 | 0 |
+| 6 | 0 / 0 | 0 | 0 / 23,488 | 0 / 0 | 0 |
+| 7 | 0 / 0 | 0 | 0 / 0 | 0 / 0 | 0 |
+| 8 | 73,358 / 0 | 0 | 0 / 0 | 0 / 0 | 0 |
+
+No round used column vertical scroll, so that unsupported case skipped nothing.
+
+**Round 3, plane B.** Inside the picture the game itself rewrites plane B cells on its bottom rows as time passes: 1,776 cells changed about 745,000 times, nearly always back to an earlier word. Margin observations of those cells are classed **animated**. 584 observations (0.004 % of plane B's) showed a word the picture did not show for that cell within the 240-frame window. *Hypothesis, not demonstrated:* these are animation states whose cycle is longer than the window. The composed frames inspected showed no stale or wrong scenery. The same rewriting overflowed the verifier's per-cell history 488,557 times; those observations are counted as unverified, not verified. Plane A is equal everywhere.
+
+**Sprite capacity (accepted limitation).** Where margin-caused loss occurs, a piece inside the original picture is partly missing on a few lines of a single frame, beside a margin piece on the same line. This is the VDP limit that any 16:9 view with the game's real sprites must share. It is rare (at most 14 frames in a 48,000-frame Round 3 route) and far below the game's own overflow on the same routes. The builder's own 80-entry limit is a second, separate effect. In Round 3 the vanilla game itself fills its table on 16 and 20 frames of the two routes; with the margin pieces it fills on 22 and 24 of the same frames (out of about 50,000 each). On those few extra frames the last pieces in the builder's order are not emitted for that frame. Which pieces they were was not measured, so an in-picture piece missing for one frame there cannot be ruled out. No other round reached the limit, with or without the package. No margin piece was removed and the game's sprite builder was not changed beyond the window. This extra overflow is accepted for this package: a presentation-only way to show more margin sprites without either limit (the game's 80-entry table and the VDP's per-line budgets) is left to a dedicated future delivery.
 
 **Natural transitions.** The round card's "ROUND n START" text slides in from both sides of the screen; in the wider view it becomes visible a little earlier, at the edges. This is the game's own art, not a reconstruction. Round ends were reached in Rounds 1 to 5 and Round 8 (its left end): the margin beyond the final camera position shows the level's own cells, verified like every other margin cell.
 
@@ -86,11 +104,11 @@ Each edit is checked against the original value it replaces, so any other image 
 
 ## Equivalence with the original game
 
-The requirement is gameplay and perceptual equivalence, not cycle-identical execution. Vanilla and Patched builds were compared under the same scripted input with `segarecomp mod diff-run` (64-frame windows, always with an instruction budget). Long runs used the runtime's existing frame, work-RAM and audio captures.
+The requirement is gameplay and perceptual equivalence, not cycle-identical execution. Guest execution is not cycle-identical, and the evidence below is sampled: windows and runs on the routes played, not the whole game. Vanilla and Patched builds were compared under the same scripted input with `segarecomp mod diff-run` (64-frame windows, always with an instruction budget). Long runs used the runtime's existing frame, work-RAM and audio captures.
 
 **Demonstrated:**
 
-- **Original 4:3 picture.** In every compared window (frames 6000, 12000 and 19000 one-player, and 6000 two-player combat) every Original 4:3 frame digest is identical: 256 of 256 frames.
+- **Original 4:3 picture, sampled.** In every compared window (frames 6000, 12000 and 19000 one-player, and 6000 two-player combat) every Original 4:3 frame digest is identical: 256 of 256 frames. This is sampled equivalence: 4:3 frames were compared in these windows only, not over the whole game.
 - **Game state.** The object table, the main state words and the camera are identical in every window. The only work-RAM differences are the sprite builder's per-frame bookkeeping (its entry count, remaining slots and table write cursor, reset at the start of every frame) and the sprite table it builds. These hold more entries because margin pieces are now accepted.
 - **Long natural play.** In a natural single-player run with a private input-only autopilot (the game's own damage, deaths and timer) through Round 1 to its boss, over 175,000 frames, the state, round and camera logs were identical. Work-RAM page hashes differed only in the three pages holding the sprite structures, the sprite-table buffer and the builder's bookkeeping. With the same instruction budget the Patched build reached 175,300 frames and the vanilla build 175,312: the margin pieces cost about 0.007 % more guest instructions.
 - **Audio, 19,063 frames with the same input** (all counts equal in both builds):
@@ -104,7 +122,7 @@ The requirement is gameplay and perceptual equivalence, not cycle-identical exec
 - **Frame pacing.** Both builds publish the same number of frames for the same input, with identical Original frames, identical game state and the same runtime frame notes. Guest instruction dispatches differ by at most 0.002 % (the builder processes more pieces). The runtime has no per-frame deadline monitor, so the absence of overruns, missed interrupts and slowdown rests on these equalities, not on a direct measurement.
 - **Determinism.** Repeated Patched runs, including save/load and rewind runs, produce identical frames (96 of 96 each).
 
-**Hypothesis, not demonstrated:** the extra guest work of accepting margin pieces moves the timing of 68000→Z80 bus exchanges by fractions of a millisecond. The Z80 then fetches its sample data slightly earlier or later, which explains the non-identical audio samples. This is a legitimate consequence of extending the presentation; no timing compensation was added.
+**Accepted consequence.** The non-identical audio samples are accepted as a consequence of the sprite-window edits, within the behaviour measured above. **Hypothesis, not demonstrated:** the extra guest work of accepting margin pieces moves the timing of 68000→Z80 bus exchanges by fractions of a millisecond. The Z80 then fetches its sample data slightly earlier or later, which explains the non-identical audio samples. This is a legitimate consequence of extending the presentation; no timing compensation was added.
 
 ## Lifecycle
 
@@ -115,29 +133,33 @@ The requirement is gameplay and perceptual equivalence, not cycle-identical exec
 | Replay determinism | identical frames on repeat, with save/load and with rewind |
 | Two players | the second player joins in play; one-player and two-player windows are equivalent to vanilla |
 | A view wider than 16:9 (21:9 requested) | the host presents the Original picture; no partial or stretched presentation |
-| Install and variant | `mod install` (native approval) and `mod variant` succeed for this identity |
+| Install and variant | `mod install` (native approval) and `mod variant` succeed for this exact identity |
 
 After a load or a rewind, the host shows the first frame in the Original layout with its notice "current game state not verified". This is the product's generic rule that a stale widescreen surface is never shown; the next frame is widescreen again.
 
 ## Limitations and deferred features
 
-- 16:9 only. Wider aspects are not declared (see "Why 16:9 and no wider").
-- Round 6 was measured only in its first section (camera 768..897): the private explorer could not get past its first camera lock. Its remaining sections were not covered, and neither was the ending.
+- 16:9 only. 2:1 is not declared because of Round 8's start; wider views are not declared (see "Why 16:9 and not 2:1").
+- Round 6 was measured in sections 0 to 3, up to camera x 3407. The private explorer could not get past a camera lock in section 3 within the bounded attempt (about 80,000 frames held there, with no change to the shipped game). **Unverified:** the rest of section 3 beyond camera x 3407, every later section, and the round's end. The open observations of the stopped run are undecided, not verified.
 - Round 7 has black margins: its planes are empty beside the picture. It is declared for sprites only.
-- Beside a crowded fight, a margin sprite can occasionally make the VDP drop part of an in-picture sprite on a few lines for one frame. In Round 3 the builder's 80-entry table also fills on a handful of extra frames (see "Sprite limits").
+- Beside a crowded fight, a margin sprite can occasionally make the VDP drop part of an in-picture sprite on a few lines for one frame. In Round 3 the builder's 80-entry table also fills on a handful of extra frames (see "Sprite capacity").
 - The audio output is not bit-identical to the original, for the reason above. No audible degradation, missing command or tempo change was measured.
-- Enemy and object creation, spawn distance, collision, timing and progression are the game's own. Enemies waiting just off screen can be visible at the wider edges before the original game would show them.
+- Enemy and object creation, spawn distance, collision and progression are the game's own. Enemies waiting just off screen can be visible at the wider edges before the original game would show them.
 - Other regions and revisions fail closed: the identity is the SHA-256 above, and every ROM edit asserts the original value it replaces.
-- **Deferred:** authored scenery beyond the 512-pixel planes (21:9), virtual sprites beyond the VDP's x range, and an extended HUD.
+- **Deferred:** sprite capacity beyond the game's 80-entry table and the VDP's per-line budgets (a dedicated future delivery); authored scenery beyond the 512-pixel planes (21:9); the product's generic centred HUD once that product change is accepted (no game-specific HUD renderer).
 
 ## Verification (aggregate; the commercial image, frames, audio and traces stay local)
 
-- **Real image, product `main` at `48eff85`**, package identity `619854c1…126b` (comment-only predecessor of `e0210feb…5162`, see above). Every run used `--instruction-budget` and a wall-clock timeout.
-  - The per-round sweep above (8 runs, up to 129,600 frames each).
+- **Real image, product `main` at `48eff85`**, package identity `619854c1…126b` (comment-only predecessor of `fec574ee…a4f5`, see above). Every run used `--instruction-budget` and a wall-clock timeout.
+  - The per-round sweep above (8 runs, up to 165,600 frames each; Round 6 measured again with an improved private explorer).
   - Four `diff-run` windows and a 19,063-frame audio comparison.
   - A natural autopilot run.
   - Save/load, rewind and repeat runs; a 21:9 request.
   - The package reported no fault in any run.
+- **Final identity `fec574ee…a4f5`** (this directory, as committed), product `main` at `48eff85`:
+  - `mod install` (native approval) and `mod variant` succeed; effective image `d0f49005…61df`, as for the qualified identity;
+  - a one-player `diff-run` window at frame 6000 with audio: 64 of 64 Original 4:3 frame digests identical; work-RAM differences only in the builder's entry count and remaining-slot bytes; PCM not bit-identical (accepted above); no mod fault;
+  - a smoke run with the installed package loaded: no fault, and the frame compared at 5000 is identical to the qualified build's.
 - **Unit tests:** `tests/test_streets_of_rage_widescreen.py` runs on fabricated work RAM through the mock ABI 2 host, extended with the minor 2 generic-row call. It checks:
   - every round declared in play and nothing outside play;
   - out-of-range round and section;

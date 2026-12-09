@@ -2,8 +2,9 @@
 # Each piece's VDP x was accepted only in 96..479 (screen -32..351); pieces beside the 320-pixel picture were dropped.
 # The window becomes 19..486 (screen -109..358): every piece that can reach a 16:9 view (39 px beside a centred picture, up to 78 px on the
 # left of Round 8's placed view, pieces up to 32 px wide: 128 - 78 - 31 = 19, 128 + 320 + 39 - 1 = 486) and no piece beyond it. Pieces no supported view shows stay dropped, so they never take
-# a line's sprite or dot budget from the original picture. Presentation only: the builder's object test, object state, collision and timing are
-# unchanged; the compare is the same exclusive upper bound (x < 487).
+# a line's sprite or dot budget from the original picture. Presentation only: the builder's object test, object state and collision are unchanged,
+# and the compare is the same exclusive upper bound (x < 487). Guest execution is not cycle-identical: the builder processes and emits the margin
+# pieces, a little more guest work, and they share the game's 80-entry sprite table and the VDP's per-line limits (README, "Sprite capacity").
 world u16 0x0000b100 0x0060 0x0013
 world u16 0x0000b106 0x01e0 0x01e7
 # The fixed HUD mask pair the builder copies first into the sprite table (two 8x32 entries on lines 0..31, x 64 then x 0: the x = 0 entry hides object
