@@ -34,7 +34,7 @@ header_repair = "genesis-checksum"
 native = 2
 
 [capabilities]
-required = ["memory.read.m68k.work_ram"]
+required = ["memory.read.m68k.work_ram", "scenery.words"]
 
 # The game mode, the planes' scroll words, stage and area (0xFC00..0xFC4F).
 [[memory]]
@@ -42,6 +42,14 @@ revision = "usa"
 space = "m68k.work_ram"
 offset = 64512
 length = 80
+access = "read"
+
+# Stage 6 area 5: the game's copy of the boss arena's sky band (rows 5..12 of a 32-cell-wide map at 0x7000).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 28992
+length = 512
 access = "read"
 
 [geometry]

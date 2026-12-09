@@ -22,26 +22,27 @@ The Genesis planes are 512 pixels wide, wider than the 320-pixel picture, but th
 * **Row streamer** (`src/stream.asm`, `row_origin_a`/`row_origin_b`): vertical scrolling writes its 512-pixel row from 88 pixels left of the camera, not from the camera, matching the same band. The start is never moved left of the area's world x 0.
 * **Chunk guard** (`chunk_d1`/`chunk_d2`/`chunk_d3`): every chunk number the two streamers read from the layout is bounded to the level's 21-entry chunk table. The wider lookahead can read a layout byte past an area's grid, and without the guard a number past the table makes the game read a pointer from unmapped memory (a stop measured in stage 3).
 * **Sprite clip**: the horizontal clip of the three sprite-piece builders becomes the hardware's usable range `[0x20, 0x200)` instead of `[0x60, 0x1C0)`, so the game submits the sprites beside the picture. The Genesis sprite x is 9 bits, so sprites reach at most 64 pixels right of the picture (and 96 on the left).
-* **Provider** (`src/provider.c`): reads the game mode, stage, area and plane A's scroll (read-only), declares a scene per stage for the verified areas, and places the picture: centred where both sides fit the streamed band and the sprite range, never left of the area's world x 0 (at an area start the view stays at x 0 until the camera has moved by the margin). At 2:1 this centring puts exactly 64 pixels on each side, the sprite limit.
+* **Provider** (`src/provider.c`): reads the game mode, stage, area and the planes' scrolls (read-only), declares a scene per stage and places the picture. The camera is plane A's scroll, or plane B's in areas where plane A stays fixed and plane B carries the world. The picture is centred where both sides fit the streamed band and the sprite range, and never placed left of the area's world x 0: at an area start the view stays at x 0 until the camera has moved by the margin. At 2:1 the centred view puts exactly 64 pixels on each side, the sprite limit. Fixed arenas whose surroundings the game draws on both sides stay centred: stage 2 areas 5 and 6, stage 3 area 6, stage 4 areas 2 and 6-10, stage 6 area 2, stage 7 areas 3 and 4.
+* **Boss sky** (stage 6 area 5): plane A holds this arena's night sky as a band exactly 320 pixels wide with nothing beside it. Without help the margins would show the jungle of plane B instead. The provider reads the game's own work-RAM copy of the band and submits two scenery windows that continue it on both sides: the band's end words for the plain rows, and the 4-cell period of its two cloud rows.
 
 `header_repair = "genesis-checksum"` keeps the header checksum consistent with the edited image.
 
 ## Coverage
 
-Every stage was played headless through the private explore tool (stage select, area skip, no fights), and the composed widescreen output was inspected at 2:1 and 16:9, with every area labelled from work-RAM dumps of the same runs.
+Every stage was played through the private explore tool (stage select, area skip, no fights). The composed widescreen output of the SDL viewer was then inspected at 2:1 and at 16:9, every 50 frames from each stage's start to its clear tally. Each area was labelled from work-RAM dumps of the same runs. Areas that last only a few frames (the stage 4 elevator shaft, areas 6-9, about 5 frames each; the stage 7 escalator start, areas 4-7; the stage 8 elevator doors, areas 3 and 4) were sampled densely.
 
-| Stage | Verified areas (scene declared) | Not declared |
+| Stage | Areas | Result |
 |---|---|---|
-| 1 | 0-6 | - |
-| 2 | 0-6 | - |
-| 3 | 0, 2-8 | 1 (the staircase: nothing is drawn beside the stairs, the margins show the plane's flat fill and wrapped rows) |
-| 4 | 0-5, 10, 11 | 6-9 (not reached by the survey) |
-| 5 | 0-5 | - |
-| 6 | 0-4 | 5 (the boss arena's sky is a 320-pixel cut-out) |
-| 7 | 0-3, 8, 9 | 4-7 (not reached by the survey) |
-| 8 | 0, 1, 2, 5 | 3, 4 (not reached by the survey) |
+| 1 | 0-6 | all correct |
+| 2 | 0-6 | all correct |
+| 3 | 0-8 | all correct. Area 1 (staircase) is anchored at world x 0, so its margin is on the right |
+| 4 | 0-11 | all correct. The elevator shaft (areas 5-10) is a 320-pixel room: the game draws black on both sides, as in the original. Area 8 lasts under 5 frames and fell between samples; areas 7 and 9 on both sides of it are correct |
+| 5 | 0-5 | all correct |
+| 6 | 0-5 | all correct. Area 5 uses the boss sky windows |
+| 7 | 0-9 | all correct |
+| 8 | 0-5 | all correct |
 
-In an undeclared area the host keeps its generic presentation (the planes as the game leaves them, centred) and the provider does not place the picture.
+Every area declares its stage's scene.
 
 ## Gameplay
 
@@ -52,9 +53,10 @@ Unchanged. No guest memory is written by the provider. The edits change only whi
 * Only the exact USA image is covered.
 * Sprites reach at most 64 pixels right of the picture (9-bit sprite x). Above 2:1 the right margin would lose sprites, so 2:1 is the declared maximum.
 * At the start of an area whose camera begins at world x 0 the view is aligned left, and the right margin is wider than the sprite range until the camera has moved by the margin.
+* An area's first frame or two, during the game's fade, can show the plane's previous contents in a margin.
 * The camera moving back left by more than about 30 pixels (rare in this game) shows columns streamed for the earlier position.
 * Stage-clear tallies slide in from beyond the picture; their text becomes visible earlier than in the original.
-* The final boss, two-player play and the ending were not covered by the survey.
+* The final boss arena was visited, but no fight was played in it. Two-player play and the ending were not covered.
 
 ## Build
 
