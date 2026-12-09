@@ -47,7 +47,13 @@ length = 6
 access = "read"
 
 [geometry]
-aspect_max = "2:1"
+aspect_max = "16:9"
+
+# The launcher's defaults for the Patched variant: Enhanced Widescreen, Raw Extension (the host then plans the full 16:9 width).
+# They sit below the player's own per-variant choices, and an explicit aspect preference is never changed.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
 
 [[scene]]
 id = "round-1"

@@ -23,7 +23,7 @@
 #define ROUND8_LOADED_LEFT 96  /* the plane columns the game keeps loaded left of the camera (12 cells; measured at the round start) */
 #define RAMP_DEN 6             /* the placement moves at most 1/RAMP_DEN pixel per camera pixel */
 
-/* The rounds verified at 16:9 and 2:1 (README, "Widescreen coverage"): both planes' margin cells equal the same world cells where they became visible after the camera moved, and the composed frames were
+/* The rounds verified at 16:9 (README, "Widescreen coverage"): both planes' margin cells equal the same world cells where they became visible after the camera moved, and the composed frames were
  * inspected. Round 7 is a fixed-camera round whose planes are empty beside the picture: it is declared for the sprites only (`actors`), and its margins stay the planes' own empty cells. */
 static const char *const scene_name[ROUND_COUNT] = {"round-1", "round-2", "round-3", "round-4", "round-5", "round-6", "round-7", "round-8"};
 static const uint8_t scene_scenery[ROUND_COUNT] = {1U, 1U, 1U, 1U, 1U, 1U, 0U, 1U};
@@ -44,8 +44,8 @@ static uint32_t classify(const SegaModHost *h) {
 
 /* Round 8 placement, a pure function of the camera (replay, rewind and load see the same value for the same camera): the planned columns go right of the picture while the camera is at the level's right end,
  * then a slow ramp to the centred layout over RAMP_DEN * margin camera pixels, so the right margin is at most 1/RAMP_DEN of the camera's distance from the end. The left margin never exceeds the
- * ROUND8_LOADED_LEFT columns the game keeps loaded (beyond them the 512-pixel plane holds the fill it wraps to): at 16:9 (39 + 39 = 78 <= 96) no column beyond the level is shown, at 2:1 (126) at most
- * 126 - 96 = 30 of the plane's fill beyond the right end are shown during the first 30 camera pixels of the round. */
+ * ROUND8_LOADED_LEFT columns the game keeps loaded (beyond them the 512-pixel plane holds the fill it wraps to): at 16:9, the widest declared view (39 + 39 = 78 <= 96),
+ * no column beyond the level is shown; a wider margin would be clamped to the same 96 loaded columns. */
 static uint32_t round8_left(int32_t cam, int32_t margin) {
   int32_t d = ROUND8_RIGHT_END - cam;
   const int32_t zone = RAMP_DEN * margin;

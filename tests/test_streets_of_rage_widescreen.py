@@ -140,10 +140,17 @@ class Manifest(unittest.TestCase):
         self.assertEqual([s["id"] for s in m["scene"]], names)
         for s in m["scene"]: self.assertEqual(sorted(s["components"]), ["actors"] if s["id"] == "round-7" else ["actors", "scenery"])
         self.assertIn("static const uint8_t scene_scenery[ROUND_COUNT] = {1U, 1U, 1U, 1U, 1U, 1U, 0U, 1U};", src)
-        self.assertEqual(m["geometry"]["aspect_max"], "2:1")
+        self.assertEqual(m["geometry"]["aspect_max"], "16:9")
         self.assertEqual(m["abi"], {"native": 2, "minor": 2})
         self.assertEqual(m["capabilities"]["required"], ["memory.read.m68k.work_ram", "scenery.words"])
         for r in m["memory"]: self.assertEqual(r["access"], "read")
+
+    def test_launcher_defaults_are_enhanced_widescreen_and_raw_extension(self):
+        # the Patched variant opens in Enhanced Widescreen with the Raw Extension (the host then plans the full 16:9 width); no aspect is stated,
+        # so a player's own aspect preference is never overwritten
+        if tomllib is None: self.skipTest("Python 3.11+ needed")
+        m = tomllib.loads((PROJECT / "mod.toml").read_text())
+        self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "raw"})
 
     def test_rom_edits_are_three_typed_word_edits_inside_the_image(self):
         lines = [l.split() for l in (PROJECT / "edits/sprites.edits").read_text().splitlines() if l.strip() and not l.startswith("#")]
@@ -153,8 +160,11 @@ class Manifest(unittest.TestCase):
             self.assertLess(int(addr, 16), 0x80000)
             self.assertEqual(int(addr, 16) % 2, 0)
             self.assertNotEqual(int(old, 16), int(new, 16))
-        # the sprite-piece window becomes 1..511 and the parked HUD-mask entry keeps a non-zero x
-        self.assertEqual([int(l[4], 16) for l in lines], [0x0001, 0x0200, 0x0001])
+        # the sprite-piece window becomes 19..486 (exclusive bound 487): every piece that can reach a 16:9 view (39 px margins, up to 78 px left
+        # of Round 8's placed view, pieces up to 32 px wide), and the parked HUD-mask entry keeps a non-zero x
+        self.assertEqual([int(l[4], 16) for l in lines], [19, 487, 0x0001])
+        self.assertEqual(128 - 78 - (32 - 1), 19)        # a 32 px piece starting at VDP x 19 reaches screen x -78
+        self.assertEqual(128 + 320 + 39 - 1, 487 - 1)    # a piece starting at VDP x 486 is on screen x 358, the last 16:9 column
 
 
 if __name__ == "__main__":
