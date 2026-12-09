@@ -6,7 +6,7 @@ A candidate becomes a normal patch only through the ordinary path ([releases.md]
 
 ## Comix Zone (USA): `comix-zone-scheduler-compat` (moved to the ordinary path)
 
-The Comix Zone candidate is now an ordinary patch: [`patches/genesis/comix-zone/scheduler-compat/`](../patches/genesis/comix-zone/scheduler-compat/README.md) (SEG-153-T067). Its sources follow the repository layout (`asm/task.asm`, `edits/main.edits`), `mod.toml` declares `license = "MPL-2.0"` and the `author`, and the patch is `eligible` in `publication.json` with a per-file source review. It is selected for patches release v0.7.0 (prepared; it is in the catalog only once that release is published).
+The Comix Zone candidate is now an ordinary patch: [`patches/genesis/comix-zone/scheduler-compat/`](../patches/genesis/comix-zone/scheduler-compat/README.md) (SEG-153-T067). Its sources follow the repository layout (`asm/task.asm`, `edits/main.edits`), `mod.toml` declares `license = "MPL-2.0"` and the `author`, and the patch is `eligible` in `publication.json` with a per-file source review. It was published in patches release [v0.7.0](https://github.com/marinocg/segarecomp-patches/releases/tag/v0.7.0) (2026-12-09) and is listed in `catalog/index-3.json` only (it declares `minimum_product_version` 0.11.0), so the launcher offers it from segarecomp v0.12.0.
 
 | Fact | Value |
 |---|---|

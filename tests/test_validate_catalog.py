@@ -101,8 +101,11 @@ class FormatThree(unittest.TestCase):
     def test_example_keeps_every_format_2_entry_unchanged(self): self.assertEqual(EXAMPLE_3["packages"][:3], EXAMPLE["packages"])
     def test_published_document_validates(self): self.assertEqual(vc.validate_catalog(REAL_3), [])
     def test_published_documents_agree(self): self.assertEqual(vc.cross_format_errors(REAL, REAL_3), [])
-    def test_today_every_published_entry_is_in_both_documents(self):
-        self.assertEqual(REAL_3["packages"], REAL["packages"], "no published entry needs format 3 yet: index-3.json lists exactly the index.json entries")
+    def test_today_index_3_is_index_plus_the_format_3_only_entries(self):
+        # Since patches v0.7.0 one published entry needs format 3 (data-only, minimum_product_version): index-3.json lists every index.json entry unchanged and in order, plus exactly that one.
+        self.assertEqual([p for p in REAL_3["packages"] if p in REAL["packages"]], REAL["packages"], "every format-2 entry is in index-3.json, unchanged and in the same order")
+        only_3 = sorted(f"{p['id']}@{p['version']}" for p in REAL_3["packages"] if p not in REAL["packages"])
+        self.assertEqual(only_3, ["comix-zone-scheduler-compat@0.1.0"], "the format-3-only entries are exactly the published ones that need format 3")
 
     def test_valid_minimums(self):
         for v in ("0.0.0", "0.11.0", "1.2.3", "999999999.999999999.999999999"):
@@ -272,7 +275,7 @@ class BuildCatalog(unittest.TestCase):
         self.assertTrue(set(refs) <= set(by))
         self.assertEqual(by[refs[1]]["minimum_product_version"], "0.11.0")
         data = by[refs[0]]; self.assertEqual((data["trust"], data["executable_code"]), ("data-only", False)); self.assertNotIn("native_abi", data)
-        self.assertEqual([p for p in doc3["packages"] if f"{p['id']}@{p['version']}" not in refs], REAL["packages"], "every published entry is unchanged in index-3.json")
+        self.assertEqual([p for p in doc3["packages"] if f"{p['id']}@{p['version']}" not in refs], REAL_3["packages"], "every published entry is unchanged in index-3.json")
         self.assertEqual(build_catalog.documents(d), docs, "deterministic")
         for rel, text in docs.items(): (d / rel).write_text(text)
         e = []; vc.validate_repository(d, e, {"catalog/index.json": REAL, "catalog/index-3.json": REAL_3}); self.assertEqual(e, [])

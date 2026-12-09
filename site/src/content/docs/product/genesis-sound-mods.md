@@ -1,21 +1,21 @@
 ---
 title: "Genesis sound mods and the audio API (developer preview)"
-description: "Imported copy of the product document docs/product/genesis-sound-mods.md at revision 5403e4e7888f."
+description: "Imported copy of the product document docs/product/genesis-sound-mods.md at revision de311e85f614."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/genesis-sound-mods.md`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/product/genesis-sound-mods.md) at segarecomp revision `5403e4e7888f`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/genesis-sound-mods.md`](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/genesis-sound-mods.md) at segarecomp revision `de311e85f614`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
-Two ways to change a Genesis game's sound, both through the game's **own** sound hardware and driver. Nothing here is a new sound engine, a chip or driver abstraction or a tracker, and nothing knows any game's sound format ([audio architecture](/product/modding-audio-architecture/), ADR [0323](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/decisions/0323-genesis-sound-mod-gate-and-audio-api.md)).
+Two ways to change a Genesis game's sound, both through the game's **own** sound hardware and driver. Nothing here is a new sound engine, a chip or driver abstraction or a tracker, and nothing knows any game's sound format ([audio architecture](/product/modding-audio-architecture/), ADR [0323](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/decisions/0323-genesis-sound-mod-gate-and-audio-api.md)).
 
 1. **Original-hardware sound mods** change the game's sound data or code in the ROM.
 2. **The audio API** lets a Luau script or a C11 (ABI 2) provider ask the game for sounds it already knows, only through mappings the mod declares.
 
 Enhanced host audio (mod-authored digital audio played by the host) does not exist.
 
-The runnable examples use a project-authored synthetic ROM with its own tiny Z80 driver: [`platforms/genesis/sdk/examples/sound`](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/platforms/genesis/sdk/examples/sound/README.md).
+The runnable examples use a project-authored synthetic ROM with its own tiny Z80 driver: [`platforms/genesis/sdk/examples/sound`](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/platforms/genesis/sdk/examples/sound/README.md).
 
 ## 1. Original-hardware sound mods
 
@@ -23,7 +23,7 @@ The runnable examples use a project-authored synthetic ROM with its own tiny Z80
 |---|---|
 | replace a track's or an effect's data, instrument/voice data, DAC samples, a command mapping table | typed, expected-value-asserted [ROM edits](/product/mod-projects/#rom-edits-and-symbols) (`rom-edit-set`), or the same change as a `bps-image` |
 | change which sound the game selects | a typed edit of the selecting instruction, or [injected guest code](/product/mod-projects/#guest-code-injection-header-repair-and-bps-adr-0292-adr-0293) (`guest-asm` in declared free space) |
-| modify the Z80 driver code or its image | the same edits. The modified driver must pass the existing static materialization rules ([ADR 0073](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/decisions/0073-genesis-build-time-z80-materialization-and-ram-backed-code.md), [0134](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/decisions/0134-genesis-z80-structural-code-variants-no-go.md), [0135](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/decisions/0135-static-first-z80-mutation-proof-feasibility.md)). It is compiled ahead of time or its sound CPU is isolated (which the gate rejects); it is **never** interpreted and no Z80 code is decoded at run time |
+| modify the Z80 driver code or its image | the same edits. The modified driver must pass the existing static materialization rules ([ADR 0073](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/decisions/0073-genesis-build-time-z80-materialization-and-ram-backed-code.md), [0134](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/decisions/0134-genesis-z80-structural-code-variants-no-go.md), [0135](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/decisions/0135-static-first-z80-mutation-proof-feasibility.md)). It is compiled ahead of time or its sound CPU is isolated (which the gate rejects); it is **never** interpreted and no Z80 code is decoded at run time |
 
 Every edit asserts the original bytes first: a mismatch is `E_EDIT_EXPECTED_MISMATCH` and nothing is written.
 You have to find your own sites: the product ships no game's offsets, sound ids or formats.
@@ -35,7 +35,7 @@ segarecomp mod diff-run <project|package> --rom <original> --cc <compiler> --sdk
   --frames 64 --first <frame> --budget <instructions> --timeout <seconds> [--input <pad-script>] --audio [--aggregate]
 ```
 
-It builds Vanilla and Modded programs with the unmodified product, runs both headless with the same input and compares frames, state and the canonical PCM digest (`pcm_sha256`: 44,100 Hz stereo s16, [ADR 0075](https://github.com/marinocg/segarecomp/blob/5403e4e7888f35d9680d75bc3f53cb04a4ddea7b/docs/decisions/0075-genesis-audio-mixer-pcm-artifact-and-viewer-presentation.md); it covers the run from reset to the end of the window). `pcm_differs` says whether your change was audible in the window you chose: choose `--first` and `--input` so that your sound plays there.
+It builds Vanilla and Modded programs with the unmodified product, runs both headless with the same input and compares frames, state and the canonical PCM digest (`pcm_sha256`: 44,100 Hz stereo s16, [ADR 0075](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/decisions/0075-genesis-audio-mixer-pcm-artifact-and-viewer-presentation.md); it covers the run from reset to the end of the window). `pcm_differs` says whether your change was audible in the window you chose: choose `--first` and `--input` so that your sound plays there.
 `--audio` adds the sound gate and an `audio` block to the report. The modded program is run twice.
 The gate judges two things: what the build observed (a bounded run with **no pad input** and no mod command) and what **the compared runs** did (their own sound-fault state). A path neither of them executes is **not verified**: give `--input`, `--first` and `--frames` that make every sound you changed actually play, and run the command once per such scenario.
 
