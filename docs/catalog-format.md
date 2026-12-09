@@ -4,8 +4,8 @@ The catalog is a static, machine-readable index of the published packages, in **
 
 | Document | `catalog_format` | Read by | Lists |
 |---|---|---|---|
-| `catalog/index.json` | **2** | every released launcher (the oldest supported one included) and v0.11.0 | every published package that format 2 can represent, exactly as before |
-| `catalog/index-3.json` | **3** | launchers from the first product release that reads format 3 (product ADR 0351) | **every** published package: the same entries with identical fields, plus the ones only format 3 can represent |
+| `catalog/index.json` | **2** | every released launcher up to v0.11.0 (the oldest supported one included); v0.12.0 and later read format 3 | every published package that format 2 can represent, exactly as before |
+| `catalog/index-3.json` | **3** | launchers from v0.12.0, the first product release that reads format 3 (product ADR 0351) | **every** published package: the same entries with identical fields, plus the ones only format 3 can represent |
 
 The JSON Schemas are the contract:
 

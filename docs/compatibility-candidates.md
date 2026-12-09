@@ -6,7 +6,7 @@ A candidate becomes a normal patch only through the ordinary path ([releases.md]
 
 ## Comix Zone (USA): `comix-zone-scheduler-compat` (moved to the ordinary path)
 
-The Comix Zone candidate is now an ordinary patch: [`patches/genesis/comix-zone/scheduler-compat/`](../patches/genesis/comix-zone/scheduler-compat/README.md) (SEG-153-T067). Its sources follow the repository layout (`asm/task.asm`, `edits/main.edits`), `mod.toml` declares `license = "MPL-2.0"` and the `author`, and the patch is `eligible` in `publication.json` with a per-file source review. It is not yet in a release or the catalog.
+The Comix Zone candidate is now an ordinary patch: [`patches/genesis/comix-zone/scheduler-compat/`](../patches/genesis/comix-zone/scheduler-compat/README.md) (SEG-153-T067). Its sources follow the repository layout (`asm/task.asm`, `edits/main.edits`), `mod.toml` declares `license = "MPL-2.0"` and the `author`, and the patch is `eligible` in `publication.json` with a per-file source review. It is selected for patches release v0.7.0 (prepared; it is in the catalog only once that release is published).
 
 | Fact | Value |
 |---|---|
