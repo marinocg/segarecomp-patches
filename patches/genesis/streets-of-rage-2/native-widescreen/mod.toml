@@ -1,4 +1,4 @@
-# Streets of Rage 2 native widescreen: typed edits make the game stream a wider band of both planes and submit sprites beside the picture; a native ABI 2 provider declares verified scenes and places the picture.
+# Streets of Rage 2 native widescreen: typed edits make the game stream a wider band of both planes and submit sprites beside the picture; a native ABI 2 exact-frame provider serves a frame only when every cell beside the picture is shown current by the game's own streaming, places the picture and otherwise declines it.
 # Unpublished source project: not selected by any release, no catalog entry (publication.json). Native code is host code: the user approves the exact package identity.
 [mod]
 id = "streets-of-rage-2-native-widescreen"
@@ -32,28 +32,51 @@ header_repair = "genesis-checksum"
 
 [abi]
 native = 2
+minor = 2
 
 [capabilities]
-required = ["memory.read.m68k.work_ram", "scenery.words"]
+required = ["frame.vdp", "frame.work_ram", "memory.read.m68k.rom", "memory.read.m68k.work_ram", "scenery.words", "state.mod"]
 
-# The game mode, the planes' scroll words, stage and area (0xFC00..0xFC4F).
+[state]
+schema = 1
+
+# The game mode, the planes' scroll words, stage, area, grid width, name-table commands and the streamers' records (0xFC00..0xFC87), read at each frame end.
 [[memory]]
 revision = "usa"
 space = "m68k.work_ram"
 offset = 64512
-length = 80
+length = 136
 access = "read"
 
-# Stage 6 area 5: the game's copy of the boss arena's sky band (rows 5..12 of a 32-cell-wide map at 0x7000).
+# The camera limit of each area (a word offset per stage, then 8 bytes per area), read in render.
 [[memory]]
 revision = "usa"
-space = "m68k.work_ram"
-offset = 28992
-length = 512
+space = "m68k.rom"
+offset = 14742
+length = 522
 access = "read"
 
+# The game's column streamer (writes one 32-cell plane column 0x150 pixels right of -0xFC46), called twice by the edited column routines (src/stream.asm).
+[[symbol]]
+name = "column_streamer"
+revision = "usa"
+address = "0x3be0"
+provenance = "verified"
+
+# The game's row streamer (writes 44 cells of one plane row), called twice by the edited row-origin routines (src/stream.asm).
+[[symbol]]
+name = "row_streamer"
+revision = "usa"
+address = "0x3cca"
+provenance = "verified"
+
 [geometry]
-aspect_max = "2:1"
+aspect_max = "16:9"
+
+# A frame the provider declines keeps no provider scenery: Comfort fills its margins instead of showing the planes' unverified cells.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "comfort"
 
 [[scene]]
 id = "stage-1"

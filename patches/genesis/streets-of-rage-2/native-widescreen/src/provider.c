@@ -1,151 +1,351 @@
 /* Streets of Rage 2 (Genesis, USA): native widescreen for ONE exact image, ONE native ABI 2 provider (strict C11).
  *
  * The picture stays the game's native 320 pixels. The package's typed edits (edits/stream.edits, src/stream.asm) make the game itself keep a wider band of both planes
- * current: its column streamer writes the column 0x1A0 pixels right of each plane's scroll (instead of 0x150) and its row streamer writes the 512-pixel row from 88 pixels
- * left of it, so each 512-pixel plane holds the world from about 95 pixels left of the picture to 96 pixels right of it. The sprite-piece clip of the game's three sprite
- * builders is widened to the hardware's usable range, so the game itself submits the sprites beside the picture (64 pixels at most on the right: the sprite x is 9 bits).
- * The host presents both planes and those sprites beyond the picture. This provider (1) declares the scene, (2) tells the host where the picture sits in the wider view
- * (product ADR 0315) and (3) continues the one 320-pixel sky cut-out (stage 6 area 5) with scenery windows, all as pure functions of the game's own state. It writes no guest memory.
+ * current: each column streamer call is preceded by a second call for the column 0x1A0 pixels right of the plane's scroll (the original writes the one 0x150 right of
+ * it), and its row streamer runs twice (from 88 pixels left of the camera and from 32 pixels right of it), and the sprite-piece clip of the game's three sprite builders is widened so the game itself submits the sprites beside the
+ * picture (64 pixels at most on the right: the sprite x is 9 bits). The host shows both planes and those sprites beyond the picture.
  *
- * Work-RAM facts of this one image (read-only): game mode word 0xFC02 (0x8014 while a stage runs); stage 0xFC42 and area 0xFC44 (index * 2); the horizontal scroll of
- * plane A 0xFC1A and of plane B 0xFC22 (= -scroll x, words), plane A's vertical scroll 0xFC1E. Outside a running stage no scene is declared. */
+ * Fail-closed: the provider SERVES a frame (declares the scene, places the picture and answers every off-picture cell with the plane's own word, product ADR 0320
+ * addendum: scenery_generic_rows) only when it can show that every off-picture cell of that frame holds the world cell the frame's own scroll puts there. Otherwise it
+ * declines the frame's scenery, and the host presents it without provider scenery (the package's default side style, Comfort, then fills the margins).
+ *
+ * How a cell is known to be current (the STREAM TAGS, essential cross-frame state kept in `frame-end` and saved with the state): for each of the game's two plane
+ * drivers (the "A" driver: scroll 0xFC1A/0xFC1E, name table at the address in 0xFC78; the "B" driver, the world camera: 0xFC22/0xFC26, 0xFC7C) a 64 x 32 table holds,
+ * per plane cell, the world cell (x, y) the game last wrote there, or nothing. The game's streamers record the scroll they last streamed for (column: 0xFC80 / 0xFC84;
+ * row: 0xFC82 / 0xFC86); a change of a record at a frame end is one streamer call, whose cells are a pure function of the recorded scroll: the columns 0x1A0 and 0x150 right
+ * of it, 32 rows from the vertical scroll; the row 0xF0 below (or at) the vertical scroll, from the two row starts. Entering an area whose table asks the game to redraw
+ * a plane (bits below) sets that plane's cells to world 0..63 x 0..31; entering one that does not keeps only the cells inside the columns the original game had streamed for its camera (the picture and the original lookahead
+ * column) and inside the rows its picture shows: each area has its own layout, and only what the original game shows is continuous with it;
+ * leaving the running stage clears every tag. A frame is checked against the tags of the two
+ * latest frame ends (a cell must be current in both), so a one-frame offset between the frame's VRAM and the latest frame end can never admit a stale cell.
+ *
+ * Work-RAM facts of this one image (read-only): game mode word 0xFC02 (0x8014 while a stage runs); stage 0xFC42 and area 0xFC44 (index * 2); the layout grid width
+ * 0xFC2C (0 for a one-row layout); the camera limit of each area, a ROM table at 0x3996 (a word offset per stage, then 8 bytes per area, the first the lowest value of
+ * 0xFC22, i.e. minus the largest camera x of the area). Outside a running stage no scene is declared. The provider writes no guest memory. */
 #include <segarecomp_mod_genesis.h>
 
 #define MODE 0xFC02U
 #define MODE_STAGE 0x8014U
 #define STAGE 0xFC42U
 #define AREA 0xFC44U
-#define SCROLL_A 0xFC1AU
-#define SCROLL_B 0xFC22U
+#define GRID_W 0xFC2CU
+#define LIMITS 0x3996U      /* ROM: camera limit table (declared range: 0x3996, 522 bytes) */
+#define LIMITS_END 0x3BA0U
 #define STAGES 8U
-#define AREAS_MAX 12U
-#define BAND_LEFT 95    /* plane pixels left of the picture the edited streamers keep current */
-#define BAND_RIGHT 96   /* plane pixels right of the picture */
-#define SPRITE_RIGHT 64 /* sprites can reach at most 64 pixels right of the picture (9-bit sprite x, x = 0 masks) */
+#define CELLS (64U * 32U)
+#define NONE (-32768)
+#define SPRITE_LEFT 96      /* the widened sprite clip starts 96 pixels left of the picture */
+#define SPRITE_RIGHT 64     /* sprites can reach at most 64 pixels right of the picture (9-bit sprite x) */
+#define MAX_SIDE 40         /* 16:9 (39 pixels per side) is the widest view this package declares */
+#define COL_AHEAD 0x1A0     /* the added column streamer call's lookahead */
+#define COL_ORIG 0x150      /* the original call's lookahead */
+#define ROW_LEFT 88         /* the left row pass starts this far left of the camera (never left of world x 0) */
+#define ROW_RIGHT 32        /* the right row pass starts this far right of the camera, inside the camera's chunk column */
+#define ROW_CELLS 44        /* one row streamer pass writes 44 cells */
+#define ROW_SLACK 16        /* the camera may have moved this far between a row streamer call and the frame end that sees its record */
 
-#define SCROLL_Y_A 0xFC1EU  /* plane A's vertical scroll (the VSRAM value: plane y = line + it) */
-#define SKY 0x7000U         /* stage 6 area 5: the game's 32-cell-wide copy of the boss arena's sky, one 64-byte row per plane row (rows 5..12 hold the band) */
-#define SKY_ROW0 5U
-#define SKY_ROWS 8U
-#define SKY_WAVE 8U         /* the band's two wave rows (10, 11) repeat every 4 cells from column 8 */
-#define SIDE_COLS 17        /* off-picture cells per side the sky windows cover (2:1 at most: 128 extra pixels, one side, plus a partial cell) */
-#define WIN_ROWS 29U        /* 224 lines plus a partial cell */
-
-/* Verified areas per stage: bit n = area n (README, "Coverage"): every area of every stage. */
-static const uint32_t verified[STAGES] = {0x7FU, 0x7FU, 0x1FFU, 0xFFFU, 0x3FU, 0x3FU, 0x3FFU, 0x3FU};
-/* Fixed arenas whose planes do not scroll and whose surroundings the game draws on both sides: the picture stays centred there. Everywhere else the view is anchored to the
- * scrolling plane's camera (see placement). Stage 2 areas 5, 6; stage 3 area 6; stage 4 areas 2, 6..10; stage 6 area 2; stage 7 areas 3, 4. */
-static const uint32_t centred[STAGES] = {0x0U, 0x60U, 0x40U, 0x7C4U, 0x0U, 0x4U, 0x18U, 0x0U};
+/* Areas per stage (bit n = area n): every area of every stage. */
+static const uint16_t areas[STAGES] = {0x7FU, 0x7FU, 0x1FFU, 0xFFFU, 0x3FU, 0x3FU, 0x3FFU, 0x3FU};
+/* The area table's redraw bytes: entering the area, the game redraws the B driver's plane (first) and the A driver's plane (second) from the layout's first two chunks. */
+static const uint16_t redraw[2][STAGES] = {{0x51U, 0x31U, 0x7FU, 0x825U, 0x0DU, 0x05U, 0x009U, 0x03U},
+                                           {0x51U, 0x31U, 0x7FU, 0x825U, 0x0DU, 0x25U, 0x009U, 0x03U}};
 static const char *const scene_names[STAGES] = {"stage-1", "stage-2", "stage-3", "stage-4", "stage-5", "stage-6", "stage-7", "stage-8"};
+static const uint16_t scroll_h[2] = {0xFC1AU, 0xFC22U}, scroll_v[2] = {0xFC1EU, 0xFC26U}, mark_col[2] = {0xFC80U, 0xFC84U}, mark_row[2] = {0xFC82U, 0xFC86U}, nt_cmd[2] = {0xFC78U, 0xFC7CU};
 
-typedef struct ModState { uint32_t unused; } ModState;   /* the view is a pure function of guest state: nothing to save */
+typedef struct Tags { int16_t x[CELLS], y[CELLS]; } Tags;
+typedef struct ModState {
+  Tags cur[2], prev[2];        /* per driver: after the latest frame end, after the one before */
+  uint16_t stage, area;        /* raw words at the latest frame end (valid while `in_stage`) */
+  uint16_t mc[2], mr[2];       /* the streamers' records at the latest frame end */
+  uint16_t in_stage;           /* the latest frame end was in a running stage */
+  uint16_t steady;             /* frame ends in this stage and area, the entry included (saturates at 2): 2 = both tag sets describe it */
+} ModState;
 static ModState st;
-static uint32_t scene_stage;   /* 0 = no verified scene this frame, else 1 + stage index */
-static uint32_t scene_area;
-static int32_t cam;            /* the scrolling plane's camera x at the latest frame end: plane A's, or plane B's where A stays at 0 (B carries the world there) */
-static int32_t cam_a;          /* plane A's camera x */
-static int32_t scroll_y_a;     /* plane A's vertical scroll */
-static uint32_t sky_ok;        /* stage 6 area 5 with its sky band resident: the words below are current */
-static uint16_t sky_edge[SKY_ROWS];      /* per band row, the word the band repeats at its ends (column 0) */
-static uint16_t sky_wave[2][4];          /* the two wave rows' 4-cell period (columns 8..11) */
-static uint16_t win[2][WIN_ROWS * SIDE_COLS];
+#define STATE_BYTES (16U + 4U * 2U * 2U * CELLS)
+
+static uint8_t all_rows[28];
+
+static int32_t s16(uint32_t v) { return (int32_t)(int16_t)(uint16_t)v; }
+static int32_t fdiv(int32_t a, int32_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
+static int32_t fmod_(int32_t a, int32_t b) { return a - b * fdiv(a, b); }
+static uint32_t ru16(const uint8_t *ram, uint32_t a) { return ((uint32_t)ram[a & 0xFFFFU] << 8) | ram[(a + 1U) & 0xFFFFU]; }
+static uint32_t ru32(const uint8_t *ram, uint32_t a) { return (ru16(ram, a) << 16) | ru16(ram, a + 2U); }
+
+static void clear_tags(Tags *t) { uint32_t i; for (i = 0; i < CELLS; ++i) { t->x[i] = NONE; t->y[i] = NONE; } }
+static void put(Tags *t, int32_t wx, int32_t wy) {
+  const uint32_t i = (uint32_t)fmod_(wy, 32) * 64U + (uint32_t)fmod_(wx, 64);
+  t->x[i] = (int16_t)wx; t->y[i] = (int16_t)wy;
+}
+static void drop_row(Tags *t, int32_t wy) {
+  const uint32_t r = (uint32_t)fmod_(wy, 32) * 64U;
+  uint32_t c;
+  for (c = 0; c < 64U; ++c) { t->x[r + c] = NONE; t->y[r + c] = NONE; }
+}
+
+/* the two column streamer calls for the scroll they recorded: world columns (camera + 0x1A0) / 8 and (camera + 0x150) / 8, 32 rows from the vertical scroll */
+static void column_event(Tags *t, int32_t scroll, int32_t vscroll) {
+  const int32_t wx = fdiv(-scroll + COL_AHEAD, 8), wo = fdiv(-scroll + COL_ORIG, 8), wy0 = fdiv(vscroll, 8);
+  int32_t k;
+  for (k = 0; k < 32; ++k) put(t, wx, wy0 + k);
+  for (k = 0; k < 32; ++k) put(t, wo, wy0 + k);
+}
+
+/* the two row-pass starts (pixels) the edited row stream (src/stream.asm) computes for camera x `cam` (>= 0) */
+static int32_t row_left(int32_t cam) { return cam - ROW_LEFT < 0 ? 0 : cam - ROW_LEFT; }
+static int32_t row_right(int32_t cam) { const int32_t cap = (cam & ~0xFF) + 0xF8; return cam + ROW_RIGHT > cap ? cap : cam + ROW_RIGHT; }
+
+/* one row event. The streamer computes its starts from the camera at the moment it runs, which can differ from the camera this frame end reads (the scroll the row
+ * was streamed for is recorded, the camera is not). Both starts are non-decreasing in the camera, so the cells written for EVERY camera within ROW_SLACK pixels of the
+ * frame end's camera are the cells from the start for the largest of those cameras to the end of the pass for the smallest: only those are claimed. The range stops at
+ * world x 0 (the game keeps the camera in its area, which starts there); a frame end whose camera is left of world x 0 drops the row (the original single pass then runs,
+ * and its start is not modelled). */
+static void row_event(Tags *t, int32_t scroll, int32_t wy) {
+  const int32_t cam = -scroll, lo = cam - ROW_SLACK < 0 ? 0 : cam - ROW_SLACK, hi = cam + ROW_SLACK;
+  int32_t c;
+  if (cam < 0) { drop_row(t, wy); return; }
+  for (c = fdiv(row_left(hi), 8); c < fdiv(row_left(lo), 8) + ROW_CELLS; ++c) put(t, c, wy);
+  for (c = fdiv(row_right(hi), 8); c < fdiv(row_right(lo), 8) + ROW_CELLS; ++c) put(t, c, wy);
+}
+
+/* entering an area that does not redraw this plane: each area has its own layout, which continues the previous one only where the original game shows it, so what was
+ * streamed under the previous area is kept only in the columns the original game had streamed for the driver's camera (from the picture's first column to the original
+ * lookahead column) and in the rows the picture shows (wholly or in part) at the change; every other cell is dropped until the game streams it again */
+static void keep_picture(Tags *t, int32_t scroll, int32_t vscroll) {
+  const int32_t x0 = fdiv(-scroll, 8), x1 = fdiv(-scroll + COL_ORIG, 8), y0 = fdiv(vscroll, 8), y1 = fdiv(vscroll + 223, 8);
+  uint32_t i;
+  for (i = 0; i < CELLS; ++i)
+    if (t->y[i] < y0 || t->y[i] > y1 || t->x[i] < x0 || t->x[i] > x1) { t->x[i] = NONE; t->y[i] = NONE; }
+}
+
+static void full(Tags *t) { int32_t x, y; for (y = 0; y < 32; ++y) for (x = 0; x < 64; ++x) put(t, x, y); }
 
 static int rd(const SegaModHost *h, uint32_t offset, uint32_t *value) { *value = 0U; return h->read(SEGA_GEN_SPACE_M68K_WORK_RAM, offset, 2U, value); }
 
-static void read_sky(const SegaModHost *h) {
-  uint32_t r, k, v;
-  sky_ok = 0U;
-  for (r = 0; r < SKY_ROWS; ++r) {
-    if (rd(h, SKY + (SKY_ROW0 + r) * 64U, &v) || v == 0U) return;   /* the band is not (yet) built */
-    sky_edge[r] = (uint16_t)v;
+static int known(uint32_t stage, uint32_t area) {
+  return (stage & 1U) == 0U && (area & 1U) == 0U && stage / 2U < STAGES && area / 2U < 16U && ((areas[stage / 2U] >> (area / 2U)) & 1U) != 0U;
+}
+
+static void frame_end(const SegaModHost *h) {
+  uint32_t mode, stage, area, sc[2], vs[2], mc[2], mr[2], d;
+  int ok = rd(h, MODE, &mode) == 0 && rd(h, STAGE, &stage) == 0 && rd(h, AREA, &area) == 0;
+  for (d = 0; d < 2U && ok; ++d)
+    ok = rd(h, scroll_h[d], &sc[d]) == 0 && rd(h, scroll_v[d], &vs[d]) == 0 && rd(h, mark_col[d], &mc[d]) == 0 && rd(h, mark_row[d], &mr[d]) == 0;
+  st.prev[0] = st.cur[0];
+  st.prev[1] = st.cur[1];
+  if (!ok || mode != MODE_STAGE || !known(stage, area)) {
+    clear_tags(&st.cur[0]); clear_tags(&st.cur[1]);
+    st.in_stage = 0U; st.steady = 0U;
+    return;
   }
-  for (r = 0; r < 2U; ++r)
-    for (k = 0; k < 4U; ++k) {
-      if (rd(h, SKY + (10U + r) * 64U + (SKY_WAVE + k) * 2U, &v)) return;
-      sky_wave[r][k] = (uint16_t)v;
+  if (!st.in_stage || stage != st.stage || area != st.area) {   /* a new area: the game's redraw, no streamer event is attributed to this frame */
+    for (d = 0; d < 2U; ++d)
+      if ((redraw[d ^ 1U][stage / 2U] >> (area / 2U)) & 1U) full(&st.cur[d]);
+      else keep_picture(&st.cur[d], s16(sc[d]), s16(vs[d]));
+    st.steady = 1U;
+  } else {
+    for (d = 0; d < 2U; ++d) {
+      if (mc[d] != st.mc[d]) column_event(&st.cur[d], s16(mc[d]), s16(vs[d]));
+      if (mr[d] != st.mr[d]) {
+        const int down = d == 1U || mr[d] >= st.mr[d];   /* the A driver streams the row above when its vertical scroll decreased; the B driver always the row below */
+        row_event(&st.cur[d], s16(sc[d]), fdiv(s16(mr[d]) + (down ? 0xF0 : 0), 8));
+      }
     }
-  sky_ok = 1U;
+    if (st.steady < 2U) ++st.steady;
+  }
+  for (d = 0; d < 2U; ++d) { st.mc[d] = (uint16_t)mc[d]; st.mr[d] = (uint16_t)mr[d]; }
+  st.stage = (uint16_t)stage; st.area = (uint16_t)area; st.in_stage = 1U;
 }
 
-static void provider_frame_end(const SegaModHost *h) {
-  uint32_t mode, stage, area, scroll, scroll_b, scroll_y;
-  scene_stage = 0U;
-  sky_ok = 0U;
-  if (rd(h, MODE, &mode) || rd(h, STAGE, &stage) || rd(h, AREA, &area) || rd(h, SCROLL_A, &scroll) || rd(h, SCROLL_B, &scroll_b) || rd(h, SCROLL_Y_A, &scroll_y)) return;
-  if (mode != MODE_STAGE || (stage & 1U) != 0U || (area & 1U) != 0U) return;
-  stage /= 2U; area /= 2U;
-  if (stage >= STAGES || area >= AREAS_MAX || ((verified[stage] >> area) & 1U) == 0U) return;
-  scene_stage = stage + 1U;
-  scene_area = area;
-  cam_a = -(int32_t)(int16_t)(uint16_t)scroll;
-  cam = cam_a != 0 ? cam_a : -(int32_t)(int16_t)(uint16_t)scroll_b;
-  scroll_y_a = (int32_t)(int16_t)(uint16_t)scroll_y;
-  if (stage == 5U && area == 5U && cam_a == 0) read_sky(h);
+/* the frame's plane registers must hold one value for the whole picture (base addresses, plane size, scroll modes, display width) */
+static int layout_steady(const SegaGenesisFrameView *v) {
+  static const struct { uint8_t reg, mask; } used[] = {{2U, 0x38U}, {4U, 0x07U}, {11U, 0x07U}, {12U, 0x87U}, {13U, 0x3FU}, {16U, 0x33U}};
+  const uint16_t *ref = v->lines[112].registers;
+  uint32_t line, i;
+  for (line = 0U; line < 224U; ++line)
+    for (i = 0U; i < sizeof used / sizeof used[0]; ++i)
+      if (((v->lines[line].registers[used[i].reg] ^ ref[used[i].reg]) & used[i].mask) != 0U) return 0;
+  return 1;
 }
 
-/* The picture's columns left of it in a view of 2 * margin extra columns: centred where both sides fit the band and the sprites, otherwise shifted toward the side
- * that fits (the band holds BAND_LEFT pixels left and BAND_RIGHT right; sprites reach SPRITE_RIGHT right). Never left of the area's world x 0: at an area's start the
- * game draws the plane from x 0, so the columns left of it are the plane's wrapped right end; the view then stays at x 0 until the camera has moved by the margin. */
-static uint32_t placement(uint32_t margin, int32_t cam, int centre) {
-  const int32_t total = 2 * (int32_t)margin;
-  int32_t left = (int32_t)margin;
-  int32_t right_limit = BAND_RIGHT < SPRITE_RIGHT ? BAND_RIGHT : SPRITE_RIGHT;
-  if (total - left > right_limit) left = total - right_limit;
-  if (left > BAND_LEFT) left = BAND_LEFT;
-  if (!centre && left > cam) left = cam;
-  if (left > total) left = total;
-  if (left < 0) left = 0;
-  return (uint32_t)left;
+typedef struct Check {
+  const Tags *t[2];            /* the driver's tags at the two latest frame ends */
+  int32_t hs[224], vs[224];    /* per line, the frame's scroll unwrapped to the driver's camera */
+  int32_t grid_cells;          /* the layout's width in cells (0 = not bounded by a grid) */
+} Check;
+
+static int32_t unwrap(int32_t value, int32_t near) { return value + 1024 * fdiv(near - value + 512, 1024); }
+
+/* does screen column x hold, on every line, the world cell the frame's scroll maps there, in both tag sets? */
+static int column_current(const Check *c, int32_t x) {
+  uint32_t line, k;
+  for (line = 0U; line < 224U; ++line) {
+    const int32_t wx = fdiv(x - c->hs[line], 8), wy = fdiv((int32_t)line + c->vs[line], 8);
+    uint32_t i;
+    if (wx < 0 || (c->grid_cells > 0 && wx >= c->grid_cells)) return 0;   /* left of the area's first column, or right of its grid */
+    i = (uint32_t)fmod_(wy, 32) * 64U + (uint32_t)fmod_(wx, 64);
+    for (k = 0; k < 2U; ++k)
+      if (c->t[k]->x[i] != wx || c->t[k]->y[i] != wy) return 0;
+  }
+  return 1;
 }
 
-/* Stage 6 area 5: plane A holds the boss arena's night sky as a band 40 cells wide (plane rows 5..12), with nothing beside it, so the generic extension would show the
- * jungle of plane B on both sides of the sky. Two windows (left and right of the picture) continue the band with its own words: its end column for the plain rows and
- * the 4-cell period of its two wave rows; every other plane-A cell beside the picture is the empty word 0, as the plane itself holds there. */
-static uint16_t sky_word(int32_t c, uint32_t row) {
-  if (row < SKY_ROW0 || row >= SKY_ROW0 + SKY_ROWS) return 0U;
-  if (row == 10U || row == 11U) return sky_wave[row - 10U][(uint32_t)(c < 0 ? c : c - 40 + 2) & 3U];
-  return sky_edge[row - SKY_ROW0];
+static int prepare_check(Check *c, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const uint8_t *ram, unsigned plane, uint32_t driver) {
+  const int32_t near_h = s16(ru16(ram, scroll_h[driver])), near_v = s16(ru16(ram, scroll_v[driver]));
+  uint32_t line;
+  c->t[0] = &st.cur[driver]; c->t[1] = &st.prev[driver];
+  c->grid_cells = (int32_t)(ru16(ram, GRID_W) & 0x7FU) * 32;
+  for (line = 0U; line < 224U; ++line) {
+    int32_t h = 0, w = 0;
+    if (vdp->read_hscroll(v->vram, v->lines[line].registers, plane, line, &h) != 0 || vdp->read_vscroll(v->lines[line].vsram, v->lines[line].registers, plane, 0U, &w) != 0) return 0;
+    c->hs[line] = unwrap(h, near_h);
+    c->vs[line] = unwrap(w, near_v);
+  }
+  return 1;
 }
 
-static void submit_sky(const SegaGenesisRenderApi *render) {
-  const int32_t y0 = scroll_y_a >= 0 ? scroll_y_a / 8 : -((7 - scroll_y_a) / 8);   /* floor */
-  uint32_t r, k;
-  int32_t c;
-  for (r = 0; r < WIN_ROWS; ++r)
-    for (c = 0; c < SIDE_COLS; ++c) {
-      const uint32_t row = (uint32_t)(y0 + (int32_t)r) & 31U;
-      win[0][r * SIDE_COLS + (uint32_t)c] = sky_word(c - SIDE_COLS, row);
-      win[1][r * SIDE_COLS + (uint32_t)c] = sky_word(40 + c, row);
-    }
-  for (k = 0; k < 2U; ++k) (void)render->scenery_window(0U, k == 0U ? -SIDE_COLS : 40, y0, (uint32_t)SIDE_COLS, WIN_ROWS, win[k]);
+static uint32_t nt_base(uint32_t cmd) { return ((cmd >> 16) & 0x3FFFU) | ((cmd & 3U) << 14); }
+
+static int rom16(const SegaModHost *h, uint32_t a, int32_t *value) {
+  uint32_t v = 0U;
+  if (a < LIMITS || a + 2U > LIMITS_END || h->read(SEGA_GEN_SPACE_M68K_ROM, a, 2U, &v) != SEGA_MOD_OK) return 0;
+  *value = s16(v);
+  return 1;
 }
 
-static void provider_render(const SegaModHost *h) {
-  uint32_t m = 0U;
+/* the largest camera x of the area (minus its 0xFC22 limit) */
+static int area_end(const SegaModHost *h, uint32_t stage, uint32_t area, int32_t *cam_max) {
+  int32_t off = 0, limit = 0;
+  const int32_t entry = (int32_t)(LIMITS + 2U * stage);
+  if (!rom16(h, (uint32_t)entry, &off) || entry + off < 0 || !rom16(h, (uint32_t)(entry + off) + 8U * area, &limit)) return 0;
+  *cam_max = -limit;
+  return 1;
+}
+
+static void render(const SegaModHost *h) {
   const SegaGenesisFeatures *features = (const SegaGenesisFeatures *)h->platform_features;
   const SegaGenesisRenderApi *render;
-  if (scene_stage == 0U || features == NULL || features->size < sizeof(SegaGenesisFeatures) || features->render == NULL) return;
-  render = features->render;
-  { const char *n = scene_names[scene_stage - 1U]; uint32_t len = 0U; while (n[len] != 0) ++len; (void)render->scene(n, len); }
-  if (render->view_margin != NULL && render->view_left != NULL && render->view_margin(&m) == 0 && m != 0U) {
-    (void)render->view_left(placement(m, cam, (int)((centred[scene_stage - 1U] >> scene_area) & 1U)), m);
-    if (sky_ok && render->scenery_window != NULL) submit_sky(render);
+  const SegaGenesisFrameView *v;
+  const SegaGenesisVdpHelpers *vdp;
+  const uint8_t *ram;
+  static Check chk[2];
+  uint32_t want, stage, area, plane, driver[2], d;
+  int32_t side, lim, lmax, rmax, lo, hi, left, x, cam_max = 0;
+  if (features == NULL || features->size < sizeof(SegaGenesisFeatures) || features->render == NULL || features->frame == NULL || features->vdp == NULL) return;
+  render = features->render; v = features->frame; vdp = features->vdp; ram = v->work_ram;
+  if (render->view_left == NULL || render->decline == NULL || render->scenery_generic_rows == NULL || render->scene == NULL) return;
+  if (ram == NULL || v->vram == NULL || v->lines == NULL) return;
+  want = v->requested & SEGA_GEN_COMPONENT_SCENERY;
+  side = (int32_t)v->side;
+  if (want == 0U || side <= 0) return;   /* Original or exact 4:3: nothing beside the picture */
+  stage = ru16(ram, STAGE); area = ru16(ram, AREA);
+  if (ru16(ram, MODE) != MODE_STAGE || !known(stage, area)) { (void)render->decline(want, SEGA_GEN_REASON_UNSUPPORTED_SCENE); return; }
+  if (side > MAX_SIDE || v->height != 224U || v->line_count < 224U || !st.in_stage || st.steady < 2U || st.stage != stage || st.area != area) {
+    (void)render->decline(want, SEGA_GEN_REASON_BAD_STATE);   /* wider than declared, another picture height, or an area the two latest frame ends did not both describe */
+    return;
   }
+  stage /= 2U; area /= 2U;
+  if (!layout_steady(v) || vdp->vscroll_is_per_column(v->lines[112].registers) != 0 || (v->lines[112].registers[16] & 0x33U) != 0x01U) {
+    (void)render->decline(want, SEGA_GEN_REASON_BAD_SCROLL);   /* a raster change of the plane layout, per-column vertical scroll, or a plane that is not 64 x 32 cells */
+    return;
+  }
+  for (plane = 0U; plane < 2U; ++plane) {   /* which driver streams into this VDP plane: the one whose name-table address it shows */
+    const uint32_t base = plane == 0U ? ((uint32_t)(v->lines[112].registers[2] & 0x38U) << 10) : ((uint32_t)(v->lines[112].registers[4] & 0x07U) << 13);
+    driver[plane] = 2U;
+    for (d = 0; d < 2U; ++d)
+      if (nt_base(ru32(ram, nt_cmd[d])) == base) driver[plane] = d;
+    if (driver[plane] == 2U || (plane == 1U && driver[1] == driver[0]) || !prepare_check(&chk[plane], v, vdp, ram, plane, driver[plane])) {
+      (void)render->decline(want, SEGA_GEN_REASON_BAD_STATE);
+      return;
+    }
+  }
+  for (plane = 0U; plane < 2U; ++plane)   /* the frame itself: every cell of the picture must be the world cell the tags predict, or the frame is a transition */
+    for (x = 0; x < 320; x += x == 312 ? 7 : 8)
+      if (!column_current(&chk[plane], x)) { (void)render->decline(want, SEGA_GEN_REASON_MISMATCH); return; }
+  lim = 2 * side;
+  for (lmax = 0; lmax < lim && lmax < SPRITE_LEFT; ++lmax) {   /* the band left of the picture that both planes hold */
+    for (plane = 0U; plane < 2U; ++plane)
+      if (!column_current(&chk[plane], -1 - lmax)) break;
+    if (plane < 2U) break;
+  }
+  for (rmax = 0; rmax < lim && rmax < SPRITE_RIGHT; ++rmax) {
+    for (plane = 0U; plane < 2U; ++plane)
+      if (!column_current(&chk[plane], 320 + rmax)) break;
+    if (plane < 2U) break;
+  }
+  {   /* never beyond the world the game shows at the area's largest camera x */
+    const int32_t cam = -s16(ru16(ram, scroll_h[1]));
+    if (!area_end(h, stage, area, &cam_max)) { (void)render->decline(want, SEGA_GEN_REASON_BAD_STATE); return; }
+    if (rmax > cam_max - cam) rmax = cam_max - cam < 0 ? 0 : cam_max - cam;
+  }
+  lo = lim - rmax;
+  hi = lmax;
+  if (lo > hi) { (void)render->decline(want, SEGA_GEN_REASON_MISMATCH); return; }
+  left = side < lo ? lo : (side > hi ? hi : side);
+  { const char *n = scene_names[stage]; uint32_t len = 0U; while (n[len] != 0) ++len; (void)render->scene(n, len); }
+  (void)render->view_left((uint32_t)left, (uint32_t)side);
+  for (d = 0; d < sizeof all_rows; ++d) all_rows[d] = 0xFFU;
+  (void)render->scenery_generic_rows(0U, all_rows, 224U, sizeof all_rows);
+  (void)render->scenery_generic_rows(1U, all_rows, 224U, sizeof all_rows);
 }
+
+static void reset(void);
 
 static int provider_init(void *state, const SegaModHost *host) {
   (void)state;
+  reset();
   return host->platform == SEGA_MOD_PLATFORM && host->platform_features != NULL ? 0 : 1;
+}
+
+static void reset(void) {
+  uint32_t d;
+  for (d = 0; d < 2U; ++d) { clear_tags(&st.cur[d]); clear_tags(&st.prev[d]); st.mc[d] = 0U; st.mr[d] = 0U; }
+  st.stage = 0U; st.area = 0U; st.in_stage = 0U; st.steady = 0U;
 }
 
 static void provider_phase(void *state, const SegaModHost *host) {
   (void)state;
-  if (host->phase == SEGA_MOD_PHASE_RESET) scene_stage = 0U;
-  else if (host->phase == SEGA_MOD_PHASE_FRAME_END) provider_frame_end(host);
-  else if (host->phase == SEGA_MOD_PHASE_RENDER) provider_render(host);
+  if (host->phase == SEGA_MOD_PHASE_RESET) reset();
+  else if (host->phase == SEGA_MOD_PHASE_FRAME_END) frame_end(host);
+  else if (host->phase == SEGA_MOD_PHASE_RENDER) render(host);
 }
 
-static const SegaModProvider provider = {sizeof(SegaModProvider), SEGA_MOD_ABI_MAJOR, 0U, SEGA_MOD_PLATFORM, "streets-of-rage-2-native-widescreen", 1U, provider_init, provider_phase, NULL, NULL, NULL,
+/* state.mod (schema 1): eight header words, then the four tag tables (cur A, cur B, prev A, prev B; x then y), all big-endian */
+static void put16(uint8_t **p, uint32_t v) { (*p)[0] = (uint8_t)(v >> 8); (*p)[1] = (uint8_t)v; *p += 2; }
+static uint32_t get16(const uint8_t **p) { const uint32_t v = ((uint32_t)(*p)[0] << 8) | (*p)[1]; *p += 2; return v; }
+
+static int provider_save(void *state, uint8_t *out, uint32_t cap, uint32_t *len) {
+  const Tags *t[4] = {&st.cur[0], &st.cur[1], &st.prev[0], &st.prev[1]};
+  uint8_t *p = out;
+  uint32_t k, i;
+  (void)state;
+  if (cap < STATE_BYTES) return 1;
+  put16(&p, st.stage); put16(&p, st.area); put16(&p, st.mc[0]); put16(&p, st.mc[1]); put16(&p, st.mr[0]); put16(&p, st.mr[1]); put16(&p, st.in_stage); put16(&p, st.steady);
+  for (k = 0; k < 4U; ++k) {
+    for (i = 0; i < CELLS; ++i) put16(&p, (uint16_t)t[k]->x[i]);
+    for (i = 0; i < CELLS; ++i) put16(&p, (uint16_t)t[k]->y[i]);
+  }
+  *len = STATE_BYTES;
+  return 0;
+}
+
+static int provider_load(void *state, const uint8_t *in, uint32_t len) {
+  Tags *t[4] = {&st.cur[0], &st.cur[1], &st.prev[0], &st.prev[1]};
+  const uint8_t *p = in;
+  uint32_t head[8], k, i;
+  (void)state;
+  if (len != STATE_BYTES) return 1;
+  for (k = 0; k < 8U; ++k) head[k] = get16(&p);
+  if (head[6] > 1U || head[7] > 2U || (head[6] == 0U && head[7] != 0U) || (head[6] == 1U && head[7] == 0U) || (head[6] == 1U && !known(head[0], head[1]))) return 1;
+  st.stage = (uint16_t)head[0]; st.area = (uint16_t)head[1]; st.mc[0] = (uint16_t)head[2]; st.mc[1] = (uint16_t)head[3]; st.mr[0] = (uint16_t)head[4]; st.mr[1] = (uint16_t)head[5];
+  st.in_stage = (uint16_t)head[6]; st.steady = (uint16_t)head[7];
+  for (k = 0; k < 4U; ++k) {
+    for (i = 0; i < CELLS; ++i) t[k]->x[i] = (int16_t)(uint16_t)get16(&p);
+    for (i = 0; i < CELLS; ++i) t[k]->y[i] = (int16_t)(uint16_t)get16(&p);
+  }
+  return 0;
+}
+
+static const SegaModProvider provider = {sizeof(SegaModProvider), SEGA_MOD_ABI_MAJOR, 2U, SEGA_MOD_PLATFORM, "streets-of-rage-2-native-widescreen", 1U, provider_init, provider_phase, NULL, provider_save, provider_load,
                                          {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}};
 
 const SegaModProvider *segarecomp_mod_provider(void **state_out) {

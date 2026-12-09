@@ -1,64 +1,82 @@
 # Streets of Rage 2 Native Widescreen
 
-> Native widescreen for Streets of Rage 2 (Genesis, USA), up to 2:1. The game itself keeps a wider band of both background planes current, its sprite builders submit enemies and objects beside the picture, and a small native provider places the picture in the wider view.
+> Native widescreen for Streets of Rage 2 (Genesis, USA), **16:9 only, fail-closed**. Small typed edits make the game itself keep a wider band of both background planes current and submit the sprites beside the picture. A read-only native provider shows that band in a frame only when it can prove that every cell beside the picture is the world cell the frame's own scroll puts there. Every other frame (transitions, fades, fixed arenas, parallax bands, backward camera movement) keeps the original presentation. The measured coverage below is bounded by the routes that were played: **it is not a full-game widescreen claim.**
 
 | | |
 |---|---|
 | Platform | Sega Genesis / Mega Drive |
-| Revision | USA |
-| Package schema | 3 (`mod.toml`), native ABI 2 |
-| Package | `streets-of-rage-2-native-widescreen` 0.1.0 |
-| Supported target | 16:9 to 2:1 (`aspect_max = "2:1"`) |
-| Suggested presentation | Enhanced Gameplay, side style Raw, ratio 16:9 or 2:1 |
+| Revision | the one image below (USA). A title, region or file name is never an identity |
+| Package | `streets-of-rage-2-native-widescreen` 0.1.0, schema 3 (`mod.toml`), native ABI 2 (minor 2). Trusted native C11 source: executable, **not sandboxed**; the user approves this exact package identity |
+| Required capabilities | `frame.vdp`, `frame.work_ram`, `memory.read.m68k.rom`, `memory.read.m68k.work_ram`, `scenery.words`, `state.mod`. No function hook, no virtual sprites, no authored scenery |
+| Guest memory | the provider **reads** two declared ranges (a 136-byte work-RAM block with the game mode, stage, area, plane scrolls and streamer records; a 522-byte ROM table with each area's camera limit) and **writes nothing** |
+| Geometry claim | `aspect_max = 16:9`, eight scenes `stage-1` … `stage-8` (`scenery`, `actors`), served per frame only when proven. 21:9, 32:9 and 2:1 are **not** declared |
+| Presentation | Enhanced Gameplay, side style Comfort (the margins of a declined frame are filled by the host) |
+| Product dependencies | schema 3 / ABI 2 platform with ADR 0315 placement (`view_left`) and the ADR 0320 generic scenery rows. With product task SEG-153-T073 (ADR 0353) the status-bar HUD stays centred in the view whatever the placement; older hosts show it at the placed picture's top edge. Measured on product `a6d886b` (SEG-153-T073) |
 | Publication | internal (unpublished source project, see `publication.json`) |
 
-The package applies only to the image with SHA-256 `4a314edbfee92282850fe95c4c764921916efd9d3c2277fdec2581279b1369b1`; anything else is refused by digest. It contains no game data: the edits name sites and their original values, and the build reads every byte from your own image.
+| Original image | SHA-256 |
+|---|---|
+| Streets of Rage 2 (USA) | `4a314edbfee92282850fe95c4c764921916efd9d3c2277fdec2581279b1369b1` |
+
+Anything else is refused by digest. The package contains no game data: the edits name sites and their original values, and the build reads every byte from your own image. `header_repair = "genesis-checksum"` keeps the header checksum consistent with the edited image.
 
 ## How it works
 
-The Genesis planes are 512 pixels wide, wider than the 320-pixel picture, but the original game only keeps the columns it is about to show current. The package changes what the game streams, so that the planes the host presents beside the picture already hold the right world:
+The Genesis planes are 512 pixels wide, wider than the 320-pixel picture, but the original game keeps current only the columns it is about to show. The edits change what the game streams; the provider decides, frame by frame, whether the result may be shown.
 
-* **Column streamer** (`edits/stream.edits`): the column it writes when a plane scrolls lies 0x1A0 pixels right of the plane's scroll, not 0x150. Each plane then holds the world from about 95 pixels left of the picture to 96 pixels right of it.
-* **Row streamer** (`src/stream.asm`, `row_origin_a`/`row_origin_b`): vertical scrolling writes its 512-pixel row from 88 pixels left of the camera, not from the camera, matching the same band. The start is never moved left of the area's world x 0.
-* **Chunk guard** (`chunk_d1`/`chunk_d2`/`chunk_d3`): every chunk number the two streamers read from the layout is bounded to the level's 21-entry chunk table. The wider lookahead can read a layout byte past an area's grid, and without the guard a number past the table makes the game read a pointer from unmapped memory (a stop measured in stage 3).
-* **Sprite clip**: the horizontal clip of the three sprite-piece builders becomes the hardware's usable range `[0x20, 0x200)` instead of `[0x60, 0x1C0)`, so the game submits the sprites beside the picture. The Genesis sprite x is 9 bits, so sprites reach at most 64 pixels right of the picture (and 96 on the left).
-* **Provider** (`src/provider.c`): reads the game mode, stage, area and the planes' scrolls (read-only), declares a scene per stage and places the picture. The camera is plane A's scroll, or plane B's in areas where plane A stays fixed and plane B carries the world. The picture is centred where both sides fit the streamed band and the sprite range, and never placed left of the area's world x 0: at an area start the view stays at x 0 until the camera has moved by the margin. At 2:1 the centred view puts exactly 64 pixels on each side, the sprite limit. Fixed arenas whose surroundings the game draws on both sides stay centred: stage 2 areas 5 and 6, stage 3 area 6, stage 4 areas 2 and 6-10, stage 6 area 2, stage 7 areas 3 and 4.
-* **Boss sky** (stage 6 area 5): plane A holds this arena's night sky as a band exactly 320 pixels wide with nothing beside it. Without help the margins would show the jungle of plane B instead. The provider reads the game's own work-RAM copy of the band and submits two scenery windows that continue it on both sides: the band's end words for the plain rows, and the 4-cell period of its two cloud rows.
+* **Column streamer** (`edits/stream.edits`, `src/stream.asm` `column_a`/`column_b`): each of the two call sites of the game's column streamer calls a routine that first streams the column 0x1A0 pixels right of the plane's scroll (80 pixels beyond the original lookahead), then makes **the original call with the original inputs, last**. The streamer itself is not edited. The original column (0x150) is therefore always written as in the original game, after the added one.
+* **Row streamer** (`row_origin_a`/`row_origin_b`): vertical scrolling writes its rows in two passes, from 88 pixels left of the camera (never left of the area's world x 0) and from 32 pixels right of it (inside the camera's 256-pixel chunk), so the rows cover the same band.
+* **Chunk guard** (`chunk_d1`/`chunk_d2`/`chunk_d3`): every chunk number the row streamer reads from the layout is bounded to the level's 21-entry chunk pointer table. This is **memory safety only**: a lookahead read past an area's grid would otherwise make the game build cells from a pointer read past the table. A bounded number writes a blank-chunk cell; the provider never shows such a cell, because it never shows anything right of the area's grid or right of the world the game shows at the area's largest camera position.
+* **Sprite clip**: the horizontal clip of the three sprite-piece builders becomes the hardware's usable range `[0x20, 0x200)` instead of `[0x60, 0x1C0)`, so the game itself submits sprites beside the picture: at most 64 pixels right of it (the sprite x is 9 bits) and 96 left of it. No virtual sprites.
+* **Provider** (`src/provider.c`, read-only): keeps, per plane driver, a table of which world cell each plane cell last received (the stream tags). The tags are a pure function of the streamers' own records and of the area changes it saw at the frame ends: the two column calls, the two row passes (only the cells written for every camera within 16 pixels of the frame end's camera, because the row passes start from the camera at the moment of the call), a full redraw on entering an area whose table asks the game to redraw a plane, and, on entering one that does not, only the columns and rows the original game shows. A frame is served only if (1) the game is in a running stage and area of this image, and the two latest frame ends both describe that area; (2) the plane layout registers are steady over the picture, the planes are 64 × 32 cells, and vertical scroll is not per column; (3) both VDP planes are shown by two distinct drivers; (4) **every cell of the native picture, on every line, is the world cell the tags predict in both of the two latest frame ends** (a transition, fade, parallax band or backward move fails here); (5) a placement exists whose left side lies within the band both planes hold and within 96 pixels, and whose right side lies within the band, within 64 pixels (the sprite limit) and within the world the game shows at the area's largest camera position. The picture is centred when both sides fit and otherwise moved as little as needed; if no placement fits, the frame is declined. A served frame answers every off-picture cell with the plane's own word (ADR 0320 `scenery_generic_rows`).
+* **HUD**: the status bar is the VDP window plane over the top five cell rows. With ADR 0353 the host keeps it centred while the scenery behind it follows the picture.
 
-* **HUD**: the status bar is the VDP window plane over the top five cell rows. With a segarecomp build that includes ADR 0353, the host keeps it at the centre of the view whatever the placement, while the scenery behind it follows the picture. Older hosts show it at the placed picture's top edge.
+## Coverage (16:9)
 
-`header_repair = "genesis-checksum" keeps the header checksum consistent with the edited image.
+Four classes are kept apart. **Explored**: reached on a private exploration route (stage select, area skip, no fights). **Ground-truth checked**: frames of that route fed through this provider and checked against the game's own planes (see below). **Visually verified**: composed 16:9 frames of the final package inspected. **Gameplay-validated**: reached by deterministic combat play with the final edits and compared with the vanilla game.
 
-## Coverage
+**Ground truth.** On every frame of the routes, each off-picture cell the provider served was compared with what the original picture shows for the same world cell of the same area whenever the camera brings it on screen (settled frames only: two frame ends after an area change, display on, palette not black, VDP scroll equal to the game's camera). A served frame is **unsound** if any served margin cell contradicts that evidence. Result on the final package: **0 unsound frames** on the exploration routes of all eight stages (23,969 frames) and on the 13,377-frame combat route.
 
-Every stage was played through the private explore tool (stage select, area skip, no fights). The composed widescreen output of the SDL viewer was then inspected at 2:1 and at 16:9, every 50 frames from each stage's start to its clear tally. Each area was labelled from work-RAM dumps of the same runs. Areas that last only a few frames (the stage 4 elevator shaft, areas 6-9, about 5 frames each; the stage 7 escalator start, areas 4-7; the stage 8 elevator doors, areas 3 and 4) were sampled densely.
+Served frames per area on the exploration routes (the rest are declined and keep the original presentation):
 
-| Stage | Areas | Result |
-|---|---|---|
-| 1 | 0-6 | all correct |
-| 2 | 0-6 | all correct |
-| 3 | 0-8 | all correct. Area 1 (staircase) is anchored at world x 0, so its margin is on the right |
-| 4 | 0-11 | all correct. The elevator shaft (areas 5-10) is a 320-pixel room: the game draws black on both sides, as in the original. Area 8 lasts under 5 frames and fell between samples; areas 7 and 9 on both sides of it are correct |
-| 5 | 0-5 | all correct |
-| 6 | 0-5 | all correct. Area 5 uses the boss sky windows |
-| 7 | 0-9 | all correct |
-| 8 | 0-5 | all correct |
+| Stage | Areas explored | Served (share of the area's frames) | Declined whole |
+|---|---|---|---|
+| 1 | 0-6 | 0: 67 %, 1: 40 %, 4: 17 %, 5: 83 % | 2, 3, 6 |
+| 2 | 0-6 | 0: 56 %, 4: 26 %, 5: 7 % | 1, 2, 3, 6 (fixed arenas) |
+| 3 | 0-8 | 0: 60 %, 2: 50 %, 3: 74 %, 4: 4 %, 5: 34 %, 6: 8 % | 1, 7, 8 |
+| 4 | 0-11 | 0: 44 %, 3: 8 % | 1, 2, 4-11 (including the elevator shaft, areas 5-10, a 320-pixel room). **Area 8 lasts a few frames and is not verified** |
+| 5 | 0-5 | 0: 9 %, 2: 9 % | 1, 3, 4, 5 |
+| 6 | 0-5 | none | all: per-line parallax bands in plane A cannot be proven current. The final arena's sky (area 5) is plane A content the game never streams beside the picture: declined |
+| 7 | 0-9 | none | all |
+| 8 | 0-5 | none | all |
 
-Every area declares its stage's scene.
+The dominant decline reasons are fixed arenas (the camera does not move, so the game never streams the band), per-line parallax (lines whose scroll is not the camera's), vertical-scroll rows that have not been streamed yet, backward camera movement and every area's first two frame ends. An area's widescreen therefore appears after the camera has moved forward by about the margin.
+
+Visual verification and gameplay validation: see "Verification".
 
 ## Gameplay
 
-Unchanged. No guest memory is written by the provider. The edits change only which background columns and rows the game streams and which sprite pieces it submits. Enemy creation, timing and collision are the game's own: enemies that the original game creates off-screen can now be seen walking in from the margins.
+The provider writes no guest memory. The edits change which background columns and rows the game streams and which sprite pieces it submits; enemy creation, spawn distance, collision, damage, timing and progression are the game's own. Enemies the original game creates off-screen can now be seen in the margins before they walk in; that is a documented consequence, not hidden.
+
+**This package is not gameplay-identical to the original under heavy load.** Two effects were measured (see "Verification"):
+
+* **Sprite-limit drops inside the picture.** The wider sprite-piece clip submits the pieces of actors in the margins as hardware sprites. They count against the VDP's per-line sprite limit like any other sprite, so on a busy line a piece inside the original 320-pixel picture can be dropped where the original shows it (first seen on the combat route at frame 21,929: one line, 32 pixels of one actor).
+* **Occasional extra lag frames.** The added work (the second column-streamer call, the row passes and the extra sprite pieces) can push an already heavy frame over its budget. The game then skips one update, as it does on any lag frame, and play continues from a different state. On the combat route this happened first at frame 21,922; neither group of edits alone caused it there.
+
+Both were accepted to keep actors visible in the margins; the original clip shows none in the right margin and only 32 pixels in the left.
+
+## Verification (aggregate; the commercial image, frames and traces stay local)
+
+* **Edits alone, combat route (14,000 frames, stage 1 areas 0-1).** A private deterministic bot (reads the game's object table, approaches the nearest enemy and attacks; no invincibility, no forced knock-outs, no area skip; it also pauses and resumes once) drove the vanilla game and the game with this package's edits. The native 4:3 picture is identical in **every** frame (0 frames with a differing visible name-table cell on either plane), the final frame is identical, the audio digest over frames 600-13,600 is identical, and every object slot, the stage, area and mode words are identical in every frame. The work-RAM differences are confined to the sprite-attribute buffer and its count, the streamer scratch word, bytes of the stack area (the added routines call deeper), and two single-frame transients in work buffers that are restored the next frame. Two runs of the same program are identical.
+* **Guest edits.** The column routines save and restore what the original call relies on (the original call runs last with its original inputs); the streamer saves and restores the status register itself. The row routines and chunk guard were read back from the applied image. Cost: one extra column streamer call per 8-pixel step of each plane and one extra row pass per row step; no frame of the route was lost (the frame-indexed game state is identical in every frame).
+* **Unit tests:** `tests/test_sor2_native_widescreen.py` (25 tests on fabricated RAM, ROM and VDP views through the mock ABI 2 host): manifest, centred placement, no request, wider than 16:9, invalid mode, stage and area, failed reads, the area-entry wait, area start at world x 0, area end, stale and latest-frame-end columns, backward camera, leaving the stage, vertical rows, row claims under camera motion, name-table swap, per-line scroll, raster layout changes, the grid bound, fixed arenas, an unexplained picture, area changes without a redraw, reset, save/restore equal to the uninterrupted run, and rejection of a state of another shape.
 
 ## Known limitations
 
-* Only the exact USA image is covered.
-* Sprites reach at most 64 pixels right of the picture (9-bit sprite x). Above 2:1 the right margin would lose sprites, so 2:1 is the declared maximum.
-* At the start of an area whose camera begins at world x 0 the view is aligned left, and the right margin is wider than the sprite range until the camera has moved by the margin.
-* An area's first frame or two, during the game's fade, can show the plane's previous contents in a margin.
-* The camera moving back left by more than about 30 pixels (rare in this game) shows columns streamed for the earlier position.
-* Stage-clear tallies slide in from beyond the picture; their text becomes visible earlier than in the original.
-* The final boss arena was visited, but no fight was played in it. Two-player play and the ending were not covered.
+* Only the exact USA image is covered, at 16:9. 21:9, 32:9 and 2:1 are not declared: the right margin is limited to 64 pixels by the 9-bit sprite x.
+* Most areas are only partly served, and stages 6-8 not at all (see "Coverage"); declined frames keep the original presentation.
+* Stage 4 area 8 lasts a few frames and is not verified. Two-player play, the ending and the final boss fight were not played.
+* Stage-clear tallies slide in from beyond the picture; when a frame is served, their text is visible earlier than in the original.
 
 ## Build
 
