@@ -61,9 +61,9 @@ The provider writes no guest memory. The edits change which background columns a
 **This package is not gameplay-identical to the original under heavy load.** Two effects were measured (see "Verification"):
 
 * **Sprite-limit drops inside the picture.** The wider sprite-piece clip submits the pieces of actors in the margins as hardware sprites. They count against the VDP's per-line sprite limit like any other sprite, so on a busy line a piece inside the original 320-pixel picture can be dropped where the original shows it (first seen on the combat route at frame 21,929: one line, 32 pixels of one actor).
-* **Occasional extra lag frames.** The added work (the second column-streamer call, the row passes and the extra sprite pieces) can push an already heavy frame over its budget. The game then skips one update, as it does on any lag frame, and play continues from a different state. On the combat route this happened first at frame 21,922; neither group of edits alone caused it there.
+* **Occasional extra lag frames.** The added work (the second column-streamer call, the row passes and the extra sprite pieces) can push an already heavy frame over its budget. The game then skips one update, as it does on any lag frame, and play continues from a different state. On the 30,000-frame combat route this happened first at frame 21,922 with all edits, and at frame 22,237 with the streaming edits alone (no sprite widening): the streaming work by itself also costs frame time, so no edit set here is lag-free on every frame.
 
-Both were accepted to keep actors visible in the margins; the original clip shows none in the right margin and only 32 pixels in the left.
+Both were accepted to keep scenery streamed and actors visible in the margins; the original clip shows none in the right margin and only 32 pixels in the left.
 
 ## Verification (aggregate; the commercial image, frames and traces stay local)
 
