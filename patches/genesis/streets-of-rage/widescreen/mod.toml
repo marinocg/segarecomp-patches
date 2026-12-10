@@ -1,0 +1,89 @@
+# Streets of Rage (Genesis, World): genuine widescreen as ONE schema 3 / native ABI 2 package: a provider that declares the rounds (README, "Widescreen coverage": Round 6's unverified remainder is experimental coverage) and the HUD band's scenery, and two
+# typed ROM edits that let the game's own sprite builder keep the sprites beside the 320-pixel picture.
+# Unpublished source project until the publication task selects it (publication.json). Native code is host code: the user approves the exact package identity.
+[mod]
+id = "streets-of-rage-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Streets of Rage Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "world"
+sha256 = "dd44f120446654bb91c448762f3e0cd0d9b034f35d0e3266a4dc34402ada95c0"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/sprites.edits"
+
+[abi]
+native = 2
+minor = 2
+
+[capabilities]
+required = ["memory.read.m68k.work_ram", "scenery.words"]
+
+# The camera x word (0xE002).
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 57346
+length = 2
+access = "read"
+
+# The main state, round and section words (0xFF00, 0xFF02, 0xFF04).
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 65280
+length = 6
+access = "read"
+
+[geometry]
+aspect_max = "16:9"
+
+# The launcher's defaults for the Patched variant: Enhanced Widescreen, Raw Extension (the host then plans the full 16:9 width).
+# They sit below the player's own per-variant choices, and an explicit aspect preference is never changed.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+
+[[scene]]
+id = "round-1"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "round-2"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "round-3"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "round-4"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "round-5"
+components = ["scenery", "actors"]
+
+[[scene]]
+# Verified in sections 0..3 up to camera x 3407; the remainder is experimental coverage (README).
+id = "round-6"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "round-7"
+components = ["actors"]
+
+[[scene]]
+id = "round-8"
+components = ["scenery", "actors"]
