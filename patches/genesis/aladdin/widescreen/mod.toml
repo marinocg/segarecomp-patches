@@ -30,10 +30,13 @@ header_repair = "genesis-checksum"
 
 [abi]
 native = 2
-minor = 2
+minor = 3
 
 [capabilities]
-required = ["hook.function", "memory.read.m68k.work_ram", "scenery.words"]
+required = ["frame.vdp", "frame.work_ram", "hook.function", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+
+[state]
+schema = 1
 
 # 0xFF7DB0..0xFF7E2F: level width, section descriptor, camera x, level code.
 [[memory]]
@@ -42,6 +45,22 @@ space = "m68k.work_ram"
 offset = 32176
 length = 128
 access = "read"
+
+# 0xFFF158: non-zero while the game's pause routine runs (the pause menu is shown only then).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 61784
+length = 1
+access = "read"
+
+# 0xFFEFFA: the health (8 when a level starts). Written only by the menu's REFILL HEALTH.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 61434
+length = 1
+access = "read-write"
 
 [[symbol]]
 name = "plane_fill"
@@ -94,44 +113,44 @@ side_style = "raw"
 
 [[scene]]
 id = "stage-01"
-components = ["scenery", "actors"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "stage-02"
-components = ["scenery", "actors"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "stage-03"
-components = ["scenery", "actors"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "stage-04"
-components = ["scenery", "actors"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "stage-05"
-components = ["scenery", "actors"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "stage-06"
-components = ["scenery", "actors"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "stage-07"
-components = ["scenery", "actors"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "stage-08"
-components = ["scenery", "actors"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "stage-09"
-components = ["scenery", "actors"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "stage-10"
-components = ["scenery", "actors"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "stage-11"
-components = ["scenery", "actors"]
+components = ["scenery", "hud", "actors"]

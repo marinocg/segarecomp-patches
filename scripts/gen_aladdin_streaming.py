@@ -11,7 +11,7 @@ TARGET = ROOT / "patches/genesis/aladdin/widescreen/src/streaming.asm"
 REGS = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5']
 E06, E08 = '0xff7e06', '0xff7e08'
 ORG = {'hook_left': 0x7000, 'hook_right': 0x7100, 'hook_top': 0x7200, 'hook_bottom': 0x7300, 'hook_start': 0x7400, 'hook_fill': 0x7480,
-       'extras_cols': 0x7500, 'extras_row': 0x7600, 'draw_col': 0x7700, 'draw_span': 0x7800, 'extras_step': 0x7900}
+       'extras_cols': 0x7500, 'extras_row': 0x7600, 'draw_col': 0x7700, 'draw_span': 0x7800, 'extras_step': 0x7900, 'hud_hide': 0x7A00}
 out = []
 def o(*lines): out.extend(lines)
 def org(name): o(f'org usa 0x{ORG[name]:08x}', f'{name}:')
@@ -29,6 +29,8 @@ def hook(name, orig, var, body):
     pop()
     o('  lea 2(sp),sp', '  rts')
 
+def guard(p):  # a level whose map is not the block map in work RAM (the rug ride declares a width of thousands of blocks) is never extended
+    o('  cmpi.w #1024,0xff7db6', f'  bls {p}_map', '  rts', f'{p}_map:')
 def window(p):  # d0 = b (the game's first streamed block column), d1 = s (first column of the extended 32-block window)
     o(f'  move.w {E06},d0', '  asr.w #4,d0', '  move.w d0,d1', '  subq.w #4,d1', '  move.w 0xff7db6,d2', '  subi.w #32,d2',
       '  cmp.w d2,d1', f'  ble {p}_lo', '  move.w d2,d1', f'{p}_lo:', '  tst.w d1', f'  bge {p}_ok', '  moveq #0,d1', f'{p}_ok:')
@@ -44,7 +46,8 @@ HEAD = [
  '; Each hook replaces one 4-byte BSR.W with a 4-byte JSR (abs.w) (edits/aladdin.edits), calls the original routine first and then restores',
  '; every register it used, so the caller sees exactly the original routine\'s results. The CCR after the call is dead at every hooked site',
  '; (the callers continue with CLR.B, MOVEM.L or BSR). A column outside the level is drawn as name word 0. Presentation only: the game\'s',
- '; object activation, which also follows the streamed columns, is unchanged.',
+ '; object activation, which also follows the streamed columns, is unchanged. A level wider than 1024 blocks has no block map in work RAM',
+ '; (the rug ride streams its own way) and is never extended: its plane is left to the game and the generic extension.',
  'free usa 0x00007000 0x00001000 0xff',
 ]
 o(*HEAD)
@@ -59,6 +62,7 @@ org('hook_fill'); o('  jsr @plane_fill'); push(); o('  bsr extras_cols'); pop();
 # so only the column that enters it is drawn (the column that leaves shares its plane position); any other change redraws the whole window.
 # This keeps a step's cost close to the game's own, so the game's timed level-start scroll-in runs at its original pace.
 org('extras_step')
+guard('esg')
 o('  move.w d0,d4', '  subq.w #4,d0', '  move.w 0xff7db6,d2', '  subi.w #32,d2', '  cmp.w d2,d0', '  ble es_olo', '  move.w d2,d0', 'es_olo:',
   '  tst.w d0', '  bge es_ook', '  moveq #0,d0', 'es_ook:', '  move.w d0,d5')   # d4 = old b, d5 = old s
 window('es')                                                                     # d0 = new b, d1 = new s
@@ -67,7 +71,7 @@ o('  move.w d0,d2', '  sub.w d4,d2', '  cmpi.w #1,d2', '  beq es_step', '  cmpi.
   'es_right:', '  move.w d1,d0', '  addi.w #31,d0', '  bra draw_col',
   'es_done:', '  rts')
 # extras_cols: every extended-window column outside the game's window, top to bottom of the plane ring.
-org('extras_cols'); window('ec')
+org('extras_cols'); guard('ecg'); window('ec')
 o('  move.w d1,d2', '  addi.w #31,d2', '  move.w d2,-(sp)', '  move.w d1,-(sp)', '  move.w d0,-(sp)',   # 4(sp) last, 2(sp) c, 0(sp) b
   'ec_left:', '  move.w 2(sp),d0', '  cmp.w (sp),d0', '  bge ec_mid', '  bsr draw_col', '  addq.w #1,2(sp)', '  bra ec_left',
   'ec_mid:', '  move.w (sp),d0', '  addi.w #23,d0', '  move.w d0,2(sp)',
@@ -75,12 +79,21 @@ o('  move.w d1,d2', '  addi.w #31,d2', '  move.w d2,-(sp)', '  move.w d1,-(sp)',
   'ec_done:', '  lea 6(sp),sp', '  rts')
 
 # extras_row: d6.w = world y of a block row the game just streamed; draws that row's extended-window blocks outside the game's window.
-org('extras_row'); o('  move.w d6,-(sp)'); window('er')
+org('extras_row'); guard('erg'); o('  move.w d6,-(sp)'); window('er')
 o('  move.w d1,-(sp)', '  move.w d0,-(sp)',   # 4(sp) y, 2(sp) s, 0(sp) b
   '  move.w d0,d3', '  sub.w d1,d3', '  ble er_right', '  subq.w #1,d3', '  move.w d1,d0', '  move.w 4(sp),d6', '  bsr draw_span',
   'er_right:', '  move.w 2(sp),d3', '  addi.w #9,d3', '  sub.w (sp),d3', '  ble er_done', '  subq.w #1,d3',
   '  move.w (sp),d0', '  addi.w #23,d0', '  move.w 4(sp),d6', '  bsr draw_span',
   'er_done:', '  lea 6(sp),sp', '  rts')
+
+# hud_hide: replaces the 6-byte LEA at the end of the game's sprite builder (edits/aladdin.edits; the CCR it would set is dead, the next instruction is MOVE.W #imm).
+# The builder's HUD path has just written the HUD's fixed pieces to the sprite buffer [0xFF729A, a1); each piece's y word gets +0x100, so the HUD is never shown
+# in the picture (y beyond the 224 visible lines) while it stays in the sprite table, where the provider finds it and redraws it anchored to the presentation.
+# On the builder's other entry a1 is the buffer start and nothing changes. Then the replaced instruction.
+org('hud_hide')
+o('  move.l d0,-(sp)', '  move.l a0,-(sp)', '  lea 0xff729a,a0',
+  'hh_loop:', '  move.l a0,d0', '  cmp.l a1,d0', '  bcc hh_done', '  addi.w #0x100,(a0)', '  addq.l #8,a0', '  bra hh_loop',
+  'hh_done:', '  move.l (sp)+,a0', '  move.l (sp)+,d0', '  lea 0xff7e40,a2', '  rts')
 
 # draw_col: d0.w = block column. Draws the 16 block rows of the plane ring from the game's current stream row ([0xFF7E08] & 0xFFF0).
 org('draw_col')

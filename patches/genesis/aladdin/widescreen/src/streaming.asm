@@ -8,7 +8,8 @@
 ; Each hook replaces one 4-byte BSR.W with a 4-byte JSR (abs.w) (edits/aladdin.edits), calls the original routine first and then restores
 ; every register it used, so the caller sees exactly the original routine's results. The CCR after the call is dead at every hooked site
 ; (the callers continue with CLR.B, MOVEM.L or BSR). A column outside the level is drawn as name word 0. Presentation only: the game's
-; object activation, which also follows the streamed columns, is unchanged.
+; object activation, which also follows the streamed columns, is unchanged. A level wider than 1024 blocks has no block map in work RAM
+; (the rug ride streams its own way) and is never extended: its plane is left to the game and the generic extension.
 free usa 0x00007000 0x00001000 0xff
 org usa 0x00007000
 hook_left:
@@ -239,6 +240,10 @@ hook_fill:
   rts
 org usa 0x00007900
 extras_step:
+  cmpi.w #1024,0xff7db6
+  bls esg_map
+  rts
+esg_map:
   move.w d0,d4
   subq.w #4,d0
   move.w 0xff7db6,d2
@@ -287,6 +292,10 @@ es_done:
   rts
 org usa 0x00007500
 extras_cols:
+  cmpi.w #1024,0xff7db6
+  bls ecg_map
+  rts
+ecg_map:
   move.w 0xff7e06,d0
   asr.w #4,d0
   move.w d0,d1
@@ -329,6 +338,10 @@ ec_done:
   rts
 org usa 0x00007600
 extras_row:
+  cmpi.w #1024,0xff7db6
+  bls erg_map
+  rts
+erg_map:
   move.w d6,-(sp)
   move.w 0xff7e06,d0
   asr.w #4,d0
@@ -365,6 +378,23 @@ er_right:
   bsr draw_span
 er_done:
   lea 6(sp),sp
+  rts
+org usa 0x00007a00
+hud_hide:
+  move.l d0,-(sp)
+  move.l a0,-(sp)
+  lea 0xff729a,a0
+hh_loop:
+  move.l a0,d0
+  cmp.l a1,d0
+  bcc hh_done
+  addi.w #0x100,(a0)
+  addq.l #8,a0
+  bra hh_loop
+hh_done:
+  move.l (sp)+,a0
+  move.l (sp)+,d0
+  lea 0xff7e40,a2
   rts
 org usa 0x00007700
 draw_col:

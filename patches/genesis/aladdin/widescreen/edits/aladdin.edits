@@ -17,3 +17,6 @@ usa bytes 0x001adb4c 6100cccc 4eb87480
 # The bound becomes 0x200 (screen x < 384), every piece that can reach a 2:1 view (64 px beside a centred picture); VDP x is 9 bits, so 0x200 is
 # also the hard ceiling. Presentation only: object state is unchanged.
 usa u16 0x001abad4 0x01bf 0x0200
+# The HUD: the 6-byte LEA that ends the sprite builder (reached after the HUD pieces are written) becomes JSR (abs.w) hud_hide 0x7A00 + NOP. The hook moves
+# the HUD's pieces below the visible lines (y + 0x100) and performs the LEA; the provider redraws the same pieces from the sprite table anchored to the screen edges.
+usa bytes 0x001aba0a 45f900ff7e40 4eb87a004e71
