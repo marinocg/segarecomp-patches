@@ -87,7 +87,7 @@ Both were accepted to keep scenery streamed and actors visible in the margins; t
   * **quick save during scrolling and combat** (stage 1 area 0) and **quick load** later in the same process: the first frame after the load is declined by the host ("current game state not verified"), as designed, and from the next frame on every frame equals the straight run's frame after the save, pixel for pixel outside the notice box, served margins included;
   * **persistence**: a fresh process loads the saved state and its first frames equal the straight run's;
   * **rewind while scrolling**: the restored frames equal the uninterrupted run's frames exactly (outside the notice box);
-  * restoration across an area transition: not yet verified;
+  * **restoration across an area transition**: a deterministic combat route (button input recorded from the private bot and replayed as a pad script) saves in stage 1 area 0 while walking, plays on into area 1, then loads. With the same inputs replayed after the load, the first frame is declined by the host and the next 94 equal the uninterrupted run; in a second window, all 95 frames around the restored game's own entry into area 1 equal the uninterrupted run, pixel for pixel outside the notices, served margins included. A save made later in that window confirms area 1;
   * **record/replay session**: every in-play checkpoint matches and the captured frames equal the record run's, but the final end-of-session checkpoint diverges (one more native-mod frame callback in replay than in record). The same session check of the vanilla variant verifies every checkpoint. This is attributed to the host's ordering of the record quit and a scheduled mod's frame-end callback; it is product scope and is reported, not fixed here;
   * **variant isolation**: the save folders of the vanilla and patched variants are separate; each refuses the other's state ("the state belongs to a different game or version"); the vanilla variant loads no mod and saves and loads its own state.
 * **"No verified identity".** A program started directly from `mod set build` refuses quick save because the viewer needs the verified effective-image digest that the launcher passes at launch. Through the launcher path saves work; identity validation was not bypassed.
@@ -99,6 +99,7 @@ Both were accepted to keep scenery streamed and actors visible in the margins; t
 * Only the exact USA image is covered, at 16:9. 21:9, 32:9 and 2:1 are not declared: the right margin is limited to 64 pixels by the 9-bit sprite x.
 * Most areas are only partly served, and stages 6-8 not at all (see "Coverage"); declined frames keep the original presentation.
 * Stage 4 area 8 lasts a few frames and is not verified. Two-player play, the ending and the final boss fight were not played.
+* Validated through the launcher core (install, approval, build, launch environment) with a scripted pad, not by driving the launcher's window. A recorded session of this variant replays every in-play checkpoint but not the end-of-session checkpoint (host scope, see "Verification").
 * Stage-clear tallies slide in from beyond the picture; when a frame is served, their text is visible earlier than in the original.
 
 ## Build
