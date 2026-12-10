@@ -1,8 +1,8 @@
 # Aladdin (Genesis, USA): Widescreen
 
-> One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 (measured at 16:9 and 2:1).** While a level is in play, the host presents the real VDP plane columns beside the 320-pixel picture. Injected guest code makes the game stream its own level map into the whole 512-pixel plane instead of its 368-pixel window, so those columns hold the real level. A typed ROM edit widens the game's sprite window, so its objects are drawn in the margins too. Ten levels are presented wide (`stage-01` .. `stage-11` in the game's own level order; the rug ride, stage 7, keeps the original picture). At both ends of a level the picture is placed so the view never shows a column beyond the level. **The HUD is drawn at the corners of the whole screen** (the game's own HUD art, redrawn from its sprite table), **the game's pause opens a pause menu** (HUD layout, apple turbo, infinite lives, infinite apples, invincibility, health refill), and **the title menu gains a LEVEL SELECT row** below OPTIONS, drawn with the game's own font. Game logic is unchanged unless the player chooses one of these: by default the provider writes no guest memory and changes no input. Object activation, collision and progression are the game's own. Guest execution is not cycle-identical: the injected streaming writes the extra plane columns, the sprite builder emits the margin pieces, and the HUD routine moves the HUD's pieces (see "Equivalence with the original game").
+> One schema 3 / native ABI 2 mod. **Widescreen at 16:9 (the qualified aspect); 2:1 where a legal placement exists.** In a frame of a level whose scenery the frame itself proves right, the host presents the real VDP plane columns beside the 320-pixel picture; every other frame is declined and shown as the Original picture with the package's Comfort sides. Injected guest code makes the game stream its own level map into the whole 512-pixel plane instead of its 368-pixel window, so those columns hold the real level. A typed ROM edit widens the game's sprite window, so its objects are drawn in the margins too. Nine levels are presented wide in ordinary play (`stage-01` .. `stage-11` in the game's own level order). Stage 7 (the rug ride) and stage 9 (the palace) keep the Original picture: their frames are always declined (see "Frame admission"). The picture is placed so the view never shows a column beyond the level, never needs a sprite beyond the builder's reach, and never shows a plane column the game has not streamed. **The HUD is drawn at the corners of the whole screen** in served frames (the game's own HUD art, redrawn from its sprite table; at its own positions in every other frame), **the game's pause opens a pause menu** (HUD layout, apple turbo, infinite lives, infinite apples, invincibility, health refill), and **the title menu gains a LEVEL SELECT row** below OPTIONS, drawn with the game's own font. Game logic is unchanged unless the player chooses one of these: by default the provider writes no guest memory and changes no input. Object activation, collision and progression are the game's own. Guest execution is not cycle-identical: the injected streaming writes the extra plane columns, the sprite builder emits the margin pieces, and the HUD routine moves the HUD's pieces (see "Equivalence with the original game").
 
-**Status: internal source project (version 0.1.0), not published.** [`publication.json`](../../../../publication.json) lists it as `internal`. The package stays internal until a maintainer accepts it. The measured coverage below comes from a private exploration of every level. **It is not a natural-play claim** (see Limitations).
+**Status: internal source project (version 0.1.0), not published.** [`publication.json`](../../../../publication.json) lists it as `internal`. The package stays internal until a maintainer accepts it. Exploration coverage (a private explorer that visits every level without playing it) and natural-play admission (levels played with ordinary input) are measured and reported separately below.
 
 | | |
 |---|---|
@@ -13,10 +13,10 @@
 | Required capabilities | `frame.vdp`, `frame.work_ram` (the HUD and menu art), `hook.function`, `input.intercept`, `input.read` (the menu), `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram` (the options and the level select only), `overlay.rgba` (the HUD and menu layers), `scenery.words`, `state.mod` (the options) |
 | Guest memory | reads: 0xFF7DB0..0xFF7E1F (level width, palette set, camera x), the level code, the pause flag, the maximum health and the title menu's screen flag and sword x. **Writes only for what the player chooses**: the game's own no-damage flag (INVINCIBLE), the lives digit (INFINITE LIVES), the apple count (INFINITE APPLES), the health byte (REFILL HEALTH), and the title menu's cursor, sword y and countdown, the level script position and the level code (LEVEL SELECT). Each is a declared read-write range of 1 to 4 bytes; nothing else is written |
 | Function hook | `before` the game's per-frame plane-streaming dispatcher (`stream_dispatch`), observe only: it marks that a level frame ran |
-| Geometry claim | `aspect_max = 2:1`. Eleven scenes `stage-01` .. `stage-11`, each `scenery` + `hud` + `actors` |
-| Launcher defaults | `[presentation]`: Enhanced Widescreen with the Raw Extension. No aspect is stated, so a player's own aspect choice is never overwritten |
+| Geometry claim | `aspect_max = 2:1`. Eleven scenes `stage-01` .. `stage-11`, each `scenery` + `hud` + `actors`. A scene is declared only in a served frame |
+| Launcher defaults | `[presentation]`: Enhanced Widescreen with the **Comfort** side style (what a declined frame shows beside the picture). No aspect is stated, so a player's own aspect choice is never overwritten |
 | Product dependencies | builds with the schema 3 / ABI 2 platform, guest-asm (ADR 0292/0293), function hooks, ADR 0315 (`view_margin` / `view_left`), the ABI 2 exact-frame view and bitmap layers (ADR 0320, minor 1) and `scenery_generic_rows` (minor 2). The SDK headers are the product's at `scripts/PRODUCT_REF` |
-| Package identity | `c6514301293a01bdab09c5d78922bbda3dc92cc3f6fceabd1082683cfcdb6f59` (this directory, as measured) |
+| Package identity | `05d1caf2c80dc943ae8cc03e055fbd25eb6073bec0ce9eaffb25bb610fe1ec59` (this directory, built with the SDK at `scripts/PRODUCT_REF`); effective image `924844d913c83e8fd653388183de965eb4c19185c00309a3a4c27e4366c4df87` |
 
 | Original image | SHA-256 |
 |---|---|
@@ -30,7 +30,7 @@ segarecomp mod build patches/genesis/aladdin/widescreen --out aladdin-widescreen
 segarecomp mod install aladdin-widescreen.segapatch --rom <USA image> --library <dir> --approve <package identity>
 ```
 
-The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:1**) in the viewer's widescreen setting.
+The Patched variant opens in Enhanced Widescreen. Choose **16:9** in the viewer's widescreen setting. 2:1 also works, but declines more frames (near a level's left end no legal 2:1 placement exists).
 
 ## How it works
 
@@ -46,7 +46,11 @@ Each hook first calls the original routine, then draws the **extended window**: 
 
 **Sprite window (`edits/aladdin.edits`, last line).** The game's sprite builder emits a world-object piece only while its builder x (screen x + 128) is below a bound. One typed 16-bit edit moves that bound from 0x1BF to 0x200 (screen x < 384), every piece that can reach a 2:1 view. VDP x is 9 bits, so 0x200 is also the hard ceiling. Object state and collision are unchanged.
 
-**HUD (`edits/aladdin.edits`, last line, and the `hud_hide` hook).** The game draws its HUD (lamp and health smoke, score, lives, gems, apples) as 22 fixed sprite pieces at the start of its sprite buffer, then ends its sprite builder with a 6-byte `LEA`. That `LEA` becomes `JSR hud_hide` (absolute word) + `NOP`. The hook adds 0x100 to the y of every piece the builder has just written, so the HUD is below the 224 visible lines (not shown in the picture) but stays in the VDP's sprite table, and then performs the replaced `LEA`. The condition codes it would set are dead (the next instruction is `MOVE.W #imm`). On the builder's other entry nothing was written and nothing changes. The provider finds the moved pieces in the frame's sprite table (palette line 3, patterns 0x680..0x7FF), decodes their tiles from the frame's VRAM with the frame's own per-line palette, and draws them as four RGBA bitmap layers, one per screen quarter, anchored to the four corners of the **presentation** (the whole widescreen view). Each layer keeps the original inset from its corner, so at 4:3, in Original and wherever the picture is shown alone, the HUD is exactly where the game draws it; at 16:9 and 2:1 it moves out to the screen's corners. It was checked in every level; the bonus round was not measured.
+**HUD (`edits/aladdin.edits`, last line, and the `hud_hide` hook).** The game draws its HUD (lamp and health smoke, score, lives, gems, apples) as 22 fixed sprite pieces at the start of its sprite buffer, then ends its sprite builder with a 6-byte `LEA`. That `LEA` becomes `JSR hud_hide` (absolute word) + `NOP`. The hook adds 0x100 to the y of every piece the builder has just written, so the HUD is below the 224 visible lines (not shown in the picture) but stays in the VDP's sprite table, and then performs the replaced `LEA`. The condition codes it would set are dead (the next instruction is `MOVE.W #imm`). On the builder's other entry nothing was written and nothing changes. The provider finds the moved pieces in the frame's sprite table (palette line 3, patterns 0x680..0x7FF), decodes their tiles from the frame's VRAM with the frame's own per-line palette, and draws them as four RGBA bitmap layers, one per screen quarter. With HUD WIDE, **in a served frame** each layer is anchored to a corner of the **presentation** (the whole widescreen view) with the original inset from that corner, so at 16:9 and 2:1 the HUD moves out to the screen's corners. In every declined frame, with HUD CLASSIC, at 4:3 and in Original, the layers sit exactly at the game's own positions on the picture. With HUD OFF nothing is drawn.
+
+*Provenance.* The moved class is exactly the game's HUD: in the original program every visible piece of palette line 3 with a pattern in 0x680..0x7FF lies inside one of the four HUD groups (2,596 of 2,596 in the measured frames) and has the priority bit set; no world object uses that palette and pattern range. In the natural-play runs below every redrawn piece fell inside its group's rectangle with priority set (no piece outside, at 16:9 and 2:1). The redraw keeps the game's piece order (the earlier piece in the sprite list is drawn on top), the piece's own palette line on its own line (so the pause dimming and the fades are the frame's own colours) and clips each piece to its layer. The HUD is drawn above the scenery, as the game's priority-set HUD is.
+
+*When no overlay is produced.* Because the hook removes the native HUD in every level frame, the overlay is the HUD. The provider draws it in every rendered frame, served or declined. The one frame without it is the first frame after a state load or a rewind: the host does not run the exact-frame callback for that frame, so it shows neither the native HUD nor the overlay. From the next frame on the HUD is back. This is a host limitation (one frame), recorded with the product, and it does not change the game.
 
 **Pause menu (the provider, `input.read` / `input.intercept`).** Start in a level still pauses the game itself (its own pause routine dims the palette and stops the level). When the game's pause flag is set within 8 frames of that press, the provider shows a menu over the dimmed picture: a 208 x 150 bitmap layer centred on the presentation, with the stage number and name. The HUD stays where it is (lives and apples at the bottom corners, the lamp at the top). While it is open the game receives no button. Up and Down move the cursor; A or C chooses; Left and Right change a value; B or Start resumes by sending the game one Start press (its own unpause). Buttons held when the menu closes reach the game only after they are released. The menu closes by itself if the game unpauses another way. It works in every level, the rug ride included.
 
@@ -69,76 +73,129 @@ Each edit is checked against the original value it replaces, so any other image 
 **Provider (`src/provider.c`).** A level is in play while the game's per-frame streaming dispatcher runs: a `before` function hook on it observes only. It is called from the level loop and the level's scroll-in, never from the title, story, transition or level-complete screens. The play state is latched while the screen's palette set stays the same, so a paused level (the loop stops, the picture does not) keeps its view. While a level is in play, the provider:
 
 - **declares the level** as `stage-NN` in the game's own order (its level script plays the level codes 1, 3, 0, 4, 5, 7, 8, 9, 10, 12, 11; codes 2 and 6 are never played and declare nothing);
-- **marks every produced row of both planes** as answered by the VDP's own name-table words beside the picture (`scenery_generic_rows`);
-- **places the picture** inside the level: the view's world window is the picture's window widened by the margin on each side and clamped to the level's horizontal extent, and the picture sits inside it (ADR 0315). So the view never shows a column beyond the level. A level narrower than the view is centred. The picture's world position is the camera + 16, corrected by the frame's own horizontal scroll of the streamed plane when that differs by at most 32 pixels (one level, stage 10, scrolls its plane 5 to 17 pixels beyond the camera word; an earlier revision used the camera alone and showed up to 17 pixels past that level's right end). The placement is a pure function of the frame and the level width, so replay, rewind and load see the same value.
+- decides, **for this exact frame**, whether the margins are right (see "Frame admission"), and otherwise declines the frame;
+- in a served frame, declares the level's scene, places the picture (`view_left`, ADR 0315) and marks which rows of each plane the VDP's own name-table words answer beside the picture (`scenery_generic_rows`): every row of the streamed plane, and the proven rows of the other plane. A row of the other plane that is one uniform word across the picture (a sky or a solid band) is served from that word as a small window (`scenery_window`).
 
-The provider's saved state is the options, the menu, the kept lives and apples and the level select (84 bytes). The view itself holds only per-frame values (the latest camera, level width and dispatcher mark) and the palette latch. After a load these start empty, and the view is rebuilt from the guest's RAM once the level loop runs again. The host does not run the exact-frame callback on the first frame after a load or rewind, so that one frame has no HUD.
+### Frame admission
 
-**Why 2:1 and not wider.** A 2:1 view is 448 pixels, 64 per side. The extended window keeps at least 65 pixels left and 81 pixels right of the picture, and the clamped placement covers both level ends. A 21:9 view (522 pixels) would exceed the 512-pixel plane. Asked for a wider view, the host presents the Original picture.
+A frame is served only when **all** of these hold, read from the frame's own copies (its onset work RAM, VRAM, per-line registers and VSRAM). Any failure declines the frame with the reason in brackets, and the host shows the Original picture with Comfort sides.
 
-## Widescreen coverage (per level, final package presentation)
+1. A level is in play and it is not the rug ride (`unsupported-scene`).
+2. The raster is steady: 224 lines, display on, the same plane layout on every line (H40, 64 x 32 planes, no window), whole-screen vertical scroll (`bad-scroll`). Fades, the black scroll-in, transitions, the level-complete and story screens fail here or at (1).
+3. The streamed plane is one rigid picture (one horizontal and vertical scroll on every line) within 32 pixels of the camera (`bad-scroll`).
+4. Every visible line of the other plane shows either a row proven for this level (a row the level's own scrolling shows across all 64 columns in the original game) or a band of one word across the picture (`unsupported-scene`). Rows the original never scrolls (they hold columns the game never shows) decline the frame.
+5. A legal placement exists (`mismatch`, see "Placement").
+6. The self-check passes: every sampled off-picture cell of the streamed plane whose map block also appears in the native picture holds the word the picture shows for that block; a block shown with two different words in the picture (an animated or changed tile) is not used (`mismatch`). This separates a legitimately changing tile from stale scenery.
+7. The camera did not jump: a move of more than 12 pixels between two frame ends (ordinary play moves at most 11) declines that frame and the 7 after it (`bad-scroll`), because the game streams one column or row per step and the plane beside the picture can still hold the old position. Respawns at a checkpoint and room wraps trigger it.
 
-**How every level was reached.** A private, never-published explorer selected each level through the game's own level script and showed its whole map without playing it. It holds health and lives, and it drives the camera itself in a column serpentine (down one column, up the next, 300 px apart), feeding every move into the game's own plane-streaming state, so the game streams its map exactly as for its own camera. It holds a level's exit until the whole map has been shown once. The explorer is not part of the package. The verification set combined it with a private read-only verifier. The verifier presents exactly what this package presents: the same provider behaviour, and byte-identical guest assembly and typed edits, checked by its tests. The verified effective image is the package's own (`1e735587f44141a21ceea4168517f60104ea9066483480ce6e85cd6a147e9c1f`). Every 30 frames in a level the verifier recorded the frame for offline measurement:
+A paused level keeps its classification (the dispatcher stops, the picture does not), so the pause menu is served or declined by the same rules.
 
-- **Coverage**: the share of the level's 16-pixel blocks that the presented view showed at least once, measured against the camera-reachable area. The game's camera never shows the map's top 32 and bottom 16 pixels; the whole-map share is given in brackets.
-- **Map truth**: every presented plane cell beside the picture, on every line, compared with the cell the level map says belongs to that world position (the same map and block table the game streams from), after aligning the frame-start scroll. Counts are cell observations, written `ok / bad`. The same comparison is applied to the cells **inside** the native picture: the game's own plane also differs from the map in a few cells (dynamic tiles, a block row in flight), so its rate is the baseline for the margins. Frames where the game's own streaming was paused, or where the native picture itself did not match the map (transitions), are counted and skipped.
-- **Picture consistency**: a margin cell is *verified* when the native picture showed the same word for that world cell in some recorded frame of the run, *mismatch* when the picture showed that cell only with other words (tiles that change), and *unverified* when that cell never entered the picture.
+### Placement
 
-Measured at **16:9** (39 px per side) with the final package presentation (HUD relocated, stage 10 placement corrected), one run of 8,000 frames per level (15,000 for stage 6):
+The view's world columns must lie inside the level and inside the extended streamed window (32 block columns from the game's first streamed column − 4, clamped to the level). The right margin is at most **64 pixels**: the game's sprite builder emits a piece only up to screen x 383 (its bound, now 0x200, is the VDP's 9-bit x ceiling). The left margin is at most **96 pixels** (the builder emits pieces from screen x −128 and a piece is at most 32 pixels wide). The picture is centred when that fits, else moved as little as possible; if no position satisfies every bound the frame is declined. At 16:9 (39 px per side) a legal placement exists everywhere in every level wide enough. At 2:1 (128 extra pixels) the left margin must be 64..96, so near a level's left end, and wherever the streamed window does not reach 96 pixels left, 2:1 declines. The picture's world position is the camera + 16, corrected by the frame's own horizontal scroll of the streamed plane (stage 10 scrolls its plane 5 to 17 pixels beyond the camera word). The placement is a pure function of the frame and the level width. The package's tests check every legal placement at 16:9 and 2:1 against these bounds, including both level ends, levels narrower than the view and the streamed-plane scroll correction.
 
-| Stage | Scene | Level | Coverage | Frames | Left margin ok / bad | Right margin ok / bad | Inside the picture ok / bad | Consistency verified / mismatch / unverified | Result |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | `stage-01` | market | 99 % (93 %) | 174 | 24,321 / 11 | 24,302 / 2 | 194,718 / 162 | 32,703 / 69 / 1,864 | **verified** |
-| 2 | `stage-02` | desert | 99 % (90 %) | 177 | 24,831 / 5 | 24,665 / 3 | 198,224 / 16 | 28,444 / 212 / 1,836 | **verified** |
-| 3 | `stage-03` | town | 99 % (96 %) | 192 | 27,629 / 63 | 25,319 / 21 | 214,943 / 97 | 44,716 / 286 / 3,550 | **verified** |
-| 4 | `stage-04` | dungeon (streams plane B) | 99 % (95 %) | 193 | 27,182 / 6 | 26,567 / 5 | 216,160 / 0 | 42,883 / 440 / 2,877 | **verified** |
-| 5 | `stage-05` | cave | 99 % (95 %) | 181 | 25,387 / 9 | 25,171 / 1 | 202,656 / 64 | 41,914 / 340 / 2,154 | **verified** |
-| 6 | `stage-06` | escape | 54 % (47 %) | 313 | 43,731 / 5 | 43,889 / 15 | 350,514 / 46 | 31,242 / 624 / 1,454 | **verified** for the shown 54 %; the escape's chase reset the sweep at a checkpoint (see Limitations) |
-| 7 | `stage-07` | rug ride | — | — | — | — | — | — | **original picture** (not presented wide): the level has no block map in work RAM and its plane does not follow the camera, so its side columns cannot be verified. The level runs with this package at 16:9 and 2:1 with no fault (4,300 frames, the ride restarting from its checkpoint three times; the level's end was not reached); its HUD is relocated like every other level's |
-| 8 | `stage-08` | lamp interior | 99 % (90 %) | 166 | 23,175 / 9 | 23,256 / 12 | 185,527 / 393 | 25,472 / 79 / 1,861 | **verified** |
-| 9 | `stage-09` | palace | 99 % (95 %) | 177 | 24,735 / 17 | 24,657 / 11 | 198,216 / 24 | 41,376 / 106 / 2,086 | **verified** |
-| 10 | `stage-10` | final room (800 px wide) | 98 % (85 %) | 162 | 23,144 / 12 | 21,810 / 30 | 181,323 / 117 | 58,583 / 97 / 4,516 | **verified** |
-| 11 | `stage-11` | red palace | 99 % (95 %) | 182 | 25,250 / 34 | 25,562 / 2 | 203,444 / 396 | 40,367 / 76 / 3,405 | **verified** |
+### Persistent state
 
-Measured at **2:1** (64 px per side), one run per level with the same routes and lengths:
+The provider's saved state is 27 big-endian words (108 bytes): the options, the menu and its cursor, the input-interception state (turbo phase, suppressed buttons, the pending pause and resume waits), the kept lives and apples, the level select, **the level classification, the dispatcher mark, the palette latch, the last camera position and the jump-settle count**. A load refuses a state whose values are out of range. So a restored state presents, intercepts and writes exactly as the original run did from the restored frame on. The only per-frame values not saved are recomputed from each frame (the placement, the admission, the HUD pieces).
 
-| Stage | Coverage | Frames | Left margin ok / bad | Right margin ok / bad | Inside the picture ok / bad |
-|---|---|---|---|---|---|
-| 1 | 100 % | 174 | 38,797 / 11 | 39,137 / 7 | 194,718 / 162 |
-| 2 | 100 % | 177 | 39,779 / 9 | 39,465 / 15 | 198,224 / 16 |
-| 3 | 99 % | 192 | 45,738 / 126 | 39,779 / 37 | 214,943 / 97 |
-| 4 | 99 % | 193 | 43,502 / 10 | 42,902 / 22 | 216,160 / 0 |
-| 5 | 100 % | 181 | 40,870 / 10 | 40,176 / 4 | 202,656 / 64 |
-| 6 | 55 % | 313 | 69,650 / 14 | 70,508 / 24 | 350,514 / 46 |
-| 7 | — | — | — | — | — |
-| 8 | 100 % | 166 | 36,921 / 11 | 37,389 / 19 | 185,527 / 393 |
-| 9 | 99 % | 177 | 39,432 / 20 | 39,815 / 29 | 198,216 / 24 |
-| 10 | 98 % | 162 | 37,322 / 30 | 35,160 / 64 | 181,323 / 117 |
-| 11 | 99 % | 182 | 39,950 / 34 | 41,530 / 22 | 203,444 / 396 |
+**Why not wider than 2:1.** A wider view needs a right margin above 64 pixels, beyond the sprite builder's reach, and a 21:9 view (522 pixels) would also exceed the 512-pixel plane. Asked for a wider view, the host presents the Original picture.
 
-**Reading the tables.** Margin cells that differ from the map stay at or below 0.23 % on every side and stage at 16:9 (stage 3, left side; every other side at most 0.14 %), and at most 0.28 % at 2:1 (stage 3, left side). The native picture's own rate is 0 % to 0.21 %. The differing cells are single cells in single frames, in the same classes as inside the picture: tiles the game changes at run time, and a block row the game has not streamed yet. Picture-consistency mismatches are tiles that change (lamps, doors, collected items): the same world cell showed another word inside the picture at another time. **No column beyond a level's ends was presented** in any recorded frame, at either aspect: the placement clamps the view to the level. Coverage is 98–100 % rather than 100 % because these runs are fixed at 8,000 frames; the longer runs of the revision before the HUD change covered 100 % of stages 1–5 and 8–11 with the same streaming. Contact sheets of the recorded frames were inspected for stages 3 and 10 at 16:9 with the final presentation, for stages 1, 4, 10 and 11 with the revision before the HUD change, and for every measured stage with the first revision. The scenery is continuous across the picture's edges, and enemies, items and effects are drawn in the margins. The relocated HUD was checked in the real viewer in every level at 16:9 (stage 7 at its original positions), and the previous revision of the pause menu at 16:9 and 2:1 (see "HUD" and "Pause menu"). The final menu and the level select were checked in the real viewer at 16:9: the menu with the HUD left at its corners, in stage 1 and in the rug ride; INFINITE LIVES and INVINCIBLE through the rug ride's crashes (the lives stayed at 3 and the game's no-damage flag was set); INFINITE APPLES while throwing (the count never fell below the level's 10); APPLE TURBO with A held (one apple every 16 frames: 10 to 2 in 130 frames); and LEVEL SELECT from the title to stage 1 and to the rug ride, after which the game played its story screen and started Inside the Lamp, the script's next level.
+## Evidence
 
-**Earlier revisions.** The revision before the HUD change placed the picture by the camera alone. On stage 10, whose plane scrolls 5 to 17 pixels beyond the camera word, it showed columns past the level's right end in some frames (16:9 and 2:1); the plane-scroll correction removed them (0 above). Its other measurements were within the same rates. Earlier still, before a column step drew only its entering column, every step redrew the whole extended window. The plane content was the same and only the drawing cost differed. That revision was measured over four runs per level at 16:9. Its results were within the same rates: margin bad ≤ 0.06 % per side, 100 % coverage on stages 1–5 and 8–11. One of its explorer runs also passed the escape's checkpoint, so stage 6 reached 94 % of the reachable area (margin bad 18 / 67,452 left and 18 / 67,788 right).
+All measurements use the package at the identity above, built, installed and launched through the launcher's own variant environment (`SEGARECOMP_SAVE_VARIANT` = the package identity, its own save folder), with the USA image. Exploration evidence and natural-play evidence are kept apart: the explorer is a private, never-published tool and its frames are never counted as natural play.
 
+### 1. Exploration coverage and scenery correctness (private explorer)
 
-## Equivalence with the original game
+A private explorer selects each level through the game's own level script and sweeps the camera over the whole map (columns 300 px apart, fed into the game's own streaming state) without playing it. A private read-only verifier presents exactly what this package presents (the same provider and admission, byte-identical guest assembly and typed edits) and records a frame every 30 frames. Measured per level, one run of 8,000 frames (15,000 for stage 6):
 
-Measured with `segarecomp mod diff-run` and the two programs it builds (Original and Patched, from the same image), with a scripted one-player input on the first level: Start through the menus, then walking right with periodic jumps and throws. `diff-run`'s headless capture has no frame-view producer, so the product refuses an exact-frame (`frame.vdp`) package there. The final revision was therefore measured as a copy with only `frame.vdp` removed from its declaration: the same typed edits, guest assembly and provider, so the guest runs exactly the package's code, but the HUD and menu layers are not drawn. It was measured again for the revision with the menu options and the level select, with the same results in every window below: the scripted input presses only Start on the title, so the level select is never used, and every option is off.
+- **Coverage**: the share of the level's 16-pixel blocks shown at least once, against the camera-reachable area (whole map in brackets).
+- **Map truth**: every margin cell on every line compared with the cell the level map says belongs to that world position, `ok / bad`; the same comparison inside the native picture is the baseline (the game's own plane also differs from the map in a few cells: dynamic tiles, a block row in flight).
 
-- **Identical pictures up to the first level start.** In the window before the level (frames 1300–1363) all 64 pictures match. The earlier revision also matched every watched work-RAM byte, sampled every 50 frames from frame 1. In the final revision, the work RAM at the end of that window and the captured audio differ; neither was attributed further.
-- **The level start's scroll-in takes a few frames longer.** While the screen is still black, the game scrolls its camera across the start of the level, streaming as many columns per frame as its time allows. Each streamed column now also draws the column that enters the extended window. So the camera first falls one column (16 pixels) behind at frame 1456, the picture appears two frames later (1467 instead of 1465, measured with the revision before the HUD change), and play begins two to four frames later. Before a step drew only its entering column, it was 15 frames late.
-- **The HUD is not in the native picture.** In a level the HUD's sprites are moved below the visible lines and drawn by the provider as overlay layers, so the Patched native picture differs from the Original in the HUD's place even when the scene is the same.
-- **Play itself does not lag.** Walking right, the camera and the player's walk counter advance by exactly the same amount per frame in both programs, at a constant offset of a few frames (at frame 3000 the camera differs by 2 pixels).
-- **A frame-numbered input script cannot reproduce the original frame for frame.** After the level start, the game's frame counter and random state run a few frames apart, so at frame 3000 all 64 frames differ in picture and work RAM. This is a few frames of timing, not a change to the game's logic.
-- **Mod behaviour** over the windows at 1451 and 3000: no fault, no committed guest write (the menu options are off by default), not marked nondeterministic; 77 and 1,626 hook entries, none abandoned, unproven or overflowed.
-- **Guest execution is not cycle-identical.** The injected streaming writes the extra plane columns, the sprite builder emits the margin pieces, and the HUD routine moves the HUD's pieces.
+| Stage | Level | 16:9 coverage | 16:9 margin ok / bad (L + R) | 2:1 coverage | 2:1 margin ok / bad (L + R) | Picture ok / bad (16:9) |
+|---|---|---|---|---|---|---|
+| 1 | market | 99 % (93 %) | 47,811 / 13 | 96 % (90 %) | 72,115 / 13 | 191,358 / 162 |
+| 2 | desert | 99 % (90 %) | 44,744 / 0 | 99 % (90 %) | 69,860 / 0 | 179,200 / 0 |
+| 3 | town | 99 % (96 %) | 50,815 / 33 | 91 % (88 %) | 67,604 / 44 | 206,031 / 49 |
+| 4 | dungeon | 99 % (95 %) | 54,040 / 0 | 91 % (87 %) | 74,816 / 0 | 217,280 / 0 |
+| 5 | cave | 98 % (93 %) | 46,925 / 3 | 93 % (88 %) | 69,884 / 4 | 188,128 / 32 |
+| 6 | escape | 55 % (47 %) | 84,265 / 15 | 55 % (47 %) | 132,581 / 27 | 337,074 / 46 |
+| 7 | rug ride | — | always declined | — | always declined | — |
+| 8 | lamp interior | 99 % (90 %) | 43,624 / 0 | 98 % (88 %) | 66,752 / 0 | 174,535 / 185 |
+| 9 | palace | — | always declined | — | always declined | — |
+| 10 | final room | 98 % (85 %) | 44,158 / 82 | 98 % (85 %) | 52,162 / 142 | 179,022 / 178 |
+| 11 | red palace | 99 % (95 %) | 53,060 / 28 | 94 % (90 %) | 74,800 / 16 | 212,524 / 276 |
+
+Margin cells that differ from the map stay at or below 0.19 % per stage at 16:9 and 0.27 % at 2:1 (stage 10), against a picture baseline of 0 % to 0.13 %. They are the same classes as inside the picture (dynamic tiles, an unstreamed block row), not stale columns. No column beyond a level's ends was presented. 2:1 coverage is lower because frames near a level's left end are declined (no legal 2:1 placement). Stage 6 is 55 %: the escape's chase returns the explorer to a checkpoint. Stages 7 and 9 are never served, so they have no margin to measure.
+
+### 2. Frame admission and scenery correctness in natural play
+
+Each level was entered from the title's LEVEL SELECT and played for 6,000 frames with seeded ordinary input (walk, run, jump, slash, throw; combat, deaths, checkpoint respawns and section transitions happened), every option off. The verifier recorded every 5th frame with its admission result. For each served frame every margin cell was checked against the map; for each declined frame the margin the package *would* have shown (the centred placement) was checked the same way.
+
+| Stage | 16:9 served / declined | declines: bad-scroll / unsupported-scene / mismatch | served margin ok / bad | declined frames' would-be margin ok / bad | 2:1 served / declined | 2:1 served margin ok / bad |
+|---|---|---|---|---|---|---|
+| 1 | 2,296 / 885 | 40 / 845 / 0 | 628,260 / 4 | 7,498 / 286 | 2,184 / 997 | 955,136 / 0 |
+| 2 | 1,107 / 235 | 33 / 202 / 0 | 274,120 / 0 | 7,767 / 73 | 1,103 / 239 | 436,800 / 0 |
+| 3 | 1,184 / 158 | 9 / 149 / 0 | 327,880 / 0 | 2,884 / 0 | 1,163 / 179 | 515,200 / 0 |
+| 4 | 1,171 / 171 | 16 / 155 / 0 | 327,852 / 0 | 5,041 / 139 | 1,118 / 224 | 500,864 / 0 |
+| 5 | 970 / 326 | 131 / 195 / 0 | 238,420 / 0 | 11,173 / 83 | 855 / 441 | 330,176 / 0 |
+| 6 | 154 / 205 | 50 / 155 / 0 | 42,756 / 0 | 6,522 / 30 | 99 / 260 | 44,352 / 0 |
+| 7 | 0 / 832 | 0 / 832 / 0 | — | — | 0 / 832 | — |
+| 8 | 816 / 492 | 199 / 293 / 0 | 228,284 / 0 | 16,532 / 72 | 579 / 729 | 259,392 / 0 |
+| 9 | 0 / 1,342 | 5 / 1,337 / 0 | — | 331,520 / 0 | 0 / 1,342 | — |
+| 10 | 1,236 / 106 | 70 / 36 / 0 | 315,868 / 0 | 9,240 / 280 | 890 / 452 | 368,592 / 0 |
+| 11 | 1,068 / 274 | 94 / 180 / 0 | 280,756 / 0 | 6,776 / 56 | 986 / 356 | 412,608 / 0 |
+| **all** | **9,533 checked served** | | **2,664,196 / 4** | | **8,534 checked served** | **3,823,120 / 0** |
+
+(Frame counts are recorded frames, every 5th game frame; stage 1 includes the frames played there after game overs in other runs. "Checked" excludes frames whose own native picture did not match the map.) The 4 bad cells at 16:9 are in one stage-1 frame (1.4 % of that frame's margin cells). The declined frames' would-be margins hold the stale scenery the admission rejects (up to 3 % of their cells, after respawns and in section changes); stage 9's would-be margins are right, but its other plane shows rows the original game never scrolls (only 40 of its 64 columns are ever shown), so the package cannot prove them and keeps declining it. Native picture cells in served frames: 10,676,950 ok / 10 bad (the game's own dynamic tiles). The pause, fades, the black scroll-in, transitions and the rug ride are declined (`bad-scroll`, `unsupported-scene`).
+
+**Declined frames keep the Original presentation.** A declined frame carries no scene, no view placement and no scenery: the host presents the native picture centred with the package's Comfort sides, and the HUD at its own positions on the picture (checked in the real viewer with the final build in declined stage-9 frames at 16:9).
+
+### 3. Sprites and HUD
+
+The sprite-window edit lets world objects be drawn in both margins up to the placement bounds; enemies, projectiles and items were seen in the margins in contact sheets of every served level. In natural play every HUD piece the provider redrew was of the HUD class, inside its group's rectangle and with priority set (stage totals of 11,388 to 22,948 pieces; 0 outside), at 16:9 and 2:1. The HUD matrix was checked in the real viewer:
+
+| HUD | 4:3 | Original | 16:9 | 2:1 |
+|---|---|---|---|---|
+| WIDE | native positions | native positions | screen corners (served frames); native positions (declined) | screen corners (served); native (declined) |
+| CLASSIC | native positions | native positions | picture corners | picture corners |
+| OFF | none | none | none | none |
+
+with the pause menu (layer count 4), the HUD alone (3) and OFF (0), all fault-free. The bonus round was not reached.
+
+### 4. Persistent state
+
+Measured with the installed launcher variant, comparing a reference run with restored runs frame by frame (work-RAM hash, presentation fields and the provider's layers): an in-process save and load, a save in one process and a load in a fresh process, and a rewind; in four situations: actively scrolling, paused with the menu open, during a level transition, and with every gameplay option on. With the input aligned to the restored frame, every restored run matches the reference from the restored frame on, except the single first frame after a restore, where the host runs no exact-frame callback (no layers; the RAM matches). A state saved by the Original variant is refused by the Patched variant and the other way round (state identity verification is not bypassed). The state's 108 bytes include the classification, dispatcher mark, palette latch, camera and settle count, so a state restored in the middle of a camera jump declines the same frames as the original run.
+
+### 5. Equivalence with the original game (ordinary play, every option off)
+
+The complete package was compared with the Original program built from the same image, under identical input, through the launcher variant environment (not a `diff-run` copy with a capability removed):
+
+- **Up to the level start**: the pictures match. The work-RAM differences before the level are dead stack slots and transient scratch, not game state. The pre-level audio difference is **not attributed**: the level's initial plane fill (black screen) also runs the extended streaming, which changes the 68000's timing against the sound CPU, but this was not demonstrated.
+- **The level start**: the black scroll-in streams more columns per step, so the level starts 2 frames later with no input during the story screens (3 to 7 frames in the attract demo). This is the measured cost of the extended streaming.
+- **Ordinary play from the level start**: with the input started after the level start and shifted by that lag, the two programs match on every frame for 3,681 frames (camera, player, health, lives, apples, level and the level's logic frame counter), through combat (28 hits taken), a death and the checkpoint respawn. The divergence then begins at the respawn's scroll-in, which takes extra frames in the package for the same reason, after which identical frame-numbered input no longer meets identical game states.
+- **The attract demo** (30,000 frames, no player input): the same sequence of four demo levels (the rug ride among them) and, after each level's scroll-in, identical trajectories of camera, health, lives and apples to the end of every demo level.
+- **Random input** is chaotic for this game: a 1-frame input shift in the Original alone diverges as much as the Original against the package, so random-input runs are not used as equivalence evidence.
+- **Not measured**: boss encounters (no ordinary-play route reached one), native sprite-limit drops caused by margin pieces, and audio timing beyond the level-start lag.
+
+### 6. Gameplay options (each separately, widescreen at 16:9)
+
+| Option | Checked |
+|---|---|
+| default | every option off in a new install and after a reset (tests); no guest write with the defaults (the equivalence runs) |
+| APPLE TURBO | off: a held A throws one apple. On: one apple every 16 frames (9 to 1 in 128 frames) |
+| INFINITE LIVES | on: 27 hits and deaths without losing a life; off: lives lost normally |
+| INFINITE APPLES | on: no apple lost while throwing; off: the count falls |
+| INVINCIBLE | on: no health lost; the game's no-damage flag is set within 50 frames and cleared again when turned off |
+| REFILL HEALTH | health 6 to 8, twice; never revives at 0 |
+| game over | the game's own continue follows; options keep their values |
+| save / load / rewind | options restored exactly with the state (see 4) |
+| LEVEL SELECT | writes only while the title-menu signature holds (title screen flag, sword x range, cursor ≤ 2, sword y consistent, countdown running, no level in play); a load with a selection pending outside the title is refused; tests cover each |
 
 ## Limitations
 
-- **Coverage is exploration, not natural play.** Every level was reached with a private level select and shown with a private camera sweep: no enemy was fought, no scripted sequence (bosses, the escape's chase, the final fight) was played, and the player never died. The streaming code paths are the game's own, so natural play exercises the same hooks, but natural routes, speeds and transitions were not measured.
-- **Stage 7 (rug ride) keeps the original picture.** The level declares a width of 15,000 blocks and streams its own way, with no block map in work RAM, and its plane scroll does not follow the camera, so the side columns cannot be checked against the level. The provider declines it and the host shows the Original picture (the HUD at its original positions and the pause menu still work). An earlier revision of this package stopped the guest on entering this level (`odd_effective_address`): its streaming extension read the rug ride's declared width as a block map. That was the package's fault, not the product's; the extension now never runs for a level wider than 1,024 blocks, and the level then ran with the package at 16:9 and 2:1 for 4,300 frames each with no fault. Those runs held no input: the ride restarted from its checkpoint three times and never reached the level's end, so the end of this level was not exercised.
-- **Stage 6 (escape) is 54 % covered with the final presentation.** The escape's chase sends the player back to a checkpoint, so the sweep never passed camera x 5405 in a 30,000-frame run. The previous revision, with the same plane content, reached 94 % (see Previous revision).
-- **Rare single-cell differences.** As inside the picture, a margin cell can briefly hold a tile the game changes later, or a block row the game has not streamed yet (see the tables).
-- **Sprites in the margins** obey the VDP's per-line sprite limits like the original game. Margin pieces can take a line's sprite budget from pieces inside the picture; this was not measured separately.
-- **Object activation is unchanged.** Objects the original game activates only as they approach its own window appear in the margins only once active, so an enemy can appear inside a margin rather than at its edge.
-- **No views wider than 2:1.** A 21:9 view would exceed the 512-pixel plane; the host then presents the Original picture.
+- **Two levels keep the Original picture.** Stage 7 (rug ride): it has no block map in work RAM and its plane does not follow the camera, so its margins cannot be proven; it runs with the package with no fault (an earlier revision stopped there; the streaming extension now never runs for a level wider than 1,024 blocks). Stage 9 (palace): its other plane shows rows the original never scrolls, so they cannot be proven and every frame is declined, although its streamed margins are right.
+- **Declined frames.** Fades, the scroll-in, transitions, the pause in an unproven scene, the 8 frames after every camera jump and, at 2:1, positions without a legal placement show the Original picture with Comfort sides. Natural play served 62–92 % of recorded level frames at 16:9 in the served levels, 43 % in stage 6 (the escape's frequent jumps and respawns).
+- **16:9 is the qualified aspect.** 2:1 serves fewer frames (the left-margin constraint) and is offered only where a placement is legal; wider views need sprite x beyond the VDP's 9-bit reach and are refused by the host.
+- **One frame without HUD after a load or rewind** (host limitation, see "HUD").
+- **Not measured**: boss encounters, the bonus round, the end of the rug ride, native sprite-limit drops caused by margin pieces, and pre-level audio attribution. Exploration coverage of stage 6 is 55 %.
+- **Object activation is unchanged.** Objects the original game activates only as they approach its own window appear in the margins only once active.
