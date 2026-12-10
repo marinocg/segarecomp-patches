@@ -75,7 +75,7 @@ typedef struct ModState {
   uint16_t stage, area;        /* raw words at the latest frame end (valid while `in_stage`) */
   uint16_t mc[2], mr[2];       /* the streamers' records at the latest frame end */
   uint16_t sc[2], vs[2];       /* the drivers' horizontal and vertical scroll at the latest frame end */
-  uint16_t in_stage;           /* the latest frame end was in a running stage */
+  uint16_t in_stage;           /* the latest frame end was in a running stage (1), or not (0); 2 = a read failed at the latest frame end: what happened since is unknown */
   uint16_t steady;             /* frame ends in this stage and area, the entry included (saturates at 2): 2 = both tag sets describe it */
 } ModState;
 static ModState st;
@@ -270,8 +270,15 @@ static void frame_end(const SegaModHost *h) {
   st.prev[1] = st.cur[1];
   if (!ok || mode != MODE_STAGE || !known(stage, area)) {
     clear_tags(&st.cur[0]); clear_tags(&st.cur[1]);
-    st.in_stage = 0U; st.steady = 0U;
+    st.in_stage = ok ? 0U : 2U; st.steady = 0U;
     if (ok) for (d = 0; d < 2U; ++d) { st.mc[d] = (uint16_t)mc[d]; st.mr[d] = (uint16_t)mr[d]; st.sc[d] = (uint16_t)sc[d]; st.vs[d] = (uint16_t)vs[d]; }
+    return;
+  }
+  if (st.in_stage == 2U) {
+    /* recovering from a failed read: no event since the last good frame end is known (an area change, a redraw, a reset, calls), so nothing is inferred: the records
+     * become the new baseline and no cell is tagged until the game streams it again */
+    for (d = 0; d < 2U; ++d) { st.mc[d] = (uint16_t)mc[d]; st.mr[d] = (uint16_t)mr[d]; st.sc[d] = (uint16_t)sc[d]; st.vs[d] = (uint16_t)vs[d]; }
+    st.stage = (uint16_t)stage; st.area = (uint16_t)area; st.in_stage = 1U; st.steady = 1U;
     return;
   }
   if (st.in_stage && stage == st.stage && area == st.area &&
@@ -391,7 +398,7 @@ static void render(const SegaModHost *h) {
   if (want == 0U || side <= 0) return;   /* Original or exact 4:3: nothing beside the picture */
   stage = ru16(ram, STAGE); area = ru16(ram, AREA);
   if (ru16(ram, MODE) != MODE_STAGE || !known(stage, area)) { (void)render->decline(want, SEGA_GEN_REASON_UNSUPPORTED_SCENE); return; }
-  if (side > MAX_SIDE || v->height != 224U || v->line_count < 224U || !st.in_stage || st.steady < 2U || st.stage != stage || st.area != area) {
+  if (side > MAX_SIDE || v->height != 224U || v->line_count < 224U || st.in_stage != 1U || st.steady < 2U || st.stage != stage || st.area != area) {
     (void)render->decline(want, SEGA_GEN_REASON_BAD_STATE);   /* wider than declared, another picture height, or an area the two latest frame ends did not both describe */
     return;
   }
@@ -488,7 +495,7 @@ static int provider_load(void *state, const uint8_t *in, uint32_t len) {
   (void)state;
   if (len != STATE_BYTES) return 1;
   for (k = 0; k < 12U; ++k) head[k] = get16(&p);
-  if (head[6] > 1U || head[7] > 2U || (head[6] == 0U && head[7] != 0U) || (head[6] == 1U && head[7] == 0U) || (head[6] == 1U && !known(head[0], head[1]))) return 1;
+  if (head[6] > 2U || head[7] > 2U || (head[6] != 1U && head[7] != 0U) || (head[6] == 1U && head[7] == 0U) || (head[6] == 1U && !known(head[0], head[1]))) return 1;
   st.stage = (uint16_t)head[0]; st.area = (uint16_t)head[1]; st.mc[0] = (uint16_t)head[2]; st.mc[1] = (uint16_t)head[3]; st.mr[0] = (uint16_t)head[4]; st.mr[1] = (uint16_t)head[5];
   st.in_stage = (uint16_t)head[6]; st.steady = (uint16_t)head[7];
   st.sc[0] = (uint16_t)head[8]; st.sc[1] = (uint16_t)head[9]; st.vs[0] = (uint16_t)head[10]; st.vs[1] = (uint16_t)head[11];

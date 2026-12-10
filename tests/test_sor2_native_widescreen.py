@@ -22,10 +22,11 @@ NT_C000, NT_E000 = 0x40000003, 0x60000003
 LIMITS = 0x3996
 
 # The mock host additions: the scenery decline and per-row generic answers print what they were given; ROM reads are served from a fabricated image only in render and only inside a declared
-# ROM range (anything else faults the callback, as the product does); the frame view's requested components are settable; the provider state is saved to and loaded from a file (it is 32 KiB).
+# ROM range (anything else faults the callback, as the product does); `readfail 1` makes every work-RAM read fail until `readfail 0` (the product disables the mod at
+# its first failed read; the mock goes on, to check that the provider does not trust what it could not see); the frame view's requested components are settable; the provider state is saved to and loaded from a file (it is 32 KiB).
 EXTRA = r'''
 static uint8_t rom[65536]; static Range romr[8]; static int nromr; static uint32_t reqv = 7U;
-static uint8_t kblob[70000]; static uint32_t klen;
+static uint8_t kblob[70000]; static uint32_t klen; static uint32_t readfail;
 static int in_rom(uint32_t off, uint32_t w) { int i; for (i = 0; i < nromr; ++i) if (off >= romr[i].off && off + w <= romr[i].off + romr[i].len) return 1; return 0; }
 static int a_decline(uint32_t comp, uint32_t reason) { printf("decline %u %u\n", comp, reason); return 0; }
 static int a_rows(uint32_t plane, const uint8_t *mask, uint32_t rows, uint32_t bytes) {
@@ -40,12 +41,13 @@ def harness():
     h = h.replace("static uint32_t pad1, pad2, regs[32];", "static uint32_t pad1, pad2, regs[32];" + EXTRA)
     h = h.replace("  if (space != SEGA_GEN_SPACE_M68K_WORK_RAM || !in_range(off, w, 0)) { fault = 1; return SEGA_MOD_E_RANGE; }",
                   "  if (space == SEGA_GEN_SPACE_M68K_ROM) { if (host.phase != SEGA_MOD_PHASE_RENDER || !in_rom(off, w)) { fault = 1; return SEGA_MOD_E_RANGE; } for (i = 0; i < w; ++i) x = (x << 8) | rom[off + i]; *v = x; return 0; }\n"
-                  "  if (space != SEGA_GEN_SPACE_M68K_WORK_RAM || !in_range(off, w, 0)) { fault = 1; return SEGA_MOD_E_RANGE; }", 1)
+                  "  if (readfail != 0U || space != SEGA_GEN_SPACE_M68K_WORK_RAM || !in_range(off, w, 0)) { fault = 1; return SEGA_MOD_E_RANGE; }", 1)
     h = h.replace("api.scenery_window = a_window;", "api.scenery_window = a_window; api.decline = a_decline; api.scenery_generic_rows = a_rows;")
     h = h.replace("view.side = sidev;", "view.side = sidev; view.requested = reqv;")
     h = h.replace('    else if (strncmp(line, "save", 4) == 0)', r'''    else if (sscanf(line, "romrange %x %u", &a, &b) == 2 && nromr < 8) { romr[nromr].off = a; romr[nromr].len = b; ++nromr; }
     else if (sscanf(line, "rom %x %x", &a, &b) == 2) { rom[a & 0xFFFFU] = (uint8_t)(b >> 8); rom[(a + 1U) & 0xFFFFU] = (uint8_t)b; }
     else if (sscanf(line, "req %u", &a) == 1) reqv = a;
+    else if (sscanf(line, "readfail %u", &a) == 1) readfail = a;
     else if (strncmp(line, "savef ", 6) == 0) { FILE *f; char *e = line + 6; e[strcspn(e, "\n")] = 0; if (p->save_state(state, kblob, sizeof kblob, &klen) != 0) printf("SAVE-FAILED\n"); else if ((f = fopen(e, "wb")) != NULL) { fwrite(kblob, 1, klen, f); fclose(f); printf("saved %u\n", klen); } }
     else if (strncmp(line, "loadf ", 6) == 0) { FILE *f; char *e = line + 6; e[strcspn(e, "\n")] = 0; klen = 0; if ((f = fopen(e, "rb")) != NULL) { klen = (uint32_t)fread(kblob, 1, sizeof kblob, f); fclose(f); } printf("load %d\n", p->load_state(state, kblob, klen)); }
     else if (sscanf(line, "loadmut %u %x %u", &a, &b, &c) == 3) { kblob[a] = (uint8_t)b; printf("load %d\n", p->load_state(state, kblob, c)); }
@@ -176,6 +178,16 @@ class StreetsOfRage2(unittest.TestCase):
         self.assertFalse([l for l in out if l.startswith(("scene", "view_left", "rows"))])
         out = self.served(self.run_script(L + self.render(ram), rom_ranges=False))
         self.assertEqual(out, ["decline 2 3", "FAULT"], "the area's camera limit cannot be read: declined, never served without the bound")
+
+    def test_no_inference_across_a_failed_read(self):
+        """A frame end whose reads fail hides what happened since the previous one (an area change, a redraw, a reset, streaming calls). Recovering in the same stage and
+        area must not be taken for an area entry and its redraw: nothing is tagged until the game streams it again, so the steady picture is declined."""
+        L, ram = self.steady()
+        self.assertEqual(self.served(self.run_script(L + self.render(ram)))[0], "scene stage-1", "served before the failure")
+        L2 = L + ["readfail 1"] + self.frame_end(3, ram) + ["readfail 0"] + self.frame_end(4, ram) + self.frame_end(5, ram)
+        out = self.served(self.run_script(L2 + self.render(ram)))
+        self.assertFalse([l for l in out if l.startswith(("scene", "view_left", "rows"))], out)
+        self.assertTrue(any(l.startswith("decline 2 ") for l in out), out)
 
     def test_area_start_left_of_world_zero(self):
         for cam, want in ((10, ["decline 2 6"]), (14, ["scene stage-1", "view_left 14 39"]), (20, ["scene stage-1", "view_left 20 39"])):
