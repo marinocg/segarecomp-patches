@@ -277,6 +277,7 @@ static void frame_end(const SegaModHost *h) {
   if (st.in_stage == 2U) {
     /* recovering from a failed read: no event since the last good frame end is known (an area change, a redraw, a reset, calls), so nothing is inferred: the records
      * become the new baseline and no cell is tagged until the game streams it again */
+    clear_tags(&st.cur[0]); clear_tags(&st.cur[1]);
     for (d = 0; d < 2U; ++d) { st.mc[d] = (uint16_t)mc[d]; st.mr[d] = (uint16_t)mr[d]; st.sc[d] = (uint16_t)sc[d]; st.vs[d] = (uint16_t)vs[d]; }
     st.stage = (uint16_t)stage; st.area = (uint16_t)area; st.in_stage = 1U; st.steady = 1U;
     return;
@@ -496,6 +497,10 @@ static int provider_load(void *state, const uint8_t *in, uint32_t len) {
   if (len != STATE_BYTES) return 1;
   for (k = 0; k < 12U; ++k) head[k] = get16(&p);
   if (head[6] > 2U || head[7] > 2U || (head[6] != 1U && head[7] != 0U) || (head[6] == 1U && head[7] == 0U) || (head[6] == 1U && !known(head[0], head[1]))) return 1;
+  if (head[6] != 1U) {   /* out of a stage, or lost after a failed read: the provider itself never keeps a current tag then, so a state that has one is not its own */
+    const uint8_t *q = in + 24U;
+    for (i = 0; i < 2U * 2U * CELLS; ++i, q += 2) if (((uint32_t)q[0] << 8 | q[1]) != (uint16_t)NONE) return 1;
+  }
   st.stage = (uint16_t)head[0]; st.area = (uint16_t)head[1]; st.mc[0] = (uint16_t)head[2]; st.mc[1] = (uint16_t)head[3]; st.mr[0] = (uint16_t)head[4]; st.mr[1] = (uint16_t)head[5];
   st.in_stage = (uint16_t)head[6]; st.steady = (uint16_t)head[7];
   st.sc[0] = (uint16_t)head[8]; st.sc[1] = (uint16_t)head[9]; st.vs[0] = (uint16_t)head[10]; st.vs[1] = (uint16_t)head[11];

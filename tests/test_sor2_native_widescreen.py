@@ -374,5 +374,21 @@ class StreetsOfRage2(unittest.TestCase):
                          "saved; truncated; steady 3; restored; out of the stage with a steady count; restored; odd area word; restored; in the stage with no frame end")
 
 
+    def test_lost_state_round_trip_and_foreign_tags(self):
+        """A state saved after a failed read (lost) loads and serves nothing until the game streams again; a state out of a stage or lost that carries current tags is not one
+        the provider writes (it clears them in both cases) and is refused."""
+        L, ram = self.steady()
+        path = self.tmp / "lost.bin"
+        lost = L + ["readfail 1"] + self.frame_end(3, ram) + ["readfail 0", "savef %s" % path]
+        self.assertIn("saved %d" % (24 + 4 * 2 * 2 * 64 * 32), self.run_script(lost))
+        out = self.run_script(["init", "loadf %s" % path] + self.frame_end(4, ram) + self.frame_end(5, ram) + self.render(ram))
+        self.assertIn("load 0", out)
+        self.assertFalse([l for l in self.served(out) if l.startswith(("scene", "view_left", "rows"))], out)
+        good = self.tmp / "good.bin"
+        out = self.run_script(L + ["savef %s" % good, "loadf %s" % good, "loadmut 15 0 32792", "loadmut 13 2 32792", "loadmut 13 0 32792", "loadmut 13 1 32792", "loadmut 15 2 32792"])
+        self.assertEqual([l for l in out if l.startswith("load ")], ["load 0", "load 1", "load 1", "load 1", "load 1", "load 0"],
+                         "saved; in the stage with no frame end; lost with current tags; out of the stage with current tags; steady 0 again; restored")
+
+
 if __name__ == "__main__":
     unittest.main()
