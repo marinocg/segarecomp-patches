@@ -38,12 +38,100 @@ required = ["frame.vdp", "frame.work_ram", "hook.function", "input.intercept", "
 [state]
 schema = 1
 
-# 0xFF7DB0..0xFF7E2F: level width, section descriptor, camera x, level code.
+# 0xFF7DB0..0xFF7E1F: level width, section descriptor, camera x.
 [[memory]]
 revision = "usa"
 space = "m68k.work_ram"
 offset = 32176
-length = 128
+length = 112
+access = "read"
+
+# 0xFF7E20: the game's own no-damage flag. Written only while the player has INVINCIBLE on (and cleared when it is turned off).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 32288
+length = 1
+access = "read-write"
+
+# 0xFF7E26: the level code. Written only when the player starts a game from LEVEL SELECT on the title menu.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 32294
+length = 1
+access = "read-write"
+
+# 0xFF7E3C: the lives (an ASCII digit). Written only while the player has INFINITE LIVES on.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 32316
+length = 1
+access = "read-write"
+
+# 0xFF7EC6: the title menu's sword cursor x.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 32454
+length = 2
+access = "read"
+
+# 0xFF7EC8: the title menu's sword cursor y. Written only when the cursor moves to or from LEVEL SELECT.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 32456
+length = 2
+access = "read-write"
+
+# 0xFFEFE0: the apples (two ASCII digits). Written only while the player has INFINITE APPLES on.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 61408
+length = 2
+access = "read-write"
+
+# 0xFFEFFA: the health. Written only by the menu's REFILL HEALTH.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 61434
+length = 1
+access = "read-write"
+
+# 0xFFEFFB: the health's maximum.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 61435
+length = 1
+access = "read"
+
+# 0xFFF13C: the title menu's cursor row. Written only when the cursor moves to or from LEVEL SELECT.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 61756
+length = 2
+access = "read-write"
+
+# 0xFFF13E: the title menu's countdown to the attract demo. Reloaded while the player uses LEVEL SELECT.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 61758
+length = 2
+access = "read-write"
+
+# 0xFFF157: 0 on the title menu, 1 on the options screen.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 61783
+length = 1
 access = "read"
 
 # 0xFFF158: non-zero while the game's pause routine runs (the pause menu is shown only then).
@@ -54,12 +142,12 @@ offset = 61784
 length = 1
 access = "read"
 
-# 0xFFEFFA: the health (8 when a level starts). Written only by the menu's REFILL HEALTH.
+# 0xFFF572: the game's position in its level script. Written only when the player starts a game from LEVEL SELECT.
 [[memory]]
 revision = "usa"
 space = "m68k.work_ram"
-offset = 61434
-length = 1
+offset = 62834
+length = 4
 access = "read-write"
 
 [[symbol]]

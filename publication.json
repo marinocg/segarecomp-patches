@@ -3,7 +3,7 @@
   "patches": {
     "genesis/aladdin/widescreen": {
       "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Aladdin (USA), version 0.1.0: native exact-frame provider, guest-asm scenery streaming, the HUD relocated to the screen corners and a pause menu, and typed edits. Internal until a maintainer selects it for publication."
+      "note": "New schema 3 / native ABI 2 widescreen package for Aladdin (USA), version 0.1.0: native exact-frame provider, guest-asm scenery streaming, the HUD relocated to the screen corners, a pause menu (infinite lives, infinite apples, invincibility, apple turbo, health refill), a title-menu level select, and typed edits. Internal until a maintainer selects it for publication."
     },
     "genesis/beyond-oasis/enhanced": {
       "state": "eligible",
