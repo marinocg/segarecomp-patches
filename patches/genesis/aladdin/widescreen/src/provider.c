@@ -29,6 +29,10 @@
  * frame's own sprite table, VRAM and per-line palettes as four RGBA layers: at the corners of the whole presentation in a served frame with HUD WIDE, at the picture's own positions otherwise (CLASSIC, and every
  * declined frame), not at all with HUD OFF.
  *
+ * Authored side panels (src/panels.c): the seven screens the game never draws beyond its picture (title, story, help, Jafar's message, Genie bonus, continue, scarab) get authored margins on a frame without
+ * provider scenery. Each screen is recognised from the exact frame (a hash of its planes' colour indices on the picture's outer columns) and the panels are palette-indexed, recoloured from the frame's own
+ * per-line CRAM (fades and palette animation follow the picture). The left panel shares the fixed HUD overlay with the HUD's bottom-left group so the right panel can take that group's layer (3).
+ *
  * The pause menu replaces the game's plain pause: it is drawn over the paused picture while the game's own pause flag is set, with the HUD left where it is, and closes by sending the game its own Start press.
  * Options (all gameplay changes OFF by default): HUD layout (WIDE, CLASSIC, OFF), apple turbo (A held is delivered as a new A press every 16 frames), infinite lives, infinite apples, invincibility (the game's
  * own no-damage flag) and refill health. The title menu gains LEVEL SELECT (below PRESS START and OPTIONS) drawn with the game's own font: the game's sword cursor reaches it, Left / Right choose a level, and A,
@@ -45,6 +49,8 @@
  * cursor's x / y (y = 0x184 + 16 x row), 0xFFF157 is 0 on the title and 1 on the options screen.
  * Guest writes happen only for the options the player chooses: menu options in a level, the level select on the title. With the defaults the provider writes no guest memory. */
 #include <segarecomp_mod_genesis.h>
+#include "src/panels.h"
+static uint32_t g_panel_on;   /* 1 when this callback drew the authored side panels (the HUD's group 2 is then in the fixed overlay) */
 
 #define WIDTH_BLOCKS 0x7DB6U
 #define LEVEL_H 0x7DBCU
@@ -387,6 +393,7 @@ static void draw_hud(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *
     const uint32_t right = (g & 1U) != 0U && merge_right != 0U ? 1U : 0U;
     uint32_t any = 0U;
     int32_t dx, dy;
+    if (g == 2U && g_panel_on != 0U) continue;   /* drawn into the fixed overlay with the left panel (panels below) */
     if (right == 0U) for (k = 0U; k < (uint32_t)gr->w * gr->h * 4U; ++k) g_hud[g][k] = 0U;
     for (i = 0U; i < g_piece_count; ++i)
       if (group_of(&g_pieces[i]) == g) {
@@ -855,6 +862,29 @@ static uint32_t admit(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers
   return 0U;
 }
 
+/* ---------------------------------------------------------------------------------------- authored side panels (src/panels.c) */
+#define FIXED_W 128U
+static uint8_t g_fixed[FIXED_W * (uint32_t)PICTURE_H * 4U];
+static void panels(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
+  const int32_t side = (int32_t)v->side;
+  uint32_t i, k;
+  int32_t s;
+  if (st.menu != 0U || side <= 0 || side >= (int32_t)FIXED_W) return;
+  s = aladdin_panels_scene(v, vdp);
+  if (s < 0) return;
+  if (st.hud != HUD_OFF)
+    for (i = 0U; i < g_piece_count; ++i)   /* the group's pieces must fit the fixed overlay beside the margin, else no panels (the HUD stays as it is) */
+      if (group_of(&g_pieces[i]) == 2U && (g_pieces[i].x < 0 || (int32_t)g_pieces[i].x + 8 * (int32_t)g_pieces[i].w > (int32_t)FIXED_W - side)) return;
+  for (k = 0U; k < FIXED_W * (uint32_t)PICTURE_H * 4U; ++k) g_fixed[k] = 0U;
+  if (st.hud != HUD_OFF)
+    for (i = 0U; i < g_piece_count; ++i)
+      if (group_of(&g_pieces[i]) == 2U) draw_piece(&g_pieces[i], v, vdp, NULL, g_fixed, (int32_t)FIXED_W, PICTURE_H, -side, 0);
+  if (aladdin_panels_left(v, vdp, s, g_fixed, FIXED_W) == 0U || r->overlay_target(0U) != 0) return;
+  (void)r->overlay_bitmap(0, 0, FIXED_W, PICTURE_H, g_fixed, FIXED_W * 4U);
+  g_panel_on = 1U;
+  (void)aladdin_panels_right(r, v, vdp, s, 3U);
+}
+
 static void provider_render(const SegaModHost *h) {
   static const uint8_t all_rows[FRAME_ROWS / 8U] = {0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU,
                                                      0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU};
@@ -884,8 +914,10 @@ static void provider_render(const SegaModHost *h) {
     }
   }
   /* the HUD, the menu and the title's LEVEL SELECT: any frame (the HUD is wherever the game draws it) */
-  if (st.title != 0U) { draw_title(render, v, features->vdp); return; }
   find_pieces(v);
+  g_panel_on = 0U;
+  if (served == 0U) panels(render, v, features->vdp);   /* the authored side panels of the screens without scenery */
+  if (st.title != 0U) { draw_title(render, v, features->vdp); return; }
   if (st.hud != HUD_OFF && g_piece_count != 0U) draw_hud(render, v, features->vdp, st.menu, st.hud == HUD_WIDE && served != 0U ? 1U : 0U);
   if (st.menu != 0U) draw_menu(h, render);
 }

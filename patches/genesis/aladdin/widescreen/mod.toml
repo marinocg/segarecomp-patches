@@ -17,6 +17,18 @@ kind = "native-c11"
 path = "src/provider.c"
 
 [[source]]
+kind = "native-c11"
+path = "src/panels.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/panels.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/panels_data.h"
+
+[[source]]
 kind = "rom-edit-set"
 path = "edits/aladdin.edits"
 
