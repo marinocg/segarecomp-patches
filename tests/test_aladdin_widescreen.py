@@ -126,9 +126,10 @@ class Provider(unittest.TestCase):
             self.assertIn("scene stage-%02d" % stage, out, code)
 
     @staticmethod
-    def ride_texture():
+    def ride_texture(wave=False):
+        """Synthetic ride planes; with wave, plane B (one scroll band here) holds only a finite formation in columns 9-23 (the chasing lava wave's shape: a cut back at column 9)."""
         a = {(r, c): 0x100 + (r * 64 + c) % 37 for r in range(28) for c in range(64)}
-        b = {(r, c): 0x2200 + (r * 7 + c) % 23 for r in range(28) for c in range(64)}
+        b = {(r, c): 0 if wave and not 9 <= c <= 23 else 0x2200 + (r * 7 + c) % 23 for r in range(28) for c in range(64)}
         def fnv(t):
             h = 0x811C9DC5
             for r in range(28):
@@ -137,14 +138,17 @@ class Provider(unittest.TestCase):
         cmds = ["vram %x 2 %x" % (NT_A + 2 * (r * 64 + c), w) for (r, c), w in a.items()] + ["vram %x 2 %x" % (NT_B + 2 * (r * 64 + c), w) for (r, c), w in b.items()]
         return cmds, fnv(a), fnv(b)
 
-    def test_the_rug_ride_serves_only_its_exact_texture(self):
-        cmds, pa, pb = self.ride_texture()
+    def ride_build(self, pa, pb):
         inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk")]
         defs = ["-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=3U", "-DRIDE_PRINT_A=0x%XUL" % pa, "-DRIDE_PRINT_B=0x%XUL" % pb]
         r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", *defs, *inc, "-c", "-o", str(self.tmp / "ride.o"), str(PROJECT / "src/provider.c")], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         r = subprocess.run([CC, "-std=c11", *defs[:2], *inc, "-o", str(self.tmp / "t_ride"), str(self.tmp / "harness.c"), str(self.tmp / "ride.o")], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_the_rug_ride_serves_only_its_exact_texture(self):
+        cmds, pa, pb = self.ride_texture()
+        self.ride_build(pa, pb)
         saved = self.tmp / "t"
         try:
             os.rename(saved, self.tmp / "t_main"); os.rename(self.tmp / "t_ride", saved)
@@ -163,6 +167,22 @@ class Provider(unittest.TestCase):
             # a camera jump (a restart): declined
             out = self.run_script(base + ["margin 39"] + self.frame(1) + ["ram %x 2 %x" % (CAMX, 336)] + self.frame(2))
             self.assertEqual(self.served(out)[-1], "decline 2 %d" % BAD_SCROLL)
+        finally:
+            os.rename(saved, self.tmp / "t_ride"); os.rename(self.tmp / "t_main", saved)
+
+    def test_the_rug_ride_never_shows_the_lava_waves_cut_back(self):
+        # The wave is a finite formation in plane B scrolled by its band: served while its cut back (column 9's left side, screen x 72 + hs mod 512) is not inside the left margin
+        # (beyond it, or on/inside the picture where the original shows it too).
+        cmds, pa, pb = self.ride_texture(wave=True)
+        self.ride_build(pa, pb)
+        saved = self.tmp / "t"
+        try:
+            os.rename(saved, self.tmp / "t_main"); os.rename(self.tmp / "t_ride", saved)
+            base = ["init"] + self.world(8, cam=5000, width_blocks=15000) + cmds
+            for hs, margin, served in ((329, 39, True), (329, 64, True), (400, 39, True), (400, 64, False), (420, 39, False), (430, 64, False), (440, 64, True), (450, 39, True), (300, 64, True), (300, 39, True)):
+                out = self.run_script(base + ["hscrollb %d" % hs, "margin %d" % margin] + self.frame(1))
+                if served: self.assertIn("view_left %d %d" % (margin, margin), out, (hs, margin))
+                else: self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH, (hs, margin))
         finally:
             os.rename(saved, self.tmp / "t_ride"); os.rename(self.tmp / "t_main", saved)
 

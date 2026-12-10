@@ -7,7 +7,8 @@
  * Scenery is served per frame only when this exact frame shows that it is right (render phase, from the frame's own copies: the work RAM of its onset, its VRAM and its per-line registers and VSRAM).
  * Otherwise the frame is declined and the host presents it without provider scenery (the package's default side style, Comfort, then fills the margins). A frame is served when ALL of these hold:
  * (1) a level is in play (the latched classification below). The rug ride (no block map: two fixed repeating plane textures) has its own rule instead of (3) to (6): both planes' complete name
- *     tables match the ride's texture fingerprints (RIDE_PRINT_A / RIDE_PRINT_B), there is no vertical scroll, and the view is centred;
+ *     tables match the ride's texture fingerprints (RIDE_PRINT_A / RIDE_PRINT_B), there is no vertical scroll, the view is centred, and no edge of a finite formation
+ *     (the chasing lava wave's cut back) lands in a margin;
  * (2) the raster is steady: 224 lines, display on, the same plane layout on every line (name tables, H40, 64 x 32 planes, scroll modes, no window), whole-screen vertical scroll;
  * (3) the streamed plane (0xFFF165 non-zero: plane B) has one horizontal and one vertical scroll on every line, within 32 pixels of the camera (the picture's left column is world x camera + 16);
  * (4) every visible line of the other plane (a static backdrop or foreground, the same name table for the whole level) shows a plane row whose 64 columns the level's own scrolling shows in the native
@@ -770,6 +771,35 @@ static uint32_t print_rows(const uint8_t *vram, uint32_t nt) {
   return h;
 }
 
+/* The ride's formations (the chasing lava wave) are finite pictures in rows that scroll together: the union of a band's rows is its footprint. The wave's leading (right) side is drawn
+ * artwork; its left side is a straight cut the original never shows. A footprint's left side (an empty column followed by a drawn one) must not land in a margin: 1 when one does
+ * at this centred margin. */
+static uint32_t ride_edges(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t margin) {
+  int32_t band_hs[FRAME_ROWS / 8U], hs, x;
+  uint64_t band_occ[FRAME_ROWS / 8U], occ;
+  uint32_t nb = 0U, pl, r, c, b, nt;
+  for (pl = 0U; pl < 2U; ++pl) {
+    nt = pl == 0U ? ((uint32_t)(v->lines[0].registers[2] & 0x38U) << 10) : ((uint32_t)(v->lines[0].registers[4] & 0x07U) << 13);
+    nb = 0U;
+    for (r = 0U; r < FRAME_ROWS / 8U; ++r) {
+      if (vdp->read_hscroll(v->vram, v->lines[r * 8U].registers, pl, r * 8U, &hs) != 0) return 1U;
+      for (occ = 0U, c = 0U; c < 64U; ++c) if ((ru16(v->vram, nt + 2U * (r * 64U + c)) & 0x7FFU) != 0U) occ |= (uint64_t)1U << c;
+      for (b = 0U; b < nb && band_hs[b] != hs; ++b) {}
+      if (b == nb) { band_hs[nb] = hs; band_occ[nb++] = 0U; }
+      band_occ[b] |= occ;
+    }
+    for (b = 0U; b < nb; ++b) {
+      if (band_occ[b] == ~(uint64_t)0U) continue;
+      for (c = 0U; c < 64U; ++c)
+        if (((band_occ[b] >> c) & 1U) != 0U && ((band_occ[b] >> ((c + 63U) & 63U)) & 1U) == 0U) {
+          x = ((((int32_t)c * 8 + band_hs[b]) % 512) + 512 + 256) % 512 - 256;   /* the edge's screen x */
+          if ((x > -margin && x < 0) || (x > 320 && x < 320 + margin)) return 1U;
+        }
+    }
+  }
+  return 0U;
+}
+
 /* The rug ride: steady raster, no camera jump, no vertical scroll on either plane, and both planes exactly the ride's texture. The view is centred (the texture repeats: no level end). */
 static uint32_t admit_ride(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t margin, int32_t *left) {
   const uint16_t *r0 = v->lines[0].registers;
@@ -783,7 +813,7 @@ static uint32_t admit_ride(const SegaGenesisFrameView *v, const SegaGenesisVdpHe
   cam = s16(ru16(ram, CAM_X)); camy = s16(ru16(ram, CAM_Y));
   if (st.settle != 0U || (st.cam_xy != 0U && jumped(((uint32_t)(uint16_t)cam << 16) | (uint16_t)camy, st.cam_xy ^ CAM_KNOWN) != 0U)) return SEGA_GEN_REASON_BAD_SCROLL;
   if (print_rows(v->vram, (uint32_t)(r0[2] & 0x38U) << 10) != RIDE_PRINT_A || print_rows(v->vram, (uint32_t)(r0[4] & 0x07U) << 13) != RIDE_PRINT_B) return SEGA_GEN_REASON_MISMATCH;
-  if (margin > SPRITE_RIGHT || margin > SPRITE_LEFT) return SEGA_GEN_REASON_MISMATCH;
+  if (margin > SPRITE_RIGHT || margin > SPRITE_LEFT || ride_edges(v, vdp, margin) != 0U) return SEGA_GEN_REASON_MISMATCH;
   for (i = 0U; i < FRAME_ROWS / 8U; ++i) g_other_rows[i] = 0xFFU;   /* every row of both planes: the VDP's own words */
   g_win_c0 = 1; g_win_c1 = 0; g_win_r0 = 0; g_win_r1 = -1;           /* no band window */
   *left = margin;
