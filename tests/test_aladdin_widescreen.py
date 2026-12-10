@@ -73,11 +73,13 @@ class Provider(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = pathlib.Path(tempfile.mkdtemp())
         (cls.tmp / "harness.c").write_text(HARNESS)
-        inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk")]
+        inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk"), "-I", str(PROJECT)]   # PROJECT: "src/panels.h"
         defs = ["-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=3U"]
         r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", *defs, *inc, "-c", "-o", str(cls.tmp / "provider.o"), str(PROJECT / "src/provider.c")], capture_output=True, text=True)
         if r.returncode != 0: raise AssertionError("the provider does not compile as strict C11:\n" + r.stderr)
-        r = subprocess.run([CC, "-std=c11", "-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", *inc, "-o", str(cls.tmp / "t"), str(cls.tmp / "harness.c"), str(cls.tmp / "provider.o")], capture_output=True, text=True)
+        r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", *defs, *inc, "-c", "-o", str(cls.tmp / "panels.o"), str(PROJECT / "src/panels.c")], capture_output=True, text=True)
+        if r.returncode != 0: raise AssertionError("the side panels do not compile as strict C11:\n" + r.stderr)
+        r = subprocess.run([CC, "-std=c11", "-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", *inc, "-o", str(cls.tmp / "t"), str(cls.tmp / "harness.c"), str(cls.tmp / "provider.o"), str(cls.tmp / "panels.o")], capture_output=True, text=True)
         if r.returncode != 0: raise AssertionError("the harness does not build:\n" + r.stderr)
 
     @classmethod
@@ -140,11 +142,11 @@ class Provider(unittest.TestCase):
         return cmds, fnv(a), fnv(b)
 
     def ride_build(self, pa, pb):
-        inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk")]
+        inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk"), "-I", str(PROJECT)]   # PROJECT: "src/panels.h"
         defs = ["-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=3U", "-DRIDE_PRINT_A=0x%XUL" % pa, "-DRIDE_PRINT_B=0x%XUL" % pb]
         r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", *defs, *inc, "-c", "-o", str(self.tmp / "ride.o"), str(PROJECT / "src/provider.c")], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
-        r = subprocess.run([CC, "-std=c11", *defs[:2], *inc, "-o", str(self.tmp / "t_ride"), str(self.tmp / "harness.c"), str(self.tmp / "ride.o")], capture_output=True, text=True)
+        r = subprocess.run([CC, "-std=c11", *defs[:2], *inc, "-o", str(self.tmp / "t_ride"), str(self.tmp / "harness.c"), str(self.tmp / "ride.o"), str(PROJECT / "src/panels.c")], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_the_rug_ride_serves_only_its_exact_texture(self):
@@ -579,9 +581,9 @@ int main(void) {
         tmp = pathlib.Path(tempfile.mkdtemp())
         try:
             (tmp / "d.c").write_text(self.DRIVER)
-            inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk"), "-I", str(PROJECT / "src")]
+            inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk"), "-I", str(PROJECT / "src"), "-I", str(PROJECT)]
             r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=3U", *inc,
-                                "-o", str(tmp / "d"), str(tmp / "d.c")], capture_output=True, text=True)
+                                "-o", str(tmp / "d"), str(tmp / "d.c"), str(PROJECT / "src/panels.c")], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             out = subprocess.run([str(tmp / "d")], capture_output=True, text=True, timeout=120).stdout.split("\n")
         finally:
