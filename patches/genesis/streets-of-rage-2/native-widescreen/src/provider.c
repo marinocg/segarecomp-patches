@@ -21,7 +21,8 @@
  * 32 cells of one plane column (world column (camera + 0x150) / 8, and the edited call (camera + 0x1A0) / 8 before it; world rows vertical record / 8 .. + 31), the row
  * streamer one 44-cell row pass from a start the edited code computes from the camera at the call (the camera is not recorded). What this rests on, from the code of
  * this one image: the streamers are called only from the two plane drivers' scroll routines, each makes at most one column and one row call per run and records the
- * scroll it streamed for (the record changes only at a call, to the scroll of that call), the B driver's routine moves its camera one pixel right and its vertical
+ * scroll it streamed for (the record changes only at a call, to the scroll of that call, or at the scene set-up's reset, which lands on a fixed signature: see
+ * reset_signature), the B driver's routine moves its camera one pixel right and its vertical
  * scroll one pixel down at most per run (row call before the horizontal step), and the other in-stage writers of the scrolls are area set-up and a camera ease that
  * does not stream. Within one frame a driver's scroll is taken to move monotonically (ASSUMPTION; it holds for every frame end of the recorded routes, lag frames
  * included, where each record changes by one step at most per frame end). A record change between two frame ends is therefore ONE OR MORE calls: the last one at
@@ -43,6 +44,7 @@
 #define STAGE 0xFC42U
 #define AREA 0xFC44U
 #define GRID_W 0xFC2CU
+#define RESET_KIND 0xFC18U   /* selects the B camera the scene set-up resets to */
 #define LIMITS 0x3996U      /* ROM: camera limit table (declared range: 0x3996, 522 bytes) */
 #define LIMITS_END 0x3BA0U
 #define STAGES 8U
@@ -162,10 +164,10 @@ static void row_pass(Writes *w, int32_t wy, int32_t s_lo, int32_t s_hi, int sure
 }
 
 /* the row calls of one record change, `m0` -> `m1` (vertical scrolls), with the camera between `c0` and `c1` (the B driver's row call precedes its one-pixel step:
- * one pixel lower). The intermediate calls (records strictly between, either direction's row) are possible only; the last call writes the row `down` ? 0xF0 below
- * its record : at it, left pass then right pass. A camera interval wider than ROW_SLACK, or one reaching left of world x 0 (the original single pass, not modelled),
- * makes every physical row such a call may write unknown. */
-static void row_calls(Writes *w, int32_t m0, int32_t m1, int down, int32_t c0, int32_t c1) {
+ * one pixel lower). The intermediate calls (records strictly between, either direction's row) are possible only; the last call writes the row 0xF0 below its record
+ * (`dir` 1) or at it (`dir` 0), left pass then right pass; `dir` 2: either (the direction is not determined), so both rows are possible only. A camera interval wider
+ * than ROW_SLACK, or one reaching left of world x 0 (the original single pass, not modelled), makes every physical row such a call may write unknown. */
+static void row_calls(Writes *w, int32_t m0, int32_t m1, int dir, int32_t c0, int32_t c1) {
   const int32_t lo = (c0 < c1 ? c0 : c1) - 1, hi = c0 < c1 ? c1 : c0, a = (m0 < m1 ? m0 : m1) + 1, b = (m0 < m1 ? m1 : m0) - 1;
   const int wide = lo < 0 || hi - lo > ROW_SLACK;
   int32_t m, r;
@@ -177,12 +179,31 @@ static void row_calls(Writes *w, int32_t m0, int32_t m1, int down, int32_t c0, i
       row_pass(w, wy, row_left(lo), row_left(hi), 0);
       row_pass(w, wy, row_right(lo), row_right(hi), 0);
     }
-  {
-    const int32_t wy = fdiv(m1 + (down ? 0xF0 : 0), 8);
-    if (wide) { w_unknown_row(w, wy); return; }
-    row_pass(w, wy, row_left(lo), row_left(hi), 1);
-    row_pass(w, wy, row_right(lo), row_right(hi), 1);
+  for (r = 0; r < 2; ++r) {
+    const int32_t wy = fdiv(m1 + (r ? 0xF0 : 0), 8);
+    if (dir != 2 && dir != r) continue;
+    if (wide) { w_unknown_row(w, wy); continue; }
+    row_pass(w, wy, row_left(lo), row_left(hi), dir != 2);
+    row_pass(w, wy, row_right(lo), row_right(hi), dir != 2);
   }
+}
+
+/* the A driver's row direction: its streamer writes the row below when the new record is not lower than the record of ITS PREVIOUS CALL (unsigned compare), and that
+ * previous call's record is the earlier frame end's record or, when several calls happened, any record strictly between the two: 1 below, 0 above, 2 not determined
+ * (the unsigned compare differs across the possible previous records, e.g. when the interval holds the step from -1 to 0) */
+static int a_row_dir(int32_t m0, int32_t m1) {
+  const int32_t a = m0 < m1 ? m0 : m1, b = m0 < m1 ? m1 : m0;
+  const uint32_t u1 = (uint32_t)m1 & 0xFFFFU;
+  int32_t r;
+  int seen = -1;
+  if (b - a >= 256) return 2;   /* row_calls makes every row unknown */
+  for (r = a; r <= b; ++r) {
+    int dn;
+    if (r == m1) continue;
+    dn = u1 >= ((uint32_t)r & 0xFFFFU);
+    if (seen < 0) seen = dn; else if (seen != dn) return 2;
+  }
+  return seen < 0 ? 2 : seen;
 }
 
 /* apply both streamers' writes to the tags (the two streamers' order is not assumed): a cell neither may have written keeps its tag; one either may have written with
@@ -221,9 +242,18 @@ static int known(uint32_t stage, uint32_t area) {
   return (stage & 1U) == 0U && (area & 1U) == 0U && stage / 2U < STAGES && area / 2U < 16U && ((areas[stage / 2U] >> (area / 2U)) & 1U) != 0U;
 }
 
+/* The scene set-up's reset: the only writer of the records other than the streamer calls sets the four scrolls to fixed values and copies them to the records (A column,
+ * A row, B column, B row): 0, 0, 0, 0 (0, 0, 0xFFA0, 0 when the word at 0xFC18 is 2), or 0xFFA0, 0x0400, 0xFFA0, 0. A record change that lands on one of these may be
+ * that reset, not a call. */
+static int reset_signature(const uint32_t mc[2], const uint32_t mr[2], uint32_t kind) {
+  if (mr[1] != 0U) return 0;
+  if (mc[0] == 0U && mr[0] == 0U && (mc[1] == 0U || (mc[1] == 0xFFA0U && kind == 2U))) return 1;
+  return mc[0] == 0xFFA0U && mr[0] == 0x0400U && mc[1] == 0xFFA0U;
+}
+
 static void frame_end(const SegaModHost *h) {
-  uint32_t mode, stage, area, sc[2], vs[2], mc[2], mr[2], d;
-  int ok = rd(h, MODE, &mode) == 0 && rd(h, STAGE, &stage) == 0 && rd(h, AREA, &area) == 0;
+  uint32_t mode, stage, area, kind, sc[2], vs[2], mc[2], mr[2], d;
+  int ok = rd(h, MODE, &mode) == 0 && rd(h, STAGE, &stage) == 0 && rd(h, AREA, &area) == 0 && rd(h, RESET_KIND, &kind) == 0;
   for (d = 0; d < 2U && ok; ++d)
     ok = rd(h, scroll_h[d], &sc[d]) == 0 && rd(h, scroll_v[d], &vs[d]) == 0 && rd(h, mark_col[d], &mc[d]) == 0 && rd(h, mark_row[d], &mr[d]) == 0;
   st.prev[0] = st.cur[0];
@@ -232,6 +262,13 @@ static void frame_end(const SegaModHost *h) {
     clear_tags(&st.cur[0]); clear_tags(&st.cur[1]);
     st.in_stage = 0U; st.steady = 0U;
     if (ok) for (d = 0; d < 2U; ++d) { st.mc[d] = (uint16_t)mc[d]; st.mr[d] = (uint16_t)mr[d]; st.sc[d] = (uint16_t)sc[d]; st.vs[d] = (uint16_t)vs[d]; }
+    return;
+  }
+  if (st.in_stage && stage == st.stage && area == st.area && reset_signature(mc, mr, kind) &&
+      (mc[0] != st.mc[0] || mc[1] != st.mc[1] || mr[0] != st.mr[0] || mr[1] != st.mr[1])) {
+    /* possibly the scene set-up's reset: the records changed without a streamer call, and the scene loader around it may draw: no tag is trusted */
+    clear_tags(&st.cur[0]); clear_tags(&st.cur[1]);
+    for (d = 0; d < 2U; ++d) { st.mc[d] = (uint16_t)mc[d]; st.mr[d] = (uint16_t)mr[d]; st.sc[d] = (uint16_t)sc[d]; st.vs[d] = (uint16_t)vs[d]; }
     return;
   }
   {
@@ -244,8 +281,8 @@ static void frame_end(const SegaModHost *h) {
       w_clear(&w_row); w_clear(&w_col);
       if (mc[d] != st.mc[d]) column_calls(&w_col, s16(st.mc[d]), s16(mc[d]), s16(st.vs[d]), s16(vs[d]));
       if (mr[d] != st.mr[d]) {
-        const int down = d == 1U || mr[d] >= st.mr[d];   /* the A driver streams the row above when its vertical scroll decreased (unsigned compare); the B driver always the row below */
-        row_calls(&w_row, s16(st.mr[d]), s16(mr[d]), down, -s16(st.sc[d]), -s16(sc[d]));
+        const int dir = d == 1U ? 1 : a_row_dir(s16(st.mr[d]), s16(mr[d]));   /* the B driver always streams the row below */
+        row_calls(&w_row, s16(st.mr[d]), s16(mr[d]), dir, -s16(st.sc[d]), -s16(sc[d]));
       }
       if (entry) {   /* around the area change: which area's layout a call read, and its order against the redraw, are not known */
         const int redrawn = (int)((redraw[d ^ 1U][stage / 2U] >> (area / 2U)) & 1U);

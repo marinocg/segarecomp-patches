@@ -10,16 +10,29 @@ import test_sor2_native_widescreen as W
 
 ROW_LEFT, ROW_RIGHT, ROW_CELLS, COL_AHEAD, COL_ORIG = 88, 32, 44, 0x1A0, 0x150
 SIDE = 39
+STAGE = 0   # stage 1: areas 0, 4 and 6 redraw both planes on entry, areas 1-3 and 5 do not
 
 
 class Driver:
     """One plane driver as the game runs it: camera x, vertical scroll, the streamers' records and the plane memory (physical cell -> world cell)."""
 
     def __init__(self, cam, vs):
-        self.cam, self.vs, self.mc, self.mr = cam, vs, -cam, vs
-        self.plane = {(y, x): (x, y) for y in range(32) for x in range(64)}   # the area entry's redraw: world 0..63 x 0..31
+        self.cam, self.vs, self.mc, self.mr, self.area = cam, vs, -cam, vs, 0
+        self.redraw()
 
-    def put(self, wx, wy): self.plane[(wy % 32, wx % 64)] = (wx, wy)
+    def redraw(self): self.plane = {(y, x): (x, y, self.area) for y in range(32) for x in range(64)}   # an area entry's redraw: world 0..63 x 0..31 of the area
+
+    def put(self, wx, wy): self.plane[(wy % 32, wx % 64)] = (wx, wy, self.area)
+
+    def enter(self, area, redraw):
+        """The game changes area. A redraw rewrites the plane; otherwise the new area's layout continues the old one only where the original game had streamed for its
+        camera (from the picture's first column to the original look-ahead column, the picture's rows): those cells now show the new area's world cell, the rest is the
+        old area's (stale for the new one)."""
+        self.area = area
+        if redraw: self.redraw(); return
+        x0, x1, y0, y1 = self.cam // 8, (self.cam + COL_ORIG) // 8, self.vs // 8, (self.vs + 223) // 8
+        for k, (wx, wy, a) in list(self.plane.items()):
+            if x0 <= wx <= x1 and y0 <= wy <= y1: self.plane[k] = (wx, wy, area)
 
     def row_pass(self, start, wy):
         for c in range(start // 8, start // 8 + ROW_CELLS): self.put(c, wy)
@@ -52,11 +65,14 @@ class Driver:
         if cam is not None: self.cam = cam
         if vs is not None: self.vs = vs
 
-    def snap(self): return dict(cam=self.cam, vs=self.vs, mc=self.mc, mr=self.mr, plane=dict(self.plane))
+    def reset(self, cam, vs):   # the scene set-up's reset: scrolls to fixed values, records copied from them, nothing streamed
+        self.cam, self.vs, self.mc, self.mr = cam, vs, -cam, vs
+
+    def snap(self): return dict(cam=self.cam, vs=self.vs, mc=self.mc, mr=self.mr, area=self.area, plane=dict(self.plane))
 
 
 def ram_lines(A, B):
-    L = ["ram %x 2 8014" % W.MODE, "ram %x 2 0" % W.STAGE, "ram %x 2 0" % W.AREA, "ram %x 2 0" % W.GRID_W]
+    L = ["ram %x 2 8014" % W.MODE, "ram %x 2 %x" % (W.STAGE, 2 * STAGE), "ram %x 2 %x" % (W.AREA, 2 * B["area"]), "ram %x 2 0" % W.GRID_W]
     for d, D in ((0, A), (1, B)):
         L += ["ram %x 2 %x" % (W.SCROLL_H[d], (-D["cam"]) & 0xFFFF), "ram %x 2 %x" % (W.SCROLL_V[d], D["vs"] & 0xFFFF),
               "ram %x 2 %x" % (W.MARK_COL[d], D["mc"] & 0xFFFF), "ram %x 2 %x" % (W.MARK_ROW[d], D["mr"] & 0xFFFF)]
@@ -66,7 +82,7 @@ def ram_lines(A, B):
 def stale(snap, x0, x1, cam, vs):
     for wy in range(vs // 8, (vs + 223) // 8 + 1):
         for wx in range((x0 + cam) // 8, (x1 - 1 + cam) // 8 + 1):
-            if snap["plane"].get((wy % 32, wx % 64)) != (wx, wy): return (wx, wy)
+            if snap["plane"].get((wy % 32, wx % 64)) != (wx, wy, snap["area"]): return (wx, wy)
     return None
 
 
@@ -210,6 +226,45 @@ class StreamTagFalsifiers(unittest.TestCase):
         for _ in range(4): record(out, A, B)
         bad, _ = self.check(out)
         self.assertEqual(bad, [])
+
+    def test_a_row_direction_across_the_vertical_zero_step(self):
+        # the A driver's row direction is an unsigned compare against its PREVIOUS CALL's record: -1 -> 1 (up, row 0) -> 9 (down, row 31) in one frame end; a provider
+        # that takes the direction from the two frame ends claims row 1, which nothing wrote (found by the independent review)
+        A, B, out = Driver(100, 0), Driver(100, 0), []
+        record(out, A, B)
+        for _ in range(24): A.a_run(0, 1); record(out, A, B)   # down to 24: physical rows 0 and 1 now hold world rows 32 and 33
+        A.a_run(0, -25); record(out, A, B)                      # one up run to -1
+        A.a_run(0, 2); A.a_run(0, 8); record(out, A, B)
+        for _ in range(8): record(out, A, B)
+        bad, _ = self.check(out)
+        self.assertEqual(bad, [])
+
+    def test_small_scene_set_up_reset_streams_nothing(self):
+        # the scene set-up resets the scrolls to fixed values and copies them to the records without streaming: a small backward jump (camera 104 -> 96) that a provider
+        # taking every record change for a call would claim as streamed
+        A, B, out = Driver(0, 0), Driver(100, 0), []
+        record(out, A, B)
+        for _ in range(4): B.b_horizontal(); record(out, A, B)   # camera 104
+        for _ in range(3): record(out, A, B)
+        B.reset(96, 0); record(out, A, B)
+        for _ in range(60): B.b_horizontal(); record(out, A, B)
+        bad, _ = self.check(out)
+        self.assertEqual(bad, [])
+
+    def test_area_entry_with_and_without_redraw(self):
+        # stage 1: area 0 -> 1 (no redraw: only the window the original streamed continues) with streaming before and after the change in the same frame end, then area
+        # 1 -> 4 (redraw); cells streamed under the old area outside that window must never be served for the new one
+        A, B, out = Driver(100, 0), Driver(100, 0), []
+        for f in range(200): B.b_horizontal(); A.a_run(1, 0) if f % 2 == 0 else None; record(out, A, B)
+        B.b_horizontal(); A.a_run(1, 0)
+        for D in (A, B): D.enter(1, False)
+        B.b_horizontal(); A.a_run(1, 0); record(out, A, B)
+        for f in range(400): B.b_horizontal(); A.a_run(1, 0) if f % 2 == 0 else None; record(out, A, B)
+        B.b_horizontal()
+        for D in (A, B): D.enter(4, True)
+        B.b_horizontal(); record(out, A, B)
+        for f in range(300): B.b_horizontal(); record(out, A, B)
+        self.assert_route(out, 300)
 
     def test_seeded_b_routes(self):
         total = 0
