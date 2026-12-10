@@ -120,7 +120,51 @@ class Provider(unittest.TestCase):
     def test_every_stage_is_declared_while_its_level_loop_runs(self):
         for stage, code in enumerate(ORDER, 1):
             out = self.run_script(self.frames(self.world(code)))
+            if code == 8:   # the rug ride: served only on its own texture (test_the_rug_ride_serves_only_its_exact_texture)
+                self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH)
+                continue
             self.assertIn("scene stage-%02d" % stage, out, code)
+
+    @staticmethod
+    def ride_texture():
+        a = {(r, c): 0x100 + (r * 64 + c) % 37 for r in range(28) for c in range(64)}
+        b = {(r, c): 0x2200 + (r * 7 + c) % 23 for r in range(28) for c in range(64)}
+        def fnv(t):
+            h = 0x811C9DC5
+            for r in range(28):
+                for c in range(64): h = ((h ^ t[(r, c)]) * 16777619) & 0xFFFFFFFF
+            return h
+        cmds = ["vram %x 2 %x" % (NT_A + 2 * (r * 64 + c), w) for (r, c), w in a.items()] + ["vram %x 2 %x" % (NT_B + 2 * (r * 64 + c), w) for (r, c), w in b.items()]
+        return cmds, fnv(a), fnv(b)
+
+    def test_the_rug_ride_serves_only_its_exact_texture(self):
+        cmds, pa, pb = self.ride_texture()
+        inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk")]
+        defs = ["-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=3U", "-DRIDE_PRINT_A=0x%XUL" % pa, "-DRIDE_PRINT_B=0x%XUL" % pb]
+        r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", *defs, *inc, "-c", "-o", str(self.tmp / "ride.o"), str(PROJECT / "src/provider.c")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        r = subprocess.run([CC, "-std=c11", *defs[:2], *inc, "-o", str(self.tmp / "t_ride"), str(self.tmp / "harness.c"), str(self.tmp / "ride.o")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        saved = self.tmp / "t"
+        try:
+            os.rename(saved, self.tmp / "t_main"); os.rename(self.tmp / "t_ride", saved)
+            base = ["init"] + self.world(8, cam=5000, width_blocks=15000) + cmds
+            for margin in (39, 64):
+                out = self.run_script(base + ["margin %d" % margin] + self.frame(1))
+                self.assertIn("scene stage-07", out)
+                self.assertIn("view_left %d %d" % (margin, margin), out, "centred: the texture repeats")
+                self.assertIn("generic 0 224 " + " ".join(["ff"] * 28), out)
+                self.assertIn("generic 1 224 " + " ".join(["ff"] * 28), out)
+                self.assertFalse([l for l in out if l.startswith("window")])
+            # one cell of either plane different (a half-drawn plane, another screen): declined
+            for nt in (NT_A, NT_B):
+                out = self.run_script(base + ["vram %x 2 7" % (nt + 2 * (5 * 64 + 40)), "margin 39"] + self.frame(1))
+                self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH)
+            # a camera jump (a restart): declined
+            out = self.run_script(base + ["margin 39"] + self.frame(1) + ["ram %x 2 %x" % (CAMX, 336)] + self.frame(2))
+            self.assertEqual(self.served(out)[-1], "decline 2 %d" % BAD_SCROLL)
+        finally:
+            os.rename(saved, self.tmp / "t_ride"); os.rename(self.tmp / "t_main", saved)
 
     def test_unplayed_or_out_of_range_level_codes_declare_nothing(self):
         for code in (2, 6, 13, 0xFF):
@@ -237,6 +281,28 @@ class Provider(unittest.TestCase):
         out = self.run_script(["init"] + self.world(4, cam=1000) + ["margin 39", "vram %x 2 55" % (NT_B + 2 * (3 * 64 + hidden))] + self.frame(1))
         self.assertIn("generic 1 224 " + " ".join(["ff"] * 28), out)
         self.assertFalse([l for l in out if l.startswith("window")])
+
+    def test_the_palaces_ceiling_texture_strip(self):
+        # level code 10 (stage 9): plane B rows 0..2 never scroll; the level fills all 64 columns with one texture. Served when every margin cell repeats a word (flips aside) the picture shows in the strip.
+        tex = []
+        for r in range(3):
+            for c in range(64):
+                tex.append("vram %x 2 %x" % (NT_B + 2 * (r * 64 + c), 0x3D0 if (c + r) % 3 else 0xBD2 if c % 2 else 0x3D2))
+        base = ["init"] + self.world(10, cam=1000) + ["margin 39"] + tex
+        out = self.run_script(base + self.frame(1))
+        self.assertIn("scene stage-09", out)
+        self.assertIn("generic 1 224 " + " ".join(["ff"] * 28), out, "plane B rows 0..2 are answered by the VDP's own words")
+        hidden = ((-20 - (-(1000 + 16))) % 512) >> 3   # a plane column of the left margin
+        # a margin cell outside the texture (another screen's leftover): not a texture, not a band: declined
+        out = self.run_script(base + ["vram %x 2 3d1" % (NT_B + 2 * (1 * 64 + hidden))] + self.frame(1))
+        self.assertEqual(self.served(out)[-1], "decline 2 %d" % UNSUPPORTED)
+        # an empty word in the strip's picture: no texture; the rows are not one word: declined
+        shown = ((100 + 1016) % 512) >> 3
+        out = self.run_script(base + ["vram %x 2 0" % (NT_B + 2 * (0 * 64 + shown))] + self.frame(1))
+        self.assertEqual(self.served(out)[-1], "decline 2 %d" % UNSUPPORTED)
+        # the same strip in a level without texture rows (code 1, rows 0..2 proven): unchanged
+        out = self.run_script(["init"] + self.world(1, cam=1000) + ["margin 39"] + tex + self.frame(1))
+        self.assertIn("scene stage-01", out)
 
     def test_plane_b_streams_in_the_dungeon(self):
         out = self.run_script(["init"] + self.world(4, cam=1000, stream_b=1) + ["margin 39"] + self.frame(1))
@@ -439,6 +505,9 @@ class Provider(unittest.TestCase):
         words[20] = ["00", "00", "00", "02"]   # a pending LEVEL SELECT start
         out = self.run_script(["init", "load " + " ".join(sum(words, []))])
         self.assertEqual([l for l in out if l.startswith("load")], ["load 1"], "a title operation outside the title menu is refused: the level script is written only from the title menu")
+        words[20] = ["00"] * 4; words[18] = ["00", "00", "00", "01"]   # the title flag while a level is in play (never produced by a run)
+        out = self.run_script(["init", "load " + " ".join(sum(words, []))])
+        self.assertEqual([l for l in out if l.startswith("load")], ["load 1"], "the title menu and a level in play at once are refused")
 
 
 @unittest.skipUnless(SDK, "set SEGARECOMP_SDK_DIR to the product's platforms directory")

@@ -6,11 +6,14 @@
  *
  * Scenery is served per frame only when this exact frame shows that it is right (render phase, from the frame's own copies: the work RAM of its onset, its VRAM and its per-line registers and VSRAM).
  * Otherwise the frame is declined and the host presents it without provider scenery (the package's default side style, Comfort, then fills the margins). A frame is served when ALL of these hold:
- * (1) a level is in play (the latched classification below) and it is not the rug ride;
+ * (1) a level is in play (the latched classification below). The rug ride (no block map: two fixed repeating plane textures) has its own rule instead of (3) to (6): both planes' complete name
+ *     tables match the ride's texture fingerprints (RIDE_PRINT_A / RIDE_PRINT_B), there is no vertical scroll, and the view is centred;
  * (2) the raster is steady: 224 lines, display on, the same plane layout on every line (name tables, H40, 64 x 32 planes, scroll modes, no window), whole-screen vertical scroll;
  * (3) the streamed plane (0xFFF165 non-zero: plane B) has one horizontal and one vertical scroll on every line, within 32 pixels of the camera (the picture's left column is world x camera + 16);
  * (4) every visible line of the other plane (a static backdrop or foreground, the same name table for the whole level) shows a plane row whose 64 columns the level's own scrolling shows in the native
- *     picture: k_proven_rows, measured per level. Rows that never scroll in the original (for example the top sky rows of the first stages) hold columns the game never shows, so a frame showing them is declined;
+ *     picture: k_proven_rows, measured per level; or a fixed texture strip the level fills in all 64 columns (k_texture_rows: the palace's ceiling) whose margin cells all repeat words the picture shows
+ *     in that strip in this frame; or a band of one word across the picture (served from that word). Other rows that never scroll in the original (for example the top sky rows of the first stages)
+ *     hold columns the game never shows, so a frame showing them is declined;
  * (5) a placement exists: the view's world columns lie inside the level and inside the extended window, the right margin is at most 64 pixels (the builder emits pieces up to screen x 383; the VDP's x is 9 bits)
  *     and the left margin at most 96 (the builder emits pieces from screen x -128 and a piece is at most 32 pixels wide). Centred when it fits, else moved as little as possible; otherwise declined. At 2:1
  *     (128 extra pixels) the left margin must be 64..96, so near the level's left end 2:1 declines;
@@ -18,7 +21,8 @@
  *     shows for that block (stale or unstreamed cells contradict it). A block the picture itself shows with two different words (an animated or changed cell) is not used.
  * (7) the camera did not jump: a move of more than 12 pixels between two frame ends (ordinary play moves at most 11; a respawn or a room wrap moves more) declines that frame and the 7 after it, because
  *     the game streams one column or row per step and the plane beside the picture can still hold the old position's scenery.
- * Served frames mark every row of both planes as the VDP's own words (scenery_generic_rows) and place the picture (view_left).
+ * Served frames mark every row of the streamed plane and the admitted rows of the other plane as the VDP's own words (scenery_generic_rows), serve uniform bands from their word (scenery_window) and
+ * place the picture (view_left).
  *
  * The HUD: the hud_hide hook moves the HUD class of sprite pieces (palette line 3, patterns 0x680..0x7FF, on a visible line) below the visible lines, and this provider redraws exactly that class and range from the
  * frame's own sprite table, VRAM and per-line palettes as four RGBA layers: at the corners of the whole presentation in a served frame with HUD WIDE, at the picture's own positions otherwise (CLASSIC, and every
@@ -71,6 +75,14 @@
 #define PICTURE_H 224
 #define LEVELS 11U
 #define MAX_BLOCKS 0x400U     /* a wider level (the rug ride) has no block map in work RAM and is never extended */
+#define RIDE_CODE 8U          /* the rug ride's level code */
+/* The rug ride scrolls two fixed, repeating plane textures (per cell-row horizontal scroll, no vertical scroll); the original's own scrolling shows every column of every row of both. These are FNV-1a
+ * fingerprints (32 bits, not the data) of the two complete 64 x 28 name tables of the ride: a frame is served only when both planes are exactly that texture, so a restart redraw, a half-drawn plane or any
+ * other screen is declined. */
+#ifndef RIDE_PRINT_A   /* the tests build with a synthetic texture's fingerprints */
+#define RIDE_PRINT_A 0xBA82CF6FUL
+#define RIDE_PRINT_B 0x262AD4FDUL
+#endif
 #define SPRITE_LEFT 96        /* the largest left margin whose sprite pieces the builder always emits */
 #define SPRITE_RIGHT 64       /* the largest right margin (the builder's bound and the VDP's 9-bit x) */
 #define CAM_SLACK 32          /* the streamed plane's scroll may lead the camera by this much */
@@ -97,6 +109,12 @@ static const uint8_t stage_of_code[LEVEL_CODES] = {3U, 1U, 0U, 2U, 4U, 5U, 0U, 6
 static const char *const scene_name[11] = {"stage-01", "stage-02", "stage-03", "stage-04", "stage-05", "stage-06", "stage-07", "stage-08", "stage-09", "stage-10", "stage-11"};
 /* Per level code: bit r set = row r of the NON-streamed plane is shown by the level's own scrolling in all 64 columns of the native picture (measured over whole-map sweeps of every level). */
 static const uint32_t k_proven_rows[LEVEL_CODES] = {0x0FFFF077UL, 0x0FFFF077UL, 0UL, 0x0FFFFFF0UL, 0xFFFFFFFFUL, 0x0FFFFFFFUL, 0UL, 0x0FFFFFFFUL, 0UL, 0x0FFFFFFFUL, 0x0FFFFFF8UL, 0xFFFFFFFFUL, 0x1FFFFFFFUL};
+/* Per level code: bit r set = row r of the NON-streamed plane is a fixed texture strip that never scrolls and that the level fills in all 64 columns (the palace's marble ceiling, rows 0..2 of
+ * code 10). Such a row has no world position to check, so a frame showing it is served only when, in that frame, the strip's cells in the picture hold no empty word and every margin cell of the
+ * strip holds a word (flips aside) that the picture shows somewhere in the strip: the margins continue the same texture, not another screen's leftovers. */
+static const uint32_t k_texture_rows[LEVEL_CODES] = {0UL, 0UL, 0UL, 0UL, 0UL, 0UL, 0UL, 0UL, 0UL, 0UL, 0x7UL, 0UL, 0UL};
+#define TEXTURE_WORDS 64U
+#define FLIPS 0x1800U
 
 /* The level select, in the level script's order: the script position just after each level's code word (the first level: the game's own new-game position), the code and the level's name (as the game titles it). The game reads the script from there when the level ends, so the levels that follow are the game's own. */
 static const uint32_t k_script_pos[LEVELS] = {0x4082U, 0x408AU, 0x408EU, 0x4096U, 0x409AU, 0x40A2U, 0x40A6U, 0x40AAU, 0x40AEU, 0x40B2U, 0x40B6U};
@@ -166,7 +184,7 @@ static void classify(const SegaModHost *h) {
   else if (palette != st.play_palette) st.play_palette = 0xFFFFFFFFUL;
   if (st.play_palette == 0xFFFFFFFFUL || level >= LEVEL_CODES || stage_of_code[level] == 0U) return;
   st.level_idx = stage_of_code[level];
-  if (width != 0U && width <= MAX_BLOCKS) st.scene_idx = stage_of_code[level];   /* the rug ride: in play, but never presented wide */
+  if ((width != 0U && width <= MAX_BLOCKS) || level == RIDE_CODE) st.scene_idx = stage_of_code[level];   /* the rug ride has no block map: its own admission (admit_ride) */
 }
 
 /* The game's title menu runs: the screen flag says title, the sword is at the title's x (based at 0xD4; the game sways it. The options screen's is based at 0xB4 and sets the screen flag) and on a row, and the title's countdown moved since the latest frame end. */
@@ -643,17 +661,45 @@ static uint32_t self_check(const Probe *p, int32_t left, int32_t right) {
  * answered by the VDP's own words. A line of any other row (a band the original never scrolls, so its columns beyond the picture are never shown and may hold anything) is served only when the picture shows
  * that row as ONE repeated word: the margins then continue that word (from the VDP's own cells where they already hold it, else from an authored window of it). Otherwise 1 (the frame is declined). */
 static uint8_t g_other_rows[FRAME_ROWS / 8U];
-static uint32_t g_band_word[64];    /* per unwrapped band cell row (modulo 64): the band's word, or 0x10000 = not a band */
+static uint32_t g_band_word[64];
+static uint16_t g_tex_word[TEXTURE_WORDS];   /* the texture strip's words (flips cleared) seen in the picture this frame */
+static uint32_t g_tex_count;    /* per unwrapped band cell row (modulo 64): the band's word, or 0x10000 = not a band */
 static int32_t g_win_c0, g_win_c1, g_win_r0, g_win_r1;   /* the band window's cells (inclusive); c0 > c1 = none */
 static uint16_t g_win[4096];
 
 static int32_t floor8(int32_t v) { return v >= 0 ? v / 8 : -((-v + 7) / 8); }
 
-static uint32_t other_plane(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t op, uint32_t proven, int32_t left, int32_t right) {
+static uint32_t tex_has(uint32_t word) {
+  uint32_t i;
+  for (i = 0U; i < g_tex_count; ++i) if (g_tex_word[i] == (uint16_t)(word & ~FLIPS)) return 1U;
+  return 0U;
+}
+
+/* The texture strip's words in the picture (lines showing a texture row that is not proven); 1 = an empty word in the strip, too many words, or no scroll. */
+static uint32_t texture_words(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t op, uint32_t nt, uint32_t proven, uint32_t texture) {
+  uint32_t y, row, word;
+  int32_t x, hs, vs;
+  g_tex_count = 0U;
+  if (texture == 0U) return 0U;
+  for (y = 0U; y < FRAME_ROWS; ++y) {
+    if (vdp->read_hscroll(v->vram, v->lines[y].registers, op, y, &hs) != 0 || vdp->read_vscroll(v->lines[y].vsram, v->lines[y].registers, op, 0U, &vs) != 0) return 1U;
+    row = (uint32_t)((((int32_t)y + vs) % 256 + 256) % 256) >> 3;
+    if (((proven >> row) & 1U) != 0U || ((texture >> row) & 1U) == 0U) continue;
+    for (x = 0; x < PICTURE_W; x += 8) {
+      word = ru16(v->vram, nt + 2U * (row * 64U + ((uint32_t)((x - hs) % 512 + 512) % 512 >> 3)));
+      if (word == 0U) return 1U;
+      if (tex_has(word) == 0U) { if (g_tex_count == TEXTURE_WORDS) return 1U; g_tex_word[g_tex_count++] = (uint16_t)(word & ~FLIPS); }
+    }
+  }
+  return 0U;
+}
+
+static uint32_t other_plane(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t op, uint32_t proven, uint32_t texture, int32_t left, int32_t right) {
   const uint16_t *r0 = v->lines[0].registers;
   const uint32_t nt = op != 0U ? ((uint32_t)(r0[4] & 0x07U) << 13) : ((uint32_t)(r0[2] & 0x38U) << 10);
   uint32_t y, i;
   int32_t x, hs, vs;
+  if (texture_words(v, vdp, op, nt, proven, texture) != 0U) texture = 0U;   /* no usable texture this frame: those rows take the band rule below */
   for (i = 0U; i < FRAME_ROWS / 8U; ++i) g_other_rows[i] = 0U;
   for (i = 0U; i < 64U; ++i) g_band_word[i] = 0x10000U;
   g_win_c0 = 1; g_win_c1 = 0; g_win_r0 = 0; g_win_r1 = -1;
@@ -663,6 +709,14 @@ static uint32_t other_plane(const SegaGenesisFrameView *v, const SegaGenesisVdpH
     if (vdp->read_hscroll(v->vram, v->lines[y].registers, op, y, &hs) != 0 || vdp->read_vscroll(v->lines[y].vsram, v->lines[y].registers, op, 0U, &vs) != 0) return 1;
     row = (uint32_t)((((int32_t)y + vs) % 256 + 256) % 256) >> 3;
     if (((proven >> row) & 1U) != 0U) { g_other_rows[y >> 3] |= (uint8_t)(1U << (y & 7U)); continue; }
+    if (((texture >> row) & 1U) != 0U) {   /* a texture strip: served when every margin cell continues the strip's texture, else the band rule below */
+      for (x = -left; x < PICTURE_W + right; ++x) {
+        if (x == 0) x = PICTURE_W;
+        if (x >= PICTURE_W + right) break;
+        if (tex_has(ru16(v->vram, nt + 2U * (row * 64U + ((uint32_t)((x - hs) % 512 + 512) % 512 >> 3)))) == 0U) break;
+      }
+      if (x >= PICTURE_W + right) { g_other_rows[y >> 3] |= (uint8_t)(1U << (y & 7U)); continue; }
+    }
     word = ru16(v->vram, nt + 2U * (row * 64U + ((uint32_t)((0 - hs) % 512 + 512) % 512 >> 3)));
     for (x = 0; x < PICTURE_W; x += x == PICTURE_W - 8 ? 7 : 8)   /* the band in the picture: one word */
       if (ru16(v->vram, nt + 2U * (row * 64U + ((uint32_t)((x - hs) % 512 + 512) % 512 >> 3))) != word) return 1;
@@ -696,28 +750,61 @@ static uint32_t band_window(uint32_t *cols, uint32_t *rows) {
   return 0;
 }
 
+/* Rule (2): 224 lines, display on, one plane layout on every line, 64 x 32 planes in H40, whole-screen vertical scroll, no window on screen. 0 = steady. */
+static uint32_t steady(const SegaGenesisFrameView *v) {
+  static const uint8_t same[] = {0U, 2U, 3U, 4U, 5U, 11U, 12U, 13U, 16U, 17U, 18U};
+  const uint16_t *r0 = v->lines[0].registers;
+  uint32_t y, k;
+  for (y = 0U; y < FRAME_ROWS; ++y) {
+    const uint16_t *r = v->lines[y].registers;
+    if ((r[1] & 0x40U) == 0U) return 1U;   /* display off on a line */
+    for (k = 0U; k < sizeof same; ++k) if (r[same[k]] != r0[same[k]]) return 1U;
+  }
+  return (r0[16] & 0x33U) != 0x01U || (r0[12] & 0x81U) != 0x81U || (r0[11] & 0x04U) != 0U || (r0[17] & 0x9FU) != 0U ||
+         !((r0[18] & 0x80U) != 0U ? (uint32_t)(r0[18] & 0x1FU) * 8U >= FRAME_ROWS : (r0[18] & 0x1FU) == 0U) ? 1U : 0U;
+}
+
+static uint32_t print_rows(const uint8_t *vram, uint32_t nt) {
+  uint32_t h = 0x811C9DC5UL, i;
+  for (i = 0U; i < 28U * 64U; ++i) { h ^= ru16(vram, nt + 2U * i); h *= 16777619UL; h &= 0xFFFFFFFFUL; }
+  return h;
+}
+
+/* The rug ride: steady raster, no camera jump, no vertical scroll on either plane, and both planes exactly the ride's texture. The view is centred (the texture repeats: no level end). */
+static uint32_t admit_ride(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t margin, int32_t *left) {
+  const uint16_t *r0 = v->lines[0].registers;
+  const uint8_t *ram = v->work_ram;
+  uint32_t y, pl, i;
+  int32_t vs, cam, camy;
+  if (steady(v) != 0U) return SEGA_GEN_REASON_BAD_SCROLL;
+  for (y = 0U; y < FRAME_ROWS; ++y)
+    for (pl = 0U; pl < 2U; ++pl)
+      if (vdp->read_vscroll(v->lines[y].vsram, v->lines[y].registers, pl, 0U, &vs) != 0 || (vs % 256 + 256) % 256 != 0) return SEGA_GEN_REASON_BAD_SCROLL;
+  cam = s16(ru16(ram, CAM_X)); camy = s16(ru16(ram, CAM_Y));
+  if (st.settle != 0U || (st.cam_xy != 0U && jumped(((uint32_t)(uint16_t)cam << 16) | (uint16_t)camy, st.cam_xy ^ CAM_KNOWN) != 0U)) return SEGA_GEN_REASON_BAD_SCROLL;
+  if (print_rows(v->vram, (uint32_t)(r0[2] & 0x38U) << 10) != RIDE_PRINT_A || print_rows(v->vram, (uint32_t)(r0[4] & 0x07U) << 13) != RIDE_PRINT_B) return SEGA_GEN_REASON_MISMATCH;
+  if (margin > SPRITE_RIGHT || margin > SPRITE_LEFT) return SEGA_GEN_REASON_MISMATCH;
+  for (i = 0U; i < FRAME_ROWS / 8U; ++i) g_other_rows[i] = 0xFFU;   /* every row of both planes: the VDP's own words */
+  g_win_c0 = 1; g_win_c1 = 0; g_win_r0 = 0; g_win_r1 = -1;           /* no band window */
+  *left = margin;
+  return 0U;
+}
+
 /* The frame's admission: 0 and the placement, or the decline reason. */
 static uint32_t admit(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t margin, int32_t *left) {
   const uint8_t *ram = v->work_ram;
   const uint16_t *r0;
-  uint32_t y, k, code, pl;
+  uint32_t y, code, pl;
   int32_t hs = 0, vs = 0, h2, v2, cam, camy, pic, top, width, height, b, lo, hi;
   Probe p;
-  static const uint8_t same[] = {0U, 2U, 3U, 4U, 5U, 11U, 12U, 13U, 16U, 17U, 18U};
   if (st.scene_idx == 0U) return SEGA_GEN_REASON_UNSUPPORTED_SCENE;
   if (ram == NULL || v->vram == NULL || v->lines == NULL || v->line_count < FRAME_ROWS || v->height != FRAME_ROWS) return SEGA_GEN_REASON_BAD_STATE;
   code = ram[LEVEL];
+  if (code == RIDE_CODE && stage_of_code[code] == st.scene_idx) return admit_ride(v, vdp, margin, left);
   width = (int32_t)ru16(ram, WIDTH_BLOCKS); height = (int32_t)ru16(ram, LEVEL_H);
   if (code >= LEVEL_CODES || stage_of_code[code] != st.scene_idx || width <= 0 || width > (int32_t)MAX_BLOCKS || height <= 0) return SEGA_GEN_REASON_BAD_STATE;
   r0 = v->lines[0].registers;
-  for (y = 0U; y < FRAME_ROWS; ++y) {
-    const uint16_t *r = v->lines[y].registers;
-    if ((r[1] & 0x40U) == 0U) return SEGA_GEN_REASON_BAD_SCROLL;   /* display off on a line */
-    for (k = 0U; k < sizeof same; ++k) if (r[same[k]] != r0[same[k]]) return SEGA_GEN_REASON_BAD_SCROLL;
-  }
-  if ((r0[16] & 0x33U) != 0x01U || (r0[12] & 0x81U) != 0x81U || (r0[11] & 0x04U) != 0U || (r0[17] & 0x9FU) != 0U ||
-      !((r0[18] & 0x80U) != 0U ? (uint32_t)(r0[18] & 0x1FU) * 8U >= FRAME_ROWS : (r0[18] & 0x1FU) == 0U))
-    return SEGA_GEN_REASON_BAD_SCROLL;   /* not 64 x 32 planes in H40, per-column vertical scroll, or a window plane on screen */
+  if (steady(v) != 0U) return SEGA_GEN_REASON_BAD_SCROLL;
   pl = ram[COPY_STREAM_B] != 0U ? 1U : 0U;
   for (y = 0U; y < FRAME_ROWS; ++y) {
     if (vdp->read_hscroll(v->vram, v->lines[y].registers, pl, y, &h2) != 0 || vdp->read_vscroll(v->lines[y].vsram, v->lines[y].registers, pl, 0U, &v2) != 0) return SEGA_GEN_REASON_BAD_SCROLL;
@@ -732,7 +819,7 @@ static uint32_t admit(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers
   b = s16(ru16(ram, STREAM_COL)) >> 4;
   stream_window(b, width, &lo, &hi);
   if (place(margin, pic, lo, hi, left) != 0) return SEGA_GEN_REASON_MISMATCH;
-  if (other_plane(v, vdp, 1U - pl, k_proven_rows[code], *left, 2 * margin - *left) != 0) return SEGA_GEN_REASON_UNSUPPORTED_SCENE;
+  if (other_plane(v, vdp, 1U - pl, k_proven_rows[code], k_texture_rows[code], *left, 2 * margin - *left) != 0) return SEGA_GEN_REASON_UNSUPPORTED_SCENE;
   p.ram = ram; p.vram = v->vram; p.nt = pl != 0U ? ((uint32_t)(r0[4] & 0x07U) << 13) : ((uint32_t)(r0[2] & 0x38U) << 10);
   p.hs = hs; p.vs = vs; p.pic = pic; p.top = top; p.width = width; p.height = height;
   if (self_check(&p, *left, 2 * margin - *left) != 0) return SEGA_GEN_REASON_MISMATCH;
@@ -821,7 +908,7 @@ static int provider_load(void *state, const uint8_t *in, uint32_t len) {
   for (i = 0U; i < STATE_WORDS; ++i) v[i] = ((uint32_t)in[4U * i] << 24U) | ((uint32_t)in[4U * i + 1U] << 16U) | ((uint32_t)in[4U * i + 2U] << 8U) | (uint32_t)in[4U * i + 3U];
   if (v[0] > HUD_OFF || v[1] > 1U || v[2] > 1U || v[3] >= MENU_ITEMS || v[4] > 0xFFU || v[5] > 0xFFU || v[6] > PENDING_FRAMES || v[7] > 1U || v[8] > 1U || v[9] > RESUME_FRAMES || v[10] > 1U ||
       v[11] > 1U || v[12] > 1U || v[13] > 1U || (v[14] != 0U && (v[14] < 0x30U || v[14] > 0x39U)) || v[15] > 100U || v[16] >= TURBO_PERIOD || v[17] >= LEVELS || v[18] > 1U || v[19] > 0xFFFFU || v[20] > 7U || (v[20] != 0U && v[18] == 0U) ||
-      v[21] > 1U || v[23] > LEVELS || v[24] > LEVELS || (v[24] != 0U && v[24] != v[23]) || (v[23] != 0U && v[22] == 0xFFFFFFFFUL) ||
+      v[21] > 1U || (v[18] != 0U && v[23] != 0U) || v[23] > LEVELS || v[24] > LEVELS || (v[24] != 0U && v[24] != v[23]) || (v[23] != 0U && v[22] == 0xFFFFFFFFUL) ||
       v[26] > SETTLE_FRAMES || (v[23] == 0U && (v[25] != 0U || v[26] != 0U)))
     return 1;
   state_words(v, 0);
