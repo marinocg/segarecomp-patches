@@ -248,10 +248,10 @@ class StreamTagFalsifiers(unittest.TestCase):
         bad, _ = self.check(out)
         self.assertEqual(bad, [])
 
-    def reset_route(self, a_cam, a_vs, b_cam, kind, step_after=False, back_from=140, a_from=None):
+    def reset_route(self, a_cam, a_vs, b_cam, kind, step_after=False, back_from=140, a_from=100):
         """B walks right to `back_from` with A steady; the scene set-up resets both drivers to (a_cam, a_vs) and (b_cam, 0) and its loader draws over the picture;
         `step_after`: the B driver streams one step in the same frame end. Returns the route and the index of the reset's frame end."""
-        A, B, out = Driver(a_cam if a_from is None else a_from, a_vs), Driver(back_from - 80, 0), []
+        A, B, out = Driver(a_from, 0), Driver(back_from - 80, 0), []
         B.kind = kind
         for _ in range(80): B.b_horizontal(); record(out, A, B)
         A.reset(a_cam, a_vs); B.reset(b_cam, 0, draw=True)
@@ -262,11 +262,12 @@ class StreamTagFalsifiers(unittest.TestCase):
 
     def test_scene_set_up_reset_signatures(self):
         # each fixed signature the set-up resets the records to (A column, A row, B column, B row: (0, 0, 0, 0); (0, 0, -96, 0) when the selector word is 2;
-        # (-96, 0x400, -96, 0)) reached from a served steady state: no tag survives it, so the loader's drawing is never served
+        # (-96, 0x400, -96, 0)) reached from a served steady state (A at 100, B walking): no tag survives it, so the loader's drawing is never served
         # the last case: B already stands at its reset camera, only A's records change (no backward B move to detect)
-        for a_cam, a_vs, b_cam, kind, back_from, a_from in ((0, 0, 96, 2, 140, None), (96, 1024, 96, 0, 140, None), (0, 0, 0, 0, 140, None), (0, 0, 96, 2, 96, 100)):
-            out, at = self.reset_route(a_cam, a_vs, b_cam, kind, back_from=back_from, a_from=a_from)
+        for a_cam, a_vs, b_cam, kind, back_from in ((0, 0, 96, 2, 140), (96, 1024, 96, 0, 140), (0, 0, 0, 0, 140), (0, 0, 96, 2, 96)):
+            out, at = self.reset_route(a_cam, a_vs, b_cam, kind, back_from=back_from)
             bad, _ = self.check(out)
+            self.assertGreaterEqual(len([n for n in self.served_frames if n < at]), 40, "the route must be served before the reset")
             self.assertEqual(bad, [], (a_cam, a_vs, b_cam, kind, back_from))
             self.assertNotIn(at, self.served_frames); self.assertNotIn(at + 1, self.served_frames)
             self.assertFalse([n for n in self.served_frames if n > at], "no tag survives the reset: the picture must be streamed again first")
@@ -274,8 +275,8 @@ class StreamTagFalsifiers(unittest.TestCase):
     def test_scene_set_up_reset_then_streaming_in_the_same_frame_end(self):
         # the reset and a B step before one frame end: the records are off the signature (B one pixel past it), but B's column record moved back to within reach
         # of a reset camera: a possible reset too
-        for kind, b_cam in ((2, 96), (0, 0)):
-            out, at = self.reset_route(100, 0, b_cam, kind, step_after=True)
+        for kind, b_cam, a_cam, a_vs in ((2, 96, 100, 0), (0, 0, 100, 0), (0, 96, 96, 1024)):   # the last: the third signature, whatever the selector word
+            out, at = self.reset_route(a_cam, a_vs, b_cam, kind, step_after=True)
             bad, _ = self.check(out)
             self.assertEqual(bad, [], (kind, b_cam))
 

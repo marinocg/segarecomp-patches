@@ -206,10 +206,11 @@ class StreetsOfRage2(unittest.TestCase):
         out = self.served(self.run_script(L + self.frame_end(3, moved) + self.render(moved)))
         self.assertEqual(out[:2], ["scene stage-1", "view_left 20 39"], "the stale cell is excluded at once (it changed in the latest tags)")
         # a column that becomes CURRENT at the latest frame end is served only once both tag sets agree: world column 64 (written for a recorded camera of 96) at camera 170
-        L, ram = self.steady(cam=(170, 170))
-        fwd = self.ram(cam=(170, 170), mark={("c", 0): -96, ("c", 1): -96})
-        out1 = self.served(self.run_script(L + self.frame_end(3, fwd) + self.render(fwd, hs=(-170, -170))))
-        out2 = self.served(self.run_script(L + self.frame_end(3, fwd) + self.frame_end(4, fwd) + self.render(fwd, hs=(-170, -170))))
+        # (vertical scroll 24: a record moving back to camera 96 at vertical 0 would read as the scene set-up's reset)
+        L, ram = self.steady(cam=(170, 170), vcam=(24, 24))
+        fwd = self.ram(cam=(170, 170), vcam=(24, 24), mark={("c", 0): -96, ("c", 1): -96})
+        out1 = self.served(self.run_script(L + self.frame_end(3, fwd) + self.render(fwd, hs=(-170, -170), vs=(24, 24))))
+        out2 = self.served(self.run_script(L + self.frame_end(3, fwd) + self.frame_end(4, fwd) + self.render(fwd, hs=(-170, -170), vs=(24, 24))))
         self.assertEqual(out1[:2], ["scene stage-1", "view_left 56 39"], "22 pixels right of the picture: world column 64 is current in the latest tags only")
         self.assertEqual(out2[:2], ["scene stage-1", "view_left 48 39"], "30 pixels once both tag sets hold it")
 
