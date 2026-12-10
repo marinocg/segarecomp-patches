@@ -1,0 +1,19 @@
+# Aladdin (USA): typed edits of the widescreen package. Each call site below is a 4-byte BSR.W of the game's plane streamer; it becomes a 4-byte
+# JSR (abs.w) into the injected hooks of src/streaming.asm (placed in the image's unused 0xFF padding at 0x7000..0x7FFF, which abs.w reaches).
+# left column step (BSR.W 0x1AB34E) -> hook_left 0x7000
+usa bytes 0x001aaa3e 6100090e 4eb87000
+# right column step (BSR.W 0x1AB44C) -> hook_right 0x7100
+usa bytes 0x001aaa50 610009fa 4eb87100
+# top row step (BSR.W 0x1AB66C) -> hook_top 0x7200
+usa bytes 0x001aaa62 61000c08 4eb87200
+# bottom row step (BSR.W 0x1AB55A) -> hook_bottom 0x7300
+usa bytes 0x001aaa74 61000ae4 4eb87300
+# the two level/section starts: the top-row call that follows the plane fill (BSR.W 0x1AB66C) -> hook_start 0x7400
+usa bytes 0x001a8b96 61002ad4 4eb87400
+usa bytes 0x001a9156 61002514 4eb87400
+# the plane refill (BSR.W 0x1AA81A) -> hook_fill 0x7480
+usa bytes 0x001adb4c 6100cccc 4eb87480
+# The sprite builder's horizontal window for world-object pieces: a piece is emitted when its builder x (screen x + 128) is below the bound.
+# The bound becomes 0x200 (screen x < 384), every piece that can reach a 2:1 view (64 px beside a centred picture); VDP x is 9 bits, so 0x200 is
+# also the hard ceiling. Presentation only: object state is unchanged.
+usa u16 0x001abad4 0x01bf 0x0200

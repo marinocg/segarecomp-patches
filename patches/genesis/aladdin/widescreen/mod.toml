@@ -1,0 +1,137 @@
+[mod]
+id = "aladdin-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Aladdin Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "a3779fc77994780e80d05bb557f800110d0398d34b951baa8c0a14910014ded3"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/aladdin.edits"
+
+[[source]]
+kind = "guest-asm"
+path = "src/streaming.asm"
+cpu = "m68k"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 2
+
+[capabilities]
+required = ["hook.function", "memory.read.m68k.work_ram", "scenery.words"]
+
+# 0xFF7DB0..0xFF7E2F: level width, section descriptor, camera x, level code.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 32176
+length = 128
+access = "read"
+
+[[symbol]]
+name = "plane_fill"
+revision = "usa"
+address = "0x1aa81a"
+provenance = "verified"
+
+[[symbol]]
+name = "stream_bottom"
+revision = "usa"
+address = "0x1ab55a"
+provenance = "verified"
+
+[[symbol]]
+name = "stream_dispatch"
+revision = "usa"
+address = "0x1aaa2a"
+provenance = "verified"
+
+[[symbol]]
+name = "stream_left"
+revision = "usa"
+address = "0x1ab34e"
+provenance = "verified"
+
+[[symbol]]
+name = "stream_right"
+revision = "usa"
+address = "0x1ab44c"
+provenance = "verified"
+
+[[symbol]]
+name = "stream_top"
+revision = "usa"
+address = "0x1ab66c"
+provenance = "verified"
+
+# A `before` hook only observes: it never changes the guest. The game calls the dispatcher once per level frame (and during the level's scroll-in).
+[[hook]]
+id = "stream-dispatch"
+symbol = "stream_dispatch"
+mode = "before"
+
+[geometry]
+aspect_max = "2:1"
+
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+
+[[scene]]
+id = "stage-01"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-02"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-03"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-04"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-05"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-06"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-07"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-08"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-09"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-10"
+components = ["scenery", "actors"]
+
+[[scene]]
+id = "stage-11"
+components = ["scenery", "actors"]
