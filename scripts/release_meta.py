@@ -228,7 +228,7 @@ def consistency_errors(root=ROOT):
 
 # Paths whose change can alter how ANY package is built or validated: every prepared release is then rebuilt (conservative, never silently skipped).
 SHARED_PREFIXES = ("scripts/", "catalog/schema/")
-SHARED_IGNORED = ("scripts/check_site_", "scripts/import_product_docs", "scripts/run_guide_samples", "scripts/artifact_budget", "scripts/synthetic_fixture", "scripts/gen_castle_retry")
+SHARED_IGNORED = ("scripts/check_site_", "scripts/import_product_docs", "scripts/run_guide_samples", "scripts/artifact_budget", "scripts/synthetic_fixture", "scripts/gen_castle_retry", "scripts/gen_lion_king_widescreen")
 
 
 def _git(root, *args):

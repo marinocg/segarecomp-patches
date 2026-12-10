@@ -1,0 +1,450 @@
+"""The Lion King Widescreen (patches/genesis/the-lion-king/widescreen): the provider's contract on FABRICATED work RAM and VRAM (no ROM, no game data), through the mock ABI 2 host of
+test_castle_provider.py (declared ranges enforced), extended with the ABI 2 minor 2 per-row generic scenery call and the minor 1 exact-frame view, VDP helpers and bitmap layers (the relocated HUD,
+the pause menu, the title row); the typed ROM edits, the generated guest assembly and the manifest.
+Needs SEGARECOMP_SDK_DIR and a C compiler for the provider tests; skipped otherwise, and CI (SEGARECOMP_REQUIRE_EXEC=1) turns a skip into a failure."""
+import os, pathlib, re, subprocess, sys, tempfile, unittest
+try: import tomllib
+except ImportError: tomllib = None
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
+import test_castle_provider as P
+
+ROOT = P.ROOT
+PROJECT = ROOT / "patches/genesis/the-lion-king/widescreen"
+SDK, CC = P.SDK, P.CC
+if os.environ.get("SEGARECOMP_REQUIRE_EXEC") == "1" and (not SDK or tomllib is None):
+    raise RuntimeError("SEGARECOMP_REQUIRE_EXEC=1 but SEGARECOMP_SDK_DIR is not set or Python lacks tomllib: the Lion King tests would be skipped")
+
+PAUSE, CAM_OBJ, LEVEL, LOOP, STRIDE = 0x000C, 0xCD36, 0xCCCE, 0xCCFE, 0xCD1E
+LIVES, HEALTH, HEALTH_MAX = 0xCCEE, 0xCCF6, 0xCCF8
+T_CURSOR, T_ANIM, T_COUNT, T_LEVEL = 0xFE12, 0xFE16, 0xFE9C, 0xF289
+OBJ = 0x944E                       # a fabricated camera object address inside the object pool
+CAM_HANDLER = 0x0008B7EE
+MENU_LAYER = "lbitmap 4 4 1 0 0 208 124 3"
+UP, DOWN, LEFT, RIGHT, B, C, A, START = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80
+SAT = 0xF800                       # register 5 = 0x7C
+
+
+def sx(v):
+    """a 10-bit VDP scroll value, sign-extended as the host's helper reads it"""
+    v &= 0x3FF
+    return v - 1024 if v >= 512 else v
+PLANE_B = 0xC000                   # register 4 = 6
+
+HARNESS = P.HARNESS.replace(
+    "static void commit(void)",
+    "static int a_generic(uint32_t plane, const uint8_t *mask, uint32_t rows, uint32_t bytes) {\n"
+    "  uint32_t i; if (mask == NULL || plane > 1U || rows == 0U || rows > 448U || bytes != (rows + 7U) / 8U) { printf(\"BAD-GENERIC\\n\"); return SEGA_MOD_E_RANGE; }\n"
+    "  if ((rows & 7U) != 0U && (mask[bytes - 1U] >> (rows & 7U)) != 0U) { printf(\"BAD-GENERIC\\n\"); return SEGA_MOD_E_RANGE; }\n"
+    "  printf(\"generic %u %u\", plane, rows); for (i = 0; i < bytes; ++i) printf(\" %02x\", mask[i]); printf(\"\\n\"); return 0; }\n"
+    "static uint8_t vram[65536]; static SegaGenesisFrameLine lines[224]; static SegaGenesisFrameView view; static SegaGenesisVdpHelpers vdph; static int frame_on;\n"
+    "static int32_t hscroll_a, hscroll_b, vscroll_b;\n"
+    "static int h_hscroll(const uint8_t v[65536], const uint16_t r[24], unsigned plane, unsigned line, int32_t *out) { (void)v; (void)r; (void)line; *out = plane == 0U ? hscroll_a : hscroll_b; return 0; }\n"
+    "static int h_vscroll(const uint8_t vs[80], const uint16_t r[24], unsigned plane, unsigned col, int32_t *out) { (void)vs; (void)r; (void)col; *out = plane == 1U ? vscroll_b : 0; return 0; }\n"
+    "static int h_percol(const uint16_t r[24]) { (void)r; return 0; }\n"
+    "static int h_cram(const uint8_t cram[128], unsigned index, uint8_t rgb[3]) { if (index >= 64U) return -1; rgb[0] = cram[index * 2U]; rgb[1] = cram[index * 2U + 1U]; rgb[2] = (uint8_t)index; return 0; }\n"
+    "static int a_lbitmap(uint32_t i, uint32_t an, uint32_t rf, int32_t dx, int32_t dy, uint32_t w, uint32_t h, uint32_t z) {\n"
+    "  if (i < 1U || i > 4U || w < 1U || h < 1U || w > 256U || h > 256U || an > 8U || rf > 1U || z > 3U) { printf(\"BAD-LAYER\\n\"); return SEGA_MOD_E_RANGE; }\n"
+    "  printf(\"lbitmap %u %u %u %d %d %u %u %u\\n\", i, an, rf, dx, dy, w, h, z); return 0; }\n"
+    "static int a_bitmap(int32_t x, int32_t y, uint32_t w, uint32_t h, const uint8_t *px, uint32_t stride) {\n"
+    "  uint32_t i, j, n = 0, sum = 0; if (px == NULL || stride < 4U * w) { printf(\"BAD-BITMAP\\n\"); return SEGA_MOD_E_RANGE; }\n"
+    "  for (j = 0; j < h; ++j) for (i = 0; i < w; ++i) { const uint8_t *q = px + j * stride + i * 4U; if (q[3] != 0U) { ++n; sum += q[0] + q[1] + q[2]; } }\n"
+    "  printf(\"bitmap %d %d %u %u %u %u\\n\", x, y, w, h, n, sum); return 0; }\n"
+    "static void commit(void)", 1).replace(
+    "api.scenery_window = a_window;", "api.scenery_window = a_window; api.scenery_generic_rows = a_generic; api.overlay_layer_bitmap = a_lbitmap; api.overlay_bitmap = a_bitmap;\n"
+    "  view.size = sizeof view; view.width = 320U; view.height = 224U; view.vram = vram; view.lines = lines; view.line_count = 224U; view.work_ram = ram; vdph.size = sizeof vdph; vdph.cram_rgb = h_cram; vdph.read_hscroll = h_hscroll; vdph.read_vscroll = h_vscroll; vdph.vscroll_is_per_column = h_percol; features.vdp = &vdph;\n  { unsigned k; for (k = 0; k < 224U; ++k) lines[k].registers[1] = 0x64U; }", 1).replace(
+    "char line[256];", "char line[1024];", 1).replace("uint8_t blob[64];", "uint8_t blob[128];", 1).replace(
+    "p->phase(state, &host);", "features.frame = host.phase == SEGA_MOD_PHASE_RENDER && frame_on ? &view : NULL; p->phase(state, &host);", 1).replace(
+    "    else if (sscanf(line, \"pad2 %x\", &a) == 1) pad2 = a;",
+    "    else if (sscanf(line, \"vram %x %u %x\", &a, &b, &c) == 3) { unsigned k; for (k = 0; k < b; ++k) vram[(a + k) & 0xFFFFU] = (uint8_t)(c >> (8U * (b - 1U - k))); }\n"
+    "    else if (sscanf(line, \"cram %u %x\", &a, &b) == 2) { unsigned k; for (k = 0; k < 224U; ++k) { lines[k].cram[a * 2U] = (uint8_t)(b >> 8); lines[k].cram[a * 2U + 1U] = (uint8_t)b; } }\n"
+    "    else if (sscanf(line, \"hscrollb %d\", (int *)&a) == 1) { hscroll_b = (int32_t)(int)a; frame_on = 1; }\n"
+    "    else if (sscanf(line, \"vscrollb %d\", (int *)&a) == 1) { vscroll_b = (int32_t)(int)a; frame_on = 1; }\n"
+    "    else if (sscanf(line, \"hscroll %d\", (int *)&a) == 1) { hscroll_a = (int32_t)(int)a; frame_on = 1; }\n"
+    "    else if (sscanf(line, \"width %u\", &a) == 1) { view.width = a; frame_on = 1; }\n"
+    "    else if (sscanf(line, \"reg %u %x\", &a, &b) == 2 && a < 24U) { unsigned k; for (k = 0; k < 224U; ++k) lines[k].registers[a] = (uint16_t)b; frame_on = 1; }\n"
+    "    else if (sscanf(line, \"pad2 %x\", &a) == 1) pad2 = a;", 1)
+assert "a_lbitmap;" in HARNESS and "features.frame = " in HARNESS and "hscrollb" in HARNESS
+
+
+@unittest.skipUnless(SDK and tomllib is not None, "set SEGARECOMP_SDK_DIR to the product's platforms directory (and use Python 3.11+)")
+class Provider(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = pathlib.Path(tempfile.mkdtemp())
+        (cls.tmp / "harness.c").write_text(HARNESS)
+        inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk")]
+        defs = ["-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=3U"]
+        r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", *defs, *inc, "-c", "-o", str(cls.tmp / "provider.o"), str(PROJECT / "src/provider.c")], capture_output=True, text=True)
+        if r.returncode != 0: raise AssertionError("the provider does not compile as strict C11:\n" + r.stderr)
+        r = subprocess.run([CC, "-std=c11", "-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", *inc, "-o", str(cls.tmp / "t"), str(cls.tmp / "harness.c"), str(cls.tmp / "provider.o")], capture_output=True, text=True)
+        if r.returncode != 0: raise AssertionError("the harness does not build:\n" + r.stderr)
+
+    @classmethod
+    def tearDownClass(cls):
+        import shutil; shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def run_script(self, lines):
+        m = tomllib.loads((PROJECT / "mod.toml").read_text())
+        head = ["range %x %d %d" % (x["offset"], x["length"], 1 if x["access"] in ("write", "read-write") else 0) for x in m["memory"]]
+        r = subprocess.run([str(self.tmp / "t")], input="\n".join(head + lines) + "\n", capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("FAULT", r.stdout)
+        self.assertNotIn("BAD-", r.stdout)
+        return r.stdout.splitlines()
+
+    @staticmethod
+    def world(level=1, cam=600, stride=200, loop=0, handler=CAM_HANDLER, obj=OBJ):
+        return ["ram %x 2 %x" % (CAM_OBJ, obj), "ram %x 4 %x" % (obj + 4, handler), "ram %x 2 %x" % (obj + 8, cam & 0xFFFF), "ram %x 2 %x" % (LEVEL, level),
+                "ram %x 2 %x" % (LOOP, loop), "ram %x 2 %x" % (STRIDE, stride)]
+
+    @staticmethod
+    def frame(k, extra=()):
+        return ["frame %d" % k, "phase input", "phase post-input"] + list(extra) + ["phase frame-end", "phase render"]
+
+    def frames(self, world, n=2, margin=39):
+        lines = ["init"] + list(world) + (["margin %d" % margin] if margin else [])
+        for k in range(n): lines += self.frame(k + 1)
+        return lines
+
+    @staticmethod
+    def declared(out):
+        return [l for l in out if l.startswith(("scene", "generic", "view_left", "window"))]
+
+    # ---- the levels ----
+    def test_every_wide_level_is_declared_while_its_camera_runs(self):
+        for level in (1, 2, 3, 5, 6, 7, 8, 9, 10):
+            out = self.run_script(self.frames(self.world(level)))
+            self.assertIn("scene stage-%02d" % level, out, level)
+
+    def test_the_stampede_the_bonus_games_and_other_screens_declare_nothing(self):
+        for level in (0, 4, 11, 12, 13, 14, 15):
+            self.assertFalse(self.declared(self.run_script(self.frames(self.world(level)))), level)
+        self.assertFalse(self.declared(self.run_script(self.frames(self.world(1, handler=0x0008B7F2)))), "another handler: not the camera")
+        self.assertFalse(self.declared(self.run_script(self.frames(self.world(1, obj=0x0100)))), "a pointer outside the object pool")
+        self.assertFalse(self.declared(self.run_script(self.frames(self.world(1, loop=0x200)))), "a looping level")
+        self.assertFalse(self.declared(self.run_script(self.frames(self.world(1, stride=39)))), "a map narrower than the picture")
+
+    def test_plane_a_is_answered_by_its_own_words_and_plane_b_too_where_the_backdrop_tiles(self):
+        mask = " ".join(["ff"] * 28)
+        out = self.run_script(self.frames(self.world(2)))
+        self.assertIn("generic 0 224 " + mask, out)
+        self.assertIn("generic 1 224 " + mask, out)
+        self.assertFalse([l for l in out if l.startswith("window")])
+
+    def test_the_view_is_centred_inside_the_level_and_clamped_at_its_ends(self):
+        width = 200 * 8
+        for margin in (39, 64):
+            view_w = 320 + 2 * margin
+            for cam in (600, 0, 20, width - 320, width - 330):
+                vl = min(max(cam - margin, 0), width - view_w)
+                want = min(max(cam - vl, 0), 2 * margin)
+                out = self.run_script(self.frames(self.world(2, cam=cam), margin=margin))
+                self.assertIn("view_left %d %d" % (want, margin), out, (cam, margin))
+
+    def test_the_placement_follows_the_frames_plane_a_scroll(self):
+        # 1600 px level, camera word 1160, margin 39 (view 398): the frame's own scroll (a 10-bit value) is the picture actually shown when within 32 px of the camera word
+        for offset, pic in ((0, 1160), (6, 1166), (-20, 1140), (40, 1160)):
+            vl = min(max(pic - 39, 0), 1600 - 398)
+            out = self.run_script(["init", "hscroll %d" % sx(-(1160 + offset))] + self.world(2, cam=1160) + ["margin 39"] + self.frame(1) + self.frame(2))
+            self.assertIn("view_left %d 39" % (pic - vl), out, offset)
+
+    def test_nothing_is_declared_or_drawn_while_the_display_is_off(self):
+        out = self.run_script(["init", "reg 1 24"] + self.world(2) + ["margin 39"] + self.sat(self.HUD) + self.frame(1) + self.frame(2))
+        self.assertFalse(self.declared(out) + [l for l in out if l.startswith("lbitmap")])
+        out = self.run_script(["init", "reg 1 64"] + self.world(2) + ["margin 39"] + self.sat(self.HUD) + self.frame(1) + self.frame(2))
+        self.assertTrue(self.declared(out) and [l for l in out if l.startswith("lbitmap")])
+
+    def test_no_placement_without_a_margin_and_reset_clears(self):
+        out = self.run_script(self.frames(self.world(2), margin=0))
+        self.assertIn("scene stage-02", out)
+        self.assertFalse([l for l in out if l.startswith("view_left")])
+        out = self.run_script(["init"] + self.world(2) + ["margin 39"] + self.frame(1) + ["phase reset", "phase render"])
+        self.assertEqual(sum(1 for l in out if l == "scene stage-02"), 1)
+
+    def test_no_guest_write_and_no_input_change_by_default(self):
+        out = self.run_script(self.frames(self.world(1), n=3) + ["pad 1234"] + self.frame(4) + ["pad 0", "ram %x 2 1" % LIVES, "ram %x 2 1" % HEALTH] + self.frame(5))
+        self.assertFalse([l for l in out if l.startswith(("write", "setpad"))])
+
+    # ---- the backdrop beyond its panorama ----
+    @staticmethod
+    def backdrop():
+        """plane B 64 x 32 at 0xC000 (register 4 = 6, register 16 = 1): word = 0x1000 | (row << 6) | column, so every cell is distinct"""
+        out = ["reg 4 6", "reg 16 1"]
+        for r in range(32):
+            for c in range(64): out.append("vram %x 2 %x" % (PLANE_B + 2 * (r * 64 + c), 0x1000 | (r << 6) | c))
+        return out
+
+    def windows(self, level, cam, hsb, margin=39, vsb=0):
+        out = self.run_script(["init"] + self.backdrop() + ["hscroll %d" % sx(-cam), "hscrollb %d" % hsb, "vscrollb %d" % vsb] + self.world(level, cam=cam) + ["margin %d" % margin] + self.frame(1) + ["echo MARK"] + self.frame(2))
+        out = out[out.index("MARK"):]
+        wins = [l.split() for l in out if l.startswith("window 1")]
+        return out, [(int(w[2]), int(w[3]), int(w[4]), int(w[5]), [int(x, 16) for x in w[6:]]) for w in wins]
+
+    def test_level_1_mirrors_its_panorama_beyond_the_planes_ends(self):
+        out, wins = self.windows(1, 0, 0)   # the panorama's left end: the left margin is beyond it
+        self.assertNotIn("generic 1 224 " + " ".join(["ff"] * 28), out)
+        self.assertEqual(len(wins), 1, "the camera at the level's left end: the picture is at the view's left edge, only a right window")
+        out, wins = self.windows(1, 600, 0)
+        self.assertEqual(len(wins), 2)
+        (x0, y0, cols, rows, words), right = wins
+        self.assertEqual((x0, y0, rows), (-5, 0, 28))
+        for c in range(cols):
+            for r in range(rows):
+                cell, word = x0 + c, words[r * cols + c]
+                src = -1 - cell if cell < 0 else cell
+                self.assertEqual(word, (0x1000 | (r << 6) | src) ^ (0x0800 if cell < 0 else 0), (cell, r))
+        x0, y0, cols, rows, words = right
+        self.assertEqual((x0, cols), (40, 5))
+        self.assertEqual(words[0], 0x1000 | 40)
+        out, wins = self.windows(1, 600, -460)   # the panorama's right end: plane x 460 + 320 + 39 is beyond 512
+        x0, y0, cols, rows, words = wins[1]
+        self.assertEqual(x0, 97)
+        for c in range(cols):
+            cell = x0 + c
+            self.assertEqual(words[c], (0x1000 | (127 - cell) | 0x0800) if cell >= 64 else (0x1000 | cell), cell)
+
+    def test_level_5_mirrors_only_its_sunset_rows(self):
+        out, wins = self.windows(5, 600, 0)
+        (x0, y0, cols, rows, words), right = wins
+        self.assertEqual(right[0], 40)
+        for r in range(rows):
+            word = right[4][r * right[2] + 0]   # plane cell 40: beyond the 320-pixel sunset
+            want = (0x1000 | (r << 6) | 39 | 0x0800) if r * 8 < 152 else (0x1000 | (r << 6) | 40)
+            self.assertEqual(word, want, r)
+
+    def test_a_window_beyond_the_limits_falls_back_to_the_planes_own_words(self):
+        out = self.run_script(["init"] + self.backdrop() + ["hscroll -600", "hscrollb 0", "vscrollb 0", "width 256"] + self.world(1, cam=600) + ["margin 39"] + self.frame(1) + self.frame(2))
+        self.assertIn("generic 1 224 " + " ".join(["ff"] * 28), out, "not a 320-pixel picture: the plane's own words")
+
+    # ---- the HUD: pieces found in the frame's sprite table, corner layers ----
+    @staticmethod
+    def sat(entries):
+        """entries: (screen x, screen y, cells w, cells h, attribute word, moved by hook_piece)"""
+        out = ["reg 5 7c", "cram 1 a0b0"]
+        for i, (x, y, w, h, attr, moved) in enumerate(entries):
+            link = i + 1 if i + 1 < len(entries) else 0
+            e = SAT + 8 * i
+            out += ["vram %x 2 %x" % (e, y + 128 + (0x100 if moved else 0)), "vram %x 2 %x" % (e + 2, (((w - 1) << 2 | (h - 1)) << 8) | link),
+                    "vram %x 2 %x" % (e + 4, attr), "vram %x 2 %x" % (e + 6, x + 128)]
+            for t in range(w * h):
+                for k in range(8): out.append("vram %x 4 11111111" % (((attr & 0x7FF) + t) * 32 + 4 * k))
+        return out
+
+    HUD = [(21, 16, 1, 2, 0x86B6, True), (24, 16, 4, 2, 0x86B8, True), (22, 194, 3, 3, 0x86A2, True), (48, 200, 2, 2, 0x86B2, True), (277, 16, 1, 2, 0x868A, True), (280, 16, 4, 2, 0x868C, True)]
+
+    def hud_out(self, entries, extra=(), level=2):
+        out = self.run_script(["init"] + self.world(level) + ["margin 64"] + self.sat(entries) + list(extra) + self.frame(1))
+        return [l for l in out if l.startswith(("lbitmap", "bitmap", "target"))]
+
+    def test_the_hud_is_drawn_at_the_corners_of_the_presentation(self):
+        out = self.hud_out(self.HUD)
+        layers = [l for l in out if l.startswith("lbitmap")]
+        self.assertEqual(layers, ["lbitmap 1 0 1 0 0 128 64 0", "lbitmap 2 2 1 0 0 128 64 0", "lbitmap 3 6 1 0 0 128 64 0"])
+        bitmaps = [l.split() for l in out if l.startswith("bitmap")]
+        # every opaque pixel of the pieces, nothing else: a 1x2 piece and a 4x2 piece overlapping by 5 columns at the top (8x16 + 32x16 - 5x16), a 3x3 and a 2x2 piece at the bottom
+        self.assertEqual([int(b[5]) for b in bitmaps], [560, 560, 24 * 24 + 16 * 16])
+
+    def test_only_moved_hud_pieces_of_the_hud_patterns_are_drawn(self):
+        self.assertFalse(self.hud_out([(21, 16, 1, 2, 0x86B6, False), (40, 40, 2, 2, 0xA6B6, True), (40, 40, 2, 2, 0x8600, True), (40, 40, 1, 1, 0x86D0, True)]))
+
+    def test_a_256_pixel_picture_keeps_the_right_hand_hud_inset_from_its_own_edge(self):
+        out = self.hud_out([(219, 16, 4, 2, 0x868C, True)], extra=["width 256"], level=4)
+        self.assertEqual([l for l in out if l.startswith("lbitmap")], ["lbitmap 2 2 1 0 0 128 64 0"])
+        bitmaps = [l.split() for l in out if l.startswith("bitmap")]
+        self.assertEqual(int(bitmaps[0][5]), 32 * 16, "the whole piece fits the rectangle ending at the 256-pixel edge")
+
+    def test_classic_and_off_layouts(self):
+        menu = self.open_menu() + self.press(DOWN, 20) + self.press(RIGHT, 22)   # HUD: WIDE -> CLASSIC
+        out = self.run_script(menu + ["ram %x 1 0" % PAUSE] + self.sat(self.HUD) + self.frame(30))
+        self.assertIn("lbitmap 1 0 0 0 0 128 64 0", out)
+        out = self.run_script(menu + self.press(RIGHT, 24) + ["ram %x 1 0" % PAUSE] + self.sat(self.HUD) + ["echo MARK"] + self.frame(30))
+        self.assertFalse([l for l in out[out.index("MARK"):] if l.startswith("lbitmap")], "OFF")
+
+    # ---- the pause menu ----
+    def press(self, button, k):
+        return ["pad %x" % button] + self.frame(k) + ["pad 0"] + self.frame(k + 1)
+
+    def open_menu(self, level=2):
+        return ["init", "reg 5 7c"] + self.world(level) + ["margin 64", "ram %x 2 2" % HEALTH, "ram %x 2 4" % HEALTH_MAX, "ram %x 2 3" % LIVES] + self.frame(1) + ["pad 80"] + self.frame(2) + ["ram %x 1 ff" % PAUSE, "pad 0"] + self.frame(3)
+
+    def test_start_in_a_level_opens_the_menu_once_the_game_pauses(self):
+        out = self.run_script(self.open_menu())
+        self.assertFalse([l for l in out if l.startswith("setpad")], "the game receives its own Start")
+        self.assertIn(MENU_LAYER, out)
+        out = self.run_script(["init", "reg 5 7c"] + self.world(2) + ["margin 64"] + self.frame(1) + ["pad 80"] + self.frame(2) + ["pad 0"] + self.frame(3) + self.frame(4))
+        self.assertNotIn(MENU_LAYER, out, "no pause flag: no menu")
+        out = self.run_script(["init", "reg 5 7c"] + self.world(0) + ["margin 64"] + self.frame(1) + ["pad 80"] + self.frame(2) + ["ram %x 1 ff" % PAUSE, "pad 0"] + self.frame(3))
+        self.assertNotIn(MENU_LAYER, out, "outside a level: no menu")
+
+    def test_the_menu_works_in_the_stampede_and_the_bonus_games(self):
+        for level in (4, 11):
+            self.assertIn(MENU_LAYER, self.run_script(self.open_menu(level)), level)
+
+    def test_the_menu_takes_the_pad_and_resumes_with_the_games_own_start(self):
+        out = self.run_script(self.open_menu() + ["pad %x" % (DOWN | A)] + self.frame(4) + ["pad %x" % (A | B)] + self.frame(5) + ["pad %x" % A] + self.frame(6))
+        pads = [l for l in out if l.startswith("setpad")]
+        self.assertEqual(pads, ["setpad 1 0", "setpad 1 80", "setpad 1 0"], "menu input is hidden, B resumes with one Start, A held at the resume stays hidden")
+
+    def test_the_menu_closes_when_the_game_unpauses(self):
+        out = self.run_script(self.open_menu() + ["ram %x 1 0" % PAUSE] + self.frame(4) + self.frame(5))
+        self.assertEqual(sum(1 for l in out if l == MENU_LAYER), 1)
+
+    def down(self, n, k):
+        out = []
+        for i in range(n): out += self.press(DOWN, k + 2 * i)
+        return out
+
+    def toggle(self, item, k=4):
+        """open the menu, move to `item`, choose it with A and resume (the game unpauses)"""
+        return self.open_menu() + self.down(item, k) + self.press(A, 40) + self.press(START, 42) + ["ram %x 1 0" % PAUSE]
+
+    def test_refill_health_writes_only_the_health_and_never_revives(self):
+        refill = self.down(4, 4) + self.press(A, 40)
+        out = self.run_script(self.open_menu() + refill)
+        self.assertEqual([l for l in out if l.startswith("write")], ["write %x 2 4" % HEALTH])
+        for hp in (0, 4):
+            out = self.run_script(self.open_menu() + ["ram %x 2 %x" % (HEALTH, hp)] + refill)
+            self.assertFalse([l for l in out if l.startswith("write")], hp)
+
+    def test_invincible_holds_the_health_at_its_maximum(self):
+        out = self.run_script(self.toggle(3) + ["echo MARK"] + self.frame(50) + ["ram %x 2 3" % HEALTH] + self.frame(51) + ["ram %x 2 0" % HEALTH] + self.frame(52))
+        self.assertEqual([l for l in out[out.index("MARK"):] if l.startswith("write")], ["write %x 2 4" % HEALTH], "a hit is written back; an empty health is never revived")
+
+    def test_infinite_lives_writes_back_a_loss(self):
+        out = self.run_script(self.toggle(2) + ["echo MARK"] + self.frame(50) + ["ram %x 2 2" % LIVES] + self.frame(51) + self.world(0) + ["ram %x 2 1" % LIVES] + self.frame(52))
+        self.assertEqual([l for l in out[out.index("MARK"):] if l.startswith("write")], ["write %x 2 3" % LIVES, "write %x 2 3" % LIVES], "a loss in the level and one after it (death screen) are written back")
+        out = self.run_script(self.frames(self.world(2), n=2) + ["ram %x 2 0" % LIVES] + self.frame(5))
+        self.assertFalse([l for l in out if l.startswith("write")], "off by default")
+
+    def test_the_hud_stays_while_the_menu_is_open(self):
+        out = self.run_script(self.open_menu() + self.sat(self.HUD) + self.frame(4))
+        layers = [l for l in out if l.startswith("lbitmap")][-4:]
+        self.assertEqual(layers, ["lbitmap 1 0 1 0 0 128 64 0", "lbitmap 2 2 1 0 0 128 64 0", "lbitmap 3 6 1 0 0 128 64 0", MENU_LAYER])
+        self.assertLessEqual(3 * 128 * 64 + 208 * 124, 65536, "the layers' shared pixel budget")
+
+    def test_state_roundtrip_and_refused_loads(self):
+        out = self.run_script(self.open_menu() + self.press(DOWN, 4) + self.press(RIGHT, 6) + ["save"])
+        blob = [l for l in out if l.startswith("state")][-1].split()[1:]
+        self.assertEqual(len(blob), 68)
+        out = self.run_script(["init", "load " + " ".join(blob), "save", "load 00", "load " + " ".join(["ff"] * 68)])
+        self.assertEqual([l for l in out if l.startswith("state")][-1].split()[1:], blob)
+        self.assertEqual([l for l in out if l.startswith("load")], ["load 0", "load 1", "load 1"])
+
+    # ---- the title menu's LEVEL SELECT ----
+    @staticmethod
+    def title_frame(k, count, cursor=None, extra=()):
+        ram = ["ram %x 2 %x" % (T_COUNT, count)] + (["ram %x 2 %x" % (T_CURSOR, cursor)] if cursor is not None else [])
+        return ram + list(extra) + ["frame %d" % k, "phase input", "phase post-input", "phase frame-end", "phase render"]
+
+    def title(self, cursor=0x90):
+        return ["init", "ram %x 2 0" % CAM_OBJ, "ram %x 2 0" % T_ANIM] + self.title_frame(1, 0x250, cursor) + self.title_frame(2, 0x24F)
+
+    def test_level_select_is_the_title_menus_third_row(self):
+        out = self.run_script(self.title(0x90) + ["pad %x" % DOWN] + self.title_frame(3, 0x24E) + ["pad 0"] + self.title_frame(4, 0x257))
+        self.assertIn("setpad 1 0", out, "the game does not see Down: it would move back to START")
+        self.assertEqual([l for l in out if l.startswith("write")], ["write %x 2 a0" % T_CURSOR, "write %x 2 258" % T_COUNT])
+        out = self.run_script(self.title(0x80) + ["pad %x" % UP] + self.title_frame(3, 0x24E))
+        self.assertEqual([l for l in out if l.startswith("write")], ["write %x 2 a0" % T_CURSOR, "write %x 2 258" % T_COUNT], "Up on START wraps to it")
+        out = self.run_script(self.title(0xA0) + ["pad %x" % DOWN] + self.title_frame(3, 0x24E))
+        self.assertEqual([l for l in out if l.startswith("write")], ["write %x 2 80" % T_CURSOR, "write %x 2 258" % T_COUNT], "Down on it wraps to START")
+        out = self.run_script(self.title(0xA0) + ["pad %x" % UP] + self.title_frame(3, 0x24E))
+        self.assertFalse([l for l in out if l.startswith(("write", "setpad"))], "Up on it is the game's own move to OPTIONS")
+
+    def test_level_select_starts_the_chosen_level_through_the_games_level_byte(self):
+        steps = self.title(0xA0) + ["pad %x" % RIGHT] + self.title_frame(3, 0x24E) + ["pad 0"] + self.title_frame(4, 0x257) + ["pad %x" % RIGHT] + self.title_frame(5, 0x256) + ["pad 0"] + self.title_frame(6, 0x257)
+        out = self.run_script(steps + ["echo MARK", "pad %x" % START] + self.title_frame(7, 0x256))
+        tail = out[out.index("MARK"):]
+        self.assertEqual([l for l in tail if l.startswith("write")], ["write %x 1 2" % T_LEVEL, "write %x 2 80" % T_CURSOR])
+        self.assertNotIn("setpad 1 0", tail, "the game sees its own Start and starts the game")
+        out = self.run_script(self.title(0xA0) + ["pad %x" % LEFT] + self.title_frame(3, 0x24E) + ["pad 0"] + self.title_frame(4, 0x257) + ["pad %x" % A] + self.title_frame(5, 0x256))
+        self.assertIn("write %x 1 9" % T_LEVEL, out, "Left from the first level wraps to the last")
+
+    def test_nothing_happens_outside_the_title_menu(self):
+        out = self.run_script(["init", "ram %x 2 0" % CAM_OBJ] + self.title_frame(1, 0x250, 0x60) + self.title_frame(2, 0x24F) + ["pad %x" % DOWN] + self.title_frame(3, 0x24E))
+        self.assertFalse([l for l in out if l.startswith(("write", "setpad"))], "the options screen's rows")
+        out = self.run_script(self.title(0x90) + self.title_frame(3, 0x24F) + ["pad %x" % DOWN] + self.title_frame(4, 0x24F))
+        self.assertFalse([l for l in out if l.startswith("write")], "the countdown stopped: not the title loop")
+        out = self.run_script(self.title(0x90)[:3] + ["ram %x 2 fff8" % T_ANIM] + self.title_frame(1, 0x250, 0x90) + self.title_frame(2, 0x24F) + ["pad %x" % DOWN] + self.title_frame(3, 0x24E))
+        self.assertFalse([l for l in out if l.startswith("write")], "the cursor is moving")
+
+    def test_the_title_row_is_drawn_below_options(self):
+        out = self.run_script(self.title(0x90) + ["reg 5 7c"] + self.title_frame(3, 0x24E))
+        self.assertIn("lbitmap 1 0 0 128 156 192 16 1", out)
+        drawn = [int(l.split()[5]) for l in out if l.startswith("bitmap 0 0 192 16")]
+        out2 = self.run_script(self.title(0xA0) + ["reg 5 7c"] + self.title_frame(3, 0x24E))
+        drawn2 = [int(l.split()[5]) for l in out2 if l.startswith("bitmap 0 0 192 16")]
+        self.assertTrue(drawn and drawn2 and drawn[-1] != drawn2[-1], "LEVEL SELECT, then the chosen level in its place")
+
+
+class Manifest(unittest.TestCase):
+    @unittest.skipUnless(tomllib is not None, "Python 3.11+")
+    def test_scene_table_matches_the_provider(self):
+        m = tomllib.loads((PROJECT / "mod.toml").read_text())
+        ids = [s["id"] for s in m["scene"]]
+        self.assertEqual(ids, ["stage-%02d" % i for i in (1, 2, 3, 5, 6, 7, 8, 9, 10)])
+        for s in m["scene"]: self.assertEqual(s["components"], ["scenery", "hud", "actors"])
+        src = (PROJECT / "src/provider.c").read_text()
+        self.assertEqual(re.findall(r'"(stage-\d\d)"', src), ["stage-%02d" % i for i in range(1, 11)])
+        wide = re.search(r"k_wide\[LEVELS \+ 1U\] = \{([^}]*)\}", src).group(1)
+        self.assertEqual([int(x.strip().rstrip("U")) for x in wide.split(",")], [0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1])
+
+    @unittest.skipUnless(tomllib is not None, "Python 3.11+")
+    def test_declarations(self):
+        m = tomllib.loads((PROJECT / "mod.toml").read_text())
+        self.assertEqual(m["mod"]["id"], "lion-king-widescreen")
+        self.assertEqual(m["target"]["revision"], [{"label": "uej", "sha256": "e112d181189304b2d2900bdc0d6d615211d547a544121921878c199e412170f5"}])
+        self.assertEqual(m["geometry"]["aspect_max"], "2:1")
+        self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "comfort"})
+        self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram",
+                                                           "overlay.rgba", "scenery.words", "state.mod"])
+        self.assertNotIn("hook", m)
+        self.assertEqual(m["abi"], {"native": 2, "minor": 3})
+        self.assertEqual([(x["offset"], x["length"], x["access"]) for x in m["memory"]],
+                         [(PAUSE, 1, "read"), (0x8000, 0x4000, "read"), (LEVEL, 2, "read"), (LIVES, 2, "read-write"), (HEALTH, 2, "read-write"), (HEALTH_MAX, 2, "read"), (LOOP, 2, "read"),
+                          (STRIDE, 26, "read"), (T_LEVEL, 1, "read-write"), (T_CURSOR, 2, "read-write"), (T_ANIM, 2, "read"), (T_COUNT, 2, "read-write")])
+        self.assertEqual(m["build"]["header_repair"], "genesis-checksum")
+        syms = {s["name"]: int(s["address"], 16) for s in m["symbol"]}
+        self.assertEqual(syms, {"stream_bottom": 0x173E, "stream_left": 0x16CE, "stream_right": 0x165A, "stream_top": 0x17D2})
+        for s in m["symbol"]: self.assertEqual(s["provenance"], "verified")
+        src = (PROJECT / "src/provider.c").read_text()
+        spans = [(x["offset"], x["offset"] + x["length"]) for x in m["memory"]]
+        for off in re.findall(r"#define \w+ 0x([0-9A-F]{4})U", src):
+            if int(off, 16) in (0x0258, 0x0080, 0x0090, 0x00A0): continue   # values, not addresses
+            self.assertTrue(any(a <= int(off, 16) < b for a, b in spans), off)
+
+
+class Edits(unittest.TestCase):
+    def lines(self):
+        return [l.split() for l in (PROJECT / "edits/lion-king.edits").read_text().splitlines() if l.strip() and not l.startswith("#")]
+
+    def test_the_edits(self):
+        self.assertEqual(self.lines(), [
+            ["uej", "bytes", "0x0000188a", "3028000c3168", "4ef9002b6000"],   # the dispatcher's entry -> JMP hook_dispatch
+            ["uej", "bytes", "0x0000147a", "7e15", "7e1f"],                   # the initial fill: 22 -> 32 blocks per row (two passes)
+            ["uej", "bytes", "0x000014c6", "7e15", "7e1f"],
+            ["uej", "u16", "0x00000eb2", "0x01bf", "0x01ff"],                 # the sprite builder's object window
+            ["uej", "u16", "0x00000ec4", "0x0080", "0x0040"],
+            ["uej", "bytes", "0x00000fac", "374000045247", "4eb9002b6400"],   # MOVE.W D0,4(A3) + ADDQ.W #1,D7 -> JSR hook_piece
+        ])
+
+    def test_the_generated_assembly_is_committed_and_matches_the_edits(self):
+        import gen_lion_king_widescreen as gen
+        asm = (PROJECT / "src/widescreen.asm").read_text()
+        self.assertEqual(asm, gen.generate(), "run scripts/gen_lion_king_widescreen.py")
+        self.assertIn("free uej 0x002b6000 0x00002000 0x00", asm)
+        orgs = dict((name, int(a, 16)) for a, name in re.findall(r"org uej 0x([0-9a-f]+)\n(\w+):", asm))
+        self.assertEqual(orgs, {"hook_dispatch": 0x2B6000, "hook_piece": 0x2B6400})
+        body = asm.split("hook_dispatch:\n", 1)[1].split("\nextra_step:", 1)[0]
+        for routine in ("stream_left", "stream_right", "stream_bottom", "stream_top"): self.assertIn("jsr @" + routine, body)
+        piece = asm.split("hook_piece:\n", 1)[1]
+        self.assertTrue(piece.startswith("  move.w d0,4(a3)\n  addq.w #1,d7\n"), "the replaced instructions first")
+        self.assertIn("addi.w #0x100,(a3)", piece)
+        for line in asm.splitlines():   # no absolute store: the hooks write only through the game's own routines and the sprite buffer register
+            if line.strip().startswith(("move", "clr", "addi")) and "," in line:
+                self.assertFalse(re.match(r"^0x[0-9a-f]+$", line.split(",")[-1].strip()), line)
+
+
+if __name__ == "__main__":
+    unittest.main()

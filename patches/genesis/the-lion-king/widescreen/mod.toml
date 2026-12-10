@@ -1,0 +1,202 @@
+[mod]
+id = "lion-king-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "The Lion King Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "uej"
+sha256 = "e112d181189304b2d2900bdc0d6d615211d547a544121921878c199e412170f5"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/lion-king.edits"
+
+[[source]]
+kind = "guest-asm"
+path = "src/widescreen.asm"
+cpu = "m68k"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 3
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+
+[state]
+schema = 1
+
+# 0xFF000C: 0xFF while the game's pause loop runs (the pause menu is shown only then).
+[[memory]]
+revision = "uej"
+space = "m68k.work_ram"
+offset = 12
+length = 1
+access = "read"
+
+# 0xFF8000..0xFFBFFF: the object pool (the camera object's handler and x).
+[[memory]]
+revision = "uej"
+space = "m68k.work_ram"
+offset = 32768
+length = 16384
+access = "read"
+
+# 0xFFCCCE: the level.
+[[memory]]
+revision = "uej"
+space = "m68k.work_ram"
+offset = 52430
+length = 2
+access = "read"
+
+# 0xFFCCEE: the lives. Written only while the player has INFINITE LIVES on.
+[[memory]]
+revision = "uej"
+space = "m68k.work_ram"
+offset = 52462
+length = 2
+access = "read-write"
+
+# 0xFFCCF6: the health. Written only by INVINCIBLE and REFILL HEALTH.
+[[memory]]
+revision = "uej"
+space = "m68k.work_ram"
+offset = 52470
+length = 2
+access = "read-write"
+
+# 0xFFCCF8: the health's maximum.
+[[memory]]
+revision = "uej"
+space = "m68k.work_ram"
+offset = 52472
+length = 2
+access = "read"
+
+# 0xFFCCFE: non-zero in a horizontally looping level.
+[[memory]]
+revision = "uej"
+space = "m68k.work_ram"
+offset = 52478
+length = 2
+access = "read"
+
+# 0xFFCD1E: the level map's row stride (the level width); 0xFFCD36: the camera object.
+[[memory]]
+revision = "uej"
+space = "m68k.work_ram"
+offset = 52510
+length = 26
+access = "read"
+
+# 0xFFF289: the level a new game starts at, minus one. Written only when the player starts a game from LEVEL SELECT on the title menu.
+[[memory]]
+revision = "uej"
+space = "m68k.work_ram"
+offset = 62089
+length = 1
+access = "read-write"
+
+# 0xFFFE12: the title menu's sun cursor. Written only when the cursor moves to or from LEVEL SELECT.
+[[memory]]
+revision = "uej"
+space = "m68k.work_ram"
+offset = 65042
+length = 2
+access = "read-write"
+
+# 0xFFFE16: non-zero while the title menu's cursor moves.
+[[memory]]
+revision = "uej"
+space = "m68k.work_ram"
+offset = 65046
+length = 2
+access = "read"
+
+# 0xFFFE9C: the title menu's countdown to the attract demo. Reloaded while the player uses LEVEL SELECT.
+[[memory]]
+revision = "uej"
+space = "m68k.work_ram"
+offset = 65180
+length = 2
+access = "read-write"
+
+[[symbol]]
+name = "stream_bottom"
+revision = "uej"
+address = "0x173e"
+provenance = "verified"
+
+[[symbol]]
+name = "stream_left"
+revision = "uej"
+address = "0x16ce"
+provenance = "verified"
+
+[[symbol]]
+name = "stream_right"
+revision = "uej"
+address = "0x165a"
+provenance = "verified"
+
+[[symbol]]
+name = "stream_top"
+revision = "uej"
+address = "0x17d2"
+provenance = "verified"
+
+[geometry]
+aspect_max = "2:1"
+
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "comfort"
+
+[[scene]]
+id = "stage-01"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-02"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-03"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-05"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-06"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-07"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-08"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-09"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-10"
+components = ["scenery", "hud", "actors"]
