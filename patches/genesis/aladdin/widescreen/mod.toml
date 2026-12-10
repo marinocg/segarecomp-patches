@@ -197,7 +197,7 @@ aspect_max = "2:1"
 
 [presentation]
 widescreen = "enhanced_gameplay"
-side_style = "raw"
+side_style = "comfort"
 
 [[scene]]
 id = "stage-01"

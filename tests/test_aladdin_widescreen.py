@@ -17,6 +17,10 @@ if os.environ.get("SEGARECOMP_REQUIRE_EXEC") == "1" and (not SDK or tomllib is N
     raise RuntimeError("SEGARECOMP_REQUIRE_EXEC=1 but SEGARECOMP_SDK_DIR is not set or Python lacks tomllib: the Aladdin tests would be skipped")
 
 WIDTH, PALETTE, CAMX, LEVEL, PAUSE, HEALTH = 0x7DB6, 0x7DF2, 0x7DF6, 0x7E26, 0xF158, 0xEFFA
+LEVEL_H, CAMY, STREAM_COL, STREAM_B, MAP_ROWS, MAP = 0x7DBC, 0x7DF8, 0x7E06, 0xF165, 0x9884, 0x2000
+NT_A, NT_B = 0xC000, 0xA000
+VDP = ["reg 1 64", "reg 2 30", "reg 4 5", "reg 5 7a", "reg 11 0", "reg 12 81", "reg 13 3c", "reg 16 1", "reg 17 0", "reg 18 9c"]   # H40, 64 x 32 planes at 0xC000 / 0xA000, no window
+UNSUPPORTED, BAD_STATE, BAD_SCROLL, MISMATCH = 2, 3, 4, 6
 LIVES, APPLES, NO_DAMAGE, SCRIPT = 0x7E3C, 0xEFE0, 0x7E20, 0xF572
 T_CURSOR, T_COUNT, T_SCREEN, T_SWORD_X, T_SWORD_Y = 0xF13C, 0xF13E, 0xF157, 0x7EC6, 0x7EC8
 MENU_LAYER = "lbitmap 4 4 1 0 0 208 150 3"
@@ -33,8 +37,9 @@ HARNESS = P.HARNESS.replace(
     "  printf(\"generic %u %u\", plane, rows); for (i = 0; i < bytes; ++i) printf(\" %02x\", mask[i]); printf(\"\\n\"); return 0; }\n"
     # the exact-frame view (frame.vdp): a VRAM copy, 224 lines with register 5 and CRAM, the host's colour helper; bitmap layers and bitmaps are printed with the count and sum of their opaque pixels
     "static uint8_t vram[65536]; static SegaGenesisFrameLine lines[224]; static SegaGenesisFrameView view; static SegaGenesisVdpHelpers vdph; static int frame_on;\n"
-    "static int32_t hscroll_value; static int h_hscroll(const uint8_t v[65536], const uint16_t r[24], unsigned plane, unsigned line, int32_t *out) { (void)v; (void)r; (void)plane; (void)line; *out = hscroll_value; return 0; }\n"
-    "static int h_vscroll(const uint8_t vs[80], const uint16_t r[24], unsigned plane, unsigned col, int32_t *out) { (void)vs; (void)r; (void)plane; (void)col; *out = 0; return 0; }\n"
+    "static int32_t hscroll_value, hscroll_b, hscroll_b_set, vscroll_value, line_hs[224], line_hs_set; static int h_hscroll(const uint8_t v[65536], const uint16_t r[24], unsigned plane, unsigned line, int32_t *out) { (void)v; (void)r; *out = plane == 1U && hscroll_b_set ? hscroll_b : hscroll_value; if (line_hs_set && line < 224U && plane == 0U) *out = line_hs[line]; return 0; }\n"
+    "static int h_vscroll(const uint8_t vs[80], const uint16_t r[24], unsigned plane, unsigned col, int32_t *out) { (void)vs; (void)r; (void)plane; (void)col; *out = vscroll_value; return 0; }\n"
+    "static int a_decline(uint32_t c, uint32_t r) { printf(\"decline %u %u\\n\", c, r); return 0; }\n"
     "static int h_cram(const uint8_t cram[128], unsigned index, uint8_t rgb[3]) { if (index >= 64U) return -1; rgb[0] = cram[index * 2U]; rgb[1] = cram[index * 2U + 1U]; rgb[2] = (uint8_t)index; return 0; }\n"
     "static int a_lbitmap(uint32_t i, uint32_t an, uint32_t rf, int32_t dx, int32_t dy, uint32_t w, uint32_t h, uint32_t z) {\n"
     "  if (i < 1U || i > 4U || w < 1U || h < 1U || w > 256U || h > 256U || an > 8U || rf > 1U || z > 3U) { printf(\"BAD-LAYER\\n\"); return SEGA_MOD_E_RANGE; }\n"
@@ -44,18 +49,21 @@ HARNESS = P.HARNESS.replace(
     "  for (j = 0; j < h; ++j) for (i = 0; i < w; ++i) { const uint8_t *q = px + j * stride + i * 4U; if (q[3] != 0U) { ++n; sum += q[0] + q[1] + q[2]; } }\n"
     "  printf(\"bitmap %d %d %u %u %u %u\\n\", x, y, w, h, n, sum); return 0; }\n"
     "static void commit(void)", 1).replace(
-    "api.scenery_window = a_window;", "api.scenery_window = a_window; api.scenery_generic_rows = a_generic; api.overlay_layer_bitmap = a_lbitmap; api.overlay_bitmap = a_bitmap;\n"
+    "api.scenery_window = a_window;", "api.scenery_window = a_window; api.scenery_generic_rows = a_generic; api.overlay_layer_bitmap = a_lbitmap; api.overlay_bitmap = a_bitmap; api.decline = a_decline;\n"
     "  view.size = sizeof view; view.width = 320U; view.height = 224U; view.vram = vram; view.lines = lines; view.line_count = 224U; view.work_ram = ram; vdph.size = sizeof vdph; vdph.cram_rgb = h_cram; vdph.read_hscroll = h_hscroll; vdph.read_vscroll = h_vscroll; features.vdp = &vdph;", 1).replace(
     "char line[256];", "char line[1024];", 1).replace("uint8_t blob[64];", "uint8_t blob[128];", 1).replace(
-    "p->phase(state, &host);", "features.frame = host.phase == SEGA_MOD_PHASE_RENDER && frame_on ? &view : NULL; p->phase(state, &host);", 1).replace(
+    "p->phase(state, &host);", "features.frame = host.phase == SEGA_MOD_PHASE_RENDER && frame_on ? &view : NULL; view.side = margin; view.requested = 7U; p->phase(state, &host);", 1).replace(
     "    else if (sscanf(line, \"pad2 %x\", &a) == 1) pad2 = a;",
     "    else if (sscanf(line, \"vram %x %u %x\", &a, &b, &c) == 3) { unsigned k; for (k = 0; k < b; ++k) vram[(a + k) & 0xFFFFU] = (uint8_t)(c >> (8U * (b - 1U - k))); }\n"
     "    else if (sscanf(line, \"cram %u %x\", &a, &b) == 2) { unsigned k; for (k = 0; k < 224U; ++k) { lines[k].cram[a * 2U] = (uint8_t)(b >> 8); lines[k].cram[a * 2U + 1U] = (uint8_t)b; } }\n"
+    "    else if (sscanf(line, \"hscrollb %u\", &a) == 1) { hscroll_b = (int32_t)(int16_t)a; hscroll_b_set = 1; }\n"
+    "    else if (sscanf(line, \"linehs %u %u\", &a, &b) == 2 && a < 224U) { line_hs[a] = (int32_t)(int16_t)b; line_hs_set = 1; }\n"
+    "    else if (sscanf(line, \"vscroll %u\", &a) == 1) vscroll_value = (int32_t)(int16_t)a;\n"
     "    else if (sscanf(line, \"hscroll %u\", &a) == 1) { hscroll_value = (int32_t)(int16_t)a; frame_on = 1; }\n"
     "    else if (sscanf(line, \"reg %u %x\", &a, &b) == 2 && a < 24U) { unsigned k; for (k = 0; k < 224U; ++k) lines[k].registers[a] = (uint16_t)b; frame_on = 1; }\n"
     "    else if (sscanf(line, \"reg5 %x\", &a) == 1) { unsigned k; for (k = 0; k < 224U; ++k) lines[k].registers[5] = (uint16_t)a; frame_on = 1; }\n"
     "    else if (sscanf(line, \"pad2 %x\", &a) == 1) pad2 = a;", 1)
-assert "a_lbitmap;" in HARNESS and "features.frame = " in HARNESS and "vram %x" in HARNESS
+assert "a_lbitmap;" in HARNESS and "features.frame = " in HARNESS and "vram %x" in HARNESS and "api.decline = a_decline" in HARNESS and "vscroll %u" in HARNESS
 
 
 @unittest.skipUnless(SDK and tomllib is not None, "set SEGARECOMP_SDK_DIR to the product's platforms directory (and use Python 3.11+)")
@@ -85,8 +93,16 @@ class Provider(unittest.TestCase):
         return r.stdout.splitlines()
 
     @staticmethod
-    def world(level=1, cam=1000, width_blocks=300, palette=PLAY_PALETTE):
-        return ["ram %x 2 %x" % (WIDTH, width_blocks), "ram %x 4 %x" % (PALETTE, palette), "ram %x 2 %x" % (CAMX, cam & 0xFFFF), "ram %x 1 %x" % (LEVEL, level)]
+    def world(level=1, cam=1000, width_blocks=300, palette=PLAY_PALETTE, b=None, offset=0, stream_b=0):
+        """A level frame the provider can serve: the streamed plane scrolled to the picture's world x (camera + 16 + offset), camera y -16 (world y 0 at line 0), the game's streamed column b
+        (default: the camera's block), a level map whose blocks all hold map word 0 and blank planes (so every cell agrees with the picture)."""
+        b = (cam >> 4) if b is None else b
+        out = ["ram %x 2 %x" % (WIDTH, width_blocks), "ram %x 4 %x" % (PALETTE, palette), "ram %x 2 %x" % (CAMX, cam & 0xFFFF), "ram %x 1 %x" % (LEVEL, level),
+               "ram %x 2 %x" % (CAMY, 0xFFF0), "ram %x 2 100" % LEVEL_H, "ram %x 2 %x" % (STREAM_COL, (b << 4) & 0xFFFF), "ram %x 1 %x" % (STREAM_B, stream_b)] + VDP
+        out += ["ram %x 4 %x" % (MAP_ROWS + 64 * by, 0xFF0000 + MAP) for by in range(16)]
+        hs = (-(cam + 16 + offset) + 512) % 1024 - 512   # the VDP's signed 10-bit scroll
+        out += ["hscroll %d" % (hs & 0xFFFF)]
+        return out
 
     @staticmethod
     def frame(k, hooked=True, extra=()):
@@ -126,38 +142,93 @@ class Provider(unittest.TestCase):
         self.assertEqual(sum(1 for l in out if l == "scene stage-01"), 1)
 
     def test_every_row_of_both_planes_is_answered_by_the_planes_own_words(self):
-        out = self.run_script(self.frames(self.world(1)))
+        out = self.run_script(self.frames(self.world(4)))
         mask = " ".join(["ff"] * 28)
         self.assertIn("generic 0 224 " + mask, out)
         self.assertIn("generic 1 224 " + mask, out)
 
-    def test_the_view_is_centred_inside_the_level_and_clamped_at_its_ends(self):
-        width = 300 * 16
+    def served(self, out):
+        return [l for l in out if l.startswith(("view_left", "decline"))]
+
+    def test_placement_centred_moved_or_declined_end_to_end(self):
+        width = 300
         for margin in (39, 64):
-            view_w = 320 + 2 * margin
-            for cam, want in ((1000, margin), (0, 16), (-16, 0), (width - 320 - 16, view_w - 320), (width - 336 - 10, view_w - 320 - 10 if margin > 10 else None)):
-                if want is None: continue
-                pic_left = cam + 16
-                vl = min(max(pic_left - margin, 0), width - view_w)
-                self.assertEqual(want, min(max(pic_left - vl, 0), 2 * margin))
-                out = self.run_script(self.frames(self.world(1, cam=cam), margin=margin))
-                self.assertIn("view_left %d %d" % (want, margin), out, (cam, margin))
+            for cam, want in ((1000, "view_left %d %d" % (margin, margin)), (width * 16 - 400, "view_left %d %d" % (margin, margin))):
+                self.assertIn(want, self.run_script(self.frames(self.world(1, cam=cam, width_blocks=width), margin=margin)), (cam, margin))
+        # the left end: picture at world 16 + d. At 16:9 the picture moves left of centre (left margin = what the level holds); at 2:1 only the centred placement keeps both sprite limits.
+        for cam, want in ((10, "view_left 26 39"), (0, "view_left 16 39"), (-2, "view_left 14 39"), (-3, "decline 2 %d" % MISMATCH), (-16, "decline 2 %d" % MISMATCH)):   # right margin 78 - left <= 64
+            out = self.run_script(self.frames(self.world(1, cam=cam, b=0), margin=39))
+            self.assertEqual(self.served(out)[-1], want, cam)
+        for cam in (40, 10, -16):
+            out = self.run_script(self.frames(self.world(1, cam=cam, b=0), margin=64))
+            self.assertEqual(self.served(out)[-1], "view_left 64 64" if cam + 16 >= 64 else "decline 2 %d" % MISMATCH, cam)
+        # the right end: at 16:9 the right margin may shrink to 0 (left 78 <= 96)
+        out = self.run_script(self.frames(self.world(1, cam=width * 16 - 336, b=width - 23), margin=39))
+        self.assertEqual(self.served(out)[-1], "view_left 78 39")
 
-    def test_the_placement_follows_the_frames_plane_scroll(self):
-        # the picture's left world column comes from the streamed plane's scroll when it is within 32 px of camera + 16 (one level scrolls its plane a few pixels beyond the camera word)
-        for offset, want in ((0, 49), (11, 60), (-20, 39), (40, 49)):   # 800 px level, camera 435, margin 39: the right end clamps the view at world 402 (offset -20: not clamped, centred; 40: beyond 32 px, the camera word)
-            hs = (-(435 + 16 + offset)) & 0xFFFF
-            out = self.run_script(["init", "hscroll %d" % hs] + self.world(12, cam=435, width_blocks=50) + ["margin 39"] + self.frame(1) + self.frame(2))
-            self.assertIn("view_left %d 39" % want, out, offset)
+    def test_a_level_narrower_than_the_view_is_declined(self):
+        for blocks in (20, 24, 26):   # 320, 384, 416 px: narrower than 398 (16:9) or 448 (2:1)
+            out = self.run_script(self.frames(self.world(12, cam=-16, width_blocks=blocks, b=0), margin=39 if blocks * 16 < 398 else 64))
+            self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH, blocks)
+            self.assertFalse([l for l in out if l.startswith(("scene", "generic", "window"))], blocks)
 
-    def test_a_level_narrower_than_the_view_is_centred(self):
-        out = self.run_script(self.frames(self.world(12, cam=200, width_blocks=24)))
-        self.assertIn("view_left 39 39", out)
+    def test_the_placement_follows_the_streamed_planes_scroll_within_32_pixels(self):
+        # 800 px level, camera 435, 16:9: the picture's world x is camera + 16 + offset; the right end (800) bounds the right margin
+        for offset, want in ((0, "view_left 49 39"), (11, "view_left 60 39"), (-20, "view_left 39 39"), (25, "view_left 74 39"), (32, "decline 2 %d" % MISMATCH), (33, "decline 2 %d" % BAD_SCROLL), (-40, "decline 2 %d" % BAD_SCROLL)):
+            out = self.run_script(["init"] + self.world(12, cam=435, width_blocks=50, b=27, offset=offset) + ["margin 39"] + self.frame(1) + self.frame(2))
+            self.assertEqual(self.served(out)[-1], want, offset)
 
-    def test_no_placement_without_a_margin(self):
+    def test_the_streamed_window_bounds_the_view(self):
+        # the plane holds the 32 block columns from b - 4: a game column far behind the picture leaves the right margin unstreamed
+        out = self.run_script(self.frames(self.world(1, cam=1000, b=(1000 >> 4) - 14), margin=39))
+        self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH)
+        out = self.run_script(self.frames(self.world(1, cam=1000, b=(1000 >> 4) + 6), margin=39))   # far ahead: the left margin is not resident
+        self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH)
+
+    def test_no_placement_and_no_scene_without_a_margin(self):
         out = self.run_script(self.frames(self.world(1), margin=0))
-        self.assertIn("scene stage-01", out)
-        self.assertFalse([l for l in out if l.startswith("view_left")])
+        self.assertFalse(self.declared(out))
+        self.assertFalse([l for l in out if l.startswith("decline")])
+
+    def test_raster_and_scroll_conditions_decline(self):
+        for extra, reason in ((["reg 1 24"], BAD_SCROLL), (["reg 16 11"], BAD_SCROLL), (["reg 11 4"], BAD_SCROLL), (["reg 17 85"], BAD_SCROLL), (["reg 18 5"], BAD_SCROLL), (["reg 12 0"], BAD_SCROLL),
+                              (["linehs 100 5"], BAD_SCROLL), (["vscroll 100"], BAD_SCROLL), (["ram %x 2 0" % WIDTH], UNSUPPORTED), (["ram %x 2 0" % LEVEL_H], BAD_STATE)):
+            out = self.run_script(["init"] + self.world(1) + ["margin 39"] + self.frame(1) + list(extra) + self.frame(2))
+            self.assertEqual(self.served(out)[-1], "decline 2 %d" % reason, extra)
+            self.assertEqual(len([l for l in out if l.startswith("generic 0")]), 1, extra)   # frame 1 only
+
+    def test_the_self_check_declines_a_margin_cell_that_contradicts_the_picture(self):
+        # every map block holds word 0 and the picture shows name word 0 for it: one margin cell holding another word contradicts it
+        base = ["init"] + self.world(1, cam=1000) + ["margin 39"]
+        col = ((-39 + 4 - (-(1000 + 16))) % 512) >> 3   # the plane column of the left margin's first sampled cell
+        out = self.run_script(base + ["vram %x 2 1234" % (NT_A + 2 * (5 * 64 + col))] + self.frame(1) + self.frame(2))
+        self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH)
+        out = self.run_script(base + ["vram %x 2 1234" % (NT_A + 2 * (5 * 64 + ((40 - (-(1000 + 16))) % 512 >> 3)))] + self.frame(1) + self.frame(2))   # a changed cell inside the picture: a conflict, not a contradiction
+        self.assertEqual(self.served(out)[-1], "view_left 39 39")
+        out = self.run_script(["init"] + self.world(1, cam=1000) + ["ram %x 4 0" % (MAP_ROWS + 64 * 3), "margin 39"] + self.frame(1) + self.frame(2))   # a map row missing: the view leaves the map
+        self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH)
+
+    def test_the_other_planes_never_scrolled_rows(self):
+        # level code 1: plane B rows 3 and 7..11 never scroll in the original. A row the picture shows as one word whose hidden columns hold another is served from an authored window of that word.
+        base = ["init"] + self.world(1, cam=1000) + ["margin 39"]
+        hidden = ((-20 - (-(1000 + 16))) % 512) >> 3   # a plane column of the left margin (plane B has the same scroll here)
+        out = self.run_script(base + ["vram %x 2 55" % (NT_B + 2 * (3 * 64 + hidden))] + self.frame(1))
+        self.assertIn("view_left 39 39", out)
+        self.assertIn("generic 1 224 " + " ".join(["ff", "ff", "ff", "00", "ff", "ff", "ff"] + ["ff"] * 21), out, "plane B: lines 24..31 (row 3) are not the VDP's words")
+        win = [l for l in out if l.startswith("window 1")]
+        self.assertTrue(win, out)
+        # a never-scrolled row whose picture part is not one word: declined
+        out = self.run_script(base + ["vram %x 2 55" % (NT_B + 2 * (3 * 64 + ((100 + 1016) % 512 >> 3)))] + self.frame(1))
+        self.assertEqual(self.served(out)[-1], "decline 2 %d" % UNSUPPORTED)
+        # the same cells in a level whose rows all scroll (code 4: every row proven): served, VDP words only
+        out = self.run_script(["init"] + self.world(4, cam=1000) + ["margin 39", "vram %x 2 55" % (NT_B + 2 * (3 * 64 + hidden))] + self.frame(1))
+        self.assertIn("generic 1 224 " + " ".join(["ff"] * 28), out)
+        self.assertFalse([l for l in out if l.startswith("window")])
+
+    def test_plane_b_streams_in_the_dungeon(self):
+        out = self.run_script(["init"] + self.world(4, cam=1000, stream_b=1) + ["margin 39"] + self.frame(1))
+        self.assertIn("generic 1 224 " + " ".join(["ff"] * 28), out)
+        self.assertIn("generic 0 224 " + " ".join(["ff"] * 28), out)
 
     def test_render_without_a_frame_end_declares_nothing_and_reset_clears(self):
         out = self.run_script(["init"] + self.world(1) + ["margin 39", "frame 1", "hook", "phase render"])
@@ -342,10 +413,75 @@ class Provider(unittest.TestCase):
     def test_state_roundtrip_and_refused_loads(self):
         out = self.run_script(self.open_menu() + self.press(DOWN, 4) + self.press(RIGHT, 6) + ["save"])
         blob = [l for l in out if l.startswith("state")][-1].split()[1:]
-        self.assertEqual(len(blob), 84)
-        out = self.run_script(["init", "load " + " ".join(blob), "save", "load 00", "load " + " ".join(["ff"] * 84)])
+        self.assertEqual(len(blob), 100)
+        out = self.run_script(["init", "load " + " ".join(blob), "save", "load 00", "load " + " ".join(["ff"] * 100)])
         self.assertEqual([l for l in out if l.startswith("state")][-1].split()[1:], blob)
         self.assertEqual([l for l in out if l.startswith("load")], ["load 0", "load 1", "load 1"])
+        words = [blob[4 * i:4 * i + 4] for i in range(25)]
+        self.assertEqual(words[18], ["00"] * 4, "saved in a level: not on the title")
+        words[20] = ["00", "00", "00", "02"]   # a pending LEVEL SELECT start
+        out = self.run_script(["init", "load " + " ".join(sum(words, []))])
+        self.assertEqual([l for l in out if l.startswith("load")], ["load 1"], "a title operation outside the title menu is refused: the level script is written only from the title menu")
+
+
+@unittest.skipUnless(SDK, "set SEGARECOMP_SDK_DIR to the product's platforms directory")
+class Placement(unittest.TestCase):
+    """Every legal placement at 16:9 (39 px a side), an intermediate width (48) and 2:1 (64): every picture position of narrow and wide levels (both ends included), every streamed column the game
+    can hold for it (b from (picture - 64) / 16 to picture / 16 + 3), against a brute-force reference written from the rules alone: the view inside the level and the extended window, the left margin
+    at most 96 px, the right one at most 64, the legal offset nearest the centre, otherwise declined."""
+    DRIVER = r"""
+#include "provider.c"
+#include <stdio.h>
+int main(void) {
+  static const int32_t margins[] = {39, 48, 64}, widths[] = {20, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 40, 64, 300};
+  uint32_t i, j;
+  for (i = 0U; i < sizeof margins / sizeof margins[0]; ++i)
+    for (j = 0U; j < sizeof widths / sizeof widths[0]; ++j) {
+      const int32_t m = margins[i], w = widths[j];
+      int32_t pic, b, lo, hi, left;
+      for (pic = -48; pic <= 16 * w + 48; ++pic) {
+        if (w > 100 && pic > 700 && pic < 16 * w - 700 && pic % 13 != 0) continue;
+        for (b = (pic - 64) / 16; b <= pic / 16 + 3; ++b) {
+          stream_window(b, w, &lo, &hi);
+          left = -1;
+          if (place(m, pic, lo, hi, &left) != 0) left = -1;
+          printf("%d %d %d %d %d\n", m, w, pic, b, left);
+        }
+      }
+    }
+  return 0;
+}
+"""
+
+    def test_every_placement_against_the_reference(self):
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        try:
+            (tmp / "d.c").write_text(self.DRIVER)
+            inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk"), "-I", str(PROJECT / "src")]
+            r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=3U", *inc,
+                                "-o", str(tmp / "d"), str(tmp / "d.c")], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            out = subprocess.run([str(tmp / "d")], capture_output=True, text=True, timeout=120).stdout.split("\n")
+        finally:
+            import shutil; shutil.rmtree(tmp, ignore_errors=True)
+        rows = [tuple(map(int, l.split())) for l in out if l]
+        self.assertGreater(len(rows), 100000)
+        counts = {}
+        for m, w, pic, b, left in rows:
+            s = min(max(b - 4, 0), max(w - 32, 0)) if w >= 32 else 0
+            lo, hi = max(16 * s, 0), min(16 * s + 512, 16 * w)
+            legal = [x for x in range(0, 2 * m + 1) if x <= 96 and 2 * m - x <= 64 and pic - x >= lo and pic - x + 320 + 2 * m <= hi]
+            want = min(legal, key=lambda x: (abs(x - m), x)) if legal else -1
+            self.assertEqual(left, want, (m, w, pic, b))
+            if left >= 0:
+                self.assertTrue(0 <= pic - left and pic - left + 320 + 2 * m <= 16 * w, "inside the level")
+                self.assertLessEqual(2 * m - left, 64, "right sprite limit")
+                self.assertLessEqual(left, 96, "left sprite limit")
+            if m == 64 and left >= 0: self.assertTrue(64 <= left <= 96, "2:1: centred or the picture right of centre (the right margin never above 64)")
+            if 16 * w < 320 + 2 * m: self.assertEqual(left, -1, "narrower than the view")
+            key = (m, "centred" if left == m else "moved" if left >= 0 else "declined")
+            counts[key] = counts.get(key, 0) + 1
+        self.assertTrue(counts.get((39, "moved")) and counts.get((39, "declined")) and counts.get((64, "declined")) and counts.get((64, "centred")), counts)
 
 
 class Manifest(unittest.TestCase):
@@ -366,7 +502,7 @@ class Manifest(unittest.TestCase):
     def test_declarations(self):
         m = tomllib.loads((PROJECT / "mod.toml").read_text())
         self.assertEqual(m["geometry"]["aspect_max"], "2:1")
-        self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "raw"})
+        self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "comfort"})
         self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.vdp", "frame.work_ram", "hook.function", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram",
                                                            "overlay.rgba", "scenery.words", "state.mod"])
         self.assertEqual(m["abi"], {"native": 2, "minor": 3})
@@ -381,7 +517,12 @@ class Manifest(unittest.TestCase):
         for s in m["symbol"]: self.assertEqual(s["provenance"], "verified")
         src = (PROJECT / "src/provider.c").read_text()
         spans = [(x["offset"], x["offset"] + x["length"]) for x in m["memory"]]
-        for off in re.findall(r"#define \w+ 0x([7-9A-F][0-9A-F]{3})U", src): self.assertTrue(any(a <= int(off, 16) < b for a, b in spans), off)
+        for name, off in re.findall(r"#define (\w+) 0x([7-9A-F][0-9A-F]{3})U", src):   # COPY_*: read only from the frame's work-RAM copy (frame.work_ram), never through host->read
+            if not name.startswith("COPY_"): self.assertTrue(any(a <= int(off, 16) < b for a, b in spans), off)
+        self.assertEqual(sorted(re.findall(r"#define (COPY_\w+)", src)), ["COPY_MAP_ROWS", "COPY_STREAM_B"])
+        for name in ("COPY_MAP_ROWS", "COPY_STREAM_B"):   # used with the copy only
+            for use in re.findall(r"[^\n]*\b%s\b[^\n]*" % name, src.split("#include", 1)[1]):
+                if not use.startswith("#define"): self.assertNotIn("rd(h", use, use)
         self.assertIn("#define PAUSE_FLAG 0xF158U", src)
         self.assertIn("#define HEALTH 0xEFFAU", src)
 

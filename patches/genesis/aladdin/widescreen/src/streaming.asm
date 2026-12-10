@@ -388,7 +388,18 @@ hh_loop:
   move.l a0,d0
   cmp.l a1,d0
   bcc hh_done
+  move.w 4(a0),d0
+  andi.w #0x67ff,d0
+  cmpi.w #0x6680,d0
+  bcs hh_next
+  move.w (a0),d0
+  andi.w #0x3ff,d0
+  cmpi.w #0x80,d0
+  bcs hh_next
+  cmpi.w #0x160,d0
+  bcc hh_next
   addi.w #0x100,(a0)
+hh_next:
   addq.l #8,a0
   bra hh_loop
 hh_done:

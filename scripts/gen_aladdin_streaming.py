@@ -87,12 +87,16 @@ o('  move.w d1,-(sp)', '  move.w d0,-(sp)',   # 4(sp) y, 2(sp) s, 0(sp) b
   'er_done:', '  lea 6(sp),sp', '  rts')
 
 # hud_hide: replaces the 6-byte LEA at the end of the game's sprite builder (edits/aladdin.edits; the CCR it would set is dead, the next instruction is MOVE.W #imm).
-# The builder's HUD path has just written the HUD's fixed pieces to the sprite buffer [0xFF729A, a1); each piece's y word gets +0x100, so the HUD is never shown
-# in the picture (y beyond the 224 visible lines) while it stays in the sprite table, where the provider finds it and redraws it anchored to the presentation.
-# On the builder's other entry a1 is the buffer start and nothing changes. Then the replaced instruction.
+# The builder's HUD path has just written the HUD's fixed pieces to the sprite buffer [0xFF729A, a1). A piece of the HUD class (palette line 3, pattern >= 0x680) on a
+# visible line (y 0x80..0x15F) gets y + 0x100 (0x180..0x25F: beyond the 224 visible lines), so it is not shown in the picture while it stays in the sprite table,
+# where the provider finds exactly this class and range and redraws it. Every other piece is left as it is. On the builder's other entry a1 is the buffer start and
+# nothing changes. Then the replaced instruction.
 org('hud_hide')
 o('  move.l d0,-(sp)', '  move.l a0,-(sp)', '  lea 0xff729a,a0',
-  'hh_loop:', '  move.l a0,d0', '  cmp.l a1,d0', '  bcc hh_done', '  addi.w #0x100,(a0)', '  addq.l #8,a0', '  bra hh_loop',
+  'hh_loop:', '  move.l a0,d0', '  cmp.l a1,d0', '  bcc hh_done',
+  '  move.w 4(a0),d0', '  andi.w #0x67ff,d0', '  cmpi.w #0x6680,d0', '  bcs hh_next',
+  '  move.w (a0),d0', '  andi.w #0x3ff,d0', '  cmpi.w #0x80,d0', '  bcs hh_next', '  cmpi.w #0x160,d0', '  bcc hh_next',
+  '  addi.w #0x100,(a0)', 'hh_next:', '  addq.l #8,a0', '  bra hh_loop',
   'hh_done:', '  move.l (sp)+,a0', '  move.l (sp)+,d0', '  lea 0xff7e40,a2', '  rts')
 
 # draw_col: d0.w = block column. Draws the 16 block rows of the plane ring from the game's current stream row ([0xFF7E08] & 0xFFF0).
