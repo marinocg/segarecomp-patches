@@ -7,8 +7,8 @@
  * Scenery is served per frame only when this exact frame shows that it is right (render phase, from the frame's own copies: the work RAM of its onset, its VRAM and its per-line registers and VSRAM).
  * Otherwise the frame is declined and the host presents it without provider scenery (the package's default side style, Comfort, then fills the margins). A frame is served when ALL of these hold:
  * (1) a level is in play (the latched classification below). The rug ride (no block map: two fixed repeating plane textures) has its own rule instead of (3) to (6): both planes' complete name
- *     tables match the ride's texture fingerprints (RIDE_PRINT_A / RIDE_PRINT_B), there is no vertical scroll, the view is centred, and no edge of a finite formation
- *     (the chasing lava wave's cut back) lands in a margin;
+ *     tables match the ride's texture fingerprints (RIDE_PRINT_A / RIDE_PRINT_B), there is no vertical scroll, the view is centred, and the chasing lava wave's cut left side
+ *     (plane B rows 3 to 19, one horizontal scroll on all their lines) is in neither margin nor on the picture's left edge;
  * (2) the raster is steady: 224 lines, display on, the same plane layout on every line (name tables, H40, 64 x 32 planes, scroll modes, no window), whole-screen vertical scroll;
  * (3) the streamed plane (0xFFF165 non-zero: plane B) has one horizontal and one vertical scroll on every line, within 32 pixels of the camera (the picture's left column is world x camera + 16);
  * (4) every visible line of the other plane (a static backdrop or foreground, the same name table for the whole level) shows a plane row whose 64 columns the level's own scrolling shows in the native
@@ -77,8 +77,9 @@
 #define LEVELS 11U
 #define MAX_BLOCKS 0x400U     /* a wider level (the rug ride) has no block map in work RAM and is never extended */
 #define RIDE_CODE 8U          /* the rug ride's level code */
-/* The rug ride scrolls two fixed, repeating plane textures (per cell-row horizontal scroll, no vertical scroll); the original's own scrolling shows every column of every row of both. These are FNV-1a
- * fingerprints (32 bits, not the data) of the two complete 64 x 28 name tables of the ride: a frame is served only when both planes are exactly that texture, so a restart redraw, a half-drawn plane or any
+/* The rug ride scrolls two fixed plane pictures (per cell-row horizontal scroll, no vertical scroll); the original's own scrolling shows every column of every row of both except plane B rows 3 to 19,
+ * the chasing lava wave (see ride_edges). These are 32-bit FNV-style fingerprints (offset basis and prime of FNV-1a, applied per 16-bit word; not the data) of the two complete 64 x 28 name tables
+ * of the ride (patterns and scroll are not fingerprinted): a frame is served only when both planes are exactly that texture, so a restart redraw, a half-drawn plane or any
  * other screen is declined. */
 #ifndef RIDE_PRINT_A   /* the tests build with a synthetic texture's fingerprints */
 #define RIDE_PRINT_A 0xBA82CF6FUL
@@ -662,9 +663,9 @@ static uint32_t self_check(const Probe *p, int32_t left, int32_t right) {
  * answered by the VDP's own words. A line of any other row (a band the original never scrolls, so its columns beyond the picture are never shown and may hold anything) is served only when the picture shows
  * that row as ONE repeated word: the margins then continue that word (from the VDP's own cells where they already hold it, else from an authored window of it). Otherwise 1 (the frame is declined). */
 static uint8_t g_other_rows[FRAME_ROWS / 8U];
-static uint32_t g_band_word[64];
-static uint16_t g_tex_word[TEXTURE_WORDS];   /* the texture strip's words (flips cleared) seen in the picture this frame */
-static uint32_t g_tex_count;    /* per unwrapped band cell row (modulo 64): the band's word, or 0x10000 = not a band */
+static uint32_t g_band_word[64];   /* per unwrapped band cell row (modulo 64): the band's word, or 0x10000 = not a band */
+static uint16_t g_tex_word[TEXTURE_WORDS];   /* the texture strip's words (flips cleared) seen in the picture this frame, one set shared by the strip's rows */
+static uint32_t g_tex_count;
 static int32_t g_win_c0, g_win_c1, g_win_r0, g_win_r1;   /* the band window's cells (inclusive); c0 > c1 = none */
 static uint16_t g_win[4096];
 
@@ -672,6 +673,7 @@ static int32_t floor8(int32_t v) { return v >= 0 ? v / 8 : -((-v + 7) / 8); }
 
 static uint32_t tex_has(uint32_t word) {
   uint32_t i;
+  if ((word & 0x7FFU) == 0U) return 0U;   /* tile 0 (empty, whatever its attributes) never belongs to a strip */
   for (i = 0U; i < g_tex_count; ++i) if (g_tex_word[i] == (uint16_t)(word & ~FLIPS)) return 1U;
   return 0U;
 }
@@ -688,7 +690,7 @@ static uint32_t texture_words(const SegaGenesisFrameView *v, const SegaGenesisVd
     if (((proven >> row) & 1U) != 0U || ((texture >> row) & 1U) == 0U) continue;
     for (x = 0; x < PICTURE_W; x += 8) {
       word = ru16(v->vram, nt + 2U * (row * 64U + ((uint32_t)((x - hs) % 512 + 512) % 512 >> 3)));
-      if (word == 0U) return 1U;
+      if ((word & 0x7FFU) == 0U) return 1U;   /* an empty cell (tile 0, any attributes) in the strip: not a texture strip */
       if (tex_has(word) == 0U) { if (g_tex_count == TEXTURE_WORDS) return 1U; g_tex_word[g_tex_count++] = (uint16_t)(word & ~FLIPS); }
     }
   }
@@ -771,32 +773,29 @@ static uint32_t print_rows(const uint8_t *vram, uint32_t nt) {
   return h;
 }
 
-/* The ride's formations (the chasing lava wave) are finite pictures in rows that scroll together: the union of a band's rows is its footprint. The wave's leading (right) side is drawn
- * artwork; its left side is a straight cut the original never shows. A footprint's left side (an empty column followed by a drawn one) must not land in a margin: 1 when one does
- * at this centred margin. */
+/* The ride's one finite formation: the chasing lava wave, in plane B rows 3 to 19 (the fingerprints fix the layout). These are the only rows of the ride the original never shows in full (43 of
+ * 64 columns): the wave's leading (right) side is drawn artwork, its left side a straight cut the original never shows. Every line of those rows must have one horizontal scroll (per-cell-row or
+ * full-screen scroll; a per-line scroll that differs inside them declines), and the wave's left side (an empty column of the rows' union followed by a drawn one) must not be presented: not in the
+ * left margin and not on the picture's left edge (-margin < x <= 0), not in the right margin (320 <= x < 320 + margin). 1 when the frame is declined. */
+#define RIDE_WAVE_R0 3U
+#define RIDE_WAVE_R1 19U
 static uint32_t ride_edges(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t margin) {
-  int32_t band_hs[FRAME_ROWS / 8U], hs, x;
-  uint64_t band_occ[FRAME_ROWS / 8U], occ;
-  uint32_t nb = 0U, pl, r, c, b, nt;
-  for (pl = 0U; pl < 2U; ++pl) {
-    nt = pl == 0U ? ((uint32_t)(v->lines[0].registers[2] & 0x38U) << 10) : ((uint32_t)(v->lines[0].registers[4] & 0x07U) << 13);
-    nb = 0U;
-    for (r = 0U; r < FRAME_ROWS / 8U; ++r) {
-      if (vdp->read_hscroll(v->vram, v->lines[r * 8U].registers, pl, r * 8U, &hs) != 0) return 1U;
-      for (occ = 0U, c = 0U; c < 64U; ++c) if ((ru16(v->vram, nt + 2U * (r * 64U + c)) & 0x7FFU) != 0U) occ |= (uint64_t)1U << c;
-      for (b = 0U; b < nb && band_hs[b] != hs; ++b) {}
-      if (b == nb) { band_hs[nb] = hs; band_occ[nb++] = 0U; }
-      band_occ[b] |= occ;
-    }
-    for (b = 0U; b < nb; ++b) {
-      if (band_occ[b] == ~(uint64_t)0U) continue;
-      for (c = 0U; c < 64U; ++c)
-        if (((band_occ[b] >> c) & 1U) != 0U && ((band_occ[b] >> ((c + 63U) & 63U)) & 1U) == 0U) {
-          x = ((((int32_t)c * 8 + band_hs[b]) % 512) + 512 + 256) % 512 - 256;   /* the edge's screen x */
-          if ((x > -margin && x < 0) || (x > 320 && x < 320 + margin)) return 1U;
-        }
-    }
+  const uint32_t nt = (uint32_t)(v->lines[0].registers[4] & 0x07U) << 13;
+  uint64_t occ = 0U;
+  uint32_t y, r, c;
+  int32_t hs0 = 0, hs, x;
+  for (y = RIDE_WAVE_R0 * 8U; y < RIDE_WAVE_R1 * 8U + 8U; ++y) {
+    if (vdp->read_hscroll(v->vram, v->lines[y].registers, 1U, y, &hs) != 0) return 1U;
+    if (y == RIDE_WAVE_R0 * 8U) hs0 = hs;
+    else if (hs != hs0) return 1U;
   }
+  for (r = RIDE_WAVE_R0; r <= RIDE_WAVE_R1; ++r)
+    for (c = 0U; c < 64U; ++c) if ((ru16(v->vram, nt + 2U * (r * 64U + c)) & 0x7FFU) != 0U) occ |= (uint64_t)1U << c;
+  for (c = 0U; c < 64U; ++c)
+    if (((occ >> c) & 1U) != 0U && ((occ >> ((c + 63U) & 63U)) & 1U) == 0U) {
+      x = ((((int32_t)c * 8 + hs0 + margin) % 512) + 512) % 512 - margin;   /* the left side's screen x, in [-margin, 512 - margin) */
+      if ((x > -margin && x <= 0) || (x >= 320 && x < 320 + margin)) return 1U;
+    }
   return 0U;
 }
 

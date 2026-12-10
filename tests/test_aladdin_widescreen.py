@@ -37,7 +37,7 @@ HARNESS = P.HARNESS.replace(
     "  printf(\"generic %u %u\", plane, rows); for (i = 0; i < bytes; ++i) printf(\" %02x\", mask[i]); printf(\"\\n\"); return 0; }\n"
     # the exact-frame view (frame.vdp): a VRAM copy, 224 lines with register 5 and CRAM, the host's colour helper; bitmap layers and bitmaps are printed with the count and sum of their opaque pixels
     "static uint8_t vram[65536]; static SegaGenesisFrameLine lines[224]; static SegaGenesisFrameView view; static SegaGenesisVdpHelpers vdph; static int frame_on;\n"
-    "static int32_t hscroll_value, hscroll_b, hscroll_b_set, vscroll_value, line_hs[224], line_hs_set; static int h_hscroll(const uint8_t v[65536], const uint16_t r[24], unsigned plane, unsigned line, int32_t *out) { (void)v; (void)r; *out = plane == 1U && hscroll_b_set ? hscroll_b : hscroll_value; if (line_hs_set && line < 224U && plane == 0U) *out = line_hs[line]; return 0; }\n"
+    "static int32_t hscroll_value, hscroll_b, hscroll_b_set, vscroll_value, line_hs[224], line_hs_set, line_hsb[224], line_hsb_set; static int h_hscroll(const uint8_t v[65536], const uint16_t r[24], unsigned plane, unsigned line, int32_t *out) { (void)v; (void)r; *out = plane == 1U && hscroll_b_set ? hscroll_b : hscroll_value; if (line_hs_set && line < 224U && plane == 0U) *out = line_hs[line]; if (line_hsb_set && line < 224U && plane == 1U) *out = line_hsb[line]; return 0; }\n"
     "static int h_vscroll(const uint8_t vs[80], const uint16_t r[24], unsigned plane, unsigned col, int32_t *out) { (void)vs; (void)r; (void)plane; (void)col; *out = vscroll_value; return 0; }\n"
     "static int a_decline(uint32_t c, uint32_t r) { printf(\"decline %u %u\\n\", c, r); return 0; }\n"
     "static int h_cram(const uint8_t cram[128], unsigned index, uint8_t rgb[3]) { if (index >= 64U) return -1; rgb[0] = cram[index * 2U]; rgb[1] = cram[index * 2U + 1U]; rgb[2] = (uint8_t)index; return 0; }\n"
@@ -57,6 +57,7 @@ HARNESS = P.HARNESS.replace(
     "    else if (sscanf(line, \"vram %x %u %x\", &a, &b, &c) == 3) { unsigned k; for (k = 0; k < b; ++k) vram[(a + k) & 0xFFFFU] = (uint8_t)(c >> (8U * (b - 1U - k))); }\n"
     "    else if (sscanf(line, \"cram %u %x\", &a, &b) == 2) { unsigned k; for (k = 0; k < 224U; ++k) { lines[k].cram[a * 2U] = (uint8_t)(b >> 8); lines[k].cram[a * 2U + 1U] = (uint8_t)b; } }\n"
     "    else if (sscanf(line, \"hscrollb %u\", &a) == 1) { hscroll_b = (int32_t)(int16_t)a; hscroll_b_set = 1; }\n"
+    "    else if (sscanf(line, \"linehsb %u %u\", &a, &b) == 2 && a < 224U) { if (!line_hsb_set) { unsigned k; for (k = 0; k < 224U; ++k) line_hsb[k] = hscroll_b; } line_hsb[a] = (int32_t)(int16_t)b; line_hsb_set = 1; }\n"
     "    else if (sscanf(line, \"linehs %u %u\", &a, &b) == 2 && a < 224U) { line_hs[a] = (int32_t)(int16_t)b; line_hs_set = 1; }\n"
     "    else if (sscanf(line, \"vscroll %u\", &a) == 1) vscroll_value = (int32_t)(int16_t)a;\n"
     "    else if (sscanf(line, \"hscroll %u\", &a) == 1) { hscroll_value = (int32_t)(int16_t)a; frame_on = 1; }\n"
@@ -171,18 +172,29 @@ class Provider(unittest.TestCase):
             os.rename(saved, self.tmp / "t_ride"); os.rename(self.tmp / "t_main", saved)
 
     def test_the_rug_ride_never_shows_the_lava_waves_cut_back(self):
-        # The wave is a finite formation in plane B scrolled by its band: served while its cut back (column 9's left side, screen x 72 + hs mod 512) is not inside the left margin
-        # (beyond it, or on/inside the picture where the original shows it too).
+        # The wave is a finite formation in plane B rows 3-19: served while its cut left side (column 9's left side, screen x 72 + hs mod 512) is in neither margin nor on the picture's
+        # left edge (x 0: the empty column beside it would show); inside the picture the original shows it too.
         cmds, pa, pb = self.ride_texture(wave=True)
         self.ride_build(pa, pb)
         saved = self.tmp / "t"
         try:
             os.rename(saved, self.tmp / "t_main"); os.rename(self.tmp / "t_ride", saved)
             base = ["init"] + self.world(8, cam=5000, width_blocks=15000) + cmds
-            for hs, margin, served in ((329, 39, True), (329, 64, True), (400, 39, True), (400, 64, False), (420, 39, False), (430, 64, False), (440, 64, True), (450, 39, True), (300, 64, True), (300, 39, True)):
+            for hs, margin, served in ((329, 39, True), (329, 64, True), (400, 39, True), (400, 64, False), (420, 39, False), (430, 64, False), (440, 64, False), (450, 39, True),
+                                      (300, 64, False), (300, 39, True), (250, 64, False), (280, 39, False), (240, 39, True)):
                 out = self.run_script(base + ["hscrollb %d" % hs, "margin %d" % margin] + self.frame(1))
                 if served: self.assertIn("view_left %d %d" % (margin, margin), out, (hs, margin))
                 else: self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH, (hs, margin))
+            # only the wave's rows decide: the other rows (shown in full by the original) may scroll anywhere, even together with the wave's
+            def rows_hs(wave_hs, other_hs):
+                return ["hscrollb %d" % other_hs] + ["linehsb %d %d" % (y, wave_hs if 24 <= y < 160 else other_hs) for y in range(224)]
+            for wave_hs, other_hs, served in ((329, 420, True), (420, 329, False), (420, 420, False), (329, 329, True)):
+                out = self.run_script(base + rows_hs(wave_hs, other_hs) + ["margin 39"] + self.frame(1))
+                if served: self.assertIn("view_left 39 39", out, (wave_hs, other_hs))
+                else: self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH, (wave_hs, other_hs))
+            # a per-line scroll that differs inside the wave's rows (only its first line in the safe place): declined
+            out = self.run_script(base + rows_hs(420, 329) + ["linehsb 24 329", "margin 39"] + self.frame(1))
+            self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH)
         finally:
             os.rename(saved, self.tmp / "t_ride"); os.rename(self.tmp / "t_main", saved)
 
@@ -320,6 +332,10 @@ class Provider(unittest.TestCase):
         shown = ((100 + 1016) % 512) >> 3
         out = self.run_script(base + ["vram %x 2 0" % (NT_B + 2 * (0 * 64 + shown))] + self.frame(1))
         self.assertEqual(self.served(out)[-1], "decline 2 %d" % UNSUPPORTED)
+        # tile 0 with flip, priority or palette bits is empty too: in the picture it is no texture, and an empty margin cell never matches it
+        for word in (0x800, 0x1800, 0x8000, 0x6000):
+            out = self.run_script(base + ["vram %x 2 %x" % (NT_B + 2 * (0 * 64 + shown), word), "vram %x 2 0" % (NT_B + 2 * (1 * 64 + hidden))] + self.frame(1))
+            self.assertEqual(self.served(out)[-1], "decline 2 %d" % UNSUPPORTED, hex(word))
         # the same strip in a level without texture rows (code 1, rows 0..2 proven): unchanged
         out = self.run_script(["init"] + self.world(1, cam=1000) + ["margin 39"] + tex + self.frame(1))
         self.assertIn("scene stage-01", out)
