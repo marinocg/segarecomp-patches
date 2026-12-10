@@ -1,0 +1,25 @@
+# <revision> <type> <site> <expected> <value>: every site asserts the original value.
+# Column streamer calls (plane A, plane B): the original call stays exactly as it was and a second call streams the column 80 pixels further right (column_a /
+# column_b, src/stream.asm). The streamer itself is not edited.
+usa bytes 0x00003824 2a38fc78610003b6 4eb90003ac304e71
+usa bytes 0x0000398c 2a38fc7c6100024e 4eb90003ac704e71
+# Row streamer start (copied from the plane's scroll): a left pass from 88 pixels left of the camera is added and the original call becomes the right pass (row_origin_a / row_origin_b, src/stream.asm), plane A and plane B.
+usa bytes 0x0000384c 31f8fc1afc46 4eb90003ab30
+usa bytes 0x000038f6 31f8fc22fc46 4eb90003abc0
+# Chunk numbers read from the layout: bounded to the chunk table (chunk_d1/d2/d3), column streamer (two reads) and row streamer (three reads). This is memory
+# safety only: the table's 21 entries are pointers (20 RAM chunks and a blank ROM chunk) and the words after them are not, so the original builds any cell from a
+# larger number out of a wild address, and no picture the original shows contains such a cell. The bound replaces those cells with blank-chunk cells and leaves
+# every other cell as the original writes it. The column streamer's wider lookahead reads past the area's grid at its right end; the provider never shows world
+# right of the area's largest camera x + 320 and treats columns past the grid width as not current, so a bounded cell there is never presented as scenery.
+usa bytes 0x00003c16 0241003fe549 4eb90003ab90
+usa bytes 0x00003c20 0242003fe54a 4eb90003aba0
+usa bytes 0x00003cfe 0241003fe549 4eb90003ab90
+usa bytes 0x00003d08 0242003fe54a 4eb90003aba0
+usa bytes 0x00003d12 0243003fe54b 4eb90003abb0
+# Sprite-piece clip (three builders): horizontal window [0x20, 0x200) instead of [0x60, 0x1C0).
+usa u16 0x00020db2 0x0060 0x0020
+usa u16 0x00020db8 0x01c0 0x0200
+usa u16 0x00021e2e 0x0060 0x0020
+usa u16 0x00021e34 0x01c0 0x0200
+usa u16 0x00021f2a 0x0060 0x0020
+usa u16 0x00021f30 0x01c0 0x0200
