@@ -559,11 +559,12 @@ static int scenery_backdrop(const SegaGenesisRenderApi *r, const SegaGenesisFeat
 /* ------------------------------------------------------------------------------------------------------------ painted side art */
 /* Where the game has no scenery beyond the picture (the title backdrop, which the intro, the options screen and the cheat menu share; the Stampede; the
  * bonus games) the margins show painted side strips, and beyond level 1's backdrop panorama the backdrop is painted instead of mirrored. The strips
- * (src/art.h) are indices into the frame's own palette, so the game's fades and its pause dimming apply to them too. */
+ * (src/art.h) are indices into the frame's own palette, so the game's fades and its pause dimming apply to them too. The Stampede's panels are animated: the
+ * game loops three canyon images, and each has its own pair of panels in which the painted walls slide toward the vanishing point with the picture. */
 #define STILL_SIDE 64
 #define STAMP_SIDE 96
 static uint8_t g_still[LK_STILLS][2][STILL_SIDE * 224];
-static uint8_t g_stamp[2][STAMP_SIDE * 224];
+static uint8_t g_stamp[3][2][STAMP_SIDE * 224];   /* the Stampede's panels, one pair per canyon image */
 static uint8_t g_pano[2][LK_PANO_EXT * LK_PANO_ROWS];
 static uint32_t g_art_ok;   /* 1 once every strip decoded */
 #define SIDE_MAX 128
@@ -597,8 +598,9 @@ static void art_init(void) {
     if (t->side != STILL_SIDE || t->rows != 224U) { bad = 1U; continue; }
     bad |= (uint32_t)rle_decode(t->left, t->left_len, g_still[k][0], STILL_SIDE * 224U) | (uint32_t)rle_decode(t->right, t->right_len, g_still[k][1], STILL_SIDE * 224U);
   }
-  bad |= k_stampede.side != STAMP_SIDE ? 1U : 0U;
-  bad |= (uint32_t)rle_decode(k_stampede.left, k_stampede.left_len, g_stamp[0], STAMP_SIDE * 224U) | (uint32_t)rle_decode(k_stampede.right, k_stampede.right_len, g_stamp[1], STAMP_SIDE * 224U);
+  bad |= LK_STAMP_SIDE != STAMP_SIDE ? 1U : 0U;
+  for (k = 0U; k < 3U; ++k)
+    bad |= (uint32_t)rle_decode(k_stampede[k].left, k_stampede[k].left_len, g_stamp[k][0], STAMP_SIDE * 224U) | (uint32_t)rle_decode(k_stampede[k].right, k_stampede[k].right_len, g_stamp[k][1], STAMP_SIDE * 224U);
   bad |= (uint32_t)rle_decode(k_pano1_l, (uint32_t)sizeof k_pano1_l, g_pano[0], LK_PANO_EXT * LK_PANO_ROWS) | (uint32_t)rle_decode(k_pano1_r, (uint32_t)sizeof k_pano1_r, g_pano[1], LK_PANO_EXT * LK_PANO_ROWS);
   g_art_ok = bad == 0U ? 1U : 2U;
 }
@@ -756,7 +758,13 @@ static void provider_render(const SegaModHost *h) {
     if (pano == 0U && st.hud != HUD_OFF && g_piece_count != 0U) draw_hud(render, v, features->vdp, st.menu);
     if (st.menu != 0U) draw_menu(h, render);
     if (scene_idx == 0U && g_art_ok == 1U) {
-      if (frame_level(v) == 4U && v->width == 256U) draw_still(render, v, features->vdp, g_stamp[0], g_stamp[1], STAMP_SIDE);
+      if (frame_level(v) == 4U && v->width == 256U) {   /* the Stampede: the panels of the canyon image plane A's scroll shows (phase 0 for any other scroll) */
+        int32_t hs = 0;
+        uint32_t ph = 0U;
+        if (features->vdp->read_hscroll(v->vram, v->lines[100].registers, 0U, 100U, &hs) == 0)
+          for (k = 0U; k < 3U; ++k) if (hs == k_stampede_scroll[k]) ph = k;
+        draw_still(render, v, features->vdp, g_stamp[ph][0], g_stamp[ph][1], STAMP_SIDE);
+      }
       else for (k = 0U; k < LK_STILLS; ++k) if (still_match(v, features->vdp, &k_stills[k]) != 0) { draw_still(render, v, features->vdp, g_still[k][0], g_still[k][1], STILL_SIDE); break; }
     }
   }

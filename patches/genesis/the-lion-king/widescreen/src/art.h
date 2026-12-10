@@ -4,10 +4,10 @@
  * from the outer edge inward, right strip columns from the picture outward. No game data: indices into the frame's own palette. */
 #include "src/art_data1.h"
 #include "src/art_data2.h"
+#include "src/art_data3.h"
 
 typedef struct LkArtSig { uint8_t plane, col, row; uint16_t word; } LkArtSig;
 typedef struct LkStill { uint8_t level; uint16_t width, side, rows; int16_t hscroll_a, vscroll_a; LkArtSig sig[16]; const uint8_t *left, *right; uint32_t left_len, right_len; } LkStill;
-
 
 
 
@@ -23,7 +23,19 @@ static const LkStill k_stills[LK_STILLS] = {
   {14U, 320U, 64U, 224U, 0, 16, {{0U, 2U, 5U, 0x5B94U}, {0U, 5U, 5U, 0x415FU}, {0U, 20U, 5U, 0x4B56U}, {0U, 26U, 5U, 0x4B72U}, {0U, 29U, 5U, 0x4B4EU}, {0U, 32U, 5U, 0x43C8U}, {0U, 35U, 5U, 0x425DU}, {0U, 2U, 8U, 0x5B58U}, {0U, 8U, 8U, 0x4B56U}, {0U, 11U, 8U, 0x418BU}, {0U, 14U, 8U, 0x418EU}, {0U, 20U, 8U, 0x4380U}, {1U, 2U, 3U, 0x2801U}, {1U, 5U, 3U, 0x2857U}, {1U, 8U, 3U, 0x28A0U}, {1U, 11U, 3U, 0x289DU}}, k_bug_hunt_3_l, k_bug_hunt_3_r, 8279U, 8397U},
 };
 
-static const LkStill k_stampede = {4U, 256U, 96U, 224U, 0, 0, {{0U, 0U, 0U, 0U}}, k_stampede_l, k_stampede_r, 6125U, 5846U};
+
+
+
+#define LK_STAMP_SIDE 96U  /* the Stampede's panels: 96 px beside its 256-pixel picture */
+typedef struct LkStrip { const uint8_t *left, *right; uint32_t left_len, right_len; } LkStrip;
+/* The Stampede loops three canyon images, kept side by side in plane A and shown by its horizontal scroll; phase k of the panels belongs to the image
+ * shown at scroll k_stampede_scroll[k] (the walls slide toward the vanishing point by one third of the looping texture per image). */
+static const LkStrip k_stampede[3] = {
+  {k_stampede0_l, k_stampede0_r, 6002U, 5789U},
+  {k_stampede1_l, k_stampede1_r, 5354U, 4865U},
+  {k_stampede2_l, k_stampede2_r, 4995U, 5052U},
+};
+static const int32_t k_stampede_scroll[3] = {-256, -512, 0};
 
 
 #define LK_PANO_W 512  /* the panorama's width in pixels (plane B x 0 .. W - 1) */

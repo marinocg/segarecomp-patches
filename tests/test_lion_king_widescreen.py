@@ -422,6 +422,15 @@ class Provider(unittest.TestCase):
         out = self.run_script(["init", "width 320", "reg 16 1", "ram %x 2 4" % LEVEL, "ram %x 2 0" % CAM_OBJ, "margin 64"] + self.frame(1))
         self.assertEqual(layers(out), [], "a 320-pixel screen of level 4 is not the Stampede's 3D run")
 
+    def test_the_stampedes_panels_follow_the_canyon_image_shown(self):
+        palette = ["cram %d %x" % (i, (i * 0x0E2) & 0xEEE) for i in range(64)]   # every colour distinct
+        def sums(hs):
+            out = self.run_script(["init", "width 256", "reg 16 3", "hscroll %d" % hs, "ram %x 2 4" % LEVEL, "ram %x 2 0" % CAM_OBJ] + palette + ["margin 96"] + self.frame(1))
+            return tuple(int(l.split()[6]) for l in out if l.startswith("bitmap"))
+        phases = [sums(hs) for hs in (-256, -512, 0)]
+        self.assertEqual(len(set(phases)), 3, "three different pairs of panels")
+        self.assertEqual(sums(128), phases[0], "an unknown scroll shows the first image's panels")
+
     def test_level_1_paints_its_backdrop_beyond_the_panorama_where_plane_a_is_transparent(self):
         base = ["init", "reg 2 38", "reg 4 6", "reg 16 1", "hscroll %d" % sx(-600), "hscrollb 0", "vscrollb 0"] + self.world(1, cam=600)
         out = self.run_script(base + ["margin 64"] + self.frame(1))
@@ -444,7 +453,7 @@ class Manifest(unittest.TestCase):
         ids = [s["id"] for s in m["scene"]]
         self.assertEqual(ids, ["stage-%02d" % i for i in (1, 2, 3, 5, 6, 7, 8, 9, 10)])
         for s in m["scene"]: self.assertEqual(s["components"], ["scenery", "hud", "actors"])
-        self.assertEqual([x["path"] for x in m["source"] if x["kind"] == "native-c11"], ["src/provider.c", "src/art.h", "src/art_data1.h", "src/art_data2.h"])
+        self.assertEqual([x["path"] for x in m["source"] if x["kind"] == "native-c11"], ["src/provider.c", "src/art.h", "src/art_data1.h", "src/art_data2.h", "src/art_data3.h"])
         for x in m["source"]:
             if x["kind"] == "native-c11": self.assertLessEqual((PROJECT / x["path"]).stat().st_size, 256 * 1024, x["path"])
         src = (PROJECT / "src/provider.c").read_text()
