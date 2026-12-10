@@ -178,6 +178,19 @@ class Provider(unittest.TestCase):
             out = self.run_script(["init"] + self.world(12, cam=435, width_blocks=50, b=27, offset=offset) + ["margin 39"] + self.frame(1) + self.frame(2))
             self.assertEqual(self.served(out)[-1], want, offset)
 
+    def test_a_camera_jump_declines_until_the_plane_has_settled(self):
+        # ordinary play moves the camera at most 11 px a frame; a larger move (a respawn, a room wrap) leaves old scenery beside the picture until the game has streamed the new position
+        script = ["init"] + self.world(1, cam=1000) + ["margin 39"] + self.frame(1) + self.frame(2)
+        script += self.world(1, cam=1011) + self.frame(3)                     # 11 px: ordinary
+        script += self.world(1, cam=1200) + self.frame(4)                     # a jump
+        for k in range(5, 14): script += self.frame(k)                        # the camera stays
+        out = self.served(self.run_script(script))
+        self.assertEqual(out[:3], ["view_left 39 39"] * 3)
+        self.assertEqual(out[3:11], ["decline 2 %d" % BAD_SCROLL] * 8, "the jump frame and the 7 after it")
+        self.assertEqual(out[11:], ["view_left 39 39"] * 2)
+        out = self.served(self.run_script(["init"] + self.world(1, cam=1000) + ["margin 39"] + self.frame(1) + self.world(1, cam=1000 - 13) + self.frame(2)))
+        self.assertEqual(out[-1], "decline 2 %d" % BAD_SCROLL, "13 px back is a jump too")
+
     def test_the_streamed_window_bounds_the_view(self):
         # the plane holds the 32 block columns from b - 4: a game column far behind the picture leaves the right margin unstreamed
         out = self.run_script(self.frames(self.world(1, cam=1000, b=(1000 >> 4) - 14), margin=39))
@@ -413,11 +426,15 @@ class Provider(unittest.TestCase):
     def test_state_roundtrip_and_refused_loads(self):
         out = self.run_script(self.open_menu() + self.press(DOWN, 4) + self.press(RIGHT, 6) + ["save"])
         blob = [l for l in out if l.startswith("state")][-1].split()[1:]
-        self.assertEqual(len(blob), 100)
-        out = self.run_script(["init", "load " + " ".join(blob), "save", "load 00", "load " + " ".join(["ff"] * 100)])
+        self.assertEqual(len(blob), 108)
+        out = self.run_script(["init", "load " + " ".join(blob), "save", "load 00", "load " + " ".join(["ff"] * 108)])
         self.assertEqual([l for l in out if l.startswith("state")][-1].split()[1:], blob)
         self.assertEqual([l for l in out if l.startswith("load")], ["load 0", "load 1", "load 1"])
-        words = [blob[4 * i:4 * i + 4] for i in range(25)]
+        words = [blob[4 * i:4 * i + 4] for i in range(27)]
+        self.assertNotEqual(words[25], ["00"] * 4, "saved in a level: the camera of the latest frame end is kept")
+        bad = [list(w) for w in words]; bad[26] = ["00", "00", "00", "09"]   # more than SETTLE_FRAMES
+        out = self.run_script(["init", "load " + " ".join(sum(bad, []))])
+        self.assertEqual([l for l in out if l.startswith("load")], ["load 1"])
         self.assertEqual(words[18], ["00"] * 4, "saved in a level: not on the title")
         words[20] = ["00", "00", "00", "02"]   # a pending LEVEL SELECT start
         out = self.run_script(["init", "load " + " ".join(sum(words, []))])

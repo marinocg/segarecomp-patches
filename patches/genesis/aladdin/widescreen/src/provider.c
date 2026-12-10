@@ -16,6 +16,8 @@
  *     (128 extra pixels) the left margin must be 64..96, so near the level's left end 2:1 declines;
  * (6) the self-check passes: every sampled off-picture cell of the streamed plane whose map block (the level map in work RAM) also appears in the native picture holds the same name-table word as the picture
  *     shows for that block (stale or unstreamed cells contradict it). A block the picture itself shows with two different words (an animated or changed cell) is not used.
+ * (7) the camera did not jump: a move of more than 12 pixels between two frame ends (ordinary play moves at most 11; a respawn or a room wrap moves more) declines that frame and the 7 after it, because
+ *     the game streams one column or row per step and the plane beside the picture can still hold the old position's scenery.
  * Served frames mark every row of both planes as the VDP's own words (scenery_generic_rows) and place the picture (view_left).
  *
  * The HUD: the hud_hide hook moves the HUD class of sprite pieces (palette line 3, patterns 0x680..0x7FF, on a visible line) below the visible lines, and this provider redraws exactly that class and range from the
@@ -129,8 +131,13 @@ typedef struct AladdinModState {
   uint32_t play_palette; /* the palette set latched while a level is in play (0xFFFFFFFF: none) */
   uint32_t level_idx;    /* 0 = no level in play, else its stage number (1..11): the rug ride counts, although it declares no scene */
   uint32_t scene_idx;    /* 0 = no scene this frame, else the stage number (1..11) */
+  uint32_t cam_xy;       /* the camera at the latest frame end of a level in play, (x << 16 | y) ^ CAM_KNOWN; 0: none (the zero state) */
+  uint32_t settle;       /* 0..SETTLE_FRAMES: frames still declined after a camera jump (the extended window is still being streamed) */
 } AladdinModState;
-#define STATE_WORDS 25U
+#define STATE_WORDS 27U
+#define JUMP_PX 12             /* ordinary play moves the camera at most 11 pixels a frame; more is a jump (scroll-in, respawn, a room wrap) */
+#define SETTLE_FRAMES 8U
+#define CAM_KNOWN 0x80008000UL    /* never 0 for a real camera: x and y are never both -32768 */
 static AladdinModState st;
 
 static void state_reset(void) {
@@ -255,9 +262,24 @@ static void post_input(const SegaModHost *h) {
   }
 }
 
+/* The camera-jump guard: the game streams one column or row per step, so after a jump the plane beside the picture can still hold the old position's scenery for a few frames. */
+static uint32_t jumped(uint32_t a, uint32_t b) {
+  const int32_t dx = (int32_t)(int16_t)(a >> 16) - (int32_t)(int16_t)(b >> 16), dy = (int32_t)(int16_t)(a & 0xFFFFU) - (int32_t)(int16_t)(b & 0xFFFFU);
+  return dx > JUMP_PX || dx < -JUMP_PX || dy > JUMP_PX || dy < -JUMP_PX ? 1U : 0U;
+}
+static void track_camera(const SegaModHost *h) {
+  uint32_t x = 0U, y = 0U, xy;
+  if (st.level_idx == 0U || rd(h, CAM_X, 2U, &x) != 0 || rd(h, CAM_Y, 2U, &y) != 0) { st.cam_xy = 0U; st.settle = 0U; return; }
+  xy = ((x << 16) | (y & 0xFFFFU)) ^ CAM_KNOWN;
+  if (st.cam_xy != 0U && jumped(xy ^ CAM_KNOWN, st.cam_xy ^ CAM_KNOWN) != 0U) st.settle = SETTLE_FRAMES;   /* a level's first frame: the level start drew the whole extended window */
+  else if (st.settle != 0U) --st.settle;
+  st.cam_xy = xy;
+}
+
 static void frame_end(const SegaModHost *h) {
   uint32_t p;
   classify(h);
+  track_camera(h);
   p = paused(h);
   st.title = title_menu(h);
   if (st.menu != 0U) { if (p == 0U) st.menu = 0U; return; }   /* unpaused another way: the menu closes */
@@ -703,6 +725,7 @@ static uint32_t admit(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers
     else if (h2 != hs || v2 != vs) return SEGA_GEN_REASON_BAD_SCROLL;   /* the streamed plane is one rigid picture */
   }
   cam = s16(ru16(ram, CAM_X)); camy = s16(ru16(ram, CAM_Y));
+  if (st.settle != 0U || (st.cam_xy != 0U && jumped(((uint32_t)(uint16_t)cam << 16) | (uint16_t)camy, st.cam_xy ^ CAM_KNOWN) != 0U)) return SEGA_GEN_REASON_BAD_SCROLL;   /* a camera jump: wait */
   pic = cam + 16 + wrap_diff(-hs, cam + 16, 512);
   top = camy + 16 + wrap_diff(vs, camy + 16, 256);
   if (pic - (cam + 16) > CAM_SLACK || pic - (cam + 16) < -CAM_SLACK || top - (camy + 16) > CAM_SLACK || top - (camy + 16) < -CAM_SLACK) return SEGA_GEN_REASON_BAD_SCROLL;
@@ -772,10 +795,11 @@ static int provider_hook(void *state, const SegaModHost *h, uint32_t hook_id) {
   return 0;
 }
 
-/* The mod state: the options, the menus, the kept values and the level classification (25 big-endian words, 100 bytes). */
+/* The mod state: the options, the menus, the kept values and the level classification (27 big-endian words, 108 bytes). */
 static void state_words(uint32_t *w, int out) {
   uint32_t *f[STATE_WORDS] = {&st.hud, &st.turbo, &st.menu, &st.cursor, &st.prev, &st.suppress, &st.pending, &st.fire, &st.refilled, &st.resume_wait, &st.lives, &st.apples, &st.invincible,
-                              &st.inv_set, &st.lives_hold, &st.apples_hold, &st.turbo_t, &st.lsel, &st.title, &st.title_count, &st.title_op, &st.dispatched, &st.play_palette, &st.level_idx, &st.scene_idx};
+                              &st.inv_set, &st.lives_hold, &st.apples_hold, &st.turbo_t, &st.lsel, &st.title, &st.title_count, &st.title_op, &st.dispatched, &st.play_palette, &st.level_idx, &st.scene_idx,
+                              &st.cam_xy, &st.settle};
   uint32_t i;
   for (i = 0U; i < STATE_WORDS; ++i) { if (out != 0) w[i] = *f[i]; else *f[i] = w[i]; }
 }
@@ -797,7 +821,8 @@ static int provider_load(void *state, const uint8_t *in, uint32_t len) {
   for (i = 0U; i < STATE_WORDS; ++i) v[i] = ((uint32_t)in[4U * i] << 24U) | ((uint32_t)in[4U * i + 1U] << 16U) | ((uint32_t)in[4U * i + 2U] << 8U) | (uint32_t)in[4U * i + 3U];
   if (v[0] > HUD_OFF || v[1] > 1U || v[2] > 1U || v[3] >= MENU_ITEMS || v[4] > 0xFFU || v[5] > 0xFFU || v[6] > PENDING_FRAMES || v[7] > 1U || v[8] > 1U || v[9] > RESUME_FRAMES || v[10] > 1U ||
       v[11] > 1U || v[12] > 1U || v[13] > 1U || (v[14] != 0U && (v[14] < 0x30U || v[14] > 0x39U)) || v[15] > 100U || v[16] >= TURBO_PERIOD || v[17] >= LEVELS || v[18] > 1U || v[19] > 0xFFFFU || v[20] > 7U || (v[20] != 0U && v[18] == 0U) ||
-      v[21] > 1U || v[23] > LEVELS || v[24] > LEVELS || (v[24] != 0U && v[24] != v[23]) || (v[23] != 0U && v[22] == 0xFFFFFFFFUL))
+      v[21] > 1U || v[23] > LEVELS || v[24] > LEVELS || (v[24] != 0U && v[24] != v[23]) || (v[23] != 0U && v[22] == 0xFFFFFFFFUL) ||
+      v[26] > SETTLE_FRAMES || (v[23] == 0U && (v[25] != 0U || v[26] != 0U)))
     return 1;
   state_words(v, 0);
   return 0;
