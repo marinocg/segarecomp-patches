@@ -196,7 +196,7 @@ static int a_row_dir(int32_t m0, int32_t m1) {
   const uint32_t u1 = (uint32_t)m1 & 0xFFFFU;
   int32_t r;
   int seen = -1;
-  if (b - a >= 256) return 2;   /* row_calls makes every row unknown */
+  if (b - a >= 256) return 2;   /* not determined (conservative; row_calls makes every row unknown from 258 on) */
   for (r = a; r <= b; ++r) {
     int dn;
     if (r == m1) continue;
@@ -250,6 +250,15 @@ static int reset_signature(const uint32_t mc[2], const uint32_t mr[2], uint32_t 
   if (mc[0] == 0U && mr[0] == 0U && (mc[1] == 0U || (mc[1] == 0xFFA0U && kind == 2U))) return 1;
   return mc[0] == 0xFFA0U && mr[0] == 0x0400U && mc[1] == 0xFFA0U;
 }
+/* A reset followed, in the same frame end, by streaming calls (or by another set-up write of a scroll) leaves records off the signature. The B driver's streamer
+ * records only move right and down (one pixel per run), so a B record that moved back, to within RESET_REACH pixels of a reset camera (0, or 96 when the word at
+ * 0xFC18 is 2) with the vertical record within RESET_REACH of 0, is taken as a possible reset too. */
+#define RESET_REACH 16
+static int reset_reached(uint32_t mc0, uint32_t mr0, uint32_t mc1, uint32_t mr1, uint32_t kind) {
+  const int32_t c0 = -s16(mc0), c1 = -s16(mc1), v0 = s16(mr0), v1 = s16(mr1);
+  const int near = v1 >= 0 && v1 <= RESET_REACH && ((c1 >= 0 && c1 <= RESET_REACH) || (kind == 2U && c1 >= 96 && c1 <= 96 + RESET_REACH));
+  return near && (c1 < c0 || v1 < v0);
+}
 
 static void frame_end(const SegaModHost *h) {
   uint32_t mode, stage, area, kind, sc[2], vs[2], mc[2], mr[2], d;
@@ -264,8 +273,9 @@ static void frame_end(const SegaModHost *h) {
     if (ok) for (d = 0; d < 2U; ++d) { st.mc[d] = (uint16_t)mc[d]; st.mr[d] = (uint16_t)mr[d]; st.sc[d] = (uint16_t)sc[d]; st.vs[d] = (uint16_t)vs[d]; }
     return;
   }
-  if (st.in_stage && stage == st.stage && area == st.area && reset_signature(mc, mr, kind) &&
-      (mc[0] != st.mc[0] || mc[1] != st.mc[1] || mr[0] != st.mr[0] || mr[1] != st.mr[1])) {
+  if (st.in_stage && stage == st.stage && area == st.area &&
+      ((reset_signature(mc, mr, kind) && (mc[0] != st.mc[0] || mc[1] != st.mc[1] || mr[0] != st.mr[0] || mr[1] != st.mr[1])) ||
+       reset_reached(st.mc[1], st.mr[1], mc[1], mr[1], kind))) {
     /* possibly the scene set-up's reset: the records changed without a streamer call, and the scene loader around it may draw: no tag is trusted */
     clear_tags(&st.cur[0]); clear_tags(&st.cur[1]);
     for (d = 0; d < 2U; ++d) { st.mc[d] = (uint16_t)mc[d]; st.mr[d] = (uint16_t)mr[d]; st.sc[d] = (uint16_t)sc[d]; st.vs[d] = (uint16_t)vs[d]; }

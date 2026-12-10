@@ -65,14 +65,22 @@ class Driver:
         if cam is not None: self.cam = cam
         if vs is not None: self.vs = vs
 
-    def reset(self, cam, vs):   # the scene set-up's reset: scrolls to fixed values, records copied from them, nothing streamed
+    def reset(self, cam, vs, draw=False):
+        """The scene set-up's reset: scrolls to fixed values, records copied from them, nothing streamed. `draw`: the scene loader around it rewrites the cells of the
+        picture's middle columns with content that is no world cell of the stream (what it draws is not established)."""
         self.cam, self.vs, self.mc, self.mr = cam, vs, -cam, vs
+        if draw:
+            for wy in range(vs // 8, (vs + 223) // 8 + 1):
+                for wx in range((cam + 120) // 8, (cam + 200) // 8): self.plane[(wy % 32, wx % 64)] = ("loader", wx, wy)
 
-    def snap(self): return dict(cam=self.cam, vs=self.vs, mc=self.mc, mr=self.mr, area=self.area, plane=dict(self.plane))
+    def snap(self): return dict(cam=self.cam, vs=self.vs, mc=self.mc, mr=self.mr, area=self.area, kind=getattr(self, "kind", 0), plane=dict(self.plane))
+
+
+KIND = 0xFC18   # the word that selects the B camera of the scene set-up's reset
 
 
 def ram_lines(A, B):
-    L = ["ram %x 2 8014" % W.MODE, "ram %x 2 %x" % (W.STAGE, 2 * STAGE), "ram %x 2 %x" % (W.AREA, 2 * B["area"]), "ram %x 2 0" % W.GRID_W]
+    L = ["ram %x 2 %x" % (KIND, B.get("kind", 0)), "ram %x 2 8014" % W.MODE, "ram %x 2 %x" % (W.STAGE, 2 * STAGE), "ram %x 2 %x" % (W.AREA, 2 * B["area"]), "ram %x 2 0" % W.GRID_W]
     for d, D in ((0, A), (1, B)):
         L += ["ram %x 2 %x" % (W.SCROLL_H[d], (-D["cam"]) & 0xFFFF), "ram %x 2 %x" % (W.SCROLL_V[d], D["vs"] & 0xFFFF),
               "ram %x 2 %x" % (W.MARK_COL[d], D["mc"] & 0xFFFF), "ram %x 2 %x" % (W.MARK_ROW[d], D["mr"] & 0xFFFF)]
@@ -162,11 +170,12 @@ class StreamTagFalsifiers(unittest.TestCase):
             elif re.fullmatch(r"R\d+", l): res.append(cur); cur = []
         self.assertEqual(len(res), len(frames))
         bad, served = [], 0
+        self.served_frames = []
         for n, r in enumerate(res):
             self.assertFalse([l for l in r if l.startswith(("FAULT", "BAD"))], "frame %d" % (n + 1))
             vl = [l for l in r if l.startswith("view_left")]
             if not vl: continue
-            served += 1
+            served += 1; self.served_frames.append(n)
             left = int(vl[0].split()[1])
             for p in (0, 1):
                 D = frames[n][p]
@@ -239,17 +248,43 @@ class StreamTagFalsifiers(unittest.TestCase):
         bad, _ = self.check(out)
         self.assertEqual(bad, [])
 
-    def test_small_scene_set_up_reset_streams_nothing(self):
-        # the scene set-up resets the scrolls to fixed values and copies them to the records without streaming: a small backward jump (camera 104 -> 96) that a provider
-        # taking every record change for a call would claim as streamed
-        A, B, out = Driver(0, 0), Driver(100, 0), []
-        record(out, A, B)
-        for _ in range(4): B.b_horizontal(); record(out, A, B)   # camera 104
-        for _ in range(3): record(out, A, B)
-        B.reset(96, 0); record(out, A, B)
-        for _ in range(60): B.b_horizontal(); record(out, A, B)
-        bad, _ = self.check(out)
-        self.assertEqual(bad, [])
+    def reset_route(self, a_cam, a_vs, b_cam, kind, step_after=False, back_from=140, a_from=None):
+        """B walks right to `back_from` with A steady; the scene set-up resets both drivers to (a_cam, a_vs) and (b_cam, 0) and its loader draws over the picture;
+        `step_after`: the B driver streams one step in the same frame end. Returns the route and the index of the reset's frame end."""
+        A, B, out = Driver(a_cam if a_from is None else a_from, a_vs), Driver(back_from - 80, 0), []
+        B.kind = kind
+        for _ in range(80): B.b_horizontal(); record(out, A, B)
+        A.reset(a_cam, a_vs); B.reset(b_cam, 0, draw=True)
+        if step_after: B.b_horizontal()
+        record(out, A, B); at = len(out) - 1
+        for _ in range(150): B.b_horizontal(); A.a_run(1, 0); record(out, A, B)   # both move on: a kept tag would now be served
+        return out, at
+
+    def test_scene_set_up_reset_signatures(self):
+        # each fixed signature the set-up resets the records to (A column, A row, B column, B row: (0, 0, 0, 0); (0, 0, -96, 0) when the selector word is 2;
+        # (-96, 0x400, -96, 0)) reached from a served steady state: no tag survives it, so the loader's drawing is never served
+        # the last case: B already stands at its reset camera, only A's records change (no backward B move to detect)
+        for a_cam, a_vs, b_cam, kind, back_from, a_from in ((0, 0, 96, 2, 140, None), (96, 1024, 96, 0, 140, None), (0, 0, 0, 0, 140, None), (0, 0, 96, 2, 96, 100)):
+            out, at = self.reset_route(a_cam, a_vs, b_cam, kind, back_from=back_from, a_from=a_from)
+            bad, _ = self.check(out)
+            self.assertEqual(bad, [], (a_cam, a_vs, b_cam, kind, back_from))
+            self.assertNotIn(at, self.served_frames); self.assertNotIn(at + 1, self.served_frames)
+            self.assertFalse([n for n in self.served_frames if n > at], "no tag survives the reset: the picture must be streamed again first")
+
+    def test_scene_set_up_reset_then_streaming_in_the_same_frame_end(self):
+        # the reset and a B step before one frame end: the records are off the signature (B one pixel past it), but B's column record moved back to within reach
+        # of a reset camera: a possible reset too
+        for kind, b_cam in ((2, 96), (0, 0)):
+            out, at = self.reset_route(100, 0, b_cam, kind, step_after=True)
+            bad, _ = self.check(out)
+            self.assertEqual(bad, [], (kind, b_cam))
+
+    def test_near_signature_streaming_keeps_the_tags(self):
+        # walking past the reset camera 96 with the selector word 0 is ordinary streaming, not a reset: the provider keeps serving through it
+        A, B, out = Driver(100, 0), Driver(60, 0), []
+        for _ in range(120): B.b_horizontal(); record(out, A, B)
+        served = self.assert_route(out, 1)
+        self.assertTrue(all(n in self.served_frames for n in range(len(out) - 20, len(out))), "serving continues after camera 96 (%d served)" % served)
 
     def test_area_entry_with_and_without_redraw(self):
         # stage 1: area 0 -> 1 (no redraw: only the window the original streamed continues) with streaming before and after the change in the same frame end, then area
