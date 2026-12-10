@@ -21,9 +21,14 @@ LIVES, HEALTH, HEALTH_MAX = 0xCCEE, 0xCCF6, 0xCCF8
 T_CURSOR, T_ANIM, T_COUNT, T_LEVEL = 0xFE12, 0xFE16, 0xFE9C, 0xF289
 OBJ = 0x944E                       # a fabricated camera object address inside the object pool
 CAM_HANDLER = 0x0008B7EE
-MENU_LAYER = "lbitmap 4 4 1 0 0 208 124 3"
+MENU = "4 1 0 0 208 124 3"   # the menu layer: anchor, reference, offset, size, z (its index follows the declaration order)
 UP, DOWN, LEFT, RIGHT, B, C, A, START = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80
 SAT = 0xF800                       # register 5 = 0x7C
+
+
+def layers(out):
+    """the declared bitmap layers without their index"""
+    return [" ".join(l.split()[2:]) for l in out if l.startswith("lbitmap")]
 
 
 def sx(v):
@@ -74,7 +79,7 @@ class Provider(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = pathlib.Path(tempfile.mkdtemp())
         (cls.tmp / "harness.c").write_text(HARNESS)
-        inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk")]
+        inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk"), "-I", str(PROJECT)]
         defs = ["-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=3U"]
         r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", *defs, *inc, "-c", "-o", str(cls.tmp / "provider.o"), str(PROJECT / "src/provider.c")], capture_output=True, text=True)
         if r.returncode != 0: raise AssertionError("the provider does not compile as strict C11:\n" + r.stderr)
@@ -241,7 +246,7 @@ class Provider(unittest.TestCase):
     def test_the_hud_is_drawn_at_the_corners_of_the_presentation(self):
         out = self.hud_out(self.HUD)
         layers = [l for l in out if l.startswith("lbitmap")]
-        self.assertEqual(layers, ["lbitmap 1 0 1 0 0 128 64 0", "lbitmap 2 2 1 0 0 128 64 0", "lbitmap 3 6 1 0 0 128 64 0"])
+        self.assertEqual(layers, ["lbitmap 1 0 1 0 0 128 64 1", "lbitmap 2 2 1 0 0 128 64 1", "lbitmap 3 6 1 0 0 128 64 1"])
         bitmaps = [l.split() for l in out if l.startswith("bitmap")]
         # every opaque pixel of the pieces, nothing else: a 1x2 piece and a 4x2 piece overlapping by 5 columns at the top (8x16 + 32x16 - 5x16), a 3x3 and a 2x2 piece at the bottom
         self.assertEqual([int(b[5]) for b in bitmaps], [560, 560, 24 * 24 + 16 * 16])
@@ -251,14 +256,14 @@ class Provider(unittest.TestCase):
 
     def test_a_256_pixel_picture_keeps_the_right_hand_hud_inset_from_its_own_edge(self):
         out = self.hud_out([(219, 16, 4, 2, 0x868C, True)], extra=["width 256"], level=4)
-        self.assertEqual([l for l in out if l.startswith("lbitmap")], ["lbitmap 2 2 1 0 0 128 64 0"])
+        self.assertEqual(layers(out)[0], "2 1 0 0 128 64 1")
         bitmaps = [l.split() for l in out if l.startswith("bitmap")]
         self.assertEqual(int(bitmaps[0][5]), 32 * 16, "the whole piece fits the rectangle ending at the 256-pixel edge")
 
     def test_classic_and_off_layouts(self):
         menu = self.open_menu() + self.press(DOWN, 20) + self.press(RIGHT, 22)   # HUD: WIDE -> CLASSIC
         out = self.run_script(menu + ["ram %x 1 0" % PAUSE] + self.sat(self.HUD) + self.frame(30))
-        self.assertIn("lbitmap 1 0 0 0 0 128 64 0", out)
+        self.assertIn("lbitmap 1 0 0 0 0 128 64 1", out)
         out = self.run_script(menu + self.press(RIGHT, 24) + ["ram %x 1 0" % PAUSE] + self.sat(self.HUD) + ["echo MARK"] + self.frame(30))
         self.assertFalse([l for l in out[out.index("MARK"):] if l.startswith("lbitmap")], "OFF")
 
@@ -272,15 +277,15 @@ class Provider(unittest.TestCase):
     def test_start_in_a_level_opens_the_menu_once_the_game_pauses(self):
         out = self.run_script(self.open_menu())
         self.assertFalse([l for l in out if l.startswith("setpad")], "the game receives its own Start")
-        self.assertIn(MENU_LAYER, out)
+        self.assertIn(MENU, layers(out))
         out = self.run_script(["init", "reg 5 7c"] + self.world(2) + ["margin 64"] + self.frame(1) + ["pad 80"] + self.frame(2) + ["pad 0"] + self.frame(3) + self.frame(4))
-        self.assertNotIn(MENU_LAYER, out, "no pause flag: no menu")
+        self.assertNotIn(MENU, layers(out), "no pause flag: no menu")
         out = self.run_script(["init", "reg 5 7c"] + self.world(0) + ["margin 64"] + self.frame(1) + ["pad 80"] + self.frame(2) + ["ram %x 1 ff" % PAUSE, "pad 0"] + self.frame(3))
-        self.assertNotIn(MENU_LAYER, out, "outside a level: no menu")
+        self.assertNotIn(MENU, layers(out), "outside a level: no menu")
 
     def test_the_menu_works_in_the_stampede_and_the_bonus_games(self):
         for level in (4, 11):
-            self.assertIn(MENU_LAYER, self.run_script(self.open_menu(level)), level)
+            self.assertIn(MENU, layers(self.run_script(self.open_menu(level))), level)
 
     def test_the_menu_takes_the_pad_and_resumes_with_the_games_own_start(self):
         out = self.run_script(self.open_menu() + ["pad %x" % (DOWN | A)] + self.frame(4) + ["pad %x" % (A | B)] + self.frame(5) + ["pad %x" % A] + self.frame(6))
@@ -289,7 +294,7 @@ class Provider(unittest.TestCase):
 
     def test_the_menu_closes_when_the_game_unpauses(self):
         out = self.run_script(self.open_menu() + ["ram %x 1 0" % PAUSE] + self.frame(4) + self.frame(5))
-        self.assertEqual(sum(1 for l in out if l == MENU_LAYER), 1)
+        self.assertEqual(sum(1 for l in layers(out) if l == MENU), 1)
 
     def down(self, n, k):
         out = []
@@ -321,7 +326,7 @@ class Provider(unittest.TestCase):
     def test_the_hud_stays_while_the_menu_is_open(self):
         out = self.run_script(self.open_menu() + self.sat(self.HUD) + self.frame(4))
         layers = [l for l in out if l.startswith("lbitmap")][-4:]
-        self.assertEqual(layers, ["lbitmap 1 0 1 0 0 128 64 0", "lbitmap 2 2 1 0 0 128 64 0", "lbitmap 3 6 1 0 0 128 64 0", MENU_LAYER])
+        self.assertEqual(layers, ["lbitmap 1 0 1 0 0 128 64 1", "lbitmap 2 2 1 0 0 128 64 1", "lbitmap 3 6 1 0 0 128 64 1", "lbitmap 4 " + MENU])
         self.assertLessEqual(3 * 128 * 64 + 208 * 124, 65536, "the layers' shared pixel budget")
 
     def test_state_roundtrip_and_refused_loads(self):
@@ -377,6 +382,60 @@ class Provider(unittest.TestCase):
         drawn2 = [int(l.split()[5]) for l in out2 if l.startswith("bitmap 0 0 192 16")]
         self.assertTrue(drawn and drawn2 and drawn[-1] != drawn2[-1], "LEVEL SELECT, then the chosen level in its place")
 
+    # ---- painted side art ----
+    @staticmethod
+    def still_sigs():
+        """the recognition words of each still screen, from the generated table (fabricated into the mock VRAM below: numbers only)"""
+        text = (PROJECT / "src/art.h").read_text()
+        rows = re.findall(r"^  \{(\d+)U, (\d+)U, (\d+)U, 224U, (-?\d+), (-?\d+), \{(.*?)\}, k_", text, re.M)
+        out = []
+        for level, width, side, hs, vs, sig in rows:
+            cells = [tuple(int(v.rstrip("U"), 0) for v in c.split(", ")) for c in re.findall(r"\{([^{}]*)\}", sig)]
+            out.append((int(level), int(width), int(side), int(hs), int(vs), cells))
+        return out
+
+    def still_frame(self, sig, keep=16, level=0, extra=()):
+        lines = ["init", "reg 2 38", "reg 4 6", "reg 16 1", "hscroll 0", "ram %x 2 %x" % (LEVEL, level), "ram %x 2 0" % CAM_OBJ]
+        for k, (plane, col, row, word) in enumerate(sig):
+            base = 0xE000 if plane == 0 else 0xC000
+            lines.append("vram %x 2 %x" % (base + 2 * (row * 64 + col), word if k < keep else word ^ 1))
+        return lines + list(extra) + ["margin 64"] + self.frame(1)
+
+    def test_the_title_backdrop_gets_its_painted_sides(self):
+        level, width, side, hs, vs, sig = self.still_sigs()[0]
+        self.assertEqual((level, width, side, len(sig)), (0, 320, 64, 16))
+        out = self.run_script(self.still_frame(sig))
+        self.assertEqual(layers(out), ["0 1 0 0 64 224 0", "2 1 0 0 64 224 0"])
+        self.assertEqual([int(l.split()[5]) for l in out if l.startswith("bitmap")], [64 * 224, 64 * 224], "opaque side strips")
+        self.assertEqual(layers(self.run_script(self.still_frame(sig, keep=14))), ["0 1 0 0 64 224 0", "2 1 0 0 64 224 0"], "two words may differ (animated tiles)")
+        self.assertEqual(layers(self.run_script(self.still_frame(sig, keep=13))), [], "not the title")
+
+    def test_a_bonus_screen_needs_its_level(self):
+        level, width, side, hs, vs, sig = self.still_sigs()[1]
+        self.assertEqual(level, 11)
+        self.assertEqual(len(layers(self.run_script(self.still_frame(sig, level=11)))), 2)
+        self.assertEqual(layers(self.run_script(self.still_frame(sig, level=3))), [])
+
+    def test_the_stampede_gets_its_painted_sides(self):
+        out = self.run_script(["init", "width 256", "reg 16 1", "ram %x 2 4" % LEVEL, "ram %x 2 0" % CAM_OBJ, "margin 96"] + self.frame(1))
+        self.assertEqual(layers(out), ["0 1 0 0 96 224 0", "2 1 0 0 96 224 0"])
+        out = self.run_script(["init", "width 320", "reg 16 1", "ram %x 2 4" % LEVEL, "ram %x 2 0" % CAM_OBJ, "margin 64"] + self.frame(1))
+        self.assertEqual(layers(out), [], "a 320-pixel screen of level 4 is not the Stampede's 3D run")
+
+    def test_level_1_paints_its_backdrop_beyond_the_panorama_where_plane_a_is_transparent(self):
+        base = ["init", "reg 2 38", "reg 4 6", "reg 16 1", "hscroll %d" % sx(-600), "hscrollb 0", "vscrollb 0"] + self.world(1, cam=600)
+        out = self.run_script(base + ["margin 64"] + self.frame(1))
+        self.assertEqual(layers(out), ["0 1 0 0 96 224 0", "2 1 0 0 96 224 0"], "the layers carry the WIDE HUD's width too")
+        self.assertEqual([int(l.split()[5]) for l in out if l.startswith("bitmap")], [64 * 224, 0], "left: plane B x -64..-1 is beyond the panorama; right: inside it")
+        # an opaque plane-A tile over the whole left margin hides the painting there
+        tiles = ["vram %x 2 1" % (0xE000 + 2 * (r * 64 + c)) for r in range(32) for c in range(64)] + ["vram %x 4 11111111" % (32 + 4 * k) for k in range(8)]
+        out = self.run_script(base + tiles + ["margin 64"] + self.frame(1))
+        self.assertEqual([int(l.split()[5]) for l in out if l.startswith("bitmap")], [0, 0])
+        # CLASSIC HUD and an open menu keep the mirrored backdrop and the HUD's own layers
+        menu = self.open_menu(level=1) + self.press(DOWN, 20) + self.press(RIGHT, 22) + ["ram %x 1 0" % PAUSE] + ["echo MARK"] + self.frame(30)
+        out = self.run_script(menu)
+        self.assertFalse([l for l in layers(out[out.index("MARK"):]) if l.endswith("224 0")])
+
 
 class Manifest(unittest.TestCase):
     @unittest.skipUnless(tomllib is not None, "Python 3.11+")
@@ -385,6 +444,9 @@ class Manifest(unittest.TestCase):
         ids = [s["id"] for s in m["scene"]]
         self.assertEqual(ids, ["stage-%02d" % i for i in (1, 2, 3, 5, 6, 7, 8, 9, 10)])
         for s in m["scene"]: self.assertEqual(s["components"], ["scenery", "hud", "actors"])
+        self.assertEqual([x["path"] for x in m["source"] if x["kind"] == "native-c11"], ["src/provider.c", "src/art.h", "src/art_data1.h", "src/art_data2.h"])
+        for x in m["source"]:
+            if x["kind"] == "native-c11": self.assertLessEqual((PROJECT / x["path"]).stat().st_size, 256 * 1024, x["path"])
         src = (PROJECT / "src/provider.c").read_text()
         self.assertEqual(re.findall(r'"(stage-\d\d)"', src), ["stage-%02d" % i for i in range(1, 11)])
         wide = re.search(r"k_wide\[LEVELS \+ 1U\] = \{([^}]*)\}", src).group(1)

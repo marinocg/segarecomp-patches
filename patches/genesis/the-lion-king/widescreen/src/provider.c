@@ -23,6 +23,7 @@
  * Guest writes happen only for the options the player chooses: menu options in a level, the level select on the title. With the defaults the provider writes no
  * guest memory. */
 #include <segarecomp_mod_genesis.h>
+#include "src/art.h"
 
 #define PAUSE_FLAG 0x000CU
 #define CAM_OBJ 0xCD36U
@@ -251,6 +252,21 @@ static void frame_end(const SegaModHost *h) {
   }
 }
 
+/* ------------------------------------------------------------------------------------------------------------ layers */
+/* The host accepts four positioned layers per frame sharing 65536 pixels. They are numbered in declaration order: the HUD and the title row first, then
+ * the pause menu, then the side art (which is left out when it does not fit). */
+static uint32_t g_layers, g_layer_px;
+static int32_t g_view_left, g_view_margin;   /* the placement of the frame being rendered (a declared level), else 0 */
+
+static int layers_fit(uint32_t count, uint32_t pixels) { return g_layers + count <= 4U && g_layer_px + pixels <= 65536U ? 1 : 0; }
+
+static uint32_t layer_open(const SegaGenesisRenderApi *r, uint32_t anchor, uint32_t ref, int32_t dx, int32_t dy, uint32_t w, uint32_t h, uint32_t z) {
+  if (layers_fit(1U, w * h) == 0) return 0U;
+  if (r->overlay_layer_bitmap(g_layers + 1U, anchor, ref, dx, dy, w, h, z) != 0 || r->overlay_target(g_layers + 1U) != 0) return 0U;
+  g_layer_px += w * h;
+  return ++g_layers;
+}
+
 /* ------------------------------------------------------------------------------------------------------------ the HUD */
 /* The HUD's pieces are found in the frame's own sprite table (palette line 0, patterns 0x680..0x6CF, y moved by hook_piece) and grouped by the screen quarter they
  * belong to. Each group is drawn into a fixed rectangle of the picture (all of its pieces fit) and that rectangle is a layer anchored to the same corner: of the
@@ -331,7 +347,7 @@ static void draw_hud(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *
     if (any == 0U) continue;
     dx = (gr->anchor % 3U) == 0U ? gx : gx + (int32_t)gr->w - fw;
     dy = (gr->anchor / 3U) == 0U ? gr->y : gr->y + (int32_t)gr->h - PICTURE_H;
-    if (r->overlay_layer_bitmap(g + 1U, gr->anchor, ref, dx, dy, gr->w, gr->h, 0U) != 0 || r->overlay_target(g + 1U) != 0) return;
+    if (layer_open(r, gr->anchor, ref, dx, dy, gr->w, gr->h, 1U) == 0U) return;   /* above painted side art (z 0) */
     (void)r->overlay_bitmap(0, 0, gr->w, gr->h, g_hud[g], (uint32_t)gr->w * 4U);
   }
 }
@@ -449,7 +465,7 @@ static void draw_menu(const SegaModHost *h, const SegaGenesisRenderApi *r) {
   }
   fill(16, MENU_H - 19, MENU_W - 32, 1, 0xF0B04080U);
   text_center(MENU_H - 13, "A SELECT   B RESUME", 1, dim, 0U);
-  if (r->overlay_layer_bitmap(4U, 4U, 1U, 0, 0, MENU_W, MENU_H, 3U) != 0 || r->overlay_target(4U) != 0) return;
+  if (layer_open(r, 4U, 1U, 0, 0, MENU_W, MENU_H, 3U) == 0U) return;
   (void)r->overlay_bitmap(0, 0, MENU_W, MENU_H, g_menu, MENU_W * 4U);
 }
 
@@ -479,7 +495,7 @@ static void draw_title(const SegaModHost *h, const SegaGenesisRenderApi *r) {
     value[n++] = ' '; value[n++] = '>'; value[n] = 0;
     text_fx(144 - TITLE_X, 160 - TITLE_Y, value, 1, gold, 0U, outline);
   }
-  if (r->overlay_layer_bitmap(1U, 0U, 0U, TITLE_X, TITLE_Y, TITLE_W, TITLE_H, 1U) != 0 || r->overlay_target(1U) != 0) return;
+  if (layer_open(r, 0U, 0U, TITLE_X, TITLE_Y, TITLE_W, TITLE_H, 1U) == 0U) return;
   (void)r->overlay_bitmap(0, 0, TITLE_W, TITLE_H, g_title, TITLE_W * 4U);
 }
 
@@ -540,6 +556,176 @@ static int scenery_backdrop(const SegaGenesisRenderApi *r, const SegaGenesisFeat
   return 1;
 }
 
+/* ------------------------------------------------------------------------------------------------------------ painted side art */
+/* Where the game has no scenery beyond the picture (the title backdrop, which the intro, the options screen and the cheat menu share; the Stampede; the
+ * bonus games) the margins show painted side strips, and beyond level 1's backdrop panorama the backdrop is painted instead of mirrored. The strips
+ * (src/art.h) are indices into the frame's own palette, so the game's fades and its pause dimming apply to them too. */
+#define STILL_SIDE 64
+#define STAMP_SIDE 96
+static uint8_t g_still[LK_STILLS][2][STILL_SIDE * 224];
+static uint8_t g_stamp[2][STAMP_SIDE * 224];
+static uint8_t g_pano[2][LK_PANO_EXT * LK_PANO_ROWS];
+static uint32_t g_art_ok;   /* 1 once every strip decoded */
+#define SIDE_MAX 128
+static uint8_t g_side[2][SIDE_MAX * 224 * 4];
+static uint8_t g_cover[224][2 * SIDE_MAX];   /* sprite pixels in the margins, per line: [0, 128) left of the picture, [128, 256) right of it */
+
+static int rle_decode(const uint8_t *src, uint32_t n, uint8_t *dst, uint32_t cap) {
+  uint32_t i = 0U, o = 0U;
+  while (i < n) {
+    const uint8_t b = src[i++];
+    if (b >= 0x80U) {
+      uint32_t k = (uint32_t)b - 0x7FU;
+      uint8_t val;
+      if (i >= n) return 1;
+      val = src[i++];
+      if (val >= 64U || o + k > cap) return 1;
+      while (k-- != 0U) dst[o++] = val;
+    } else {
+      if (b >= 64U || o >= cap) return 1;
+      dst[o++] = b;
+    }
+  }
+  return o == cap ? 0 : 1;
+}
+
+static void art_init(void) {
+  uint32_t k, bad = 0U;
+  if (g_art_ok != 0U) return;
+  for (k = 0U; k < LK_STILLS; ++k) {
+    const LkStill *t = &k_stills[k];
+    if (t->side != STILL_SIDE || t->rows != 224U) { bad = 1U; continue; }
+    bad |= (uint32_t)rle_decode(t->left, t->left_len, g_still[k][0], STILL_SIDE * 224U) | (uint32_t)rle_decode(t->right, t->right_len, g_still[k][1], STILL_SIDE * 224U);
+  }
+  bad |= k_stampede.side != STAMP_SIDE ? 1U : 0U;
+  bad |= (uint32_t)rle_decode(k_stampede.left, k_stampede.left_len, g_stamp[0], STAMP_SIDE * 224U) | (uint32_t)rle_decode(k_stampede.right, k_stampede.right_len, g_stamp[1], STAMP_SIDE * 224U);
+  bad |= (uint32_t)rle_decode(k_pano1_l, (uint32_t)sizeof k_pano1_l, g_pano[0], LK_PANO_EXT * LK_PANO_ROWS) | (uint32_t)rle_decode(k_pano1_r, (uint32_t)sizeof k_pano1_r, g_pano[1], LK_PANO_EXT * LK_PANO_ROWS);
+  g_art_ok = bad == 0U ? 1U : 2U;
+}
+
+static uint32_t nt_word(const SegaGenesisFrameView *v, uint32_t base, uint32_t col, uint32_t row) {
+  const uint32_t a = (base + 2U * ((row & 31U) * 64U + (col & 63U))) & 0xFFFFU;
+  return ((uint32_t)v->vram[a] << 8) | v->vram[(a + 1U) & 0xFFFFU];
+}
+
+/* the colour index (0 = transparent) of plane pixel (px, py) of a 64 x 32 plane at `base` */
+static uint32_t plane_pixel(const SegaGenesisFrameView *v, uint32_t base, int32_t px, int32_t py) {
+  const uint32_t x = (uint32_t)px & 511U, y = (uint32_t)py & 255U, w = nt_word(v, base, x >> 3, y >> 3);
+  const uint32_t tx = (w & 0x800U) != 0U ? 7U - (x & 7U) : x & 7U, ty = (w & 0x1000U) != 0U ? 7U - (y & 7U) : y & 7U;
+  const uint8_t b = v->vram[((w & 0x7FFU) * 32U + ty * 4U + tx / 2U) & 0xFFFFU];
+  return (tx & 1U) != 0U ? b & 0x0FU : (uint32_t)(b >> 4);
+}
+
+static uint32_t frame_level(const SegaGenesisFrameView *v) { return v->work_ram != NULL ? ((uint32_t)v->work_ram[LEVEL] << 8) | v->work_ram[LEVEL + 1U] : 0xFFFFU; }
+
+/* A still screen: its two planes are 64 x 32 cells, plane A shows the scroll it was painted for, and at least 14 of its 16 sampled name-table words match. */
+static int still_match(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const LkStill *t) {
+  const uint16_t *reg = v->lines[100].registers;
+  const uint32_t base_a = ((uint32_t)reg[2] & 0x38U) << 10U, base_b = ((uint32_t)reg[4] & 7U) << 13U;
+  int32_t hs = 0, vs = 0;
+  uint32_t k, ok = 0U;
+  if ((reg[16] & 0x33U) != 0x01U || v->width != (uint32_t)t->width || (t->level != 0U && frame_level(v) != t->level)) return 0;
+  if (vdp->read_hscroll(v->vram, reg, 0U, 100U, &hs) != 0 || vdp->read_vscroll(v->lines[100].vsram, reg, 0U, 0U, &vs) != 0 || hs != t->hscroll_a || vs != t->vscroll_a) return 0;
+  for (k = 0U; k < 16U; ++k) ok += nt_word(v, t->sig[k].plane == 0U ? base_a : base_b, t->sig[k].col, t->sig[k].row) == t->sig[k].word ? 1U : 0U;
+  return ok >= 14U ? 1 : 0;
+}
+
+/* Two layers at the presentation's left and right edges, each as wide as the margin (at most the strip): the strip columns nearest the picture. */
+static void draw_still(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const uint8_t *ldata, const uint8_t *rdata, uint32_t side) {
+  uint32_t m = 0U, y, x;
+  if (r->view_margin(&m) != 0 || m == 0U) return;
+  if (m > side) m = side;
+  if (layers_fit(2U, 2U * m * 224U) == 0) return;
+  for (y = 0U; y < 224U; ++y) {
+    const uint8_t *cram = v->lines[y < v->line_count ? y : v->line_count - 1U].cram;
+    for (x = 0U; x < m; ++x) {
+      uint8_t *dl = g_side[0] + ((size_t)y * m + x) * 4U, *dr = g_side[1] + ((size_t)y * m + x) * 4U;
+      if (vdp->cram_rgb(cram, ldata[y * side + side - m + x], dl) != 0) dl[0] = dl[1] = dl[2] = 0U;
+      if (vdp->cram_rgb(cram, rdata[y * side + x], dr) != 0) dr[0] = dr[1] = dr[2] = 0U;
+      dl[3] = 0xFFU; dr[3] = 0xFFU;
+    }
+  }
+  if (layer_open(r, 0U, 1U, 0, 0, m, 224U, 0U) == 0U) return;
+  (void)r->overlay_bitmap(0, 0, m, 224U, g_side[0], m * 4U);
+  if (layer_open(r, 2U, 1U, 0, 0, m, 224U, 0U) == 0U) return;
+  (void)r->overlay_bitmap(0, 0, m, 224U, g_side[1], m * 4U);
+}
+
+/* The sprite pixels the frame shows in the margins (the host draws the game's own pieces there). */
+static void sprite_cover(const SegaGenesisFrameView *v) {
+  const uint32_t sat = ((uint32_t)v->lines[0].registers[5] & 0x7FU) << 9U;
+  uint32_t idx = 0U, n;
+  for (n = 0U; n < 224U; ++n) { uint32_t k; for (k = 0U; k < 2U * SIDE_MAX; ++k) g_cover[n][k] = 0U; }
+  for (n = 0U; n < 80U; ++n) {
+    const uint8_t *e = v->vram + ((sat + idx * 8U) & 0xFFF8U);
+    const int32_t sy = (int32_t)(rd16(e) & 0x3FFU) - 128, sx = (int32_t)(rd16(e + 6) & 0x1FFU) - 128;
+    const uint32_t w = ((e[2] >> 2) & 3U) + 1U, h = (e[2] & 3U) + 1U, attr = rd16(e + 4), link = e[3] & 0x7FU;
+    int32_t px, py;
+    for (py = 0; py < (int32_t)h * 8; ++py) {
+      const int32_t line = sy + py;
+      if (line < 0 || line >= 224) continue;
+      for (px = 0; px < (int32_t)w * 8; ++px) {
+        const int32_t x = sx + px;
+        const int32_t col = x < 0 ? x + SIDE_MAX : x >= PICTURE_W ? x - PICTURE_W + SIDE_MAX : -1;
+        int32_t tx = (attr & 0x800U) != 0U ? (int32_t)w * 8 - 1 - px : px, ty = (attr & 0x1000U) != 0U ? (int32_t)h * 8 - 1 - py : py;
+        uint32_t tile;
+        uint8_t b;
+        if (col < 0 || col >= 2 * SIDE_MAX || (x < 0 && x < -SIDE_MAX)) continue;
+        tile = ((attr & 0x7FFU) + (uint32_t)(tx / 8) * h + (uint32_t)(ty / 8)) & 0x7FFU;
+        b = v->vram[(tile * 32U + (uint32_t)(ty & 7) * 4U + (uint32_t)(tx & 7) / 2U) & 0xFFFFU];
+        if (((tx & 1) != 0 ? (b & 0x0FU) : (uint32_t)(b >> 4)) != 0U) g_cover[line][col] = 1U;
+      }
+    }
+    if (link == 0U || link >= 80U) break;
+    idx = link;
+  }
+}
+
+/* Level 1: beyond its backdrop panorama (plane B x < 0 or >= LK_PANO_W) the margins show the painted panorama wherever plane A and the sprites are
+ * transparent. Drawn into two layers at the presentation's edges that also carry the WIDE HUD (the HUD's own layers are not used then), so the layer
+ * count and the shared pixel budget hold. Returns 1 when drawn (the HUD is then drawn too). */
+static int draw_pano(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t left, int32_t right) {
+  const uint16_t *reg = v->lines[100].registers;
+  const uint32_t base_a = ((uint32_t)reg[2] & 0x38U) << 10U;
+  const int32_t hud_w = st.hud == HUD_WIDE ? 96 : 0, wl = left > hud_w ? left : hud_w, wr = right > hud_w ? right : hud_w;
+  int32_t va = 0, vb = 0, y, x;
+  uint32_t i, k;
+  if (g_art_ok != 1U || left < 0 || right < 0 || wl > SIDE_MAX || wr > SIDE_MAX || (reg[16] & 0x33U) != 0x01U || v->line_count < 224U) return 0;
+  if (layers_fit(2U, (uint32_t)(wl + wr) * 224U) == 0) return 0;
+  if (vdp->vscroll_is_per_column(reg) != 0 || vdp->read_vscroll(v->lines[100].vsram, reg, 0U, 0U, &va) != 0 || vdp->read_vscroll(v->lines[100].vsram, reg, 1U, 0U, &vb) != 0) return 0;
+  for (k = 0U; k < (uint32_t)wl * 224U * 4U; ++k) g_side[0][k] = 0U;
+  for (k = 0U; k < (uint32_t)wr * 224U * 4U; ++k) g_side[1][k] = 0U;
+  if (hud_w != 0)
+    for (i = 0U; i < g_piece_count; ++i) {
+      if (group_of(&g_pieces[i], PICTURE_W) % 2U == 0U) draw_piece(&g_pieces[i], v, vdp, g_side[0], wl, 224, 0, 0);
+      else draw_piece(&g_pieces[i], v, vdp, g_side[1], wr, 224, PICTURE_W - wr, 0);
+    }
+  sprite_cover(v);
+  for (y = 0; y < 224; ++y) {
+    int32_t ha = 0, hb = 0;
+    const uint8_t *cram = v->lines[y].cram;
+    if (vdp->read_hscroll(v->vram, v->lines[y].registers, 0U, (unsigned)y, &ha) != 0 || vdp->read_hscroll(v->vram, v->lines[y].registers, 1U, (unsigned)y, &hb) != 0) return 0;
+    for (k = 0U; k < 2U; ++k) {
+      const int32_t n = k == 0U ? left : right, w = k == 0U ? wl : wr;
+      for (x = 0; x < n; ++x) {
+        const int32_t sx = k == 0U ? x - left : PICTURE_W + x, pb = sx - hb, row = y + vb;
+        const int32_t lx = k == 0U ? x : w - right + x, cov = k == 0U ? sx + SIDE_MAX : sx - PICTURE_W + SIDE_MAX;
+        uint8_t *d = g_side[k] + ((size_t)y * (size_t)w + (size_t)lx) * 4U;
+        uint32_t idx;
+        if (d[3] != 0U || (pb >= 0 && pb < LK_PANO_W) || pb < -LK_PANO_EXT || pb >= LK_PANO_W + LK_PANO_EXT || row < 0 || row >= LK_PANO_ROWS) continue;
+        if (cov >= 0 && cov < 2 * SIDE_MAX && g_cover[y][cov] != 0U) continue;
+        if (plane_pixel(v, base_a, sx - ha, y + va) != 0U) continue;
+        idx = pb < 0 ? g_pano[0][row * LK_PANO_EXT + pb + LK_PANO_EXT] : g_pano[1][row * LK_PANO_EXT + pb - LK_PANO_W];
+        if (vdp->cram_rgb(cram, idx, d) != 0) continue;
+        d[3] = 0xFFU;
+      }
+    }
+  }
+  if (layer_open(r, 0U, 1U, 0, 0, (uint32_t)wl, 224U, 0U) != 0U) (void)r->overlay_bitmap(0, 0, (uint32_t)wl, 224U, g_side[0], (uint32_t)wl * 4U);
+  if (layer_open(r, 2U, 1U, 0, 0, (uint32_t)wr, 224U, 0U) != 0U) (void)r->overlay_bitmap(0, 0, (uint32_t)wr, 224U, g_side[1], (uint32_t)wr * 4U);
+  return 1;
+}
+
 static void provider_render(const SegaModHost *h) {
   static const uint8_t all_rows[FRAME_ROWS / 8U] = {0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU,
                                                      0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU};
@@ -548,6 +734,7 @@ static void provider_render(const SegaModHost *h) {
   if (features == NULL || features->size < sizeof(SegaGenesisFeatures) || features->render == NULL) return;
   render = features->render;
   if (features->frame != NULL && features->frame->lines != NULL && features->frame->line_count > 100U && (features->frame->lines[100].registers[1] & 0x40U) == 0U) return;   /* the display is off (a screen change): nothing is shown, nothing is declared or drawn */
+  g_layers = 0U; g_layer_px = 0U;
   if (scene_idx != 0U) {
     uint32_t m = 0U, left = 0U;
     { const char *n = scene_name[scene_idx - 1U]; uint32_t len = 0U; while (n[len] != 0) ++len; (void)render->scene(n, len); }
@@ -555,14 +742,25 @@ static void provider_render(const SegaModHost *h) {
     if (render->view_margin(&m) == 0 && m != 0U && m <= 96U) { left = placement_left((int32_t)m, picture_left(features)); (void)render->view_left(left, m); }
     else m = 0U;
     if (m == 0U || scenery_backdrop(render, features, scene_idx, (int32_t)left, (int32_t)(2U * m - left)) == 0) (void)render->scenery_generic_rows(1U, all_rows, FRAME_ROWS, FRAME_ROWS / 8U);
+    g_view_left = (int32_t)left; g_view_margin = (int32_t)m;
   }
-  if (st.title != 0U) { draw_title(h, render); return; }
-  /* the HUD and the menu: any frame (the HUD is wherever the game draws it) */
+  if (st.title != 0U) draw_title(h, render);
+  /* the HUD, the menu and the side art: any frame (the HUD is wherever the game draws it) */
   if (features->frame != NULL && features->vdp != NULL && features->frame->vram != NULL && features->frame->lines != NULL && features->frame->line_count != 0U) {
-    find_pieces(features->frame);
-    if (st.hud != HUD_OFF && g_piece_count != 0U) draw_hud(render, features->frame, features->vdp, st.menu);
+    const SegaGenesisFrameView *v = features->frame;
+    uint32_t k, pano = 0U;
+    find_pieces(v);
+    art_init();
+    if (scene_idx == 1U && g_view_margin != 0 && st.hud != HUD_CLASSIC && st.menu == 0U)
+      pano = (uint32_t)draw_pano(render, v, features->vdp, g_view_left, 2 * g_view_margin - g_view_left);
+    if (pano == 0U && st.hud != HUD_OFF && g_piece_count != 0U) draw_hud(render, v, features->vdp, st.menu);
     if (st.menu != 0U) draw_menu(h, render);
+    if (scene_idx == 0U && g_art_ok == 1U) {
+      if (frame_level(v) == 4U && v->width == 256U) draw_still(render, v, features->vdp, g_stamp[0], g_stamp[1], STAMP_SIDE);
+      else for (k = 0U; k < LK_STILLS; ++k) if (still_match(v, features->vdp, &k_stills[k]) != 0) { draw_still(render, v, features->vdp, g_still[k][0], g_still[k][1], STILL_SIDE); break; }
+    }
   }
+  g_view_left = 0; g_view_margin = 0;
 }
 
 static int provider_init(void *state, const SegaModHost *host) {

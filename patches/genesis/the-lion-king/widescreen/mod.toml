@@ -17,6 +17,18 @@ kind = "native-c11"
 path = "src/provider.c"
 
 [[source]]
+kind = "native-c11"
+path = "src/art.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/art_data1.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/art_data2.h"
+
+[[source]]
 kind = "rom-edit-set"
 path = "edits/lion-king.edits"
 
