@@ -1,0 +1,247 @@
+"""Sonic the Hedgehog (Master System) widescreen (patches/master-system/sonic-the-hedgehog/widescreen): the provider's placement and fail-closed rules on a FABRICATED level (no ROM, no game
+data: a 16-block floor, invented block mappings, attribute bytes and one level header at the offsets the provider reads), through a mock ABI 2 minor 7 Master System host that serves cartridge
+reads only in `render` and only inside one range declared by the project's mod.toml (anything else faults, as the product does).
+
+Needs SEGARECOMP_SDK_DIR (the product's `platforms` directory, at a revision with ABI 2 minor 7 and the `z80.rom` space) and a C compiler; skipped otherwise."""
+import os, pathlib, struct, subprocess, tempfile, unittest
+try: import tomllib
+except ImportError: tomllib = None
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PROJECT = ROOT / "patches/master-system/sonic-the-hedgehog/widescreen"
+SDK, CC = os.environ.get("SEGARECOMP_SDK_DIR"), os.environ.get("SEGARECOMP_CC", "cc")
+
+
+def sdk_has_rom_space():
+    if not SDK: return False
+    h = pathlib.Path(SDK) / "master-system/sdk/segarecomp_mod_sms.h"
+    return h.is_file() and "SEGA_SMS_SPACE_Z80_ROM" in h.read_text()
+
+
+HARNESS = r'''
+#include <segarecomp_mod_sms.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+static uint8_t ram[8192], vram[16384], regs[16], *rom; static uint32_t rom_size, margin, nr, ro[8], rl[8], fault, phase_now;
+static SegaSmsFrameLine lines[192];
+static int in_range(uint32_t off, uint32_t w) { uint32_t i; for (i = 0; i < nr; ++i) if (off >= ro[i] && off + w <= ro[i] + rl[i]) return 1; return 0; }
+static int h_read(uint32_t space, uint32_t off, uint32_t w, uint32_t *v) {
+  if (space != SEGA_SMS_SPACE_Z80_ROM || phase_now != SEGA_MOD_PHASE_RENDER || (w != 1U && w != 2U) || !in_range(off, w) || off + w > rom_size) { fault = 1; printf("fault read %u %u %u\n", space, off, w); return SEGA_MOD_E_RANGE; }
+  *v = w == 1U ? rom[off] : (uint32_t)rom[off] | ((uint32_t)rom[off + 1U] << 8U); return 0; }
+static int h_write(uint32_t s, uint32_t o, uint32_t w, uint32_t v) { (void)s; (void)o; (void)w; (void)v; fault = 1; printf("fault write\n"); return SEGA_MOD_E_RANGE; }
+static void h_log(const char *s, uint32_t n) { printf("log %.*s\n", (int)n, s); }
+static int a_margin(uint32_t *m) { *m = margin; return 0; }
+static int a_left(uint32_t l, uint32_t m) { printf("view_left %u %u\n", l, m); return 0; }
+static int a_window(int32_t x0, int32_t y0, uint32_t cols, uint32_t rows, const uint16_t *w) { uint32_t i; printf("window %d %d %u %u", x0, y0, cols, rows); for (i = 0; i < cols * rows; ++i) printf(" %x", w[i]); printf("\n"); return 0; }
+static int a_decline(uint32_t c, uint32_t r) { printf("decline %u %u\n", c, r); return 0; }
+static int a_scene(const char *s, uint32_t n) { printf("scene %.*s\n", (int)n, s); return 0; }
+static uint32_t rd32(FILE *f) { uint8_t b[4]; if (fread(b, 1, 4, f) != 4) exit(2); return (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24); }
+int main(int argc, char **argv) {
+  SegaModHost host; SegaMasterSystemFeatures feat; SegaSmsWidescreenApi api; SegaSmsFrameView view; void *state = NULL; uint32_t i, ph;
+  const SegaModProvider *p = segarecomp_mod_provider(&state);
+  FILE *f = fopen(argv[1], "rb"); (void)argc;
+  if (f == NULL || fread(ram, 1, sizeof ram, f) != sizeof ram || fread(vram, 1, sizeof vram, f) != sizeof vram || fread(lines, 1, sizeof lines, f) != sizeof lines) return 2;
+  rom_size = rd32(f); rom = malloc(rom_size); if (rom == NULL || fread(rom, 1, rom_size, f) != rom_size) return 2;
+  margin = rd32(f); nr = rd32(f); for (i = 0; i < nr && i < 8; ++i) { ro[i] = rd32(f); rl[i] = rd32(f); }
+  fclose(f);
+  memset(regs, 0xFF, sizeof regs);
+  memset(&api, 0, sizeof api); api.size = sizeof api; api.scenery_window = a_window; api.view_margin = a_margin; api.view_left = a_left; api.decline = a_decline; api.scene = a_scene;
+  memset(&view, 0, sizeof view); view.size = sizeof view; view.width = 256; view.height = 192; view.side = margin; view.vram = vram; view.registers = regs; view.lines = lines; view.work_ram = ram;
+  view.requested = SEGA_SMS_COMPONENT_SCENERY | SEGA_SMS_COMPONENT_SPRITES;
+  memset(&feat, 0, sizeof feat); feat.size = sizeof feat; feat.work_ram_bytes = 8192; feat.vram_bytes = 16384; feat.cram_bytes = 32; feat.mapper = SEGA_SMS_MAPPER_SEGA; feat.widescreen = &api; feat.frame = &view;
+  memset(&host, 0, sizeof host); host.size = sizeof host; host.abi_major = 2; host.abi_minor = 7; host.platform = SEGA_MOD_PLATFORM; host.platform_features = &feat; host.platform_features_size = sizeof feat;
+  host.log = h_log; host.read = h_read; host.write = h_write;
+  if (p == NULL || p->required_minor != 7U || p->phase == NULL) { printf("bad provider\n"); return 3; }
+  for (ph = 0; ph <= SEGA_MOD_PHASE_RENDER; ++ph) { host.phase = phase_now = ph; host.frame = 1; p->phase(state, &host); if (fault) break; }
+  printf("end fault=%u\n", fault);
+  return 0;
+}
+'''
+
+WIDTH, MAP, ATTR_PTR, HEADER_PTR = 16, 0x4000, 0x3A80, 72
+LEVEL, CAM_X, CAM_Y, LIMITS = 0x123E, 0x125A, 0x125D, 0x1273
+
+
+def block_id(bx, by): return (bx * 7 + by * 3) % 11 + 1
+
+
+def tile(bid, k): return (bid * 16 + k) & 0xFF
+
+
+def world_cell(cx, cy, height_blocks=16):
+    if cx < 0 or cy < 0 or cx // 4 >= WIDTH or cy // 4 >= height_blocks: return None
+    bid = block_id(cx // 4, cy // 4)
+    return tile(bid, (cy & 3) * 4 + (cx & 3)) | (0x1000 if bid & 1 else 0)
+
+
+def fdiv8(v): return v // 8
+
+
+class Level:
+    """One fabricated frame: the layout, tables and header of level 0, the camera, a uniform scroll and the name table the camera implies (optionally shifted or damaged)."""
+
+    def __init__(self, camx=64, camy=32, h=None, v=0, margin=64, left=0, right=256, shift=(0, 0), damage=0, level=0, attr_index=0):
+        self.ram, self.vram = bytearray(8192), bytearray(16384)
+        self.rom = bytearray(0x16000)
+        self.h = (256 - camx) & 0xFF if h is None else h
+        self.v, self.margin = v, margin
+        for by in range(16):
+            for bx in range(WIDTH): self.ram[by * WIDTH + bx] = block_id(bx, by)
+        struct.pack_into("<H", self.ram, 0x1238, WIDTH); self.ram[LEVEL] = level; struct.pack_into("<H", self.ram, 0x124F, MAP)
+        struct.pack_into("<H", self.ram, CAM_X, camx); struct.pack_into("<H", self.ram, CAM_Y, camy); struct.pack_into("<HHHH", self.ram, LIMITS, camx, camx, 0, 0)
+        self.ram[0x12D4] = attr_index
+        for i in range(8): struct.pack_into("<H", self.rom, 0x3A65 + i * 2, ATTR_PTR)
+        for bid in range(256):
+            self.rom[ATTR_PTR + bid] = 0x80 if bid & 1 else 0x00
+            for k in range(16): self.rom[0x10000 + bid * 16 + k] = tile(bid, k)
+        for lvl in range(36): struct.pack_into("<H", self.rom, 0x15580 + lvl * 2, HEADER_PTR)
+        hdr = 0x15580 + HEADER_PTR
+        self.rom[hdr] = 0; struct.pack_into("<H", self.rom, hdr + 1, WIDTH); struct.pack_into("<HH", self.rom, hdr + 5, left, right); struct.pack_into("<H", self.rom, hdr + 19, MAP - 0x4000)
+        self.ox, self.oy = fdiv8(camx + self.h) + shift[0], fdiv8(camy - v) + shift[1]
+        h_, v_ = self.h, v
+        c0, c1, r0, r1 = fdiv8(15 - h_), fdiv8(248 - h_), (v_ + 7) // 8, (v_ + 184) // 8
+        n = 0
+        for r in range(r0, r1 + 1):
+            for c in range(c0, c1 + 1):
+                w = world_cell(c + self.ox, r + self.oy)
+                w = 0 if w is None else w
+                if n < damage and r == r0 + 2 and c >= c0 + 3: w ^= 0x55; n += 1
+                struct.pack_into("<H", self.vram, 0x3800 + ((r % 28) * 32 + (c & 31)) * 2, w)
+        self.lines = [[0xFF, 0xFF, self.h, v, 0, 1] for _ in range(192)]
+
+    def blob(self, ranges):
+        out = bytes(self.ram) + bytes(self.vram)
+        for l in self.lines: out += bytes([l[0], l[1], l[2], l[3], l[4], l[5], 0, 0]) + bytes(32)
+        out += struct.pack("<I", len(self.rom)) + bytes(self.rom) + struct.pack("<II", self.margin, len(ranges))
+        for o, n in ranges: out += struct.pack("<II", o, n)
+        return out
+
+
+@unittest.skipUnless(sdk_has_rom_space() and tomllib is not None, "set SEGARECOMP_SDK_DIR to a product platforms directory with Master System ABI 2 minor 7 (memory.read.z80.rom)")
+class SonicSmsWidescreen(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = pathlib.Path(tempfile.mkdtemp())
+        (cls.tmp / "harness.c").write_text(HARNESS)
+        inc = ["-I", str(pathlib.Path(SDK) / "master-system/sdk"), "-I", str(pathlib.Path(SDK) / "sdk")]
+        flags = ["-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", "-Wconversion", "-DSEGA_MOD_TARGET_PLATFORM=2", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=7U"] + inc
+        r = subprocess.run([CC, *flags, "-c", "-o", str(cls.tmp / "provider.o"), str(PROJECT / "src/provider.c")], capture_output=True, text=True)
+        if r.returncode != 0: raise AssertionError("the provider does not compile as strict C11:\n" + r.stderr)
+        r = subprocess.run([CC, "-std=c11", *inc, "-o", str(cls.tmp / "t"), str(cls.tmp / "harness.c"), str(cls.tmp / "provider.o")], capture_output=True, text=True)
+        if r.returncode != 0: raise AssertionError("the harness does not build:\n" + r.stderr)
+        m = tomllib.loads((PROJECT / "mod.toml").read_text())
+        cls.ranges = [(x["offset"], x["length"]) for x in m["memory"] if x["space"] == "z80.rom"]
+
+    @classmethod
+    def tearDownClass(cls):
+        import shutil; shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def run_level(self, lv, ranges=None):
+        path = self.tmp / "frame.bin"
+        path.write_bytes(lv.blob(self.ranges if ranges is None else ranges))
+        r = subprocess.run([str(self.tmp / "t"), str(path)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return r.stdout.splitlines()
+
+    def check_windows(self, out, lv, left):
+        ws = [l.split() for l in out if l.startswith("window ")]
+        self.assertEqual(len(ws), 2, out)
+        spans = [(-left - lv.h, 7 - lv.h), (256 - lv.h, 255 + (2 * lv.margin - left) - lv.h)]
+        for w, (px0, px1) in zip(ws, spans):
+            x0, y0, cols, rows = int(w[1]), int(w[2]), int(w[3]), int(w[4])
+            self.assertEqual((x0, cols), (fdiv8(px0), fdiv8(px1) - fdiv8(px0) + 1))
+            self.assertEqual((y0, rows), (lv.v // 8, (lv.v + 191) // 8 - lv.v // 8 + 1))
+            words = [int(t, 16) for t in w[5:]]
+            for y in range(rows):
+                for x in range(cols):
+                    want = world_cell(x0 + x + lv.ox, y0 + y + lv.oy)
+                    self.assertEqual(words[y * cols + x], 0x4000 if want is None else want, (x, y))
+
+    def test_exact_frame_is_served_centred_with_world_cells_on_both_sides(self):
+        lv = Level(camx=64, left=0, right=256)
+        out = self.run_level(lv)
+        self.assertIn("scene green-hill-1", out)
+        self.assertFalse([l for l in out if l.startswith(("decline", "view_left", "fault"))], out)
+        self.check_windows(out, lv, lv.margin)
+        self.assertEqual(out[-1], "end fault=0")
+
+    def test_original_or_4_3_asks_nothing(self):
+        out = self.run_level(Level(margin=0))
+        self.assertEqual(out, ["end fault=0"])
+
+    def test_camera_at_the_level_start_moves_the_picture_right(self):
+        lv = Level(camx=0, left=0, right=256)
+        out = self.run_level(lv)
+        self.assertIn("view_left 0 64", out)
+        self.check_windows(out, lv, 0)
+
+    def test_camera_at_the_level_end_moves_the_picture_left(self):
+        lv = Level(camx=256, left=0, right=256)   # the floor is 512 pixels wide: nothing right of the camera's last position is shown
+        out = self.run_level(lv)
+        self.assertIn("view_left 128 64", out)
+        self.check_windows(out, lv, 128)
+
+    def test_static_header_extent_overrides_a_locked_camera(self):
+        # RAM limits lock the camera (left == right == camx) but the header's extent is 0..256: the view is still centred
+        lv = Level(camx=96, left=0, right=256)
+        out = self.run_level(lv)
+        self.assertFalse([l for l in out if l.startswith(("decline", "view_left"))], out)
+
+    def test_area_narrower_than_the_view_is_declined(self):
+        lv = Level(camx=64, left=64, right=64)
+        lv.rom[0x15580 + HEADER_PTR + 1] = 0   # the header describes another level: the RAM's locked limits apply
+        out = self.run_level(lv)
+        self.assertIn("decline 6 2", out)
+        self.assertFalse([l for l in out if l.startswith("window")], out)
+
+    def test_name_table_off_by_one_cell_is_found(self):
+        lv = Level(camx=64, shift=(1, 0))
+        out = self.run_level(lv)
+        self.assertFalse([l for l in out if l.startswith("decline")], out)
+        self.check_windows(out, lv, lv.margin)
+
+    def test_a_few_late_cells_are_tolerated_and_many_are_not(self):
+        out = self.run_level(Level(camx=64, damage=8))
+        self.assertFalse([l for l in out if l.startswith("decline")], out)
+        out = self.run_level(Level(camx=64, damage=9))
+        self.assertIn("scene other", out)
+        self.assertIn("decline 6 2", out)
+        self.assertFalse([l for l in out if l.startswith("window")], out)
+
+    def test_split_scroll_is_declined(self):
+        lv = Level(camx=64)
+        lv.lines[100][2] = (lv.h + 8) & 0xFF
+        out = self.run_level(lv)
+        self.assertEqual([l for l in out if l.startswith("decline")], ["decline 6 4"])
+
+    def test_display_off_is_declined(self):
+        lv = Level(camx=64)
+        lv.lines[0][5] = 0
+        self.assertIn("decline 6 4", self.run_level(lv))
+
+    def test_unknown_attribute_table_is_declined(self):
+        out = self.run_level(Level(camx=64, attr_index=8))
+        self.assertIn("scene other", out)
+        self.assertIn("decline 6 2", out)
+
+    def test_scene_tokens(self):
+        for level, token in ((0, "green-hill-1"), (4, "bridge-2"), (17, "sky-base-3"), (30, "special-stage"), (20, "other-level")):
+            out = self.run_level(Level(camx=64, level=level))
+            self.assertIn("scene " + token, out, level)
+
+    def test_reads_stay_inside_the_declared_ranges(self):
+        # without the header range the provider's first header read faults: the mock enforces exactly the declared ranges, and every passing test above read nothing else
+        ranges = [r for r in self.ranges if r[0] != 65536]
+        out = self.run_level(Level(camx=64), ranges=ranges)
+        self.assertTrue(any(l.startswith("fault read 3") for l in out), out)
+
+    def test_manifest_declares_only_what_the_provider_reads(self):
+        m = tomllib.loads((PROJECT / "mod.toml").read_text())
+        self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.sms_vdp", "frame.work_ram", "memory.read.z80.rom", "scenery.words"])
+        self.assertTrue(all(x["access"] == "read" for x in m["memory"]))
+        self.assertLessEqual(sum(x["length"] for x in m["memory"] if x["space"] == "z80.rom"), 32768)
+
+
+if __name__ == "__main__":
+    unittest.main()

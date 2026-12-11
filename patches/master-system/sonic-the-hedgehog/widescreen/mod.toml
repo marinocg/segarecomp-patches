@@ -1,0 +1,44 @@
+# Sonic the Hedgehog (Master System, 1991; USA/Europe/Brazil): authored widescreen, presentation only (segarecomp SEG-147-T014, ADR 0355/0356).
+# The provider rebuilds the columns beside the native picture from the game's own level data and serves a frame only after it has reproduced that frame's visible name table (exactly, or but for at most 8 cells the game redraws a frame late).
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "sonic-sms-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Sonic the Hedgehog Widescreen (Master System)"
+license = "MIT"
+
+[target]
+platform = "master-system"
+
+[[target.revision]]
+label = "usa-europe-brazil"
+sha256 = "6ad738965ece231427ee046b9905cfee470d5c01220afdd934da4673e4a2458b"
+mapper = "sega"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.sms_vdp", "frame.work_ram", "memory.read.z80.rom", "scenery.words"]
+
+# Byte offsets into this revision's cartridge image, read in `render` only, from the user's own image at run time; none of these bytes is stored in this repository.
+# The block attribute pointer table and tables (bank 0); the block mappings of every zone and the level headers (banks 4 and 5): 24,655 bytes of the 32,768 a revision may declare.
+[[memory]]
+revision = "usa-europe-brazil"
+space = "z80.rom"
+offset = 14949
+length = 1435
+access = "read"
+
+[[memory]]
+revision = "usa-europe-brazil"
+space = "z80.rom"
+offset = 65536
+length = 23220
+access = "read"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"

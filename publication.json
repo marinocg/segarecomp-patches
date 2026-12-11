@@ -81,6 +81,10 @@
       "state": "eligible",
       "review": "Approved for release selection after the per-file source review (docs/source-review.md): original example provider and manifest derived from the product's CC0 SDK example, published under MIT; it targets only a project-generated fixture and carries no cartridge, disc, BIOS or asset data."
     },
+    "master-system/sonic-the-hedgehog/widescreen": {
+      "state": "internal",
+      "note": "Unpublished source project: Sonic the Hedgehog (Master System) presentation-only widescreen, native ABI 2 minor 7 provider (scenery rebuilt from the game's level data, self-verified per frame). Internal until a maintainer selects it for publication."
+    },
     "master-system/synthetic-fixture/gameplay-example": {
       "state": "eligible",
       "review": "Approved for release selection after the per-file source review (docs/source-review.md): original example provider and manifest derived from the product's CC0 SDK example, published under MIT; it targets only a project-generated fixture and carries no cartridge, disc, BIOS or asset data."
