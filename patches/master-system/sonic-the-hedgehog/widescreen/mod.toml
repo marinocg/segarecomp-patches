@@ -1,5 +1,5 @@
-# Sonic the Hedgehog (Master System, 1991; USA/Europe/Brazil): authored widescreen, presentation only (segarecomp SEG-147-T014, ADR 0355/0356).
-# The provider rebuilds the columns beside the native picture from the game's own level data and serves a frame only after it has reproduced that frame's visible name table (exactly, or but for at most 8 cells the game redraws a frame late).
+# Sonic the Hedgehog (Master System, 1991; USA/Europe/Brazil): authored widescreen, presentation only (segarecomp SEG-147-T014, ADR 0356/0357).
+# The provider rebuilds the columns beside the native picture from the game's own level data and serves a frame only after it has reproduced that frame's visible name table (exactly at the camera's alignment or a unique one-cell camera lag; only collected rings and Green Hill flower poses are explained, each bounded).
 # On served frames it also moves the sprite HUD to the left edge of the widened view (overlay layers 1-4) and offsets the picture where the game's camera stops (act start and end, locks).
 # Native code is host code: the user approves the exact package identity.
 [mod]
