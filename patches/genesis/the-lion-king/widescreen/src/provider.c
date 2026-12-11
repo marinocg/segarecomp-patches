@@ -23,7 +23,7 @@
  * START, 0x90 OPTIONS), 0xFFFE16 is non-zero while the cursor moves, 0xFFFE9C counts down to the attract demo, and the byte at 0xFFF289 is the level a new game
  * starts at, minus one (the title sets it to 0; the options screen's cheat menu changes it).
  * Guest writes happen only for the options the player chooses: menu options in a level, the level select on the title. With the defaults the provider writes no
- * guest memory. The painted side art is the package's data asset assets/art.lkart (SegaGenesisFeatures::asset), decoded once at init. */
+ * guest memory. The painted side art is the package's data asset assets/art.lkart (SegaGenesisFeatures::asset): requested when a painted screen first appears in a widescreen view, and decoded per screen into one bounded pool (presentation state, never saved). */
 #include <segarecomp_mod_genesis.h>
 #include "src/art.h"
 
