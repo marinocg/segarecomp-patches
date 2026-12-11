@@ -83,6 +83,33 @@ class Lint(unittest.TestCase):
         self.expect(self.bps_project(toml=self.BPS_TOML.replace("bps/game.bps", "src/game.bps"))[0], "bps/ holds the bps-image source and nothing else")
     def test_bps_directory_holds_declared_sources_only(self):
         r, d = self.bps_project(); (d / "bps/extra.bps").write_bytes(b"BPS1"); self.expect(r, "not a declared source file")
+    ASSET_TOML = TOML.replace('[[source]]', '[[source]]\nkind = "asset"\npath = "assets/art.data"\nasset_class = "data"\nformat = "synthetic"\n\n[[source]]', 1)
+    @staticmethod
+    def provenance(d, art=b"", extra=()):
+        import hashlib
+        files = [("assets/art.data", None)] + list(extra)
+        entries = lambda kind: [{"path": rel, "sha256": hashlib.sha256((d / rel).read_bytes()).hexdigest(), **({"category": cat} if cat else {})} for rel, cat in files if (kind == "sources") == (cat is not None) and (d / rel).exists()]
+        (d / "artwork").mkdir(exist_ok=True)
+        (d / "artwork/provenance.json").write_text(json.dumps({"format": 1, "summary": "s", "generation": {"method": "authored"}, "rights": "r", "sources": entries("sources"), "assets": entries("assets")}))
+    def asset_project(self, toml=None, data=b"\1\2\3", provenance=True):
+        r, d = self.project(toml=toml or self.ASSET_TOML); (d / "assets").mkdir(); (d / "assets/art.data").write_bytes(data)
+        if provenance and (d / "assets/art.data").exists(): self.provenance(d)
+        return r, d
+    def test_data_asset_positive(self): self.assertEqual(self.errs(self.asset_project()[0]), [])
+    def test_asset_must_be_data_under_assets_and_bounded(self):
+        self.expect(self.asset_project(toml=self.ASSET_TOML.replace('asset_class = "data"', 'asset_class = "image"'))[0], "only data assets")
+        self.expect(self.asset_project(data=b"\0" * (lint_layout.ASSET_MAX_BYTES + 1))[0], "a data asset is limited")
+        r, d = self.project(toml=self.ASSET_TOML.replace("assets/art.data", "src/art.data")); (d / "src/art.data").write_bytes(b"x"); self.expect(r, "assets/ holds the asset sources and nothing else")
+        r, d = self.asset_project(); (d / "assets/extra.data").write_bytes(b"x"); self.expect(r, "not a declared source file")
+    def test_artwork_and_assets_need_a_current_provenance_record(self):
+        r, d = self.asset_project(provenance=False); self.expect(r, "need a provenance record")
+        r, d = self.asset_project(); (d / "assets/art.data").write_bytes(b"changed"); self.expect(r, "digest differs")
+        r, d = self.asset_project(); (d / "artwork/source").mkdir(); (d / "artwork/source/side.png").write_bytes(b"png"); self.expect(r, "not listed")
+        r, d = self.asset_project(); (d / "artwork/source").mkdir(); (d / "artwork/source/side.png").write_bytes(b"png")
+        self.provenance(d, extra=[("artwork/source/side.png", "ai-generated")]); self.assertEqual(self.errs(r), [])
+        r, d = self.asset_project(); (d / "artwork/source").mkdir(); (d / "artwork/source/side.png").write_bytes(b"png")
+        self.provenance(d, extra=[("artwork/source/side.png", "ripped")]); self.expect(r, "category must be one of")
+        r, d = self.asset_project(); (d / "artwork/notes.txt").write_text("x"); self.provenance(d, extra=[("artwork/notes.txt", "authored")]); self.expect(r, "PNG (with its JSON provenance) only")
     def test_other_binary_kinds_stay_rejected(self):
         self.expect(self.project(toml=TOML.replace("native-c11", "guest-code"))[0], "not accepted in a repository project")
     def test_stray_entry(self):

@@ -1,0 +1,14 @@
+# The Lion King (Genesis, USA/Europe/Japan): typed edits of the widescreen package. The hooks of src/widescreen.asm are placed in the image's unused
+# zero padding before the 32 KiB-aligned data at 0x2B8000 (0x2B6000..0x2B7FFF).
+# The plane-A stream dispatcher's first 6 bytes (MOVE.W 12(A0),D0 + the first word of the next MOVE.W) become JMP (abs.l) hook_dispatch 0x2B6000.
+uej bytes 0x0000188a 3028000c3168 4ef9002b6000
+# The level's initial plane fill draws 22 block columns (352 px) per row; it draws the plane's whole 32 (512 px) so the extended window starts filled.
+uej bytes 0x0000147a 7e15 7e1f
+uej bytes 0x000014c6 7e15 7e1f
+# The sprite builder's object window: an object is drawn when its box's left edge (VDP x) is at most the first bound and its right edge at least
+# the second. They become 0x1FF (screen x 383) and 0x40 (screen x -64): every object that can reach a 2:1 view. Object state is unchanged.
+uej u16 0x00000eb2 0x01bf 0x01ff
+uej u16 0x00000ec4 0x0080 0x0040
+# The sprite builder's MOVE.W D0,4(A3) + ADDQ.W #1,D7 (6 bytes, after a piece's x, y, size and pattern are computed) become JSR (abs.l) hook_piece
+# 0x2B6400: it performs both, parks a piece outside VDP x 1..511 off every line and moves the HUD's pieces below the visible lines.
+uej bytes 0x00000fac 374000045247 4eb9002b6400

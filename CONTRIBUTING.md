@@ -4,7 +4,7 @@ This repository distributes working patches, not experiments. A change is welcom
 
 ## Rules
 
-1. **No commercial content.** Never commit ROMs, firmware, extracted assets, spritesheets, VRAM dumps, frame sequences, disassembly, traces, or other reconstructable game data. CI fails on forbidden file types and private-harness markers.
+1. **No commercial content.** Never commit ROMs, firmware, extracted assets, spritesheets, VRAM dumps, frame sequences, disassembly, traces, or other reconstructable game data, in any format. CI fails on forbidden file types and private-harness markers. Artwork made for a patch (authored, AI-generated or adapted) is the exception, with its provenance record: see the Artwork section of [docs/policy.md](docs/policy.md).
 2. **Exact image identity.** A patch targets exact image SHA-256 digests. Never describe one by title or region alone.
 3. **Only real, working patches.** A patch is publishable only if its archive is valid, its advertised behaviour is backed by real validation evidence, it works against the exact supported image, the supported tooling can verify and install it, its source and payload were reviewed, and its limitations are accurate. Experimental, validation-only or partially implemented packages do not belong here.
 4. **No invented source.** A patch contains only reviewed source and, for a schema 1/2 package, the BPS delta that actually produced it (`source/`). Never add a provider to a BPS-only patch.

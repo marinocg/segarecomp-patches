@@ -1,18 +1,18 @@
 ---
 title: "Mod platform support matrix"
-description: "Imported copy of the product document docs/product/mod-support-matrix.md at revision de311e85f614."
+description: "Imported copy of the product document docs/product/mod-support-matrix.md at revision 06bd8fa1afa3."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/mod-support-matrix.md`](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/mod-support-matrix.md) at segarecomp revision `de311e85f614`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/mod-support-matrix.md`](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/product/mod-support-matrix.md) at segarecomp revision `06bd8fa1afa3`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
-[`mod-support-matrix.json`](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/mod-support-matrix.json) is the machine-readable record of **what modding support exists, per platform and capability, and on what test evidence**. It lives next to the
+[`mod-support-matrix.json`](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/product/mod-support-matrix.json) is the machine-readable record of **what modding support exists, per platform and capability, and on what test evidence**. It lives next to the
 [compatibility ledger](/product/compatibility-ledger/) and is checked by the same gate (`python3 tools/check_product_truth.py`, run by the `product_truth_test` CTest case); there is no separate gate.
 It is a *reporting* document: it never changes the launcher, the build admission rules or any runtime behavior, and contains no commercial-derived data.
 
-The plan behind it is the Modding Platform contract set: [gap inventory](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/architecture/modding-platform-gap-inventory.md), [adapters](/product/mod-platform-adapters/),
+The plan behind it is the Modding Platform contract set: [gap inventory](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/architecture/modding-platform-gap-inventory.md), [adapters](/product/mod-platform-adapters/),
 [schema 3](/product/segapatch-schema-3/), [phases](/product/mod-execution-phases/), [ABI 2](/product/native-sdk-abi-2/), [Luau policy](/product/luau-trust-policy/) and
 [audio](/product/modding-audio-architecture/). **This page implements nothing**: a row's level and its cited tests state what exists.
 
