@@ -221,6 +221,38 @@
    "informed_by": [
     "level 1's 512 x 304 backdrop panorama (plane B, assembled from the game's plane)"
    ]
+  },
+  {
+   "path": "artwork/optional/level5-sunset.left.png",
+   "sha256": "d8e1e5d531f42198bdb9ddcf340341023abad94b43857bb09c7301ac74a37e3f",
+   "size": 32943,
+   "pixels": [
+    128,
+    152
+   ],
+   "category": "ai-generated",
+   "scene": "level 5 (Exile From Canyon): the fixed 320-pixel sunset beyond its ends",
+   "informed_by": [
+    "level 5's sunset rows (plane B, lines 0..151)"
+   ],
+   "used": false,
+   "note": "optional authoring material, not packaged and not used: reduced to the level's palette it lost its gradient and showed bands, so the package mirrors the game's own sunset"
+  },
+  {
+   "path": "artwork/optional/level5-sunset.right.png",
+   "sha256": "75dd1e9491351cc373fd5c306a00e99885f1bfd0ab483bd1d479d92d6e68130a",
+   "size": 32988,
+   "pixels": [
+    128,
+    152
+   ],
+   "category": "ai-generated",
+   "scene": "level 5 (Exile From Canyon): the fixed 320-pixel sunset beyond its ends",
+   "informed_by": [
+    "level 5's sunset rows (plane B, lines 0..151)"
+   ],
+   "used": false,
+   "note": "optional authoring material, not packaged and not used: reduced to the level's palette it lost its gradient and showed bands, so the package mirrors the game's own sunset"
   }
  ],
  "assets": [
@@ -340,14 +372,11 @@
    "reason": "they contain original game images (reference frames, extracted backdrops, the original panorama) and the model's repaint of the original screens"
   },
   {
-   "item": "level 5's generated sunset extension",
-   "reason": "not used: reduced to the level's palette it lost its gradient and showed bands; the package mirrors the game's own sunset instead"
-  },
-  {
    "item": "the original-game reference inputs of scripts/gen_lion_king_art.py (backdrop renders, per-line palettes, recognition signatures)",
    "reason": "original-game material: a maintainer supplies them locally from an authorized copy"
   }
  ],
  "reproduce": "python3 scripts/gen_lion_king_art.py --refs <local references> [--check]: rebuilds assets/art.lkart and src/art.h byte for byte from artwork/source and the local references",
- "rights": "The extension regions were produced by an AI image-generation model from references taken from the original game, and the runtime asset adds original-game pixels (mirrored seam columns, canyon-wall samples) and the game's palettes. Elements of the original game's presentation remain the property of their rights holders, and the AI-generated material may carry third-party rights or terms of the generating service. This record documents provenance only: it does not establish permission to use or redistribute the material; the package licence covers the package's own code and scripts, not third-party rights in the artwork."
+ "rights": "The extension regions were produced by an AI image-generation model from references taken from the original game, and the runtime asset adds original-game pixels (mirrored seam columns, canyon-wall samples) and the game's palettes. Elements of the original game's presentation remain the property of their rights holders, and the AI-generated material may carry third-party rights or terms of the generating service. This record documents provenance only: it does not establish permission to use or redistribute the material; the package licence covers the package's own code and scripts, not third-party rights in the artwork.",
+ "optional": "artwork/optional/ holds generated material that the package does not use (kept for future authoring; never packaged or activated)"
 }

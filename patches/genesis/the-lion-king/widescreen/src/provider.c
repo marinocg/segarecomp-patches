@@ -40,6 +40,7 @@
 #define T_COUNT 0xFE9CU
 #define T_LEVEL 0xF289U
 #define CAM_HANDLER 0x0008B7EEUL
+#define STAMPEDE_HANDLER 0x001B51B6UL   /* the Stampede has no camera object: while its canyon run is in play the word at 0xFFCD36 points at an object with this handler */
 #define T_COUNT_FULL 0x258U   /* the title's own countdown reload */
 #define T_START 0x80U
 #define T_OPTIONS 0x90U
@@ -77,7 +78,6 @@ static uint32_t level_idx;  /* 0 = no level in play, else the level (1..14, the 
 static int32_t cam_x;       /* the camera x (the picture's left world column) at the latest frame end */
 static int32_t level_w;     /* the level width in pixels at the latest frame end */
 static uint32_t last_cam = 0xFFFFFFFFUL;   /* the camera word of the previous frame end (a moving or settled camera of a live object) */
-static uint64_t g_stampede_seen = 0U;       /* the latest frame (+1) whose picture was the Stampede's 256-pixel canyon (it has no camera object); presentation state */
 
 /* The mod state (saved with save states, rewind and replay; reset with the game). */
 typedef struct LionKingModState {
@@ -124,10 +124,10 @@ static uint32_t classify(const SegaModHost *h) {
   const uint32_t p = paused(h);
   level_idx = 0U;
   if (rd(h, CAM_OBJ, 2U, &obj) || rd(h, LEVEL, 2U, &level) || rd(h, LOOP, 2U, &loop) || rd(h, STRIDE, 2U, &stride)) { st.in_level = 0U; return 0U; }
-  if (obj < 0x8000U || obj > 0xFFF0U || rd(h, obj + 4U, 4U, &handler) || rd(h, obj + 8U, 2U, &x) || handler != CAM_HANDLER || level < 1U || level > 14U) {
+  if (obj < 0x8000U || obj > 0xBF70U || rd(h, obj + 4U, 4U, &handler) || rd(h, obj + 8U, 2U, &x) || handler != CAM_HANDLER || level < 1U || level > 14U) {
     last_cam = 0xFFFFFFFFUL;
-    /* the Stampede runs without a camera object: it is in play while its canyon picture was rendered within the last 30 frames (its title card and the title are not) */
-    if (level == 4U && g_stampede_seen != 0U && h->frame + 1U >= g_stampede_seen && h->frame + 1U - g_stampede_seen <= 30U) { st.in_level = 4U; level_idx = 4U; return 0U; }
+    /* the Stampede (guest state only): level 4 and the object 0xFFCD36 points at runs the Stampede's handler; its title card, the life-lost screen and the title do not */
+    if (level == 4U && obj >= 0x8000U && obj <= 0xBF70U && handler == STAMPEDE_HANDLER) { st.in_level = 4U; level_idx = 4U; return 0U; }
     st.in_level = 0U; return 0U;
   }
   (void)p;
@@ -895,7 +895,6 @@ static void provider_render(const SegaModHost *h) {
         stampede = 1U;
         if (features->vdp->read_hscroll(v->vram, v->lines[100].registers, 0U, 100U, &hs) == 0)
           for (k = 0U; k < 3U; ++k) if (hs == k_stampede_scroll[k]) ph = k;   /* an unknown scroll keeps ph = 3: no panel (explicit fallback) */
-        g_stampede_seen = h->frame + 1U;
         rumble_stampede(h, ph, ph != g_stamp_phase ? 1U : 0U);   /* the herd rumbles whatever happens to the art */
         g_stamp_phase = ph;
       } else if (m != 0U)
@@ -924,7 +923,7 @@ static int provider_init(void *state, const SegaModHost *host) {
 
 static void provider_phase(void *state, const SegaModHost *host) {
   (void)state;
-  if (host->phase == SEGA_MOD_PHASE_RESET) { scene_idx = 0U; level_idx = 0U; cam_x = 0; level_w = 0; last_cam = 0xFFFFFFFFUL; g_stampede_seen = 0U; state_reset(); rumble_forget(); }
+  if (host->phase == SEGA_MOD_PHASE_RESET) { scene_idx = 0U; level_idx = 0U; cam_x = 0; level_w = 0; last_cam = 0xFFFFFFFFUL; state_reset(); rumble_forget(); }
   else if (host->phase == SEGA_MOD_PHASE_INPUT) intercept(host);
   else if (host->phase == SEGA_MOD_PHASE_POST_INPUT) post_input(host);
   else if (host->phase == SEGA_MOD_PHASE_FRAME_END) frame_end(host);
@@ -963,7 +962,7 @@ static int provider_load(void *state, const uint8_t *in, uint32_t len) {
       v[10] > 1U || v[11] > 100U || v[12] >= LEVELS || v[13] > 1U || v[14] > 0xFFFFU || v[15] > 15U || v[16] > 14U || v[17] > 1U)
     return 1;
   state_words(v, 0);
-  scene_idx = 0U; level_idx = 0U; last_cam = 0xFFFFFFFFUL; g_stampede_seen = 0U;
+  scene_idx = 0U; level_idx = 0U; last_cam = 0xFFFFFFFFUL;
   rumble_forget();
   return 0;
 }

@@ -441,24 +441,67 @@ class Provider(unittest.TestCase):
         self.assertEqual(layers(out), [])
         self.assertTrue([l for l in out if l.startswith("rumble")], "rumble does not depend on the art")
 
-    def stampede_live(self):
-        """the real Stampede: level 4, no camera object, its 256-pixel canyon picture (scroll of image 0)"""
-        return (["init", "reg 5 7c", "reg 16 1", "width 256", "hscroll -256", "ram %x 2 0" % CAM_OBJ, "ram %x 2 4" % LEVEL, "ram %x 2 3" % HEALTH, "ram %x 2 4" % HEALTH_MAX,
-                 "ram %x 2 3" % LIVES, "margin 96"] + self.frame(1) + self.frame(2))
+    STAMP_OBJ, STAMP_HANDLER = 0x93CE, 0x001B51B6
+
+    def stampede_state(self, handler=None):
+        """the guest state of the Stampede's canyon run: level 4, and the word at 0xFFCD36 pointing at an object running the Stampede's handler (it has no camera object)"""
+        return ["ram %x 2 %x" % (CAM_OBJ, self.STAMP_OBJ), "ram %x 4 %x" % (self.STAMP_OBJ + 4, self.STAMP_HANDLER if handler is None else handler), "ram %x 2 4" % LEVEL,
+                "ram %x 2 3" % HEALTH, "ram %x 2 4" % HEALTH_MAX, "ram %x 2 3" % LIVES]
+
+    def stampede_live(self, picture=True):
+        return (["init", "reg 5 7c", "reg 16 1", "margin 96"] + (["width 256", "hscroll -256"] if picture else []) + self.stampede_state() + self.frame(1) + self.frame(2))
+
+    def pause(self, k):
+        return ["pad 80"] + self.frame(k) + ["ram %x 1 ff" % PAUSE, "pad 0"] + self.frame(k + 1)
 
     def test_the_menu_opens_in_the_real_stampede_without_a_camera_object(self):
-        opened = self.stampede_live() + ["pad 80"] + self.frame(3) + ["ram %x 1 ff" % PAUSE, "pad 0"] + self.frame(4) + self.frame(5)
-        out = self.run_script(opened)
-        self.assertIn(MENU, layers(out), "the Stampede's picture makes it a level in play: Start opens the menu once the game pauses")
-        self.assertIn("0 1 0 24 96 160 0", layers(out), "with the menu at 2:1 the panels keep their canyon band (rows 24..183): the full height does not fit the shared pixel budget")
-        out = self.run_script(self.stampede_live() + self.sat(self.HUD) + ["pad 80"] + self.frame(3) + ["ram %x 1 ff" % PAUSE, "pad 0"] + self.frame(4) + self.frame(5))
-        last = layers(out)[-3:]
-        self.assertEqual(sorted(last), sorted([MENU, "0 1 0 24 96 160 0", "2 1 0 24 96 160 0"]), "the HUD steps aside under the menu on a painted screen; the menu and both panels fit")
+        out = self.run_script(self.stampede_live() + self.pause(3) + self.frame(5))
+        self.assertIn(MENU, layers(out), "the Stampede's guest state makes it a level in play: Start opens the menu once the game pauses")
+        self.assertIn("0 1 0 24 96 160 0", layers(out), "with the menu at 2:1 the panels keep their canyon band (rows 24..183)")
+        self.assertIn("0 1 0 0 96 224 0", layers(self.run_script(self.stampede_live())), "without the menu the panels are full height")
+        out = self.run_script(self.stampede_live() + self.sat(self.HUD) + self.pause(3) + self.frame(5))
+        self.assertEqual(sorted(layers(out)[-3:]), sorted([MENU, "0 1 0 24 96 160 0", "2 1 0 24 96 160 0"]), "the HUD steps aside under the menu on a painted screen; the menu and both panels fit")
         out = self.run_script(self.stampede_live() + self.sat(self.HUD) + self.frame(3))
         self.assertTrue([l for l in layers(out) if l.endswith(" 1") and "128 64" in l], "without the menu the Stampede keeps its HUD")
-        self.assertIn("0 1 0 0 96 224 0", layers(self.run_script(self.stampede_live())), "without the menu the panels are full height")
-        title_card = ["init", "reg 5 7c", "ram %x 2 0" % CAM_OBJ, "ram %x 2 4" % LEVEL, "margin 96"] + self.frame(1) + ["pad 80"] + self.frame(2) + ["ram %x 1 ff" % PAUSE, "pad 0"] + self.frame(3)
-        self.assertNotIn(MENU, layers(self.run_script(title_card)), "level 4 without its canyon picture (its title card) is not a level in play")
+
+    def test_the_stampede_is_classified_from_guest_state_only(self):
+        # entering and leaving: its title card (level 4, another handler) and the life-lost screen are not in play; the run is
+        card = ["init", "reg 5 7c", "margin 96"] + self.stampede_state(handler=0x0008EA90) + self.frame(1) + self.pause(2) + self.frame(4)
+        self.assertNotIn(MENU, layers(self.run_script(card)), "level 4 with another handler (its title card, the life-lost screen) is not in play")
+        enter = card + ["ram %x 1 0" % PAUSE] + self.frame(5) + ["ram %x 4 %x" % (self.STAMP_OBJ + 4, self.STAMP_HANDLER)] + self.frame(6) + self.pause(7)
+        self.assertIn(MENU, layers(self.run_script(enter)), "entering the run: Start opens the menu")
+        leave = self.stampede_live() + ["ram %x 4 %x" % (self.STAMP_OBJ + 4, 0x0008EA90)] + self.frame(3) + self.pause(4)
+        self.assertNotIn(MENU, layers(self.run_script(leave)), "leaving the run: no menu")
+        # rendering history plays no part: no render callback at all (only the gameplay phases), or a canyon picture without the guest state
+        no_render = ["init", "reg 5 7c"] + self.stampede_state() + ["frame 1", "phase input", "phase post-input", "phase frame-end", "pad 80", "frame 2", "phase input", "phase post-input",
+                     "phase frame-end", "ram %x 1 ff" % PAUSE, "pad 0", "frame 3", "phase input", "phase post-input", "phase frame-end"] + self.frame(4)
+        self.assertIn(MENU, layers(self.run_script(no_render)), "the gameplay phases alone classify the run (no render callback before the pause)")
+        picture_only = ["init", "reg 5 7c", "reg 16 1", "width 256", "hscroll -256", "margin 96", "ram %x 2 0" % CAM_OBJ, "ram %x 2 4" % LEVEL] + self.frame(1) + self.frame(2) + self.pause(3) + self.frame(5)
+        self.assertNotIn(MENU, layers(self.run_script(picture_only)), "a canyon picture without the guest state is not in play")
+
+    def test_the_stampede_menu_and_options_survive_save_load_and_replay(self):
+        script = self.stampede_live() + self.pause(3) + self.press(DOWN, 5) + self.press(DOWN, 7) + self.press(DOWN, 9) + self.press(A, 11) + ["save"]   # INFINITE LIVES on, menu open
+        out = self.run_script(script)
+        blob = [l for l in out if l.startswith("state")][-1].split()[1:]
+        self.assertEqual(int("".join(blob[36:40]), 16), 1, "INFINITE LIVES is on in the saved state")
+        self.assertEqual(int("".join(blob[4:8]), 16), 1, "the menu is open in the saved state")
+        # load into a fresh session (no rendering history): the next gameplay frames keep the menu and the option, and resume works
+        after = ["init", "reg 5 7c"] + self.stampede_state() + ["ram %x 1 ff" % PAUSE, "load " + " ".join(blob)] + ["frame 20", "phase input", "phase post-input", "phase frame-end"] + self.frame(21)
+        out = self.run_script(after)
+        self.assertIn(MENU, layers(out), "after a load the menu is shown again (mod state), with no rendering history")
+        out = self.run_script(after + ["pad %x" % B] + self.frame(22) + ["pad 0", "ram %x 1 0" % PAUSE] + self.frame(23) + ["ram %x 2 2" % LIVES] + self.frame(24))
+        self.assertIn("setpad 1 80", out, "B resumes with the game's own Start")
+        self.assertIn("write %x 2 3" % LIVES, out, "INFINITE LIVES works in the Stampede after the load (a loss is written back)")
+        # replay: the same inputs give the same outputs, and a load in the middle (rewind) continues exactly like the uninterrupted run
+        tail = self.press(UP, 13) + self.press(A, 15) + self.frame(17)
+        a = self.run_script(script + tail)
+        self.assertEqual(a, self.run_script(script + tail), "deterministic")
+        rewound = self.run_script(["init", "reg 5 7c", "reg 16 1", "width 256", "hscroll -256", "margin 96"] + self.stampede_state() + ["ram %x 1 ff" % PAUSE, "load " + " ".join(blob)] + tail)
+        mark = lambda o: [l for l in o[o.index("state " + " ".join(blob)) + 1:]] if ("state " + " ".join(blob)) in o else o
+        cont = [l for l in mark(a) if not l.startswith(("asset-request",))]
+        self.assertGreater(len([l for l in cont if l.startswith(("lbitmap", "bitmap", "setpad"))]), 6, "the compared continuation draws and drives input")
+        self.assertEqual(cont, [l for l in rewound if not l.startswith(("asset-request", "load", "init"))],
+                         "a run restored from the state continues exactly like the uninterrupted one")
 
     def test_level_select_start_rumbles(self):
         out = self.run_script(self.title(0xA0) + ["echo MARK", "pad %x" % START] + self.title_frame(3, 0x24E) + ["pad 0"] + self.title_frame(4, 0x24D))
