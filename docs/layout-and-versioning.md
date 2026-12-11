@@ -20,6 +20,7 @@ schema 3 / native ABI 2 (source-based mod)       schema 1 / 2 (BPS delta, option
 ├── src/ scripts/ edits/      declared sources   ├── source/
 ├── bps/                      optional: one BPS delta (bps-image)
 ├── assets/                   optional: data assets (asset, class data)
+├── artwork/                  optional: retained artwork (PNG, never packaged) + provenance.json
 ├── tests/                    optional           │   ├── <package-id>.bps            BPS delta that produced the package (<= 4 KiB, no game content)
 └── package.json              once a version     │   ├── <package-id>.manifest.json  the exact manifest shipped in the package
                               was recorded       │   └── provider.c                  only for schema 2; SHA-256 = native source digest

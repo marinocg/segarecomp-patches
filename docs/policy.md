@@ -27,10 +27,35 @@ Rules that follow:
 | `docs/` and `site/src/content/docs/` prose | MPL-2.0 (the repository default) | A separate documentation licence (for example CC-BY-4.0) is **not** adopted; adopting one is a maintainer decision recorded here first. |
 | `patches/<platform>/<game>/<patch>/source/provider.c` (schema 2) and `.../src/*` (schema 3) | The licence the package declares (`package.json` / `mod.toml`) (`MIT` or `MPL-2.0`); text in `LICENSES/MIT.txt` or `LICENSE` | Never relicense a provider because the repository is MPL-2.0 (CONTRIBUTING rule 5). |
 | `patches/<platform>/<game>/<patch>/source/*.bps` | Covered by the package licence; contains no game content | See [publication restrictions](publication-restrictions.md). |
+| `patches/<platform>/<game>/<patch>/artwork/` and `.../assets/` (retained artwork and runtime assets) | The licence the package declares, for the rights its authors hold; see Artwork above and the patch's `artwork/provenance.json` | Third-party rights in original-game elements and generating-service terms are not licensed by this repository |
 | `site/public/fonts/Silkscreen-*.ttf` | SIL Open Font License 1.1 (`LICENSES/Silkscreen-OFL.txt`) | Used for headings and labels of the documentation site; copied unmodified from the product launcher assets. |
 | Imported product documentation under `site/src/content/docs/product/` | MPL-2.0 per the product repository | The product repository stays authoritative; see [docs/product-docs.md](product-docs.md). |
 
 Commercial games, firmware and assets are never covered by any licence here because they are never committed.
+
+## Artwork
+
+Enhanced patches may carry artwork made for them (for example painted margins for a widescreen view). The maintainer approves retaining such artwork in this
+repository, under these rules:
+
+| Category | Retained? |
+|---|---|
+| Original game images, ROMs, BIOS, firmware, frame captures, VRAM or tile dumps, and bulk extracted game assets (backdrops, sprite sheets, palettes, audio) | **Never.** Converting them into another format (re-encoding, palette indices, compression) does not change this. |
+| **Authored** artwork: drawn or painted for the patch without copying game pixels | Yes, with a provenance record. |
+| **AI-generated** artwork created for the patch, including from references to the original game | Yes, with a provenance record that names the generation method and the references that informed it. |
+| **Adapted** artwork that references, extends or incorporates limited elements of the original game's presentation (for example seams blended with a few mirrored edge pixels, or samples of a wall texture) | Yes, with a provenance record that states exactly which original-game elements it contains and how they were used. |
+| **Runtime-ready representations** of the above (for example run-length coded palette-index strips in a data asset) | Yes, listed in the same record with the transformations that produced them. |
+
+A project that retains artwork or ships data assets keeps them in two places: `artwork/` (retained authoring artwork, PNG, never packaged) with the record
+`artwork/provenance.json`, and `assets/` (the runtime assets declared in `mod.toml`, packaged). The record lists every file of both with its SHA-256, the
+category of each source, how it was generated, which original-game references informed it, every transformation applied, which material contains adapted
+original-game elements, what was deliberately not retained, and a rights statement. `scripts/lint_layout.py` fails when a file is missing from the record or
+its digest differs. Transformations are reproducible from versioned scripts in `scripts/`; inputs that are original-game material (reference renders,
+palettes) are supplied locally by the maintainer and never committed, and neither is a reference kit handed to a generator.
+
+Retention follows a review of the applicable rights and distribution requirements by the maintainer. The record documents provenance: it does **not**
+establish permission, and it never describes adapted material as free of game-derived content. The package licence covers the patch's own code, scripts and
+artwork to the extent the authors hold rights in them, not third-party rights in elements of the original game or terms attached to a generating service.
 
 ## Secret scan and forbidden files
 

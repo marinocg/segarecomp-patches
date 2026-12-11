@@ -625,11 +625,20 @@ static int scenery_backdrop(const SegaGenesisRenderApi *r, const SegaGenesisFeat
  * game loops three canyon images, and each has its own pair of panels in which the painted walls slide toward the vanishing point with the picture. */
 #define STILL_SIDE 64
 #define STAMP_SIDE 96
-static uint8_t g_still[LK_STILLS][2][STILL_SIDE * 224];
-static uint8_t g_stamp[3][2][STAMP_SIDE * 224];   /* the Stampede's panels, one pair per canyon image */
-static uint8_t g_pano[2][LK_PANO_EXT * LK_PANO_ROWS];
-static uint32_t g_art_ok;   /* 1 once every strip decoded, 2 = the asset is missing or damaged (no side art is drawn) */
-static uint32_t g_stamp_phase;   /* the Stampede's canyon image of the latest rendered frame */
+/* The art is decoded lazily, one scene's group at a time, into one pool sized for the largest group (the Stampede's three phases): a still screen (group 0..4) uses
+ * two strips, the Stampede (group 5) six, level 1's panorama (group 6) two. A screen change to another group decodes that group once; the same group is never decoded
+ * again while it stays current. The pool is presentation state: it is neither saved nor restored (a loaded state simply decodes what its first frame needs). */
+#define GROUP_STAMPEDE LK_STILLS
+#define GROUP_PANO (LK_STILLS + 1U)
+#define GROUP_NONE 0xFFU
+#define ART_POOL (3U * 2U * STAMP_SIDE * 224U)
+static uint8_t g_art[ART_POOL];
+static uint32_t g_art_group = GROUP_NONE;   /* the group the pool holds */
+static uint32_t g_art_blob;                 /* 0 = not requested yet, 1 = the asset and its chunk table are valid, 2 = unavailable (no side art at all this session) */
+static uint32_t g_art_bad;                  /* groups whose chunks failed to decode (never retried) */
+static const uint8_t *g_blob;
+static uint32_t g_blob_size;
+static uint32_t g_stamp_phase = 3U;         /* the Stampede's canyon image of the latest rendered frame (3 = none or unknown) */
 #define SIDE_MAX 128
 static uint8_t g_side[2][SIDE_MAX * 224 * 4];
 static uint8_t g_cover[224][2 * SIDE_MAX];   /* sprite pixels in the margins, per line: [0, 128) left of the picture, [128, 256) right of it */
@@ -665,23 +674,45 @@ static int art_chunk(const uint8_t *blob, uint32_t size, uint32_t index, uint8_t
   return rle_decode(blob + off, len, dst, cap);
 }
 
-static void art_init(const SegaModHost *h) {
-  const SegaGenesisFeatures *f = (const SegaGenesisFeatures *)h->platform_features;
-  const uint8_t *blob = NULL;
-  uint32_t size = 0U, k, bad = 0U;
-  if (g_art_ok != 0U) return;
-  if (f == NULL || f->size < sizeof(SegaGenesisFeatures) || f->asset == NULL || f->asset(LK_ART_PATH, &blob, &size) != SEGA_MOD_OK || blob == NULL || size < 8U + 8U * LK_ART_CHUNKS ||
-      blob[0] != 'L' || blob[1] != 'K' || blob[2] != 'A' || blob[3] != '1' || rd32(blob + 4U) != LK_ART_CHUNKS) { g_art_ok = 2U; return; }
-  for (k = 0U; k < LK_STILLS; ++k) {
-    const LkStill *t = &k_stills[k];
-    if (t->side != STILL_SIDE || t->rows != 224U) { bad = 1U; continue; }
-    bad |= (uint32_t)art_chunk(blob, size, t->left, g_still[k][0], STILL_SIDE * 224U) | (uint32_t)art_chunk(blob, size, t->right, g_still[k][1], STILL_SIDE * 224U);
+/* host.log is optional: a diagnostic is written only when it was granted. */
+static void note(const SegaModHost *h, const char *text) {
+  uint32_t n = 0U;
+  if (sega_mod_is_granted(h, SEGA_MOD_CAP_HOST_LOG) == 0) return;
+  while (text[n] != 0) ++n;
+  h->log(text, n);
+}
+
+/* The decoded strips of `group` (laid out left, right; the Stampede phase p at p * 2 * STAMP_SIDE * 224), or NULL when the art is unavailable. The asset is requested
+ * the first time any group is needed: before that nothing is loaded or decoded. */
+static const uint8_t *art_group(const SegaModHost *h, uint32_t group) {
+  uint32_t k, bad = 0U;
+  if (group == g_art_group) return g_art;
+  if (group > GROUP_PANO || (g_art_bad & (1U << group)) != 0U) return NULL;
+  if (g_art_blob == 0U) {
+    const SegaGenesisFeatures *f = (const SegaGenesisFeatures *)h->platform_features;
+    g_art_blob = 2U;
+    if (f == NULL || f->size < sizeof(SegaGenesisFeatures) || f->asset == NULL) note(h, "lion-king: side art unavailable (no asset support)");
+    else if (f->asset(LK_ART_PATH, &g_blob, &g_blob_size) != SEGA_MOD_OK || g_blob == NULL) note(h, "lion-king: side art unavailable (the art asset could not be loaded)");
+    else if (g_blob_size < 8U + 8U * LK_ART_CHUNKS || g_blob[0] != 'L' || g_blob[1] != 'K' || g_blob[2] != 'A' || g_blob[3] != '1' || rd32(g_blob + 4U) != LK_ART_CHUNKS)
+      note(h, "lion-king: side art unavailable (the art asset is not LKA1 with the expected chunk table)");
+    else g_art_blob = 1U;
   }
-  bad |= LK_STAMP_SIDE != STAMP_SIDE ? 1U : 0U;
-  for (k = 0U; k < 3U; ++k)
-    bad |= (uint32_t)art_chunk(blob, size, k_stampede[k].left, g_stamp[k][0], STAMP_SIDE * 224U) | (uint32_t)art_chunk(blob, size, k_stampede[k].right, g_stamp[k][1], STAMP_SIDE * 224U);
-  bad |= (uint32_t)art_chunk(blob, size, LK_PANO1_L, g_pano[0], LK_PANO_EXT * LK_PANO_ROWS) | (uint32_t)art_chunk(blob, size, LK_PANO1_R, g_pano[1], LK_PANO_EXT * LK_PANO_ROWS);
-  g_art_ok = bad == 0U ? 1U : 2U;
+  if (g_art_blob != 1U) return NULL;
+  g_art_group = GROUP_NONE;   /* the pool is being replaced */
+  if (group < LK_STILLS) {
+    const LkStill *t = &k_stills[group];
+    bad = t->side != STILL_SIDE || t->rows != 224U ? 1U : (uint32_t)(art_chunk(g_blob, g_blob_size, t->left, g_art, STILL_SIDE * 224U) | art_chunk(g_blob, g_blob_size, t->right, g_art + STILL_SIDE * 224U, STILL_SIDE * 224U));
+  } else if (group == GROUP_STAMPEDE) {
+    bad = LK_STAMP_SIDE != STAMP_SIDE ? 1U : 0U;
+    for (k = 0U; k < 3U && bad == 0U; ++k)
+      bad |= (uint32_t)(art_chunk(g_blob, g_blob_size, k_stampede[k].left, g_art + k * 2U * STAMP_SIDE * 224U, STAMP_SIDE * 224U) |
+                        art_chunk(g_blob, g_blob_size, k_stampede[k].right, g_art + (k * 2U + 1U) * STAMP_SIDE * 224U, STAMP_SIDE * 224U));
+  } else {
+    bad = (uint32_t)(art_chunk(g_blob, g_blob_size, LK_PANO1_L, g_art, LK_PANO_EXT * LK_PANO_ROWS) | art_chunk(g_blob, g_blob_size, LK_PANO1_R, g_art + LK_PANO_EXT * LK_PANO_ROWS, LK_PANO_EXT * LK_PANO_ROWS));
+  }
+  if (bad != 0U) { g_art_bad |= 1U << group; note(h, "lion-king: side art of one screen left out (a damaged chunk)"); return NULL; }
+  g_art_group = group;
+  return g_art;
 }
 
 static uint32_t nt_word(const SegaGenesisFrameView *v, uint32_t base, uint32_t col, uint32_t row) {
@@ -712,11 +743,15 @@ static int still_match(const SegaGenesisFrameView *v, const SegaGenesisVdpHelper
 }
 
 /* Two layers at the presentation's left and right edges, each as wide as the margin (at most the strip): the strip columns nearest the picture. */
-static void draw_still(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const uint8_t *ldata, const uint8_t *rdata, uint32_t side) {
-  uint32_t m = 0U, y, x;
-  if (r->view_margin(&m) != 0 || m == 0U) return;
+static uint32_t g_budget_noted;
+
+static void draw_still(const SegaModHost *h, const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const uint8_t *ldata, const uint8_t *rdata, uint32_t side, uint32_t m) {
+  uint32_t y, x;
   if (m > side) m = side;
-  if (layers_fit(2U, 2U * m * 224U) == 0) return;
+  if (layers_fit(2U, 2U * m * 224U) == 0) {
+    if (g_budget_noted == 0U) { g_budget_noted = 1U; note(h, "lion-king: side art left out of a frame (the overlay layer budget is used by the HUD and the menu)"); }
+    return;
+  }
   for (y = 0U; y < 224U; ++y) {
     const uint8_t *cram = v->lines[y < v->line_count ? y : v->line_count - 1U].cram;
     for (x = 0U; x < m; ++x) {
@@ -765,14 +800,16 @@ static void sprite_cover(const SegaGenesisFrameView *v) {
 /* Level 1: beyond its backdrop panorama (plane B x < 0 or >= LK_PANO_W) the margins show the painted panorama wherever plane A and the sprites are
  * transparent. Drawn into two layers at the presentation's edges that also carry the WIDE HUD (the HUD's own layers are not used then), so the layer
  * count and the shared pixel budget hold. Returns 1 when drawn (the HUD is then drawn too). */
-static int draw_pano(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t left, int32_t right) {
+static int draw_pano(const SegaModHost *h, const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t left, int32_t right) {
   const uint16_t *reg = v->lines[100].registers;
   const uint32_t base_a = ((uint32_t)reg[2] & 0x38U) << 10U;
   const int32_t hud_w = st.hud == HUD_WIDE ? 96 : 0, wl = left > hud_w ? left : hud_w, wr = right > hud_w ? right : hud_w;
   int32_t va = 0, vb = 0, y, x;
   uint32_t i, k;
-  if (g_art_ok != 1U || left < 0 || right < 0 || wl > SIDE_MAX || wr > SIDE_MAX || (reg[16] & 0x33U) != 0x01U || v->line_count < 224U) return 0;
+  const uint8_t *pano;
+  if (left < 0 || right < 0 || wl > SIDE_MAX || wr > SIDE_MAX || (reg[16] & 0x33U) != 0x01U || v->line_count < 224U) return 0;
   if (layers_fit(2U, (uint32_t)(wl + wr) * 224U) == 0) return 0;
+  if ((pano = art_group(h, GROUP_PANO)) == NULL) return 0;
   if (vdp->vscroll_is_per_column(reg) != 0 || vdp->read_vscroll(v->lines[100].vsram, reg, 0U, 0U, &va) != 0 || vdp->read_vscroll(v->lines[100].vsram, reg, 1U, 0U, &vb) != 0) return 0;
   for (k = 0U; k < (uint32_t)wl * 224U * 4U; ++k) g_side[0][k] = 0U;
   for (k = 0U; k < (uint32_t)wr * 224U * 4U; ++k) g_side[1][k] = 0U;
@@ -796,7 +833,7 @@ static int draw_pano(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *
         if (d[3] != 0U || (pb >= 0 && pb < LK_PANO_W) || pb < -LK_PANO_EXT || pb >= LK_PANO_W + LK_PANO_EXT || row < 0 || row >= LK_PANO_ROWS) continue;
         if (cov >= 0 && cov < 2 * SIDE_MAX && g_cover[y][cov] != 0U) continue;
         if (plane_pixel(v, base_a, sx - ha, y + va) != 0U) continue;
-        idx = pb < 0 ? g_pano[0][row * LK_PANO_EXT + pb + LK_PANO_EXT] : g_pano[1][row * LK_PANO_EXT + pb - LK_PANO_W];
+        idx = pb < 0 ? pano[row * LK_PANO_EXT + pb + LK_PANO_EXT] : pano[LK_PANO_EXT * LK_PANO_ROWS + row * LK_PANO_EXT + pb - LK_PANO_W];
         if (vdp->cram_rgb(cram, idx, d) != 0) continue;
         d[3] = 0xFFU;
       }
@@ -832,20 +869,29 @@ static void provider_render(const SegaModHost *h) {
     uint32_t k, pano = 0U;
     find_pieces(v);
     if (scene_idx == 1U && g_view_margin != 0 && st.hud != HUD_CLASSIC && st.menu == 0U)
-      pano = (uint32_t)draw_pano(render, v, features->vdp, g_view_left, 2 * g_view_margin - g_view_left);
+      pano = (uint32_t)draw_pano(h, render, v, features->vdp, g_view_left, 2 * g_view_margin - g_view_left);
     if (pano == 0U && st.hud != HUD_OFF && g_piece_count != 0U) draw_hud(render, v, features->vdp, st.menu);
     if (st.menu != 0U) draw_menu(h, render);
-    if (scene_idx == 0U && g_art_ok == 1U) {
-      if (frame_level(v) == 4U && v->width == 256U) {   /* the Stampede: the panels of the canyon image plane A's scroll shows (phase 0 for any other scroll) */
+    if (scene_idx == 0U) {
+      uint32_t m = 0U;
+      const uint8_t *art;
+      if (render->view_margin(&m) != 0) m = 0U;   /* 0: the original picture alone; no art is loaded or decoded for it */
+      if (frame_level(v) == 4U && v->width == 256U) {   /* the Stampede: the panels of the canyon image plane A's scroll shows; an unknown scroll draws no panel */
         int32_t hs = 0;
-        uint32_t ph = 0U;
+        uint32_t ph = 3U;
         if (features->vdp->read_hscroll(v->vram, v->lines[100].registers, 0U, 100U, &hs) == 0)
           for (k = 0U; k < 3U; ++k) if (hs == k_stampede_scroll[k]) ph = k;
-        draw_still(render, v, features->vdp, g_stamp[ph][0], g_stamp[ph][1], STAMP_SIDE);
-        rumble_stampede(h, ph, ph != g_stamp_phase ? 1U : 0U);
+        rumble_stampede(h, ph, ph != g_stamp_phase ? 1U : 0U);   /* the herd rumbles whatever happens to the art */
         g_stamp_phase = ph;
+        if (m != 0U && ph < 3U && (art = art_group(h, GROUP_STAMPEDE)) != NULL)
+          draw_still(h, render, v, features->vdp, art + ph * 2U * STAMP_SIDE * 224U, art + (ph * 2U + 1U) * STAMP_SIDE * 224U, STAMP_SIDE, m);
       }
-      else for (k = 0U; k < LK_STILLS; ++k) if (still_match(v, features->vdp, &k_stills[k]) != 0) { draw_still(render, v, features->vdp, g_still[k][0], g_still[k][1], STILL_SIDE); break; }
+      else if (m != 0U)
+        for (k = 0U; k < LK_STILLS; ++k)
+          if (still_match(v, features->vdp, &k_stills[k]) != 0) {
+            if ((art = art_group(h, k)) != NULL) draw_still(h, render, v, features->vdp, art, art + STILL_SIDE * 224U, STILL_SIDE, m);
+            break;
+          }
     }
   }
   g_view_left = 0; g_view_margin = 0;
@@ -854,8 +900,7 @@ static void provider_render(const SegaModHost *h) {
 static int provider_init(void *state, const SegaModHost *host) {
   (void)state;
   if (host->platform != SEGA_MOD_PLATFORM || host->platform_features == NULL) return 1;
-  state_reset();   /* the defaults (RUMBLE on) hold before the first reset too */
-  art_init(host);   /* a missing or damaged art asset leaves the side art out; everything else works */
+  state_reset();   /* the defaults (RUMBLE on) hold before the first reset too; the art is loaded only when a screen first needs it */
   return 0;
 }
 

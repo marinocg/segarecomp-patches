@@ -57,7 +57,8 @@ HARNESS = P.HARNESS.replace(
     "  for (j = 0; j < h; ++j) for (i = 0; i < w; ++i) { const uint8_t *q = px + j * stride + i * 4U; if (q[3] != 0U) { ++n; sum += q[0] + q[1] + q[2]; } }\n"
     "  printf(\"bitmap %d %d %u %u %u %u\\n\", x, y, w, h, n, sum); return 0; }\n"
     "static uint8_t *asset_data; static uint32_t asset_size;\n"
-    "static int a_asset(const char *path, const uint8_t **d, uint32_t *n) { if (path == NULL || d == NULL || n == NULL || asset_data == NULL || strcmp(path, \"assets/art.lkart\") != 0) return SEGA_MOD_E_RANGE; *d = asset_data; *n = asset_size; return SEGA_MOD_OK; }\n"
+    "static int a_asset(const char *path, const uint8_t **d, uint32_t *n) { printf(\"asset-request %s\\n\", path != NULL ? path : \"(null)\"); if (path == NULL || d == NULL || n == NULL) return SEGA_MOD_E_RANGE;\n"
+    "  if (strcmp(path, \"assets/art.lkart\") != 0) return SEGA_MOD_E_ASSET_UNDECLARED; if (asset_data == NULL) return SEGA_MOD_E_ASSET_MISSING; *d = asset_data; *n = asset_size; return SEGA_MOD_OK; }\n"
     "static int a_rumble(uint32_t port, uint32_t low, uint32_t high, uint32_t ms) { if (port != 1U || low > 65535U || high > 65535U || ms > 2000U) { printf(\"BAD-RUMBLE\\n\"); return SEGA_MOD_E_RANGE; } printf(\"rumble %u %u %u %u\\n\", port, low, high, ms); return SEGA_MOD_OK; }\n"
     "static void commit(void)", 1).replace(
     "api.scenery_window = a_window;", "api.scenery_window = a_window; api.scenery_generic_rows = a_generic; api.overlay_layer_bitmap = a_lbitmap; api.overlay_bitmap = a_bitmap;\n"
@@ -77,6 +78,7 @@ HARNESS = P.HARNESS.replace(
     "    else if (strncmp(line, \"asset \", 6) == 0) { FILE *f; line[strcspn(line, \"\\n\")] = 0; f = fopen(line + 6, \"rb\"); free(asset_data); asset_data = NULL; asset_size = 0U;\n"
     "      if (f != NULL) { asset_data = (uint8_t *)malloc(1u << 20); if (asset_data != NULL) asset_size = (uint32_t)fread(asset_data, 1, 1u << 20, f); fclose(f); } }\n"
     "    else if (strncmp(line, \"noasset\", 7) == 0) { free(asset_data); asset_data = NULL; asset_size = 0U; }\n"
+    "    else if (strncmp(line, \"grantlog\", 8) == 0) host.granted[0] |= 1ULL << SEGA_MOD_CAP_HOST_LOG;\n"
     "    else if (sscanf(line, \"pad2 %x\", &a) == 1) pad2 = a;", 1)
 assert "a_asset" in HARNESS and "asset " in HARNESS
 assert "a_lbitmap;" in HARNESS and "features.frame = " in HARNESS and "hscrollb" in HARNESS
@@ -406,8 +408,38 @@ class Provider(unittest.TestCase):
         tmp = self.tmp / "damaged.bin"
         tmp.write_bytes(blob[:-1])
         out = self.run_script(["asset " + str(tmp)] + self.still_frame(sig))
-        self.assertEqual(layers(out), [], "a truncated asset is refused whole (bounds-checked), never half drawn")
+        self.assertEqual(len(layers(out)), 2, "a cut in the last chunk (level 1's panorama) leaves the title's chunks intact: decoding is per screen")
+        tmp.write_bytes(blob[:8 + 8 * n + 10])
+        out = self.run_script(["asset " + str(tmp)] + self.still_frame(sig))
+        self.assertEqual(layers(out), [], "a chunk that does not fit the asset is refused whole (bounds-checked), never half drawn")
         self.assertTrue(damaged.is_file())
+
+    def test_the_art_is_loaded_and_decoded_only_when_a_screen_needs_it(self):
+        sig = self.still_sigs()[0][5]
+        out = self.run_script(self.frames(self.world(2), n=3))
+        self.assertFalse([l for l in out if l.startswith("asset-request")], "init and a level without painted art never request the asset")
+        out = self.run_script(self.still_frame(sig, extra=()) + self.frame(2) + self.frame(3))
+        self.assertEqual([l for l in out if l.startswith("asset-request")], ["asset-request assets/art.lkart"], "the title requests the asset once, on its first frame")
+        frame = self.still_frame(sig)
+        original = [l if not l.startswith("margin") else "margin 0" for l in frame]
+        out = self.run_script(original + self.frame(2))
+        self.assertFalse([l for l in out if l.startswith("asset-request")] + layers(out), "at the original aspect nothing is loaded or drawn")
+
+    def test_a_missing_asset_is_reported_once_and_left_out(self):
+        sig = self.still_sigs()[0][5]
+        out = self.run_script(["noasset", "grantlog"] + self.still_frame(sig) + self.frame(2) + self.frame(3))
+        self.assertEqual(layers(out), [])
+        self.assertEqual([l for l in out if l.startswith("log ")], ["log lion-king: side art unavailable (the art asset could not be loaded)"], "one diagnostic, never retried per frame")
+        self.assertEqual(len([l for l in out if l.startswith("asset-request")]), 1)
+
+    def test_the_stampede_unknown_scroll_and_missing_art_keep_the_herd(self):
+        base = ["init", "reg 5 7c"] + self.world(4) + ["ram %x 2 3" % HEALTH, "ram %x 2 4" % HEALTH_MAX, "ram %x 2 3" % LIVES, "width 256", "reg 16 1", "margin 96"]
+        out = self.run_script(base + ["hscroll -100"] + self.frame(1) + self.frame(2))
+        self.assertEqual(layers(out), [], "an unknown canyon scroll draws no panel (explicit fallback)")
+        self.assertTrue([l for l in out if l.startswith("rumble")], "the herd still rumbles")
+        out = self.run_script(["noasset"] + base + ["hscroll -256"] + self.frame(1) + self.frame(2))
+        self.assertEqual(layers(out), [])
+        self.assertTrue([l for l in out if l.startswith("rumble")], "rumble does not depend on the art")
 
     def test_level_select_start_rumbles(self):
         out = self.run_script(self.title(0xA0) + ["echo MARK", "pad %x" % START] + self.title_frame(3, 0x24E) + ["pad 0"] + self.title_frame(4, 0x24D))
@@ -505,7 +537,7 @@ class Provider(unittest.TestCase):
             return tuple(int(l.split()[6]) for l in out if l.startswith("bitmap"))
         phases = [sums(hs) for hs in (-256, -512, 0)]
         self.assertEqual(len(set(phases)), 3, "three different pairs of panels")
-        self.assertEqual(sums(128), phases[0], "an unknown scroll shows the first image's panels")
+        self.assertEqual(sums(128), (), "an unknown scroll shows no panel (explicit safe fallback)")
 
     def test_level_1_paints_its_backdrop_beyond_the_panorama_where_plane_a_is_transparent(self):
         base = ["init", "reg 2 38", "reg 4 6", "reg 16 1", "hscroll %d" % sx(-600), "hscrollb 0", "vscrollb 0"] + self.world(1, cam=600)
@@ -546,7 +578,8 @@ class Manifest(unittest.TestCase):
         self.assertEqual(m["geometry"]["aspect_max"], "2:1")
         self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "comfort"})
         self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram",
-                                                           "output.rumble", "overlay.rgba", "scenery.words", "state.mod"])
+                                                           "overlay.rgba", "scenery.words", "state.mod"])
+        self.assertEqual(sorted(m["capabilities"]["optional"]), ["host.log", "output.rumble"], "rumble and the art diagnostics are optional extras")
         self.assertNotIn("hook", m)
         self.assertEqual(m["abi"], {"native": 2, "minor": 7}, "minor 7: SegaGenesisFeatures::asset (the side art) and ::rumble")
         self.assertEqual(m["state"]["schema"], 2, "the mod state gained the RUMBLE option")

@@ -1,0 +1,353 @@
+{
+ "format": 1,
+ "subject": "The Lion King widescreen package: painted side panels and the Pridelands panorama extension",
+ "summary": "Side artwork for screens the game draws no scenery beside. The extensions were AI-generated from a maintainer-provided reference kit, then adapted to the game: seams blended with mirrored original-game pixels, the Stampede's animated walls built with samples of the game's own canyon wall, and every pixel reduced to the game's own palette. The runtime asset therefore contains adapted original-game elements; it is not described as free of game-derived material.",
+ "generation": {
+  "method": "AI image generation",
+  "tool": "an image-generation model chosen by the maintainer (the model and its version were not recorded)",
+  "date": "2026-12-10",
+  "input": "a maintainer-provided reference kit (lion-king-art-kit): per screen a reference frame, the backdrop alone, a canvas with transparent margins and a mask, plus written instructions; the kit itself is not retained because it holds original game images",
+  "delivered": {
+   "file": "lion-king-art-kit-filled.zip",
+   "sha256": "4f6a9feebd53e45c00a39509b3a570e9f61219cebe24d7d45252aeb14ef6df17",
+   "retained": "only the extension regions listed under sources"
+  }
+ },
+ "sources": [
+  {
+   "path": "artwork/source/title.left.png",
+   "sha256": "af9e1a9fed1fe82aa96b44267143b566963e942c0d1fdf0e76b9698d716a0c54",
+   "size": 23134,
+   "pixels": [
+    64,
+    224
+   ],
+   "category": "ai-generated",
+   "scene": "title backdrop: the title, the intro (Rafiki raising Simba), the options screen and the cheat menu share it",
+   "informed_by": [
+    "the title screen as the game shows it (reference frame)",
+    "its backdrop planes without sprites (Pride Rock at sunrise)"
+   ]
+  },
+  {
+   "path": "artwork/source/title.right.png",
+   "sha256": "376412906e540e2bbc697c66ab4349e6eba8e1882108fbed40e9a78cec2b82ce",
+   "size": 18974,
+   "pixels": [
+    64,
+    224
+   ],
+   "category": "ai-generated",
+   "scene": "title backdrop: the title, the intro (Rafiki raising Simba), the options screen and the cheat menu share it",
+   "informed_by": [
+    "the title screen as the game shows it (reference frame)",
+    "its backdrop planes without sprites (Pride Rock at sunrise)"
+   ]
+  },
+  {
+   "path": "artwork/source/bug-toss.left.png",
+   "sha256": "f2bc51ba01c6da2eb13ccf2eef9ea6147edf0ada909bacdaf9ac4399bf0081bf",
+   "size": 29154,
+   "pixels": [
+    64,
+    224
+   ],
+   "category": "ai-generated",
+   "scene": "bonus game Bug Toss (level 11)",
+   "informed_by": [
+    "the Bug Toss screen (reference frame)",
+    "its backdrop planes without sprites"
+   ]
+  },
+  {
+   "path": "artwork/source/bug-toss.right.png",
+   "sha256": "a31dbb575fb380b49867d81c7a67dd606beb971b86f48ed7a41006e38b5dd530",
+   "size": 29107,
+   "pixels": [
+    64,
+    224
+   ],
+   "category": "ai-generated",
+   "scene": "bonus game Bug Toss (level 11)",
+   "informed_by": [
+    "the Bug Toss screen (reference frame)",
+    "its backdrop planes without sprites"
+   ]
+  },
+  {
+   "path": "artwork/source/bug-hunt-1.left.png",
+   "sha256": "49f08caa6ea6452dade430e795fbbfe80fb7330ba7148afa3c4ee1c77717a8dd",
+   "size": 29043,
+   "pixels": [
+    64,
+    224
+   ],
+   "category": "ai-generated",
+   "scene": "bonus game Bug Hunt, first variant (level 12)",
+   "informed_by": [
+    "the Bug Hunt screen (reference frame)",
+    "its backdrop planes without sprites"
+   ]
+  },
+  {
+   "path": "artwork/source/bug-hunt-1.right.png",
+   "sha256": "a72fc10d0b2cc21eb71f77074839acc32693c6e06e0a26eead6793c3771d1263",
+   "size": 25234,
+   "pixels": [
+    64,
+    224
+   ],
+   "category": "ai-generated",
+   "scene": "bonus game Bug Hunt, first variant (level 12)",
+   "informed_by": [
+    "the Bug Hunt screen (reference frame)",
+    "its backdrop planes without sprites"
+   ]
+  },
+  {
+   "path": "artwork/source/bug-hunt-2.left.png",
+   "sha256": "3c2c3a328dff2f1f5967d372170a46ae0b119d9bba1105b5ad2ff2bd99f9fda4",
+   "size": 30932,
+   "pixels": [
+    64,
+    224
+   ],
+   "category": "ai-generated",
+   "scene": "bonus game Bug Hunt, second variant (level 13)",
+   "informed_by": [
+    "the Bug Hunt screen (reference frame)",
+    "its backdrop planes without sprites"
+   ]
+  },
+  {
+   "path": "artwork/source/bug-hunt-2.right.png",
+   "sha256": "990ab1bfd445c2d001757b991a96ae68d864d7acf6631f37c51fcc8c84dc91c9",
+   "size": 30520,
+   "pixels": [
+    64,
+    224
+   ],
+   "category": "ai-generated",
+   "scene": "bonus game Bug Hunt, second variant (level 13)",
+   "informed_by": [
+    "the Bug Hunt screen (reference frame)",
+    "its backdrop planes without sprites"
+   ]
+  },
+  {
+   "path": "artwork/source/bug-hunt-3.left.png",
+   "sha256": "5b280811ba5a114cebf3c3a62466b4b7b4bb5a754c71830b0ffa35504dc67a50",
+   "size": 28638,
+   "pixels": [
+    64,
+    224
+   ],
+   "category": "ai-generated",
+   "scene": "bonus game Bug Hunt, third variant (level 14)",
+   "informed_by": [
+    "the Bug Hunt screen (reference frame)",
+    "its backdrop planes without sprites"
+   ]
+  },
+  {
+   "path": "artwork/source/bug-hunt-3.right.png",
+   "sha256": "dc7cb72a13f3035cdc4549f72900fd98a4fcc571381e283163a4fedc7c576e05",
+   "size": 29347,
+   "pixels": [
+    64,
+    224
+   ],
+   "category": "ai-generated",
+   "scene": "bonus game Bug Hunt, third variant (level 14)",
+   "informed_by": [
+    "the Bug Hunt screen (reference frame)",
+    "its backdrop planes without sprites"
+   ]
+  },
+  {
+   "path": "artwork/source/stampede.left.png",
+   "sha256": "5a26b877539e3fa6e6b777dec09152982f48c666401ec0c96a2a00f19ec403e8",
+   "size": 25388,
+   "pixels": [
+    96,
+    224
+   ],
+   "category": "ai-generated",
+   "scene": "level 4, the Stampede (canyon side walls)",
+   "informed_by": [
+    "two moments of the Stampede's canyon run (reference frames)",
+    "the canyon backdrop planes without sprites"
+   ]
+  },
+  {
+   "path": "artwork/source/stampede.right.png",
+   "sha256": "aad5c23b22820eb39b0efe63eeff7d1e1294899e089cc3e9a9b2ed3443f01acc",
+   "size": 25277,
+   "pixels": [
+    96,
+    224
+   ],
+   "category": "ai-generated",
+   "scene": "level 4, the Stampede (canyon side walls)",
+   "informed_by": [
+    "two moments of the Stampede's canyon run (reference frames)",
+    "the canyon backdrop planes without sprites"
+   ]
+  },
+  {
+   "path": "artwork/source/level1-backdrop.left.png",
+   "sha256": "6f9d8a5a71b9d4ef94812bdf9e330cc498776396f61f661ed40140b2c3ccb27c",
+   "size": 52702,
+   "pixels": [
+    128,
+    304
+   ],
+   "category": "ai-generated",
+   "scene": "level 1 (Pride Rock / the Pridelands): the backdrop panorama beyond its 512-pixel width",
+   "informed_by": [
+    "level 1's 512 x 304 backdrop panorama (plane B, assembled from the game's plane)"
+   ]
+  },
+  {
+   "path": "artwork/source/level1-backdrop.right.png",
+   "sha256": "5a4a746f86e69c384fd26d3cbfe04193ffa1fdd4e23363ada2f2d8fef9f1e116",
+   "size": 53782,
+   "pixels": [
+    128,
+    304
+   ],
+   "category": "ai-generated",
+   "scene": "level 1 (Pride Rock / the Pridelands): the backdrop panorama beyond its 512-pixel width",
+   "informed_by": [
+    "level 1's 512 x 304 backdrop panorama (plane B, assembled from the game's plane)"
+   ]
+  }
+ ],
+ "assets": [
+  {
+   "path": "assets/art.lkart",
+   "sha256": "aa81439c42b1b9370944db205ca867530c3dc9bad0ecb433dcde70477cc95d80",
+   "size": 129109,
+   "format": "lion-king-art-v1 (LKA1, see scripts/gen_lion_king_art.py)",
+   "category": "runtime-ready representation of adapted artwork",
+   "packaged": true,
+   "chunks": [
+    {
+     "chunks": "0-9",
+     "content": "the left and right panels of the five still screens (title, Bug Toss, Bug Hunt 1-3), 64 x 224 each",
+     "category": "adapted",
+     "derived_from": [
+      "title",
+      "bug-toss",
+      "bug-hunt-1",
+      "bug-hunt-2",
+      "bug-hunt-3"
+     ],
+     "transformations": [
+      {
+       "step": "resize",
+       "what": "the generator side delivered the images nearest-neighbour resized to the exact canvas size (448 x 224; 768 x 304 for the panorama)",
+       "original_game_pixels": false
+      },
+      {
+       "step": "crop",
+       "what": "only the extension regions outside the original picture are used and retained; the generated canvases' centres (the model's repaint of the original screen) are discarded",
+       "original_game_pixels": false
+      },
+      {
+       "step": "seam",
+       "what": "within 12 px of the picture edge each row is crossfaded from the picture's own edge pixels, mirrored, into the artwork",
+       "original_game_pixels": true
+      },
+      {
+       "step": "palette",
+       "what": "every pixel is replaced by the index (palette line x 16 + colour) of the nearest colour of the game's own palette on that line (weighted RGB distance); the strip is stored as indices and coloured at run time with the frame's palette (fades and pause dimming apply)",
+       "original_game_pixels": false
+      }
+     ]
+    },
+    {
+     "chunks": "10-15",
+     "content": "the Stampede's animated panels: three phases (one per canyon image) of left and right panels, 96 x 224 each",
+     "category": "adapted",
+     "derived_from": [
+      "stampede"
+     ],
+     "transformations": [
+      {
+       "step": "resize",
+       "what": "the generator side delivered the images nearest-neighbour resized to the exact canvas size (448 x 224; 768 x 304 for the panorama)",
+       "original_game_pixels": false
+      },
+      {
+       "step": "crop",
+       "what": "only the extension regions outside the original picture are used and retained; the generated canvases' centres (the model's repaint of the original screen) are discarded",
+       "original_game_pixels": false
+      },
+      {
+       "step": "perspective",
+       "what": "a receding-wall model (vanishing point x 128, line 140; depth step 0.0018 per canyon image, fitted to the game's three images) turns the artwork and the game's own canyon wall sampled just inside the picture edge into a wall texture one canyon loop long, shifted by a third per phase",
+       "original_game_pixels": true
+      },
+      {
+       "step": "seam",
+       "what": "within 12 px of the picture edge each row is crossfaded from the picture's own edge pixels, mirrored, into the artwork",
+       "original_game_pixels": true
+      },
+      {
+       "step": "palette",
+       "what": "every pixel is replaced by the index (palette line x 16 + colour) of the nearest colour of the game's own palette on that line (weighted RGB distance); the strip is stored as indices and coloured at run time with the frame's palette (fades and pause dimming apply)",
+       "original_game_pixels": false
+      }
+     ]
+    },
+    {
+     "chunks": "16-17",
+     "content": "level 1's painted panorama beyond the original 512-pixel backdrop, 128 x 304 each side",
+     "category": "adapted",
+     "derived_from": [
+      "level1-backdrop"
+     ],
+     "transformations": [
+      {
+       "step": "resize",
+       "what": "the generator side delivered the images nearest-neighbour resized to the exact canvas size (448 x 224; 768 x 304 for the panorama)",
+       "original_game_pixels": false
+      },
+      {
+       "step": "crop",
+       "what": "only the extension regions outside the original picture are used and retained; the generated canvases' centres (the model's repaint of the original screen) are discarded",
+       "original_game_pixels": false
+      },
+      {
+       "step": "seam",
+       "what": "within 12 px of the picture edge each row is crossfaded from the picture's own edge pixels, mirrored, into the artwork",
+       "original_game_pixels": true
+      },
+      {
+       "step": "palette",
+       "what": "every pixel is replaced by the index (palette line x 16 + colour) of the nearest colour of the game's own palette on that line (weighted RGB distance); the strip is stored as indices and coloured at run time with the frame's palette (fades and pause dimming apply)",
+       "original_game_pixels": false
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "not_retained": [
+  {
+   "item": "the reference kit and the filled kit as delivered",
+   "reason": "they contain original game images (reference frames, extracted backdrops, the original panorama) and the model's repaint of the original screens"
+  },
+  {
+   "item": "level 5's generated sunset extension",
+   "reason": "not used: reduced to the level's palette it lost its gradient and showed bands; the package mirrors the game's own sunset instead"
+  },
+  {
+   "item": "the original-game reference inputs of scripts/gen_lion_king_art.py (backdrop renders, per-line palettes, recognition signatures)",
+   "reason": "original-game material: a maintainer supplies them locally from an authorized copy"
+  }
+ ],
+ "reproduce": "python3 scripts/gen_lion_king_art.py --refs <local references> [--check]: rebuilds assets/art.lkart and src/art.h byte for byte from artwork/source and the local references",
+ "rights": "The extension regions were produced by an AI image-generation model from references taken from the original game, and the runtime asset adds original-game pixels (mirrored seam columns, canyon-wall samples) and the game's palettes. Elements of the original game's presentation remain the property of their rights holders, and the AI-generated material may carry third-party rights or terms of the generating service. This record documents provenance only: it does not establish permission to use or redistribute the material; the package licence covers the package's own code and scripts, not third-party rights in the artwork."
+}

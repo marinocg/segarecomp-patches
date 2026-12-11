@@ -44,7 +44,8 @@ native = 2
 minor = 7
 
 [capabilities]
-required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "output.rumble", "overlay.rgba", "scenery.words", "state.mod"]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["host.log", "output.rumble"]   # rumble and the art diagnostics are extras: without them the package runs unchanged
 
 [state]
 schema = 2
