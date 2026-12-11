@@ -637,7 +637,8 @@ class Manifest(unittest.TestCase):
         self.assertEqual([(h["symbol"], h["mode"]) for h in m["hook"]], [("stream_dispatch", "before")])
         self.assertEqual(m["build"]["header_repair"], "genesis-checksum")
         syms = {s["name"]: int(s["address"], 16) for s in m["symbol"]}
-        self.assertEqual(syms, {"plane_fill": 0x1AA81A, "stream_bottom": 0x1AB55A, "stream_dispatch": 0x1AAA2A, "stream_left": 0x1AB34E, "stream_right": 0x1AB44C, "stream_top": 0x1AB66C})
+        self.assertEqual(syms, {"plane_fill": 0x1AA81A, "stream_bottom": 0x1AB55A, "stream_dispatch": 0x1AAA2A, "stream_left": 0x1AB34E, "stream_right": 0x1AB44C, "stream_top": 0x1AB66C,
+                                "activate_left": 0x1AE3FC, "activate_right": 0x1AE406, "activate_top": 0x1AE47E, "activate_bottom": 0x1AE488})
         for s in m["symbol"]: self.assertEqual(s["provenance"], "verified")
         src = (PROJECT / "src/provider.c").read_text()
         spans = [(x["offset"], x["offset"] + x["length"]) for x in m["memory"]]
@@ -651,17 +652,23 @@ class Manifest(unittest.TestCase):
         self.assertIn("#define HEALTH 0xEFFAU", src)
 
 
+ORG_NAMES = {"hook_left", "hook_right", "hook_top", "hook_bottom", "hook_start", "hook_fill", "extras_cols", "extras_row", "draw_col", "draw_span", "extras_step", "hud_hide",
+             "act_left", "act_right", "act_top", "act_bottom", "act_col", "act_row"}
+
+
 class Edits(unittest.TestCase):
     def lines(self):
         return [l.split() for l in (PROJECT / "edits/aladdin.edits").read_text().splitlines() if l.strip() and not l.startswith("#")]
 
     def test_seven_call_sites_become_jsr_abs_w_into_the_hooks_and_one_window_word(self):
         lines = self.lines()
-        self.assertEqual(len(lines), 9)
+        self.assertEqual(len(lines), 15)
         self.assertEqual(lines[-1], ["usa", "bytes", "0x001aba0a", "45f900ff7e40", "4eb87a004e71"])   # LEA $FF7E40,A2 -> JSR hud_hide.w + NOP
         lines = lines[:-1]
+        # the object update's removal bounds (ADDI.W #imm immediates): camera x - 0x50 .. + 0x190 become - 0x90 .. + 0x1D0
+        self.assertEqual(lines[-3:-1], [["usa", "u16", "0x001adebc", "0x0050", "0x0090"], ["usa", "u16", "0x001adece", "0x0190", "0x01d0"]])
         calls = [l for l in lines if l[1] == "bytes"]
-        self.assertEqual(len(calls), 7)
+        self.assertEqual(len(calls), 11)
         targets = {}
         for rev, kind, addr, old, new in calls:
             self.assertEqual(rev, "usa")
@@ -672,7 +679,8 @@ class Edits(unittest.TestCase):
             disp = int(old[4:], 16); disp -= 0x10000 if disp & 0x8000 else 0
             targets[int(new[4:], 16)] = targets.get(int(new[4:], 16), set()) | {a + 2 + disp}
         # each hook calls exactly the routine its BSR called
-        self.assertEqual(targets, {0x7000: {0x1AB34E}, 0x7100: {0x1AB44C}, 0x7200: {0x1AB66C}, 0x7300: {0x1AB55A}, 0x7400: {0x1AB66C}, 0x7480: {0x1AA81A}})
+        self.assertEqual(targets, {0x7000: {0x1AB34E}, 0x7100: {0x1AB44C}, 0x7200: {0x1AB66C}, 0x7300: {0x1AB55A}, 0x7400: {0x1AB66C}, 0x7480: {0x1AA81A},
+                                   0x7B00: {0x1AE3FC}, 0x7B80: {0x1AE406}, 0x7C00: {0x1AE47E}, 0x7C80: {0x1AE488}})   # the stream routines' activation calls
         self.assertEqual(lines[-1], ["usa", "u16", "0x001abad4", "0x01bf", "0x0200"])
 
     def test_the_generated_assembly_is_committed_and_calls_what_the_edits_replace(self):
@@ -691,11 +699,25 @@ class Edits(unittest.TestCase):
         for hook, routine in (("hook_left", "stream_left"), ("hook_right", "stream_right"), ("hook_top", "stream_top"), ("hook_bottom", "stream_bottom"), ("hook_start", "stream_top"), ("hook_fill", "plane_fill")):
             body = asm.split(hook + ":\n", 1)[1].split("\norg ", 1)[0]
             self.assertIn("jsr @" + routine, body, hook)
-        # absolute stores only to the VDP through registers: no absolute store into the ROM or into game RAM
+        # the activation routines replace the game's four activation calls and fall back to them where the game has no block map (the rug ride)
+        self.assertEqual({k: orgs[k] for k in ("act_left", "act_right", "act_top", "act_bottom")}, {"act_left": 0x7B00, "act_right": 0x7B80, "act_top": 0x7C00, "act_bottom": 0x7C80})
+        for act, routine in (("act_left", "activate_left"), ("act_right", "activate_right"), ("act_top", "activate_top"), ("act_bottom", "activate_bottom")):
+            body = asm.split(act + ":\n", 1)[1].split("\norg ", 1)[0]
+            self.assertTrue(body.startswith("  cmpi.w #1024,0xff7db6\n"), act)
+            self.assertIn("jmp @" + routine, body, act)
+        self.assertIn("  moveq #-4,d7\n", asm.split("act_left:", 1)[1].split("\norg ", 1)[0])
+        self.assertIn("  moveq #26,d7\n", asm.split("act_right:", 1)[1].split("\norg ", 1)[0])
+        # absolute stores: none into the ROM; into game RAM only the four position words the game's own activation writes, and only by the activation routines
+        act_words = {"0xff7db0", "0xff7db2", "0xfff150", "0xfff152"}
+        block = None
         for line in asm.splitlines():
+            m = re.match(r"^(\w+):$", line)
+            if m and m.group(1) in ORG_NAMES: block = m.group(1)
             if line.strip().startswith("move") and "," in line:
                 dst = line.split(",")[-1].strip()
-                self.assertFalse(re.match(r"^0x[0-9a-f]+$", dst), line)
+                if re.match(r"^0x[0-9a-f]+$", dst):
+                    self.assertIn(dst, act_words, line)
+                    self.assertTrue(block and block.startswith("act_"), line)
 
 
 if __name__ == "__main__":

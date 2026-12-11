@@ -13,6 +13,20 @@ usa bytes 0x001a8b96 61002ad4 4eb87400
 usa bytes 0x001a9156 61002514 4eb87400
 # the plane refill (BSR.W 0x1AA81A) -> hook_fill 0x7480
 usa bytes 0x001adb4c 6100cccc 4eb87480
+# Object activation (act_* in src/streaming.asm): the stream routines' four calls of the game's activation become JSR (abs.w) into routines that
+# activate 4 block columns further out on each side (the column b - 4 or b + 26 for a column step, columns b - 4 .. b + 26 for a row step).
+# left column step's activation (BSR.W 0x1AE3FC) -> act_left 0x7B00
+usa bytes 0x001ab446 61002fb4 4eb87b00
+# right column step's activation (BSR.W 0x1AE406) -> act_right 0x7B80
+usa bytes 0x001ab554 61002eb0 4eb87b80
+# bottom row step's activation (BSR.W 0x1AE488) -> act_bottom 0x7C80
+usa bytes 0x001ab666 61002e20 4eb87c80
+# top row step's activation (BSR.W 0x1AE47E) -> act_top 0x7C00
+usa bytes 0x001ab770 61002d0c 4eb87c00
+# The object update removes an object (and puts its block's activation entry back) once its x leaves [camera x - 0x50, camera x + 0x190]. Both bounds
+# move 64 px out (0x90, 0x1D0), so an object activated 64 px earlier is kept, and is removed 64 px later than in the game.
+usa u16 0x001adebc 0x0050 0x0090
+usa u16 0x001adece 0x0190 0x01d0
 # The sprite builder's horizontal window for world-object pieces: a piece is emitted when its builder x (screen x + 128) is below the bound.
 # The bound becomes 0x200 (screen x < 384), so pieces are emitted up to 64 px right of the picture (VDP x is 9 bits: 0x200 is the hard ceiling) and
 # up to 96 px left of it (pieces are at most 32 px wide). The provider never places a view beyond those limits. Presentation only: object state is unchanged.

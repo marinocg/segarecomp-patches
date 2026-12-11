@@ -7,8 +7,8 @@
 ; VDP command table as the game, and only OUTSIDE the game's own window [b, b + 22]: the 23 columns the game owns are never written.
 ; Each hook replaces one 4-byte BSR.W with a 4-byte JSR (abs.w) (edits/aladdin.edits), calls the original routine first and then restores
 ; every register it used, so the caller sees exactly the original routine's results. The CCR after the call is dead at every hooked site
-; (the callers continue with CLR.B, MOVEM.L or BSR). A column outside the level is drawn as name word 0. Presentation only: the game's
-; object activation, which also follows the streamed columns, is unchanged. A level wider than 1024 blocks has no block map in work RAM
+; (the callers continue with CLR.B, MOVEM.L or BSR). A column outside the level is drawn as name word 0. The game's object activation, which
+; follows the streamed columns, leads them by 4 columns on each side (act_* below). A level wider than 1024 blocks has no block map in work RAM
 ; (the rug ride streams its own way) and is never extended: its plane is left to the game and the generic extension.
 free usa 0x00007000 0x00001000 0xff
 org usa 0x00007000
@@ -567,3 +567,209 @@ ds_put:
 data
 blank_block:
   dc.w 0,0,0,0
+org usa 0x00007b00
+act_left:
+  cmpi.w #1024,0xff7db6
+  bls alg_map
+  jmp @activate_left
+alg_map:
+  move.w #0xfff0,0xfff150
+  moveq #-4,d7
+  moveq #0,d5
+  movea.l 0xff7dac,a0
+  lea -8(a0),a0
+  bra act_col
+org usa 0x00007b80
+act_right:
+  cmpi.w #1024,0xff7db6
+  bls arg_map
+  jmp @activate_right
+arg_map:
+  move.w #0x150,0xfff150
+  moveq #26,d7
+  moveq #22,d5
+  movea.l 0xff7dac,a0
+  lea 8(a0),a0
+  bra act_col
+org usa 0x00007c00
+act_top:
+  cmpi.w #1024,0xff7db6
+  bls atg_map
+  jmp @activate_top
+atg_map:
+  move.w #0xf0,0xfff152
+  bra act_row
+org usa 0x00007c80
+act_bottom:
+  cmpi.w #1024,0xff7db6
+  bls abg_map
+  jmp @activate_bottom
+abg_map:
+  move.w #0x1e0,0xfff152
+  bra act_row
+org usa 0x00007d00
+act_col:
+  move.w 0xff7e06,d0
+  asr.w #4,d0
+  add.w d7,d0
+  blt ac_done
+  cmp.w 0xff7db6,d0
+  bge ac_done
+  sub.w d5,d0
+  lsl.w #4,d0
+  move.w d0,0xff7db0
+  move.w #0xf0,0xfff152
+  move.w 0xff7e08,d6
+  andi.w #0xfff0,d6
+  moveq #15,d4
+ac_loop:
+  move.w (a0),d2
+  lsr.w #1,d2
+  moveq #0,d3
+  move.w d2,d3
+  addi.l #0xffae87,d3
+  movea.l d3,a3
+  moveq #0,d1
+  move.b (a3),d1
+  beq ac_next
+  move.b d1,d3
+  add.w d1,d1
+  add.w d1,d1
+  addi.l #0x4154,d1
+  movea.l d1,a4
+  movea.l (a4),a4
+  move.w d6,0xff7db2
+  move.w 0xff7db0,d0
+  move.l d0,-(sp)
+  move.l d1,-(sp)
+  move.l d2,-(sp)
+  move.l d3,-(sp)
+  move.l d4,-(sp)
+  move.l d5,-(sp)
+  move.l d6,-(sp)
+  move.l d7,-(sp)
+  move.l a0,-(sp)
+  move.l a1,-(sp)
+  move.l a2,-(sp)
+  move.l a3,-(sp)
+  move.l a4,-(sp)
+  move.l a5,-(sp)
+  move.l a6,-(sp)
+  lea 0xffae87,a2
+  lea 0x4154,a1
+  move.w 0xff7db4,d5
+  jsr (a4)
+  move.l (sp)+,a6
+  move.l (sp)+,a5
+  move.l (sp)+,a4
+  move.l (sp)+,a3
+  move.l (sp)+,a2
+  move.l (sp)+,a1
+  move.l (sp)+,a0
+  move.l (sp)+,d7
+  move.l (sp)+,d6
+  move.l (sp)+,d5
+  move.l (sp)+,d4
+  move.l (sp)+,d3
+  move.l (sp)+,d2
+  move.l (sp)+,d1
+  move.l (sp)+,d0
+ac_next:
+  move.w 0xff7db4,d1
+  ext.l d1
+  move.l a0,d3
+  add.l d1,d3
+  movea.l d3,a0
+  addi.w #16,d6
+  dbra d4,ac_loop
+ac_done:
+  rts
+org usa 0x00007e00
+act_row:
+  move.w #0xfff0,0xfff150
+  move.w 0xff7e08,d0
+  andi.w #0xfff0,d0
+  move.w d0,0xff7db2
+  move.w 0xff7e06,d7
+  asr.w #4,d7
+  move.w d7,d0
+  subq.w #4,d0
+  bge ar_lo
+  moveq #0,d0
+ar_lo:
+  move.w d7,d4
+  addi.w #26,d4
+  move.w 0xff7db6,d1
+  subq.w #1,d1
+  cmp.w d1,d4
+  ble ar_hi
+  move.w d1,d4
+ar_hi:
+  sub.w d0,d4
+  blt ar_done
+  move.w d0,d1
+  sub.w d7,d1
+  add.w d1,d1
+  ext.l d1
+  move.l 0xff7dac,d2
+  add.l d1,d2
+  movea.l d2,a0
+  move.w d0,d6
+  lsl.w #4,d6
+ar_loop:
+  move.w (a0)+,d2
+  lsr.w #1,d2
+  moveq #0,d3
+  move.w d2,d3
+  addi.l #0xffae87,d3
+  movea.l d3,a3
+  moveq #0,d1
+  move.b (a3),d1
+  beq ar_next
+  move.b d1,d3
+  add.w d1,d1
+  add.w d1,d1
+  addi.l #0x4154,d1
+  movea.l d1,a4
+  movea.l (a4),a4
+  move.w d6,0xff7db0
+  move.w 0xff7db2,d0
+  move.l d0,-(sp)
+  move.l d1,-(sp)
+  move.l d2,-(sp)
+  move.l d3,-(sp)
+  move.l d4,-(sp)
+  move.l d5,-(sp)
+  move.l d6,-(sp)
+  move.l d7,-(sp)
+  move.l a0,-(sp)
+  move.l a1,-(sp)
+  move.l a2,-(sp)
+  move.l a3,-(sp)
+  move.l a4,-(sp)
+  move.l a5,-(sp)
+  move.l a6,-(sp)
+  lea 0xffae87,a2
+  lea 0x4154,a1
+  move.w 0xff7db4,d5
+  jsr (a4)
+  move.l (sp)+,a6
+  move.l (sp)+,a5
+  move.l (sp)+,a4
+  move.l (sp)+,a3
+  move.l (sp)+,a2
+  move.l (sp)+,a1
+  move.l (sp)+,a0
+  move.l (sp)+,d7
+  move.l (sp)+,d6
+  move.l (sp)+,d5
+  move.l (sp)+,d4
+  move.l (sp)+,d3
+  move.l (sp)+,d2
+  move.l (sp)+,d1
+  move.l (sp)+,d0
+ar_next:
+  addi.w #16,d6
+  dbra d4,ar_loop
+ar_done:
+  rts

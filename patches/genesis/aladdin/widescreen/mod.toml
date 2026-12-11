@@ -163,6 +163,30 @@ length = 4
 access = "read-write"
 
 [[symbol]]
+name = "activate_bottom"
+revision = "usa"
+address = "0x1ae488"
+provenance = "verified"
+
+[[symbol]]
+name = "activate_left"
+revision = "usa"
+address = "0x1ae3fc"
+provenance = "verified"
+
+[[symbol]]
+name = "activate_right"
+revision = "usa"
+address = "0x1ae406"
+provenance = "verified"
+
+[[symbol]]
+name = "activate_top"
+revision = "usa"
+address = "0x1ae47e"
+provenance = "verified"
+
+[[symbol]]
 name = "plane_fill"
 revision = "usa"
 address = "0x1aa81a"

@@ -11,7 +11,9 @@ TARGET = ROOT / "patches/genesis/aladdin/widescreen/src/streaming.asm"
 REGS = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5']
 E06, E08 = '0xff7e06', '0xff7e08'
 ORG = {'hook_left': 0x7000, 'hook_right': 0x7100, 'hook_top': 0x7200, 'hook_bottom': 0x7300, 'hook_start': 0x7400, 'hook_fill': 0x7480,
-       'extras_cols': 0x7500, 'extras_row': 0x7600, 'draw_col': 0x7700, 'draw_span': 0x7800, 'extras_step': 0x7900, 'hud_hide': 0x7A00}
+       'extras_cols': 0x7500, 'extras_row': 0x7600, 'draw_col': 0x7700, 'draw_span': 0x7800, 'extras_step': 0x7900, 'hud_hide': 0x7A00,
+       'act_left': 0x7B00, 'act_right': 0x7B80, 'act_top': 0x7C00, 'act_bottom': 0x7C80, 'act_col': 0x7D00, 'act_row': 0x7E00}
+LEAD = 4   # object activation leads the game's own by this many block columns on each side (64 px)
 out = []
 def o(*lines): out.extend(lines)
 def org(name): o(f'org usa 0x{ORG[name]:08x}', f'{name}:')
@@ -45,8 +47,8 @@ HEAD = [
  '; VDP command table as the game, and only OUTSIDE the game\'s own window [b, b + 22]: the 23 columns the game owns are never written.',
  '; Each hook replaces one 4-byte BSR.W with a 4-byte JSR (abs.w) (edits/aladdin.edits), calls the original routine first and then restores',
  '; every register it used, so the caller sees exactly the original routine\'s results. The CCR after the call is dead at every hooked site',
- '; (the callers continue with CLR.B, MOVEM.L or BSR). A column outside the level is drawn as name word 0. Presentation only: the game\'s',
- '; object activation, which also follows the streamed columns, is unchanged. A level wider than 1024 blocks has no block map in work RAM',
+ '; (the callers continue with CLR.B, MOVEM.L or BSR). A column outside the level is drawn as name word 0. The game\'s object activation, which',
+ '; follows the streamed columns, leads them by 4 columns on each side (act_* below). A level wider than 1024 blocks has no block map in work RAM',
  '; (the rug ride streams its own way) and is never extended: its plane is left to the game and the generic extension.',
  'free usa 0x00007000 0x00001000 0xff',
 ]
@@ -132,6 +134,53 @@ o('  move.w d6,d1', '  lsr.w #3,d1', '  andi.w #0x1f,d1', '  add.w d1,d1', '  ad
 for k, (cmd, reg) in enumerate((('d6', 'd1'), ('d6', 'd1'), ('d7', 'd5'), ('d7', 'd5'))):
     o(f'  move.l {cmd},d2', f'  or.w {reg},d2', '  swap d2', '  move.l d2,(a5)', f'  move.w {2 * k}(a4),(a1)', f'  addq.w #2,{reg}', f'  andi.w #0x7e,{reg}')
 o('  addq.w #1,d0', '  dbra d3,ds_loop', '  rts', 'data', 'blank_block:', '  dc.w 0,0,0,0')
+
+
+# Object activation. When a block column enters the game's window, its stream routine calls the activation of that column (the 16 block rows of the
+# window): each map block whose entry in the per-block object table (0xFFAE87 + block index) is non-zero runs that object's spawn handler (table at
+# 0x4154). A spawned object clears its table entry and puts it back when it is removed, so a block spawns at most one live object. When a block row
+# enters (top or bottom) the same is done for the window's 23 columns. The game activates column b (left step) or b + 22 (right step), which is at the
+# picture's edges, so objects appeared inside a widescreen margin. These four routines replace those four calls (edits/aladdin.edits): a column step
+# activates column b - LEAD or b + 22 + LEAD instead, a row step activates columns b - LEAD .. b + 22 + LEAD, always inside the level. Each column
+# entering the wider band is activated once per entry, as in the game, only LEAD columns earlier; the handler sees the registers and the position
+# words (0xFF7DB0 / 0xFF7DB2, 0xFFF150 / 0xFFF152) the game would give it for that column, so the object is placed exactly where the game places it.
+# The despawn bounds widen by the same 64 px (edits/aladdin.edits). The rug ride (no block map) keeps the game's own activation.
+def act_guard(p, orig):
+    o('  cmpi.w #1024,0xff7db6', f'  bls {p}_map', f'  jmp @{orig}', f'{p}_map:')
+org('act_left'); act_guard('alg', 'activate_left')
+o('  move.w #0xfff0,0xfff150', f'  moveq #-{LEAD},d7', '  moveq #0,d5', '  movea.l 0xff7dac,a0', f'  lea -{2 * LEAD}(a0),a0', '  bra act_col')
+org('act_right'); act_guard('arg', 'activate_right')
+o('  move.w #0x150,0xfff150', f'  moveq #{22 + LEAD},d7', '  moveq #22,d5', '  movea.l 0xff7dac,a0', f'  lea {2 * LEAD}(a0),a0', '  bra act_col')
+org('act_top'); act_guard('atg', 'activate_top'); o('  move.w #0xf0,0xfff152', '  bra act_row')
+org('act_bottom'); act_guard('abg', 'activate_bottom'); o('  move.w #0x1e0,0xfff152', '  bra act_row')
+
+def act_call(p):   # d2 = block index, d6 = the position word for 0xFF7DB2 (column) or 0xFF7DB0 (row), a0 = map word; runs the block's handler if it has one
+    o('  moveq #0,d3', '  move.w d2,d3', '  addi.l #0xffae87,d3', '  movea.l d3,a3', '  moveq #0,d1', '  move.b (a3),d1', f'  beq {p}_next',
+      '  move.b d1,d3', '  add.w d1,d1', '  add.w d1,d1', '  addi.l #0x4154,d1', '  movea.l d1,a4', '  movea.l (a4),a4')
+def act_run():
+    push(); o('  move.l a6,-(sp)', '  lea 0xffae87,a2', '  lea 0x4154,a1', '  move.w 0xff7db4,d5', '  jsr (a4)', '  move.l (sp)+,a6'); pop()
+
+# act_col: d7 = target column - b, d5 = the game's column - b (0 left, 22 right), a0 = map word of the target column in the window's first row.
+org('act_col')
+o('  move.w 0xff7e06,d0', '  asr.w #4,d0', '  add.w d7,d0', '  blt ac_done', '  cmp.w 0xff7db6,d0', '  bge ac_done',
+  '  sub.w d5,d0', '  lsl.w #4,d0', '  move.w d0,0xff7db0', '  move.w #0xf0,0xfff152',
+  '  move.w 0xff7e08,d6', '  andi.w #0xfff0,d6', '  moveq #15,d4',
+  'ac_loop:', '  move.w (a0),d2', '  lsr.w #1,d2')
+act_call('ac'); o('  move.w d6,0xff7db2', '  move.w 0xff7db0,d0'); act_run()
+o('ac_next:', '  move.w 0xff7db4,d1', '  ext.l d1', '  move.l a0,d3', '  add.l d1,d3', '  movea.l d3,a0', '  addi.w #16,d6', '  dbra d4,ac_loop',
+  'ac_done:', '  rts')
+
+# act_row: 0xFFF152 set; activates the columns max(0, b - LEAD) .. min(width - 1, b + 22 + LEAD) of the row whose map words start at [0xFF7DAC] (column b).
+org('act_row')
+o('  move.w #0xfff0,0xfff150', '  move.w 0xff7e08,d0', '  andi.w #0xfff0,d0', '  move.w d0,0xff7db2',
+  '  move.w 0xff7e06,d7', '  asr.w #4,d7', '  move.w d7,d0', f'  subq.w #{LEAD},d0', '  bge ar_lo', '  moveq #0,d0', 'ar_lo:',
+  '  move.w d7,d4', f'  addi.w #{22 + LEAD},d4', '  move.w 0xff7db6,d1', '  subq.w #1,d1', '  cmp.w d1,d4', '  ble ar_hi', '  move.w d1,d4', 'ar_hi:',
+  '  sub.w d0,d4', '  blt ar_done',
+  '  move.w d0,d1', '  sub.w d7,d1', '  add.w d1,d1', '  ext.l d1', '  move.l 0xff7dac,d2', '  add.l d1,d2', '  movea.l d2,a0',
+  '  move.w d0,d6', '  lsl.w #4,d6',
+  'ar_loop:', '  move.w (a0)+,d2', '  lsr.w #1,d2')   # the game's row loop also reads with post-increment: a handler sees a0 past its word
+act_call('ar'); o('  move.w d6,0xff7db0', '  move.w 0xff7db2,d0'); act_run()
+o('ar_next:', '  addi.w #16,d6', '  dbra d4,ar_loop', 'ar_done:', '  rts')
 
 
 def generate():
