@@ -10,7 +10,9 @@
  * (4) draws the game's own HUD at the corners of the WHOLE screen: the injected piece hook moves the HUD's sprite pieces below the visible lines, and this provider finds
  * them in the frame's sprite table, decodes the same tiles with the frame's own palette and draws them as RGBA layers anchored to the presentation's corners,
  * (5) opens a pause menu over the game's own pause (the game's pause still runs: the menu is shown while its pause flag is set and closes by sending the game its own
- * Start press). Options: HUD layout (WIDE, CLASSIC, OFF), infinite lives, invincibility (the health is held at its maximum), refill health, and
+ * Start press). Options: HUD layout (WIDE, CLASSIC, OFF), rumble, infinite lives, invincibility (the health is held at its maximum), refill health,
+ * (5b) rumbles the player's gamepad (output.rumble, ABI minor 7) when RUMBLE is on: a hit, a lost life, a health or life pickup, the herd of the Stampede and the
+ * start of a level from LEVEL SELECT; the viewer's own Rumble setting can switch every rumble off, and
  * (6) adds LEVEL SELECT to the title menu (below START and OPTIONS): the game's own sun cursor reaches it, Left / Right choose a level, and A, B, C or Start starts a new
  * game at that level through the game's own level-select byte (the one its options-screen cheat menu sets).
  *
@@ -21,7 +23,7 @@
  * START, 0x90 OPTIONS), 0xFFFE16 is non-zero while the cursor moves, 0xFFFE9C counts down to the attract demo, and the byte at 0xFFF289 is the level a new game
  * starts at, minus one (the title sets it to 0; the options screen's cheat menu changes it).
  * Guest writes happen only for the options the player chooses: menu options in a level, the level select on the title. With the defaults the provider writes no
- * guest memory. */
+ * guest memory. The painted side art is the package's data asset assets/art.lkart (SegaGenesisFeatures::asset), decoded once at init. */
 #include <segarecomp_mod_genesis.h>
 #include "src/art.h"
 
@@ -60,7 +62,7 @@
 #define HUD_WIDE 0U
 #define HUD_CLASSIC 1U
 #define HUD_OFF 2U
-#define MENU_ITEMS 5U
+#define MENU_ITEMS 6U
 #define PENDING_FRAMES 8U   /* a Start press opens the menu only if the game's pause flag is set within this many frames */
 #define RESUME_FRAMES 12U   /* after the menu sends Start, a pause flag still set this many frames later reopens the menu */
 
@@ -95,8 +97,9 @@ typedef struct LionKingModState {
   uint32_t title_count;  /* the title countdown at the latest frame end */
   uint32_t title_op;     /* title writes for the next post-input: bit 0 cursor to LEVEL SELECT, bit 1 cursor to START + the chosen level, bit 2 reload the countdown */
   uint32_t in_level;     /* the latched level (1..14) while one is in play or paused, 0 otherwise */
+  uint32_t rumble;       /* 0/1: rumble the gamepad (on by default) */
 } LionKingModState;
-#define STATE_WORDS 17U
+#define STATE_WORDS 18U
 static LionKingModState st;
 
 static void state_reset(void) {
@@ -104,6 +107,7 @@ static void state_reset(void) {
   uint32_t i;
   for (i = 0U; i < (uint32_t)sizeof st; ++i) p[i] = 0U;
   st.hud = HUD_WIDE;
+  st.rumble = 1U;
 }
 
 static int rd(const SegaModHost *h, uint32_t offset, uint32_t size, uint32_t *value) { return h->read(SEGA_GEN_SPACE_M68K_WORK_RAM, offset, size, value); }
@@ -166,6 +170,62 @@ static uint32_t placement_left(int32_t margin, int32_t pic_left) {
   return (uint32_t)left;
 }
 
+/* ------------------------------------------------------------------------------------------------------------ rumble */
+/* Presentation only: the requests change nothing in the game and are not part of the mod state (the option is). The latest request of a callback wins; each one
+ * lasts at most a few frames longer than it is renewed, so a paused game, a closed menu or a switched-off option stops it at once (a zero request is sent). */
+static uint32_t g_rumble_cue;     /* 1: the confirmation buzz of RUMBLE ON, sent at the next frame end */
+static uint32_t g_level_cue;      /* 1: a level was started from LEVEL SELECT */
+static uint32_t g_prev_hp = 0xFFFFFFFFUL, g_prev_lives = 0xFFFFFFFFUL, g_prev_level;
+static uint32_t g_quake;          /* frames left of a running effect (the latest effect owns the motors) */
+static uint32_t g_rumbling;       /* 1 while a non-zero request may still be running */
+static uint32_t g_silent;         /* 1 while rumble is off, the menu is open or the game is paused (the Stampede's herd is silent too) */
+static uint32_t g_death_hold;     /* frames after a death in which the lives' own decrement is the same death */
+
+static void rumble(const SegaModHost *h, uint32_t low, uint32_t high, uint32_t ms) {
+  const SegaGenesisFeatures *f = (const SegaGenesisFeatures *)h->platform_features;
+  if (f == NULL || f->size < sizeof(SegaGenesisFeatures) || f->rumble == NULL) return;
+  if (f->rumble(1U, low, high, ms) == SEGA_MOD_OK) g_rumbling = low != 0U || high != 0U ? 1U : 0U;
+}
+
+/* The game's events, read at the frame end from the words the package already reads: the health (a hit lowers it, a pickup raises it by one), the lives (a lost life,
+ * a 1-up) and the level. The Stampede's herd is rendered from its frame (provider_render). */
+static void rumble_events(const SegaModHost *h, uint32_t p) {
+  uint32_t hp = 0U, full = 0U, lives = 0U, level = 0U;
+  const uint32_t ok = rd(h, HEALTH, 2U, &hp) == 0 && rd(h, HEALTH_MAX, 2U, &full) == 0 && rd(h, LIVES, 2U, &lives) == 0 && rd(h, LEVEL, 2U, &level) == 0 && full != 0U && full <= 16U && hp <= full && lives <= 99U ? 1U : 0U;
+  g_silent = st.rumble == 0U || st.menu != 0U || p != 0U ? 1U : 0U;
+  if (g_silent != 0U) {   /* off, the menu or the game's pause: silence, and the events seen meanwhile are not replayed */
+    if (g_rumbling != 0U) rumble(h, 0U, 0U, 0U);
+    g_quake = 0U; g_level_cue = 0U;
+    if (g_rumble_cue != 0U && st.rumble != 0U && st.menu != 0U) { rumble(h, 22000U, 30000U, 90U); g_rumbling = 0U; }   /* the switch's buzz, inside the menu */
+    g_rumble_cue = 0U;
+    if (ok != 0U) { g_prev_hp = hp; g_prev_lives = lives; g_prev_level = level; }
+    return;
+  }
+  g_rumble_cue = 0U;
+  if (g_level_cue != 0U) { g_level_cue = 0U; rumble(h, 36000U, 18000U, 260U); g_quake = 14U; }
+  if (ok != 0U && level == g_prev_level && level >= 1U && level <= 14U && g_prev_hp != 0xFFFFFFFFUL) {
+    const uint32_t died = (hp == 0U && g_prev_hp != 0U) || (lives + 1U == g_prev_lives && g_death_hold == 0U) ? 1U : 0U;   /* the health empties first; the lives drop later */
+    if (died != 0U) { rumble(h, 65535U, 32000U, 700U); g_quake = 40U; g_death_hold = 300U; }                            /* a lost life: the longest, strongest */
+    else if (hp < g_prev_hp) { rumble(h, 42000U, 60000U, 220U); g_quake = 12U; }                                         /* a hit */
+    else if (lives == g_prev_lives + 1U && st.lives == 0U) { rumble(h, 12000U, 40000U, 160U); g_quake = 10U; }           /* a 1-up (not INFINITE LIVES' own write-back) */
+    else if (hp == g_prev_hp + 1U && st.invincible == 0U && st.refilled == 0U) { rumble(h, 0U, 26000U, 70U); g_quake = 4U; }   /* a health pickup */
+  }
+  if (ok != 0U) { g_prev_hp = hp; g_prev_lives = lives; g_prev_level = level; }
+  else { g_prev_hp = 0xFFFFFFFFUL; g_prev_lives = 0xFFFFFFFFUL; }
+  if (g_quake != 0U) --g_quake;
+  if (g_death_hold != 0U) --g_death_hold;
+}
+
+/* A reset or a loaded state: the remembered words belong to another moment (nothing is replayed from them). */
+static void rumble_forget(void) { g_prev_hp = 0xFFFFFFFFUL; g_prev_lives = 0xFFFFFFFFUL; g_prev_level = 0U; g_quake = 0U; g_death_hold = 0U; g_rumble_cue = 0U; g_level_cue = 0U; }
+
+/* The Stampede (from its frame, in render): the herd's rumble, with a stronger beat each time the canyon image loops (every third image, 15 frames). */
+static void rumble_stampede(const SegaModHost *h, uint32_t phase, uint32_t phase_changed) {
+  if (g_silent != 0U || st.rumble == 0U || st.menu != 0U || g_quake != 0U) return;
+  if (phase_changed != 0U && phase == 0U) rumble(h, 30000U, 9000U, 120U);
+  else rumble(h, 9000U, 2500U, 80U);
+}
+
 /* ------------------------------------------------------------------------------------------------------------ input and menu */
 static uint32_t menu_resume(uint32_t pad) {
   st.menu = 0U; st.suppress = pad & ~BTN_START; st.resume_wait = 1U;
@@ -180,8 +240,9 @@ static uint32_t menu_input(uint32_t pad, uint32_t edge) {
     const uint32_t confirm = (edge & (BTN_A | BTN_C)) != 0U ? 1U : 0U;
     if (st.cursor == 0U) { if (confirm != 0U) return menu_resume(pad); }
     else if (st.cursor == 1U) st.hud = (edge & BTN_LEFT) != 0U ? (st.hud + 2U) % 3U : (st.hud + 1U) % 3U;
-    else if (st.cursor == 2U) { st.lives ^= 1U; st.lives_hold = 0U; }
-    else if (st.cursor == 3U) st.invincible ^= 1U;
+    else if (st.cursor == 2U) { st.rumble ^= 1U; if (st.rumble != 0U) g_rumble_cue = 1U; }   /* switched on: a short buzz confirms it */
+    else if (st.cursor == 3U) { st.lives ^= 1U; st.lives_hold = 0U; }
+    else if (st.cursor == 4U) st.invincible ^= 1U;
     else if (confirm != 0U) st.fire = 1U;
   }
   return 0U;   /* the paused game sees no button while the menu is open */
@@ -217,7 +278,7 @@ static void intercept(const SegaModHost *h) {
 static void post_input(const SegaModHost *h) {
   uint32_t v = 0U;
   if (st.title_op != 0U) {   /* the title menu */
-    if ((st.title_op & 2U) != 0U) { if (wr(h, T_LEVEL, 1U, st.lsel) == 0) (void)wr(h, T_CURSOR, 2U, T_START); }
+    if ((st.title_op & 2U) != 0U) { if (wr(h, T_LEVEL, 1U, st.lsel) == 0 && wr(h, T_CURSOR, 2U, T_START) == 0) g_level_cue = 1U; }
     else if ((st.title_op & 8U) != 0U) (void)wr(h, T_CURSOR, 2U, T_START);
     else if ((st.title_op & 1U) != 0U) (void)wr(h, T_CURSOR, 2U, T_LSEL);
     if ((st.title_op & 4U) != 0U) (void)wr(h, T_COUNT, 2U, T_COUNT_FULL);
@@ -242,6 +303,7 @@ static void post_input(const SegaModHost *h) {
 static void frame_end(const SegaModHost *h) {
   const uint32_t p = (scene_idx = classify(h), paused(h));
   st.title = title_menu(h);
+  rumble_events(h, p);
   if (st.menu != 0U) { if (p == 0U) st.menu = 0U; return; }   /* unpaused another way: the menu closes */
   if (st.pending != 0U) {
     if (p != 0U && st.in_level != 0U) { st.menu = 1U; st.cursor = 0U; st.refilled = 0U; st.pending = 0U; }
@@ -354,7 +416,7 @@ static void draw_hud(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *
 
 /* ------------------------------------------------------------------------------------------------------------ text */
 #define MENU_W 208
-#define MENU_H 124   /* with the HUD layers: 3 x 8192 + 25792 <= 65536 layer pixels */
+#define MENU_H 136   /* with the HUD layers: 3 x 8192 + 28288 <= 65536 layer pixels */
 static uint8_t g_menu[MENU_W * MENU_H * 4];
 static uint8_t *g_buf = g_menu;
 static int32_t g_bw = MENU_W, g_bh = MENU_H;
@@ -424,7 +486,7 @@ static void text_center(int32_t y, const char *s, int32_t scale, uint32_t rgba, 
 /* ------------------------------------------------------------------------------------------------------------ the pause menu */
 static void draw_menu(const SegaModHost *h, const SegaGenesisRenderApi *r) {
   static const char *const hud_names[3] = {"< WIDE >", "< CLASSIC >", "< OFF >"};
-  static const char *const labels[MENU_ITEMS] = {"RESUME", "HUD", "INFINITE LIVES", "INVINCIBLE", "REFILL HEALTH"};
+  static const char *const labels[MENU_ITEMS] = {"RESUME", "HUD", "RUMBLE", "INFINITE LIVES", "INVINCIBLE", "REFILL HEALTH"};
   const uint32_t gold = 0xFFD050FFU, shade = 0x3A1800FFU, white = 0xFFF2D8FFU, dim = 0xE0B890FFU;
   char line[40];
   int32_t x, y;
@@ -457,8 +519,8 @@ static void draw_menu(const SegaModHost *h, const SegaGenesisRenderApi *r) {
   for (i = 0U; i < MENU_ITEMS; ++i) {
     const int32_t iy = 43 + (int32_t)i * 12;
     const uint32_t sel = i == st.cursor ? 1U : 0U, col = sel != 0U ? gold : white;
-    const uint32_t on = i == 2U ? st.lives : st.invincible;
-    const char *value = i == 1U ? hud_names[st.hud] : (i == 2U || i == 3U) ? (on != 0U ? "< ON >" : "< OFF >") : i == 4U && st.refilled != 0U ? "FULL" : "";
+    const uint32_t on = i == 2U ? st.rumble : i == 3U ? st.lives : st.invincible;
+    const char *value = i == 1U ? hud_names[st.hud] : (i >= 2U && i <= 4U) ? (on != 0U ? "< ON >" : "< OFF >") : i == 5U && st.refilled != 0U ? "FULL" : "";
     if (sel != 0U) { tint(10, iy - 2, MENU_W - 20, 11, 0xF0B04050U); text(13 + (int32_t)((h->frame >> 3) & 1U), iy, ">", 1, gold, shade); }
     text(24, iy, labels[i], 1, col, shade);
     text(MENU_W - 14 - text_w(value, 1), iy, value, 1, col, shade);
@@ -566,10 +628,13 @@ static int scenery_backdrop(const SegaGenesisRenderApi *r, const SegaGenesisFeat
 static uint8_t g_still[LK_STILLS][2][STILL_SIDE * 224];
 static uint8_t g_stamp[3][2][STAMP_SIDE * 224];   /* the Stampede's panels, one pair per canyon image */
 static uint8_t g_pano[2][LK_PANO_EXT * LK_PANO_ROWS];
-static uint32_t g_art_ok;   /* 1 once every strip decoded */
+static uint32_t g_art_ok;   /* 1 once every strip decoded, 2 = the asset is missing or damaged (no side art is drawn) */
+static uint32_t g_stamp_phase;   /* the Stampede's canyon image of the latest rendered frame */
 #define SIDE_MAX 128
 static uint8_t g_side[2][SIDE_MAX * 224 * 4];
 static uint8_t g_cover[224][2 * SIDE_MAX];   /* sprite pixels in the margins, per line: [0, 128) left of the picture, [128, 256) right of it */
+
+static uint32_t rd32(const uint8_t *p) { return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | (uint32_t)p[3]; }
 
 static int rle_decode(const uint8_t *src, uint32_t n, uint8_t *dst, uint32_t cap) {
   uint32_t i = 0U, o = 0U;
@@ -590,18 +655,32 @@ static int rle_decode(const uint8_t *src, uint32_t n, uint8_t *dst, uint32_t cap
   return o == cap ? 0 : 1;
 }
 
-static void art_init(void) {
-  uint32_t k, bad = 0U;
+/* assets/art.lkart: "LKA1", a big-endian chunk count, (offset, length) per chunk, then the chunks (src/art.h). Every chunk is bounds-checked against the asset. */
+static int art_chunk(const uint8_t *blob, uint32_t size, uint32_t index, uint8_t *dst, uint32_t cap) {
+  uint32_t at, off, len;
+  if (index >= LK_ART_CHUNKS) return 1;
+  at = 8U + 8U * index;
+  off = rd32(blob + at); len = rd32(blob + at + 4U);
+  if (off > size || len > size - off) return 1;
+  return rle_decode(blob + off, len, dst, cap);
+}
+
+static void art_init(const SegaModHost *h) {
+  const SegaGenesisFeatures *f = (const SegaGenesisFeatures *)h->platform_features;
+  const uint8_t *blob = NULL;
+  uint32_t size = 0U, k, bad = 0U;
   if (g_art_ok != 0U) return;
+  if (f == NULL || f->size < sizeof(SegaGenesisFeatures) || f->asset == NULL || f->asset(LK_ART_PATH, &blob, &size) != SEGA_MOD_OK || blob == NULL || size < 8U + 8U * LK_ART_CHUNKS ||
+      blob[0] != 'L' || blob[1] != 'K' || blob[2] != 'A' || blob[3] != '1' || rd32(blob + 4U) != LK_ART_CHUNKS) { g_art_ok = 2U; return; }
   for (k = 0U; k < LK_STILLS; ++k) {
     const LkStill *t = &k_stills[k];
     if (t->side != STILL_SIDE || t->rows != 224U) { bad = 1U; continue; }
-    bad |= (uint32_t)rle_decode(t->left, t->left_len, g_still[k][0], STILL_SIDE * 224U) | (uint32_t)rle_decode(t->right, t->right_len, g_still[k][1], STILL_SIDE * 224U);
+    bad |= (uint32_t)art_chunk(blob, size, t->left, g_still[k][0], STILL_SIDE * 224U) | (uint32_t)art_chunk(blob, size, t->right, g_still[k][1], STILL_SIDE * 224U);
   }
   bad |= LK_STAMP_SIDE != STAMP_SIDE ? 1U : 0U;
   for (k = 0U; k < 3U; ++k)
-    bad |= (uint32_t)rle_decode(k_stampede[k].left, k_stampede[k].left_len, g_stamp[k][0], STAMP_SIDE * 224U) | (uint32_t)rle_decode(k_stampede[k].right, k_stampede[k].right_len, g_stamp[k][1], STAMP_SIDE * 224U);
-  bad |= (uint32_t)rle_decode(k_pano1_l, (uint32_t)sizeof k_pano1_l, g_pano[0], LK_PANO_EXT * LK_PANO_ROWS) | (uint32_t)rle_decode(k_pano1_r, (uint32_t)sizeof k_pano1_r, g_pano[1], LK_PANO_EXT * LK_PANO_ROWS);
+    bad |= (uint32_t)art_chunk(blob, size, k_stampede[k].left, g_stamp[k][0], STAMP_SIDE * 224U) | (uint32_t)art_chunk(blob, size, k_stampede[k].right, g_stamp[k][1], STAMP_SIDE * 224U);
+  bad |= (uint32_t)art_chunk(blob, size, LK_PANO1_L, g_pano[0], LK_PANO_EXT * LK_PANO_ROWS) | (uint32_t)art_chunk(blob, size, LK_PANO1_R, g_pano[1], LK_PANO_EXT * LK_PANO_ROWS);
   g_art_ok = bad == 0U ? 1U : 2U;
 }
 
@@ -752,7 +831,6 @@ static void provider_render(const SegaModHost *h) {
     const SegaGenesisFrameView *v = features->frame;
     uint32_t k, pano = 0U;
     find_pieces(v);
-    art_init();
     if (scene_idx == 1U && g_view_margin != 0 && st.hud != HUD_CLASSIC && st.menu == 0U)
       pano = (uint32_t)draw_pano(render, v, features->vdp, g_view_left, 2 * g_view_margin - g_view_left);
     if (pano == 0U && st.hud != HUD_OFF && g_piece_count != 0U) draw_hud(render, v, features->vdp, st.menu);
@@ -764,6 +842,8 @@ static void provider_render(const SegaModHost *h) {
         if (features->vdp->read_hscroll(v->vram, v->lines[100].registers, 0U, 100U, &hs) == 0)
           for (k = 0U; k < 3U; ++k) if (hs == k_stampede_scroll[k]) ph = k;
         draw_still(render, v, features->vdp, g_stamp[ph][0], g_stamp[ph][1], STAMP_SIDE);
+        rumble_stampede(h, ph, ph != g_stamp_phase ? 1U : 0U);
+        g_stamp_phase = ph;
       }
       else for (k = 0U; k < LK_STILLS; ++k) if (still_match(v, features->vdp, &k_stills[k]) != 0) { draw_still(render, v, features->vdp, g_still[k][0], g_still[k][1], STILL_SIDE); break; }
     }
@@ -773,12 +853,15 @@ static void provider_render(const SegaModHost *h) {
 
 static int provider_init(void *state, const SegaModHost *host) {
   (void)state;
-  return host->platform == SEGA_MOD_PLATFORM && host->platform_features != NULL ? 0 : 1;
+  if (host->platform != SEGA_MOD_PLATFORM || host->platform_features == NULL) return 1;
+  state_reset();   /* the defaults (RUMBLE on) hold before the first reset too */
+  art_init(host);   /* a missing or damaged art asset leaves the side art out; everything else works */
+  return 0;
 }
 
 static void provider_phase(void *state, const SegaModHost *host) {
   (void)state;
-  if (host->phase == SEGA_MOD_PHASE_RESET) { scene_idx = 0U; level_idx = 0U; cam_x = 0; level_w = 0; last_cam = 0xFFFFFFFFUL; state_reset(); }
+  if (host->phase == SEGA_MOD_PHASE_RESET) { scene_idx = 0U; level_idx = 0U; cam_x = 0; level_w = 0; last_cam = 0xFFFFFFFFUL; state_reset(); rumble_forget(); }
   else if (host->phase == SEGA_MOD_PHASE_INPUT) intercept(host);
   else if (host->phase == SEGA_MOD_PHASE_POST_INPUT) post_input(host);
   else if (host->phase == SEGA_MOD_PHASE_FRAME_END) frame_end(host);
@@ -790,10 +873,10 @@ static int provider_hook(void *state, const SegaModHost *h, uint32_t hook_id) {
   return 0;
 }
 
-/* The mod state is the options, the menus and the kept values (17 big-endian words). The view is rebuilt from the guest's RAM at the next frame end. */
+/* The mod state is the options, the menus and the kept values (18 big-endian words). The view is rebuilt from the guest's RAM at the next frame end. */
 static void state_words(uint32_t *w, int out) {
   uint32_t *f[STATE_WORDS] = {&st.hud, &st.menu, &st.cursor, &st.prev, &st.suppress, &st.pending, &st.fire, &st.refilled, &st.resume_wait, &st.lives, &st.invincible,
-                              &st.lives_hold, &st.lsel, &st.title, &st.title_count, &st.title_op, &st.in_level};
+                              &st.lives_hold, &st.lsel, &st.title, &st.title_count, &st.title_op, &st.in_level, &st.rumble};
   uint32_t i;
   for (i = 0U; i < STATE_WORDS; ++i) { if (out != 0) w[i] = *f[i]; else *f[i] = w[i]; }
 }
@@ -814,14 +897,15 @@ static int provider_load(void *state, const uint8_t *in, uint32_t len) {
   if (len != STATE_WORDS * 4U) return 1;
   for (i = 0U; i < STATE_WORDS; ++i) v[i] = ((uint32_t)in[4U * i] << 24U) | ((uint32_t)in[4U * i + 1U] << 16U) | ((uint32_t)in[4U * i + 2U] << 8U) | (uint32_t)in[4U * i + 3U];
   if (v[0] > HUD_OFF || v[1] > 1U || v[2] >= MENU_ITEMS || v[3] > 0xFFU || v[4] > 0xFFU || v[5] > PENDING_FRAMES || v[6] > 1U || v[7] > 1U || v[8] > RESUME_FRAMES || v[9] > 1U ||
-      v[10] > 1U || v[11] > 100U || v[12] >= LEVELS || v[13] > 1U || v[14] > 0xFFFFU || v[15] > 15U || v[16] > 14U)
+      v[10] > 1U || v[11] > 100U || v[12] >= LEVELS || v[13] > 1U || v[14] > 0xFFFFU || v[15] > 15U || v[16] > 14U || v[17] > 1U)
     return 1;
   state_words(v, 0);
   scene_idx = 0U; level_idx = 0U; last_cam = 0xFFFFFFFFUL;
+  rumble_forget();
   return 0;
 }
 
-static const SegaModProvider provider = {sizeof(SegaModProvider), SEGA_MOD_ABI_MAJOR, 3U, SEGA_MOD_PLATFORM, "lion-king-widescreen", 1U, provider_init, provider_phase, provider_hook, provider_save, provider_load,
+static const SegaModProvider provider = {sizeof(SegaModProvider), SEGA_MOD_ABI_MAJOR, 7U, SEGA_MOD_PLATFORM, "lion-king-widescreen", 1U, provider_init, provider_phase, provider_hook, provider_save, provider_load,
                                          {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}};
 
 const SegaModProvider *segarecomp_mod_provider(void **state_out) {

@@ -83,6 +83,15 @@ class Lint(unittest.TestCase):
         self.expect(self.bps_project(toml=self.BPS_TOML.replace("bps/game.bps", "src/game.bps"))[0], "bps/ holds the bps-image source and nothing else")
     def test_bps_directory_holds_declared_sources_only(self):
         r, d = self.bps_project(); (d / "bps/extra.bps").write_bytes(b"BPS1"); self.expect(r, "not a declared source file")
+    ASSET_TOML = TOML.replace('[[source]]', '[[source]]\nkind = "asset"\npath = "assets/art.data"\nasset_class = "data"\nformat = "synthetic"\n\n[[source]]', 1)
+    def asset_project(self, toml=None, data=b"\1\2\3"):
+        r, d = self.project(toml=toml or self.ASSET_TOML); (d / "assets").mkdir(); (d / "assets/art.data").write_bytes(data); return r, d
+    def test_data_asset_positive(self): self.assertEqual(self.errs(self.asset_project()[0]), [])
+    def test_asset_must_be_data_under_assets_and_bounded(self):
+        self.expect(self.asset_project(toml=self.ASSET_TOML.replace('asset_class = "data"', 'asset_class = "image"'))[0], "only data assets")
+        self.expect(self.asset_project(data=b"\0" * (lint_layout.ASSET_MAX_BYTES + 1))[0], "a data asset is limited")
+        r, d = self.project(toml=self.ASSET_TOML.replace("assets/art.data", "src/art.data")); (d / "src/art.data").write_bytes(b"x"); self.expect(r, "assets/ holds the asset sources and nothing else")
+        r, d = self.asset_project(); (d / "assets/extra.data").write_bytes(b"x"); self.expect(r, "not a declared source file")
     def test_other_binary_kinds_stay_rejected(self):
         self.expect(self.project(toml=TOML.replace("native-c11", "guest-code"))[0], "not accepted in a repository project")
     def test_stray_entry(self):

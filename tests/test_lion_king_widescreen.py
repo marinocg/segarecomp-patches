@@ -21,7 +21,7 @@ LIVES, HEALTH, HEALTH_MAX = 0xCCEE, 0xCCF6, 0xCCF8
 T_CURSOR, T_ANIM, T_COUNT, T_LEVEL = 0xFE12, 0xFE16, 0xFE9C, 0xF289
 OBJ = 0x944E                       # a fabricated camera object address inside the object pool
 CAM_HANDLER = 0x0008B7EE
-MENU = "4 1 0 0 208 124 3"   # the menu layer: anchor, reference, offset, size, z (its index follows the declaration order)
+MENU = "4 1 0 0 208 136 3"   # the menu layer: anchor, reference, offset, size, z (its index follows the declaration order)
 UP, DOWN, LEFT, RIGHT, B, C, A, START = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80
 SAT = 0xF800                       # register 5 = 0x7C
 
@@ -56,9 +56,12 @@ HARNESS = P.HARNESS.replace(
     "  uint32_t i, j, n = 0, sum = 0; if (px == NULL || stride < 4U * w) { printf(\"BAD-BITMAP\\n\"); return SEGA_MOD_E_RANGE; }\n"
     "  for (j = 0; j < h; ++j) for (i = 0; i < w; ++i) { const uint8_t *q = px + j * stride + i * 4U; if (q[3] != 0U) { ++n; sum += q[0] + q[1] + q[2]; } }\n"
     "  printf(\"bitmap %d %d %u %u %u %u\\n\", x, y, w, h, n, sum); return 0; }\n"
+    "static uint8_t *asset_data; static uint32_t asset_size;\n"
+    "static int a_asset(const char *path, const uint8_t **d, uint32_t *n) { if (path == NULL || d == NULL || n == NULL || asset_data == NULL || strcmp(path, \"assets/art.lkart\") != 0) return SEGA_MOD_E_RANGE; *d = asset_data; *n = asset_size; return SEGA_MOD_OK; }\n"
+    "static int a_rumble(uint32_t port, uint32_t low, uint32_t high, uint32_t ms) { if (port != 1U || low > 65535U || high > 65535U || ms > 2000U) { printf(\"BAD-RUMBLE\\n\"); return SEGA_MOD_E_RANGE; } printf(\"rumble %u %u %u %u\\n\", port, low, high, ms); return SEGA_MOD_OK; }\n"
     "static void commit(void)", 1).replace(
     "api.scenery_window = a_window;", "api.scenery_window = a_window; api.scenery_generic_rows = a_generic; api.overlay_layer_bitmap = a_lbitmap; api.overlay_bitmap = a_bitmap;\n"
-    "  view.size = sizeof view; view.width = 320U; view.height = 224U; view.vram = vram; view.lines = lines; view.line_count = 224U; view.work_ram = ram; vdph.size = sizeof vdph; vdph.cram_rgb = h_cram; vdph.read_hscroll = h_hscroll; vdph.read_vscroll = h_vscroll; vdph.vscroll_is_per_column = h_percol; features.vdp = &vdph;\n  { unsigned k; for (k = 0; k < 224U; ++k) lines[k].registers[1] = 0x64U; }", 1).replace(
+    "  view.size = sizeof view; view.width = 320U; view.height = 224U; view.vram = vram; view.lines = lines; view.line_count = 224U; view.work_ram = ram; vdph.size = sizeof vdph; vdph.cram_rgb = h_cram; vdph.read_hscroll = h_hscroll; vdph.read_vscroll = h_vscroll; vdph.vscroll_is_per_column = h_percol; features.vdp = &vdph; features.asset = a_asset; features.rumble = a_rumble;\n  { unsigned k; for (k = 0; k < 224U; ++k) lines[k].registers[1] = 0x64U; }", 1).replace(
     "char line[256];", "char line[1024];", 1).replace("uint8_t blob[64];", "uint8_t blob[128];", 1).replace(
     "p->phase(state, &host);", "features.frame = host.phase == SEGA_MOD_PHASE_RENDER && frame_on ? &view : NULL; p->phase(state, &host);", 1).replace(
     "    else if (sscanf(line, \"pad2 %x\", &a) == 1) pad2 = a;",
@@ -69,7 +72,13 @@ HARNESS = P.HARNESS.replace(
     "    else if (sscanf(line, \"hscroll %d\", (int *)&a) == 1) { hscroll_a = (int32_t)(int)a; frame_on = 1; }\n"
     "    else if (sscanf(line, \"width %u\", &a) == 1) { view.width = a; frame_on = 1; }\n"
     "    else if (sscanf(line, \"reg %u %x\", &a, &b) == 2 && a < 24U) { unsigned k; for (k = 0; k < 224U; ++k) lines[k].registers[a] = (uint16_t)b; frame_on = 1; }\n"
+    "    else if (sscanf(line, \"pad2 %x\", &a) == 1) pad2 = a;", 1).replace(
+    "    else if (sscanf(line, \"pad2 %x\", &a) == 1) pad2 = a;",
+    "    else if (strncmp(line, \"asset \", 6) == 0) { FILE *f; line[strcspn(line, \"\\n\")] = 0; f = fopen(line + 6, \"rb\"); free(asset_data); asset_data = NULL; asset_size = 0U;\n"
+    "      if (f != NULL) { asset_data = (uint8_t *)malloc(1u << 20); if (asset_data != NULL) asset_size = (uint32_t)fread(asset_data, 1, 1u << 20, f); fclose(f); } }\n"
+    "    else if (strncmp(line, \"noasset\", 7) == 0) { free(asset_data); asset_data = NULL; asset_size = 0U; }\n"
     "    else if (sscanf(line, \"pad2 %x\", &a) == 1) pad2 = a;", 1)
+assert "a_asset" in HARNESS and "asset " in HARNESS
 assert "a_lbitmap;" in HARNESS and "features.frame = " in HARNESS and "hscrollb" in HARNESS
 
 
@@ -80,7 +89,7 @@ class Provider(unittest.TestCase):
         cls.tmp = pathlib.Path(tempfile.mkdtemp())
         (cls.tmp / "harness.c").write_text(HARNESS)
         inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk"), "-I", str(PROJECT)]
-        defs = ["-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=3U"]
+        defs = ["-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=7U"]
         r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", *defs, *inc, "-c", "-o", str(cls.tmp / "provider.o"), str(PROJECT / "src/provider.c")], capture_output=True, text=True)
         if r.returncode != 0: raise AssertionError("the provider does not compile as strict C11:\n" + r.stderr)
         r = subprocess.run([CC, "-std=c11", "-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", *inc, "-o", str(cls.tmp / "t"), str(cls.tmp / "harness.c"), str(cls.tmp / "provider.o")], capture_output=True, text=True)
@@ -92,7 +101,7 @@ class Provider(unittest.TestCase):
 
     def run_script(self, lines):
         m = tomllib.loads((PROJECT / "mod.toml").read_text())
-        head = ["range %x %d %d" % (x["offset"], x["length"], 1 if x["access"] in ("write", "read-write") else 0) for x in m["memory"]]
+        head = ["range %x %d %d" % (x["offset"], x["length"], 1 if x["access"] in ("write", "read-write") else 0) for x in m["memory"]] + ["asset " + str(PROJECT / "assets/art.lkart")]
         r = subprocess.run([str(self.tmp / "t")], input="\n".join(head + lines) + "\n", capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotIn("FAULT", r.stdout)
@@ -306,7 +315,7 @@ class Provider(unittest.TestCase):
         return self.open_menu() + self.down(item, k) + self.press(A, 40) + self.press(START, 42) + ["ram %x 1 0" % PAUSE]
 
     def test_refill_health_writes_only_the_health_and_never_revives(self):
-        refill = self.down(4, 4) + self.press(A, 40)
+        refill = self.down(5, 4) + self.press(A, 40)
         out = self.run_script(self.open_menu() + refill)
         self.assertEqual([l for l in out if l.startswith("write")], ["write %x 2 4" % HEALTH])
         for hp in (0, 4):
@@ -314,11 +323,11 @@ class Provider(unittest.TestCase):
             self.assertFalse([l for l in out if l.startswith("write")], hp)
 
     def test_invincible_holds_the_health_at_its_maximum(self):
-        out = self.run_script(self.toggle(3) + ["echo MARK"] + self.frame(50) + ["ram %x 2 3" % HEALTH] + self.frame(51) + ["ram %x 2 0" % HEALTH] + self.frame(52))
+        out = self.run_script(self.toggle(4) + ["echo MARK"] + self.frame(50) + ["ram %x 2 3" % HEALTH] + self.frame(51) + ["ram %x 2 0" % HEALTH] + self.frame(52))
         self.assertEqual([l for l in out[out.index("MARK"):] if l.startswith("write")], ["write %x 2 4" % HEALTH], "a hit is written back; an empty health is never revived")
 
     def test_infinite_lives_writes_back_a_loss(self):
-        out = self.run_script(self.toggle(2) + ["echo MARK"] + self.frame(50) + ["ram %x 2 2" % LIVES] + self.frame(51) + self.world(0) + ["ram %x 2 1" % LIVES] + self.frame(52))
+        out = self.run_script(self.toggle(3) + ["echo MARK"] + self.frame(50) + ["ram %x 2 2" % LIVES] + self.frame(51) + self.world(0) + ["ram %x 2 1" % LIVES] + self.frame(52))
         self.assertEqual([l for l in out[out.index("MARK"):] if l.startswith("write")], ["write %x 2 3" % LIVES, "write %x 2 3" % LIVES], "a loss in the level and one after it (death screen) are written back")
         out = self.run_script(self.frames(self.world(2), n=2) + ["ram %x 2 0" % LIVES] + self.frame(5))
         self.assertFalse([l for l in out if l.startswith("write")], "off by default")
@@ -327,15 +336,82 @@ class Provider(unittest.TestCase):
         out = self.run_script(self.open_menu() + self.sat(self.HUD) + self.frame(4))
         layers = [l for l in out if l.startswith("lbitmap")][-4:]
         self.assertEqual(layers, ["lbitmap 1 0 1 0 0 128 64 1", "lbitmap 2 2 1 0 0 128 64 1", "lbitmap 3 6 1 0 0 128 64 1", "lbitmap 4 " + MENU])
-        self.assertLessEqual(3 * 128 * 64 + 208 * 124, 65536, "the layers' shared pixel budget")
+        self.assertLessEqual(3 * 128 * 64 + 208 * 136, 65536, "the layers' shared pixel budget")
 
     def test_state_roundtrip_and_refused_loads(self):
         out = self.run_script(self.open_menu() + self.press(DOWN, 4) + self.press(RIGHT, 6) + ["save"])
         blob = [l for l in out if l.startswith("state")][-1].split()[1:]
-        self.assertEqual(len(blob), 68)
-        out = self.run_script(["init", "load " + " ".join(blob), "save", "load 00", "load " + " ".join(["ff"] * 68)])
+        self.assertEqual(len(blob), 72)
+        self.assertEqual(blob[68:], ["00", "00", "00", "01"], "RUMBLE is on by default (the last word)")
+        out = self.run_script(["init", "load " + " ".join(blob), "save", "load 00", "load " + " ".join(["ff"] * 72)])
         self.assertEqual([l for l in out if l.startswith("state")][-1].split()[1:], blob)
         self.assertEqual([l for l in out if l.startswith("load")], ["load 0", "load 1", "load 1"])
+
+    # ---- rumble (output.rumble, presentation only) ----
+    @staticmethod
+    def rumbles(out, mark="MARK"):
+        return [l for l in out[out.index(mark):] if l.startswith("rumble")]
+
+    def level_play(self, level=2):
+        return ["init", "reg 5 7c"] + self.world(level) + ["margin 64", "ram %x 2 3" % HEALTH, "ram %x 2 4" % HEALTH_MAX, "ram %x 2 3" % LIVES] + self.frame(1) + self.frame(2)
+
+    def test_rumble_follows_the_games_events(self):
+        cases = (("a hit", ["ram %x 2 2" % HEALTH], "rumble 1 42000 60000 220"), ("a lost life (the health empties)", ["ram %x 2 0" % HEALTH], "rumble 1 65535 32000 700"),
+                 ("a 1-up", ["ram %x 2 4" % LIVES], "rumble 1 12000 40000 160"), ("a health pickup", ["ram %x 2 4" % HEALTH], "rumble 1 0 26000 70"))
+        for what, change, want in cases:
+            out = self.run_script(self.level_play() + ["echo MARK"] + change + self.frame(3) + self.frame(4))
+            self.assertEqual(self.rumbles(out), [want], what)
+        out = self.run_script(self.level_play() + ["echo MARK"] + self.frame(3) + self.frame(4))
+        self.assertEqual(self.rumbles(out), [], "nothing happens: nothing rumbles")
+        # one death, one rumble: the lives' own later decrement is the same death
+        out = self.run_script(self.level_play() + ["echo MARK", "ram %x 2 0" % HEALTH] + self.frame(3) + ["ram %x 2 2" % LIVES] + self.frame(20) + ["ram %x 2 4" % HEALTH] + self.frame(21))
+        self.assertEqual(self.rumbles(out), ["rumble 1 65535 32000 700"])
+        # another level (a level start refills the health): not a pickup
+        out = self.run_script(self.level_play() + ["echo MARK"] + self.world(3) + ["ram %x 2 4" % HEALTH] + self.frame(3) + self.frame(4))
+        self.assertEqual(self.rumbles(out), [])
+
+    def test_rumble_off_in_the_menu_silences_everything(self):
+        out = self.run_script(self.toggle(2) + ["echo MARK"] + self.frame(50) + ["ram %x 2 1" % HEALTH] + self.frame(51) + self.frame(52))
+        self.assertEqual(self.rumbles(out), [], "RUMBLE OFF: a hit does not rumble")
+        out = self.run_script(self.toggle(2) + self.toggle(2)[1:] + ["echo MARK", "ram %x 2 1" % HEALTH] + self.frame(60) + self.frame(61))
+        self.assertIn("rumble 1 42000 60000 220", self.rumbles(out), "switched on again: it rumbles")
+        out = self.run_script(self.open_menu() + self.down(2, 4) + ["echo MARK"] + self.press(LEFT, 40) + self.press(RIGHT, 42))
+        self.assertEqual(self.rumbles(out), ["rumble 1 22000 30000 90"], "switching it on buzzes once to confirm (off: nothing)")
+
+    def test_a_paused_game_does_not_rumble(self):
+        out = self.run_script(self.level_play() + ["ram %x 2 2" % HEALTH] + self.frame(3) + ["echo MARK", "ram %x 1 ff" % PAUSE, "ram %x 2 1" % HEALTH] + self.frame(4) + self.frame(5))
+        self.assertEqual(self.rumbles(out), ["rumble 1 0 0 0"], "the running hit is stopped and the paused change is not replayed")
+
+    def test_the_stampede_herd_rumbles_with_the_canyon_loop(self):
+        base = ["init", "reg 5 7c"] + self.world(4) + ["ram %x 2 3" % HEALTH, "ram %x 2 4" % HEALTH_MAX, "ram %x 2 3" % LIVES, "width 256", "reg 12 0"]
+        out = self.run_script(base + ["hscroll -512"] + self.frame(1) + ["echo MARK", "hscroll -256"] + self.frame(2) + ["hscroll -256"] + self.frame(3) + ["hscroll -512"] + self.frame(4))
+        self.assertEqual(self.rumbles(out), ["rumble 1 30000 9000 120", "rumble 1 9000 2500 80", "rumble 1 9000 2500 80"], "a beat when the loop restarts (image 0), the herd otherwise")
+        out = self.run_script(base + ["hscroll -256"] + self.frame(1) + ["echo MARK", "ram %x 1 ff" % PAUSE] + self.frame(2) + self.frame(3))
+        self.assertEqual(self.rumbles(out), ["rumble 1 0 0 0"], "the game's pause stops the herd")
+
+    def test_the_side_art_comes_from_the_data_asset(self):
+        sig = self.still_sigs()[0][5]
+        self.assertEqual(len(layers(self.run_script(self.still_frame(sig)))), 2, "with the asset: the title's painted sides")
+        without = self.run_script(["noasset"] + self.still_frame(sig))
+        self.assertIn("init 0", without, "a missing asset is not an init failure")
+        self.assertEqual(layers(without), [], "without the asset no side art is drawn (everything else still works)")
+        blob = (PROJECT / "assets/art.lkart").read_bytes()
+        n = int.from_bytes(blob[4:8], "big")
+        self.assertEqual(blob[:4], b"LKA1")
+        self.assertEqual(n, 18, "five still screens, three Stampede images and level 1's panorama: two strips each")
+        spans = sorted((int.from_bytes(blob[8 + 8 * i:12 + 8 * i], "big"), int.from_bytes(blob[12 + 8 * i:16 + 8 * i], "big")) for i in range(n))
+        self.assertEqual(spans[0][0], 8 + 8 * n)
+        self.assertTrue(all(a[0] + a[1] == b[0] for a, b in zip(spans, spans[1:])) and spans[-1][0] + spans[-1][1] == len(blob), "the chunks tile the file to its end")
+        damaged = PROJECT / "assets/art.lkart"
+        tmp = self.tmp / "damaged.bin"
+        tmp.write_bytes(blob[:-1])
+        out = self.run_script(["asset " + str(tmp)] + self.still_frame(sig))
+        self.assertEqual(layers(out), [], "a truncated asset is refused whole (bounds-checked), never half drawn")
+        self.assertTrue(damaged.is_file())
+
+    def test_level_select_start_rumbles(self):
+        out = self.run_script(self.title(0xA0) + ["echo MARK", "pad %x" % START] + self.title_frame(3, 0x24E) + ["pad 0"] + self.title_frame(4, 0x24D))
+        self.assertEqual(self.rumbles(out), ["rumble 1 36000 18000 260"])
 
     # ---- the title menu's LEVEL SELECT ----
     @staticmethod
@@ -387,7 +463,7 @@ class Provider(unittest.TestCase):
     def still_sigs():
         """the recognition words of each still screen, from the generated table (fabricated into the mock VRAM below: numbers only)"""
         text = (PROJECT / "src/art.h").read_text()
-        rows = re.findall(r"^  \{(\d+)U, (\d+)U, (\d+)U, 224U, (-?\d+), (-?\d+), \{(.*?)\}, k_", text, re.M)
+        rows = re.findall(r"^  \{(\d+)U, (\d+)U, (\d+)U, 224U, (-?\d+), (-?\d+), \{(.*?)\}, \d+U, \d+U\},", text, re.M)
         out = []
         for level, width, side, hs, vs, sig in rows:
             cells = [tuple(int(v.rstrip("U"), 0) for v in c.split(", ")) for c in re.findall(r"\{([^{}]*)\}", sig)]
@@ -453,7 +529,8 @@ class Manifest(unittest.TestCase):
         ids = [s["id"] for s in m["scene"]]
         self.assertEqual(ids, ["stage-%02d" % i for i in (1, 2, 3, 5, 6, 7, 8, 9, 10)])
         for s in m["scene"]: self.assertEqual(s["components"], ["scenery", "hud", "actors"])
-        self.assertEqual([x["path"] for x in m["source"] if x["kind"] == "native-c11"], ["src/provider.c", "src/art.h", "src/art_data1.h", "src/art_data2.h", "src/art_data3.h"])
+        self.assertEqual([x["path"] for x in m["source"] if x["kind"] == "native-c11"], ["src/provider.c", "src/art.h"])
+        self.assertEqual([(x["path"], x["asset_class"], x["format"]) for x in m["source"] if x["kind"] == "asset"], [("assets/art.lkart", "data", "lion-king-art-v1")])
         for x in m["source"]:
             if x["kind"] == "native-c11": self.assertLessEqual((PROJECT / x["path"]).stat().st_size, 256 * 1024, x["path"])
         src = (PROJECT / "src/provider.c").read_text()
@@ -469,9 +546,10 @@ class Manifest(unittest.TestCase):
         self.assertEqual(m["geometry"]["aspect_max"], "2:1")
         self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "comfort"})
         self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram",
-                                                           "overlay.rgba", "scenery.words", "state.mod"])
+                                                           "output.rumble", "overlay.rgba", "scenery.words", "state.mod"])
         self.assertNotIn("hook", m)
-        self.assertEqual(m["abi"], {"native": 2, "minor": 3})
+        self.assertEqual(m["abi"], {"native": 2, "minor": 7}, "minor 7: SegaGenesisFeatures::asset (the side art) and ::rumble")
+        self.assertEqual(m["state"]["schema"], 2, "the mod state gained the RUMBLE option")
         self.assertEqual([(x["offset"], x["length"], x["access"]) for x in m["memory"]],
                          [(PAUSE, 1, "read"), (0x8000, 0x4000, "read"), (LEVEL, 2, "read"), (LIVES, 2, "read-write"), (HEALTH, 2, "read-write"), (HEALTH_MAX, 2, "read"), (LOOP, 2, "read"),
                           (STRIDE, 26, "read"), (T_LEVEL, 1, "read-write"), (T_CURSOR, 2, "read-write"), (T_ANIM, 2, "read"), (T_COUNT, 2, "read-write")])

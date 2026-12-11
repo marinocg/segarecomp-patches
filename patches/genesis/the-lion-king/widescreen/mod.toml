@@ -20,17 +20,12 @@ path = "src/provider.c"
 kind = "native-c11"
 path = "src/art.h"
 
+# The painted side art: run-length coded palette-index strips, read by the provider at run time (SegaGenesisFeatures::asset).
 [[source]]
-kind = "native-c11"
-path = "src/art_data1.h"
-
-[[source]]
-kind = "native-c11"
-path = "src/art_data2.h"
-
-[[source]]
-kind = "native-c11"
-path = "src/art_data3.h"
+kind = "asset"
+path = "assets/art.lkart"
+asset_class = "data"
+format = "lion-king-art-v1"
 
 [[source]]
 kind = "rom-edit-set"
@@ -46,13 +41,13 @@ header_repair = "genesis-checksum"
 
 [abi]
 native = 2
-minor = 3
+minor = 7
 
 [capabilities]
-required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "output.rumble", "overlay.rgba", "scenery.words", "state.mod"]
 
 [state]
-schema = 1
+schema = 2
 
 # 0xFF000C: 0xFF while the game's pause loop runs (the pause menu is shown only then).
 [[memory]]
