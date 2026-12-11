@@ -441,6 +441,25 @@ class Provider(unittest.TestCase):
         self.assertEqual(layers(out), [])
         self.assertTrue([l for l in out if l.startswith("rumble")], "rumble does not depend on the art")
 
+    def stampede_live(self):
+        """the real Stampede: level 4, no camera object, its 256-pixel canyon picture (scroll of image 0)"""
+        return (["init", "reg 5 7c", "reg 16 1", "width 256", "hscroll -256", "ram %x 2 0" % CAM_OBJ, "ram %x 2 4" % LEVEL, "ram %x 2 3" % HEALTH, "ram %x 2 4" % HEALTH_MAX,
+                 "ram %x 2 3" % LIVES, "margin 96"] + self.frame(1) + self.frame(2))
+
+    def test_the_menu_opens_in_the_real_stampede_without_a_camera_object(self):
+        opened = self.stampede_live() + ["pad 80"] + self.frame(3) + ["ram %x 1 ff" % PAUSE, "pad 0"] + self.frame(4) + self.frame(5)
+        out = self.run_script(opened)
+        self.assertIn(MENU, layers(out), "the Stampede's picture makes it a level in play: Start opens the menu once the game pauses")
+        self.assertIn("0 1 0 24 96 160 0", layers(out), "with the menu at 2:1 the panels keep their canyon band (rows 24..183): the full height does not fit the shared pixel budget")
+        out = self.run_script(self.stampede_live() + self.sat(self.HUD) + ["pad 80"] + self.frame(3) + ["ram %x 1 ff" % PAUSE, "pad 0"] + self.frame(4) + self.frame(5))
+        last = layers(out)[-3:]
+        self.assertEqual(sorted(last), sorted([MENU, "0 1 0 24 96 160 0", "2 1 0 24 96 160 0"]), "the HUD steps aside under the menu on a painted screen; the menu and both panels fit")
+        out = self.run_script(self.stampede_live() + self.sat(self.HUD) + self.frame(3))
+        self.assertTrue([l for l in layers(out) if l.endswith(" 1") and "128 64" in l], "without the menu the Stampede keeps its HUD")
+        self.assertIn("0 1 0 0 96 224 0", layers(self.run_script(self.stampede_live())), "without the menu the panels are full height")
+        title_card = ["init", "reg 5 7c", "ram %x 2 0" % CAM_OBJ, "ram %x 2 4" % LEVEL, "margin 96"] + self.frame(1) + ["pad 80"] + self.frame(2) + ["ram %x 1 ff" % PAUSE, "pad 0"] + self.frame(3)
+        self.assertNotIn(MENU, layers(self.run_script(title_card)), "level 4 without its canyon picture (its title card) is not a level in play")
+
     def test_level_select_start_rumbles(self):
         out = self.run_script(self.title(0xA0) + ["echo MARK", "pad %x" % START] + self.title_frame(3, 0x24E) + ["pad 0"] + self.title_frame(4, 0x24D))
         self.assertEqual(self.rumbles(out), ["rumble 1 36000 18000 260"])

@@ -77,6 +77,7 @@ static uint32_t level_idx;  /* 0 = no level in play, else the level (1..14, the 
 static int32_t cam_x;       /* the camera x (the picture's left world column) at the latest frame end */
 static int32_t level_w;     /* the level width in pixels at the latest frame end */
 static uint32_t last_cam = 0xFFFFFFFFUL;   /* the camera word of the previous frame end (a moving or settled camera of a live object) */
+static uint64_t g_stampede_seen = 0U;       /* the latest frame (+1) whose picture was the Stampede's 256-pixel canyon (it has no camera object); presentation state */
 
 /* The mod state (saved with save states, rewind and replay; reset with the game). */
 typedef struct LionKingModState {
@@ -124,7 +125,10 @@ static uint32_t classify(const SegaModHost *h) {
   level_idx = 0U;
   if (rd(h, CAM_OBJ, 2U, &obj) || rd(h, LEVEL, 2U, &level) || rd(h, LOOP, 2U, &loop) || rd(h, STRIDE, 2U, &stride)) { st.in_level = 0U; return 0U; }
   if (obj < 0x8000U || obj > 0xFFF0U || rd(h, obj + 4U, 4U, &handler) || rd(h, obj + 8U, 2U, &x) || handler != CAM_HANDLER || level < 1U || level > 14U) {
-    st.in_level = 0U; last_cam = 0xFFFFFFFFUL; return 0U;
+    last_cam = 0xFFFFFFFFUL;
+    /* the Stampede runs without a camera object: it is in play while its canyon picture was rendered within the last 30 frames (its title card and the title are not) */
+    if (level == 4U && g_stampede_seen != 0U && h->frame + 1U >= g_stampede_seen && h->frame + 1U - g_stampede_seen <= 30U) { st.in_level = 4U; level_idx = 4U; return 0U; }
+    st.in_level = 0U; return 0U;
   }
   (void)p;
   st.in_level = level;
@@ -638,6 +642,7 @@ static uint32_t g_art_blob;                 /* 0 = not requested yet, 1 = the as
 static uint32_t g_art_bad;                  /* groups whose chunks failed to decode (never retried) */
 static const uint8_t *g_blob;
 static uint32_t g_blob_size;
+static uint32_t g_band_top, g_band_end = 224U;   /* the rows of the current group that hold more than the backdrop colour of their first row (the Stampede: its canyon band) */
 static uint32_t g_stamp_phase = 3U;         /* the Stampede's canyon image of the latest rendered frame (3 = none or unknown) */
 #define SIDE_MAX 128
 static uint8_t g_side[2][SIDE_MAX * 224 * 4];
@@ -711,6 +716,15 @@ static const uint8_t *art_group(const SegaModHost *h, uint32_t group) {
     bad = (uint32_t)(art_chunk(g_blob, g_blob_size, LK_PANO1_L, g_art, LK_PANO_EXT * LK_PANO_ROWS) | art_chunk(g_blob, g_blob_size, LK_PANO1_R, g_art + LK_PANO_EXT * LK_PANO_ROWS, LK_PANO_EXT * LK_PANO_ROWS));
   }
   if (bad != 0U) { g_art_bad |= 1U << group; note(h, "lion-king: side art of one screen left out (a damaged chunk)"); return NULL; }
+  {   /* the band: rows where some strip pixel differs from that strip's first pixel (still strips are side * 224, the Stampede's six are 96 * 224) */
+    const uint32_t side = group == GROUP_STAMPEDE ? STAMP_SIDE : STILL_SIDE, strips = group == GROUP_STAMPEDE ? 6U : group < LK_STILLS ? 2U : 0U;
+    uint32_t y, x, top = 224U, end = 0U;
+    for (k = 0U; k < strips; ++k)
+      for (y = 0U; y < 224U; ++y)
+        for (x = 0U; x < side; ++x)
+          if (g_art[k * side * 224U + y * side + x] != g_art[k * side * 224U]) { if (y < top) top = y; if (y + 1U > end) end = y + 1U; break; }
+    g_band_top = top < end ? top : 0U; g_band_end = top < end ? end : 224U;
+  }
   g_art_group = group;
   return g_art;
 }
@@ -746,25 +760,28 @@ static int still_match(const SegaGenesisFrameView *v, const SegaGenesisVdpHelper
 static uint32_t g_budget_noted;
 
 static void draw_still(const SegaModHost *h, const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const uint8_t *ldata, const uint8_t *rdata, uint32_t side, uint32_t m) {
-  uint32_t y, x;
+  uint32_t y, x, top = 0U, rows = 224U;
   if (m > side) m = side;
-  if (layers_fit(2U, 2U * m * 224U) == 0) {
-    if (g_budget_noted == 0U) { g_budget_noted = 1U; note(h, "lion-king: side art left out of a frame (the overlay layer budget is used by the HUD and the menu)"); }
-    return;
+  if (layers_fit(2U, 2U * m * 224U) == 0) {   /* tighter: only the rows that hold art (the rest is the backdrop colour; the host's dark side fill shows there) */
+    top = g_band_top; rows = g_band_end - g_band_top;
+    if (rows == 224U || layers_fit(2U, 2U * m * rows) == 0) {
+      if (g_budget_noted == 0U) { g_budget_noted = 1U; note(h, "lion-king: side art left out of a frame (the overlay layer budget is used by the HUD and the menu)"); }
+      return;
+    }
   }
-  for (y = 0U; y < 224U; ++y) {
+  for (y = top; y < top + rows; ++y) {
     const uint8_t *cram = v->lines[y < v->line_count ? y : v->line_count - 1U].cram;
     for (x = 0U; x < m; ++x) {
-      uint8_t *dl = g_side[0] + ((size_t)y * m + x) * 4U, *dr = g_side[1] + ((size_t)y * m + x) * 4U;
+      uint8_t *dl = g_side[0] + ((size_t)(y - top) * m + x) * 4U, *dr = g_side[1] + ((size_t)(y - top) * m + x) * 4U;
       if (vdp->cram_rgb(cram, ldata[y * side + side - m + x], dl) != 0) dl[0] = dl[1] = dl[2] = 0U;
       if (vdp->cram_rgb(cram, rdata[y * side + x], dr) != 0) dr[0] = dr[1] = dr[2] = 0U;
       dl[3] = 0xFFU; dr[3] = 0xFFU;
     }
   }
-  if (layer_open(r, 0U, 1U, 0, 0, m, 224U, 0U) == 0U) return;
-  (void)r->overlay_bitmap(0, 0, m, 224U, g_side[0], m * 4U);
-  if (layer_open(r, 2U, 1U, 0, 0, m, 224U, 0U) == 0U) return;
-  (void)r->overlay_bitmap(0, 0, m, 224U, g_side[1], m * 4U);
+  if (layer_open(r, 0U, 1U, 0, (int32_t)top, m, rows, 0U) == 0U) return;
+  (void)r->overlay_bitmap(0, 0, m, rows, g_side[0], m * 4U);
+  if (layer_open(r, 2U, 1U, 0, (int32_t)top, m, rows, 0U) == 0U) return;
+  (void)r->overlay_bitmap(0, 0, m, rows, g_side[1], m * 4U);
 }
 
 /* The sprite pixels the frame shows in the margins (the host draws the game's own pieces there). */
@@ -867,32 +884,33 @@ static void provider_render(const SegaModHost *h) {
   if (features->frame != NULL && features->vdp != NULL && features->frame->vram != NULL && features->frame->lines != NULL && features->frame->line_count != 0U) {
     const SegaGenesisFrameView *v = features->frame;
     uint32_t k, pano = 0U;
+    uint32_t m = 0U, still = LK_STILLS, ph = 3U, stampede = 0U;
+    const uint8_t *art;
     find_pieces(v);
-    if (scene_idx == 1U && g_view_margin != 0 && st.hud != HUD_CLASSIC && st.menu == 0U)
-      pano = (uint32_t)draw_pano(h, render, v, features->vdp, g_view_left, 2 * g_view_margin - g_view_left);
-    if (pano == 0U && st.hud != HUD_OFF && g_piece_count != 0U) draw_hud(render, v, features->vdp, st.menu);
-    if (st.menu != 0U) draw_menu(h, render);
+    /* the side art of this frame: the Stampede (its canyon image's phase) or a recognised still screen; nothing is loaded at the original aspect (margin 0) */
     if (scene_idx == 0U) {
-      uint32_t m = 0U;
-      const uint8_t *art;
-      if (render->view_margin(&m) != 0) m = 0U;   /* 0: the original picture alone; no art is loaded or decoded for it */
-      if (frame_level(v) == 4U && v->width == 256U) {   /* the Stampede: the panels of the canyon image plane A's scroll shows; an unknown scroll draws no panel */
+      if (render->view_margin(&m) != 0) m = 0U;
+      if (frame_level(v) == 4U && v->width == 256U) {
         int32_t hs = 0;
-        uint32_t ph = 3U;
+        stampede = 1U;
         if (features->vdp->read_hscroll(v->vram, v->lines[100].registers, 0U, 100U, &hs) == 0)
-          for (k = 0U; k < 3U; ++k) if (hs == k_stampede_scroll[k]) ph = k;
+          for (k = 0U; k < 3U; ++k) if (hs == k_stampede_scroll[k]) ph = k;   /* an unknown scroll keeps ph = 3: no panel (explicit fallback) */
+        g_stampede_seen = h->frame + 1U;
         rumble_stampede(h, ph, ph != g_stamp_phase ? 1U : 0U);   /* the herd rumbles whatever happens to the art */
         g_stamp_phase = ph;
-        if (m != 0U && ph < 3U && (art = art_group(h, GROUP_STAMPEDE)) != NULL)
-          draw_still(h, render, v, features->vdp, art + ph * 2U * STAMP_SIDE * 224U, art + (ph * 2U + 1U) * STAMP_SIDE * 224U, STAMP_SIDE, m);
-      }
-      else if (m != 0U)
-        for (k = 0U; k < LK_STILLS; ++k)
-          if (still_match(v, features->vdp, &k_stills[k]) != 0) {
-            if ((art = art_group(h, k)) != NULL) draw_still(h, render, v, features->vdp, art, art + STILL_SIDE * 224U, STILL_SIDE, m);
-            break;
-          }
+      } else if (m != 0U)
+        for (k = 0U; k < LK_STILLS; ++k) if (still_match(v, features->vdp, &k_stills[k]) != 0) { still = k; break; }
     }
+    if (scene_idx == 1U && g_view_margin != 0 && st.hud != HUD_CLASSIC && st.menu == 0U)
+      pano = (uint32_t)draw_pano(h, render, v, features->vdp, g_view_left, 2 * g_view_margin - g_view_left);
+    /* with the pause menu open over a painted screen the HUD steps aside: the menu and the side art fill the layer budget (the HUD returns on resume) */
+    if (pano == 0U && st.hud != HUD_OFF && g_piece_count != 0U && !(st.menu != 0U && m != 0U && ((stampede != 0U && ph < 3U) || still < LK_STILLS)))
+      draw_hud(render, v, features->vdp, st.menu);
+    if (st.menu != 0U) draw_menu(h, render);
+    if (m != 0U && stampede != 0U && ph < 3U && (art = art_group(h, GROUP_STAMPEDE)) != NULL)
+      draw_still(h, render, v, features->vdp, art + ph * 2U * STAMP_SIDE * 224U, art + (ph * 2U + 1U) * STAMP_SIDE * 224U, STAMP_SIDE, m);
+    else if (still < LK_STILLS && (art = art_group(h, still)) != NULL)
+      draw_still(h, render, v, features->vdp, art, art + STILL_SIDE * 224U, STILL_SIDE, m);
   }
   g_view_left = 0; g_view_margin = 0;
 }
@@ -906,7 +924,7 @@ static int provider_init(void *state, const SegaModHost *host) {
 
 static void provider_phase(void *state, const SegaModHost *host) {
   (void)state;
-  if (host->phase == SEGA_MOD_PHASE_RESET) { scene_idx = 0U; level_idx = 0U; cam_x = 0; level_w = 0; last_cam = 0xFFFFFFFFUL; state_reset(); rumble_forget(); }
+  if (host->phase == SEGA_MOD_PHASE_RESET) { scene_idx = 0U; level_idx = 0U; cam_x = 0; level_w = 0; last_cam = 0xFFFFFFFFUL; g_stampede_seen = 0U; state_reset(); rumble_forget(); }
   else if (host->phase == SEGA_MOD_PHASE_INPUT) intercept(host);
   else if (host->phase == SEGA_MOD_PHASE_POST_INPUT) post_input(host);
   else if (host->phase == SEGA_MOD_PHASE_FRAME_END) frame_end(host);
@@ -945,7 +963,7 @@ static int provider_load(void *state, const uint8_t *in, uint32_t len) {
       v[10] > 1U || v[11] > 100U || v[12] >= LEVELS || v[13] > 1U || v[14] > 0xFFFFU || v[15] > 15U || v[16] > 14U || v[17] > 1U)
     return 1;
   state_words(v, 0);
-  scene_idx = 0U; level_idx = 0U; last_cam = 0xFFFFFFFFUL;
+  scene_idx = 0U; level_idx = 0U; last_cam = 0xFFFFFFFFUL; g_stampede_seen = 0U;
   rumble_forget();
   return 0;
 }
