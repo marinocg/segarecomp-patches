@@ -38,17 +38,17 @@ The Master System name table is 32 cells wide, exactly the native picture: the g
 
 Measured on the private image with the product's headless runner (bounded frames and cycle budget): each level was entered by setting the level number in work RAM of a **research-only** build (not part of this package), then played by a scripted route (hold right, periodic jumps) for 3,000 frames. "Served" counts frames of that level whose scenery was served; the rest of each run (title, map, act tally, game over) is `other` and keeps the original picture.
 
-| Level | Frames | Served | Declined |
+| Level | Served | Declined `bad_state` (name table or registers rewritten during the display) | Declined `mismatch` |
 |---|---|---|---|
-| green-hill-1 / 2 / 3 | 2,446 / 2,545 / 1,390 | all | 0 |
-| bridge-1 / 2 / 3 | 2,499 / 2,453 / 2,012 | all | 0 |
-| jungle-1 / 2 / 3 | 1,737 / 1,241 / 2,405 | all | 0 |
-| labyrinth-1 / 2 / 3 | 2,548 / 1,378 / 2,501 | all | 0 |
-| scrap-brain-1 / 2 / 3 | 1,316 / 1,408 / 1,348 | all | 0 |
-| sky-base-1 / 2 / 3 | 2,548 / 1,897 / 2,450 | all but one | 1 (`mismatch`, sky-base-2) |
-| special stages 1-8 | 2,223 / 2,547 × 5 / 2,209 / 2,240 | all | 0 |
+| green-hill-1 / 2 / 3 | 2,435 / 2,547 / 1,390 | 14 / 1 / 0 | 0 / 0 / 0 |
+| bridge-1 / 2 / 3 | 2,399 / 2,442 / 2,012 | 21 / 11 / 0 | 79 / 0 / 0 |
+| jungle-1 / 2 / 3 | 1,730 / 1,241 / 2,405 | 7 / 0 / 0 | 0 / 0 / 0 |
+| labyrinth-1 / 2 / 3 | 2,514 / 1,378 / 2,501 | 34 / 0 / 0 | 0 / 0 / 0 |
+| scrap-brain-1 / 2 / 3 | 1,316 / 1,407 / 1,348 | 0 / 1 / 0 | 0 / 0 / 0 |
+| sky-base-1 / 2 / 3 | 2,546 / 1,897 / 2,450 | 2 / 0 / 0 | 0 / 119 / 0 |
+| special stages 1-8 | 2,214 / 2,542 / 2,520 / 2,541 / 2,529 / 2,541 / 2,184 / 2,229 | 9 / 5 / 27 / 6 / 18 / 6 / 25 / 11 | 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 |
 
-55,529 level frames, 55,528 served, no provider fault. 21:9 and 32:9 give the same counts on the levels checked (green-hill-1, bridge-2, labyrinth-1, sky-base-2, special stage 3). The routes do not finish every act; parts of acts the route does not reach (later sections, every boss arena) are not measured.
+55,654 level frames (frames the provider reached a level and checked), **55,258 served**, 198 declined `bad_state`, 198 declined `mismatch` (79 on bridge-1: a 2-cell tile pair the layout does not describe; 119 on sky-base-2), no provider fault. **Margin truth** (private verifier, same production provider): every served margin cell that later came into the game's own picture, at an exactly reproduced alignment from a name table every line used, was compared with what the game drew there: 436,194 agree, **0 differ** (114 more had their layout block changed in between, e.g. a collected ring). The previous tolerance-based provider served 55,528 frames on the same routes; the 270 fewer are frames it should not have served or could not verify (mid-frame name-table or register writes, unexplained cells). 21:9 and 32:9 are experimental: not re-measured with this provider. The routes do not finish every act; parts of acts the route does not reach (later sections, every boss arena) are not measured.
 
 ## Validation
 
