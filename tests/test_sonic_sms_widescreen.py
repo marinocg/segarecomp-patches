@@ -33,9 +33,11 @@ static int h_write(uint32_t s, uint32_t o, uint32_t w, uint32_t v) { (void)s; (v
 static void h_log(const char *s, uint32_t n) { printf("log %.*s\n", (int)n, s); }
 static int a_margin(uint32_t *m) { *m = margin; return 0; }
 static int a_left(uint32_t l, uint32_t m) { printf("view_left %u %u\n", l, m); return 0; }
-static int a_window(int32_t x0, int32_t y0, uint32_t cols, uint32_t rows, const uint16_t *w) { uint32_t i; printf("window %d %d %u %u", x0, y0, cols, rows); for (i = 0; i < cols * rows; ++i) printf(" %x", w[i]); printf("\n"); return 0; }
+static int a_window(int32_t x0, int32_t y0, uint32_t cols, uint32_t rows, const uint16_t *w) { uint32_t i; if (cols == 0U || rows == 0U || cols > 64U || rows > 64U || cols * rows > 4096U) { fault = 1; printf("fault window\n"); return SEGA_MOD_E_RANGE; } printf("window %d %d %u %u", x0, y0, cols, rows); for (i = 0; i < cols * rows; ++i) printf(" %x", w[i]); printf("\n"); return 0; }
 static int a_decline(uint32_t c, uint32_t r) { printf("decline %u %u\n", c, r); return 0; }
 static int a_scene(const char *s, uint32_t n) { printf("scene %.*s\n", (int)n, s); return 0; }
+static int a_layer(uint32_t i, uint32_t a, uint32_t r, int32_t dx, int32_t dy, uint32_t w, uint32_t h, uint32_t z) { printf("layer %u %u %u %d %d %u %u %u\n", i, a, r, dx, dy, w, h, z); return 0; }
+static int a_bitmap(uint32_t i, int32_t x, int32_t y, uint32_t w, uint32_t h, const uint8_t *rgba, uint32_t stride) { uint32_t r, c; printf("bitmap %u %d %d %u %u ", i, x, y, w, h); for (r = 0; r < h; ++r) for (c = 0; c < w * 4U; ++c) printf("%02x", rgba[r * stride + c]); printf("\n"); return 0; }
 static uint32_t rd32(FILE *f) { uint8_t b[4]; if (fread(b, 1, 4, f) != 4) exit(2); return (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24); }
 int main(int argc, char **argv) {
   SegaModHost host; SegaMasterSystemFeatures feat; SegaSmsWidescreenApi api; SegaSmsFrameView view; void *state = NULL; uint32_t i, ph;
@@ -44,9 +46,9 @@ int main(int argc, char **argv) {
   if (f == NULL || fread(ram, 1, sizeof ram, f) != sizeof ram || fread(vram, 1, sizeof vram, f) != sizeof vram || fread(lines, 1, sizeof lines, f) != sizeof lines) return 2;
   rom_size = rd32(f); rom = malloc(rom_size); if (rom == NULL || fread(rom, 1, rom_size, f) != rom_size) return 2;
   margin = rd32(f); nr = rd32(f); for (i = 0; i < nr && i < 8; ++i) { ro[i] = rd32(f); rl[i] = rd32(f); }
+  if (fread(regs, 1, sizeof regs, f) != sizeof regs) return 2;
   fclose(f);
-  memset(regs, 0xFF, sizeof regs);
-  memset(&api, 0, sizeof api); api.size = sizeof api; api.scenery_window = a_window; api.view_margin = a_margin; api.view_left = a_left; api.decline = a_decline; api.scene = a_scene;
+  memset(&api, 0, sizeof api); api.size = sizeof api; api.scenery_window = a_window; api.view_margin = a_margin; api.view_left = a_left; api.decline = a_decline; api.scene = a_scene; api.overlay_layer = a_layer; api.overlay_bitmap = a_bitmap;
   memset(&view, 0, sizeof view); view.size = sizeof view; view.width = 256; view.height = 192; view.side = margin; view.vram = vram; view.registers = regs; view.lines = lines; view.work_ram = ram;
   view.requested = SEGA_SMS_COMPONENT_SCENERY | SEGA_SMS_COMPONENT_SPRITES;
   memset(&feat, 0, sizeof feat); feat.size = sizeof feat; feat.work_ram_bytes = 8192; feat.vram_bytes = 16384; feat.cram_bytes = 32; feat.mapper = SEGA_SMS_MAPPER_SEGA; feat.widescreen = &api; feat.frame = &view;
@@ -61,6 +63,11 @@ int main(int argc, char **argv) {
 
 WIDTH, MAP, ATTR_PTR, HEADER_PTR = 16, 0x4000, 0x3A80, 72
 LEVEL, CAM_X, CAM_Y, LIMITS = 0x123E, 0x125A, 0x125D, 0x1273
+BG_CRAM, HUD_CRAM, OTHER_TILE = 0x03, 0x0C, 0x40   # red background, green HUD art, a non-HUD sprite pattern
+HUD = [(20, 1, 166), (28, 1, 128), (16, 173, 160), (24, 173, 162)]   # ring icon and a digit (top box), lives icon and the cross (bottom box)
+
+
+def rgb(c): return ((c & 3) * 85, ((c >> 2) & 3) * 85, ((c >> 4) & 3) * 85)
 
 
 def block_id(bx, by): return (bx * 7 + by * 3) % 11 + 1
@@ -81,7 +88,7 @@ def fdiv8(v): return v // 8
 class Level:
     """One fabricated frame: the layout, tables and header of level 0, the camera, a uniform scroll and the name table the camera implies (optionally shifted or damaged)."""
 
-    def __init__(self, camx=64, camy=32, h=None, v=0, margin=64, left=0, right=256, shift=(0, 0), damage=0, level=0, attr_index=0):
+    def __init__(self, camx=64, camy=32, h=None, v=0, margin=64, left=0, right=256, shift=(0, 0), damage=0, level=0, attr_index=0, lock=None, sprites=()):
         self.ram, self.vram = bytearray(8192), bytearray(16384)
         self.rom = bytearray(0x16000)
         self.h = (256 - camx) & 0xFF if h is None else h
@@ -89,7 +96,7 @@ class Level:
         for by in range(16):
             for bx in range(WIDTH): self.ram[by * WIDTH + bx] = block_id(bx, by)
         struct.pack_into("<H", self.ram, 0x1238, WIDTH); self.ram[LEVEL] = level; struct.pack_into("<H", self.ram, 0x124F, MAP)
-        struct.pack_into("<H", self.ram, CAM_X, camx); struct.pack_into("<H", self.ram, CAM_Y, camy); struct.pack_into("<HHHH", self.ram, LIMITS, camx, camx, 0, 0)
+        struct.pack_into("<H", self.ram, CAM_X, camx); struct.pack_into("<H", self.ram, CAM_Y, camy); struct.pack_into("<HHHH", self.ram, LIMITS, *((left, right) if lock is None else lock), 0, 0)   # the game's current limits: the header's extent in open play, or a lock
         self.ram[0x12D4] = attr_index
         for i in range(8): struct.pack_into("<H", self.rom, 0x3A65 + i * 2, ATTR_PTR)
         for bid in range(256):
@@ -109,13 +116,24 @@ class Level:
                 if n < damage and r == r0 + 2 and c >= c0 + 3: w ^= 0x55; n += 1
                 struct.pack_into("<H", self.vram, 0x3800 + ((r % 28) * 32 + (c & 31)) * 2, w)
         self.lines = [[0xFF, 0xFF, self.h, v, 0, 1] for _ in range(192)]
+        self.cram = bytes([BG_CRAM] + [0] * 16 + [HUD_CRAM] + [0x0F] * 14)   # colour 0 of the background palette, then sprite colours 1 (HUD art) and 2.. (other art)
+        self.regs = bytes([0x26, 0xE2, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0, 0, 0xFF, 0, 0, 0, 0, 0])   # SAT at 0x3F00, sprite patterns from 256, 8x16 sprites
+        sat = 0x3F00
+        for i, (x, y, t) in enumerate(sprites):
+            self.vram[sat + i] = (y - 1) & 0xFF; self.vram[sat + 128 + 2 * i] = x; self.vram[sat + 129 + 2 * i] = t
+        self.vram[sat + len(sprites)] = 0xD0
+        for t in {t & 0xFE for _, _, t in sprites}:
+            for half in (0, 1):
+                for row in range(8):
+                    at = (256 + t + half) * 32 + row * 4
+                    self.vram[at:at + 4] = bytes([0xFF, 0, 0, 0]) if t != OTHER_TILE else bytes([0, 0xFF, 0, 0])   # HUD art colour 1, other art colour 2
 
     def blob(self, ranges):
         out = bytes(self.ram) + bytes(self.vram)
-        for l in self.lines: out += bytes([l[0], l[1], l[2], l[3], l[4], l[5], 0, 0]) + bytes(32)
+        for l in self.lines: out += bytes([l[0], l[1], l[2], l[3], l[4], l[5], 0, 0]) + self.cram
         out += struct.pack("<I", len(self.rom)) + bytes(self.rom) + struct.pack("<II", self.margin, len(ranges))
         for o, n in ranges: out += struct.pack("<II", o, n)
-        return out
+        return out + self.regs
 
 
 @unittest.skipUnless(sdk_has_rom_space() and tomllib is not None, "set SEGARECOMP_SDK_DIR to a product platforms directory with Master System ABI 2 minor 7 (memory.read.z80.rom)")
@@ -146,7 +164,7 @@ class SonicSmsWidescreen(unittest.TestCase):
 
     def check_windows(self, out, lv, left):
         ws = [l.split() for l in out if l.startswith("window ")]
-        self.assertEqual(len(ws), 2, out)
+        self.assertEqual(len(ws), 1 if left == 2 * lv.margin else 2, out)   # no right window when the picture sits at the view's right edge
         spans = [(-left - lv.h, 7 - lv.h), (256 - lv.h, 255 + (2 * lv.margin - left) - lv.h)]
         for w, (px0, px1) in zip(ws, spans):
             x0, y0, cols, rows = int(w[1]), int(w[2]), int(w[3]), int(w[4])
@@ -182,11 +200,25 @@ class SonicSmsWidescreen(unittest.TestCase):
         self.assertIn("view_left 128 64", out)
         self.check_windows(out, lv, 128)
 
-    def test_static_header_extent_overrides_a_locked_camera(self):
-        # RAM limits lock the camera (left == right == camx) but the header's extent is 0..256: the view is still centred
-        lv = Level(camx=96, left=0, right=256)
+    def test_a_locked_camera_moves_the_picture_to_the_right_edge(self):
+        # the end of an act, a boss arena, autoscroll: the game locks its limits to the camera; nothing right of the lock is shown, the margin shows what lies left of it
+        lv = Level(camx=160, left=0, right=256, lock=(160, 160))
         out = self.run_level(lv)
-        self.assertFalse([l for l in out if l.startswith(("decline", "view_left"))], out)
+        self.assertIn("view_left 128 64", out)
+        self.check_windows(out, lv, 128)
+
+    def test_a_lock_near_the_world_start_uses_the_act_extent(self):
+        # a lock 16 pixels right of the act's left edge: only 16 pixels exist left of the picture, so the rest of the margin goes right of the lock (the act's own world, by the header)
+        lv = Level(camx=16, left=0, right=256, lock=(16, 16))
+        out = self.run_level(lv)
+        self.assertIn("view_left 16 64", out)
+        self.check_windows(out, lv, 16)
+
+    def test_open_limits_inside_the_extent_shift_the_picture(self):
+        # the game's current right limit 40 pixels right of the camera: the picture moves right until the view ends at the limit's last picture column
+        lv = Level(camx=96, left=0, right=256, lock=(0, 136))
+        out = self.run_level(lv)
+        self.assertIn("view_left 88 64", out)
 
     def test_area_narrower_than_the_view_is_declined(self):
         lv = Level(camx=64, left=64, right=64)
@@ -236,9 +268,57 @@ class SonicSmsWidescreen(unittest.TestCase):
         out = self.run_level(Level(camx=64), ranges=ranges)
         self.assertTrue(any(l.startswith("fault read 3") for l in out), out)
 
+    def bitmaps(self, out):
+        maps = {}
+        for l in out:
+            if l.startswith("bitmap "):
+                t = l.split(); i, w, h, data = int(t[1]), int(t[4]), int(t[5]), bytes.fromhex(t[6])
+                maps[i] = (w, h, {(k % w, k // w): tuple(data[k * 4:k * 4 + 4]) for k in range(w * h) if data[k * 4 + 3]})
+        return maps
+
+    def test_hud_moves_to_the_edges_of_the_widened_view(self):
+        lv = Level(camx=64, sprites=HUD)
+        out = self.run_level(lv)
+        self.assertEqual([l for l in out if l.startswith("layer")], ["layer 1 0 0 16 1 40 32 0", "layer 2 0 1 16 1 40 32 1", "layer 3 0 0 16 173 32 16 0", "layer 4 0 1 16 173 32 16 1"])
+        maps = self.bitmaps(out)
+        top = {(x, y) for x in range(4, 20) for y in range(16)}   # ring icon at x 20, digit at x 28, lines 1..16, relative to the box at (16, 1)
+        bottom = {(x, y) for x in range(0, 16) for y in range(16)}
+        for index, mask in ((1, top), (2, top), (3, bottom), (4, bottom)):
+            self.assertEqual(set(maps[index][2]), mask, index)
+        self.assertEqual({v for v in maps[2][2].values()}, {rgb(HUD_CRAM) + (255,)})   # the moved HUD: its own art and line palette
+        self.assertEqual({v for v in maps[1][2].values()}, {rgb(BG_CRAM) + (255,)})    # the cover: the background the native picture shows without it
+        self.assertEqual(out[-1], "end fault=0")
+
+    def test_hud_stays_when_the_picture_is_at_the_left_edge(self):
+        out = self.run_level(Level(camx=0, sprites=HUD))
+        self.assertIn("view_left 0 64", out)
+        self.assertFalse([l for l in out if l.startswith(("layer", "bitmap"))], out)
+
+    def test_hud_box_without_its_icon_stays(self):
+        out = self.run_level(Level(camx=64, sprites=[s for s in HUD if s[2] != 166]))   # no ring icon: the top box is not the HUD
+        self.assertEqual([l.split()[1] for l in out if l.startswith("layer")], ["3", "4"])
+
+    def test_time_row_moves_without_the_ring_counter(self):
+        # a scene that shows the time but no ring counter: the time colon keys the top box
+        out = self.run_level(Level(camx=64, sprites=[(20, 17, 128), (28, 17, 176)]))
+        self.assertEqual([l.split()[1] for l in out if l.startswith("layer")], ["1", "2"])
+        self.assertEqual(set(self.bitmaps(out)[2][2]), {(x, y) for x in range(4, 20) for y in range(16, 32)})
+
+    def test_only_hud_patterns_move_and_sprites_in_front_stay(self):
+        # a non-HUD sprite in the top box ahead of the HUD in table order, overlapping the ring icon's left half
+        out = self.run_level(Level(camx=64, sprites=[(16, 1, OTHER_TILE)] + HUD))
+        maps = self.bitmaps(out)
+        self.assertEqual(set(maps[2][2]), {(x, y) for x in range(4, 20) for y in range(16)})          # the whole HUD moves
+        self.assertEqual(set(maps[1][2]), {(x, y) for x in range(8, 20) for y in range(16)})          # the cover leaves the pixels the other sprite shows
+
+    def test_cover_shows_a_sprite_behind_the_hud(self):
+        out = self.run_level(Level(camx=64, sprites=HUD + [(20, 1, OTHER_TILE)]))   # behind the ring icon in table order
+        maps = self.bitmaps(out)
+        self.assertEqual({maps[1][2][(x, y)] for x in range(4, 12) for y in range(16)}, {rgb(0x0F) + (255,)})   # its colour 2 shows where the icon was
+
     def test_manifest_declares_only_what_the_provider_reads(self):
         m = tomllib.loads((PROJECT / "mod.toml").read_text())
-        self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.sms_vdp", "frame.work_ram", "memory.read.z80.rom", "scenery.words"])
+        self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.sms_vdp", "frame.work_ram", "memory.read.z80.rom", "overlay.rgba", "scenery.words"])
         self.assertTrue(all(x["access"] == "read" for x in m["memory"]))
         self.assertLessEqual(sum(x["length"] for x in m["memory"] if x["space"] == "z80.rom"), 32768)
 

@@ -175,13 +175,133 @@ static void decline(const SegaSmsWidescreenApi *ws, const char *scene, uint32_t 
   (void)ws->decline(SEGA_SMS_COMPONENT_SCENERY | SEGA_SMS_COMPONENT_SPRITES, reason);
 }
 
+
+/* ---- HUD relocation (presentation only) ----
+ * The game draws its HUD with hardware sprites at fixed places of the native picture: the ring and time counters in two sprite rows at the top left, the lives counter at the bottom left. On a served
+ * frame the provider redraws those sprites, from this frame's own VRAM and line palettes, at the same inset from the edge of the WIDENED view, and covers their original pixels with what the native picture
+ * would show without them (the next sprite in table order, else the background cell). Only sprites whose place and pattern match the HUD layout move; a box with none of its key patterns (the ring icon or the time colon; the lives icon) stays as the game drew it. */
+#define HUD_BOXES 2U
+#define HUD_W 40
+#define HUD_H 32
+#define SPRITE_PATTERNS_BASE 256U
+typedef struct HudBox { int32_t x, y, w, h; uint32_t key[2]; } HudBox;
+static const HudBox g_hud_box[HUD_BOXES] = {{16, 1, 40, 32, {166U, 176U}}, {16, 173, 32, 16, {160U, 160U}}};
+static uint8_t g_erase[HUD_W * HUD_H * 4], g_moved[HUD_W * HUD_H * 4];
+
+typedef struct Sprite { int32_t x, y; uint32_t tile; uint8_t hud; } Sprite;
+
+static int hud_tile(uint32_t t) { return (t >= 128U && t <= 146U && (t & 1U) == 0U) || t == 160U || t == 162U || t == 164U || t == 166U || t == 168U || t == 176U; }
+
+/* Colour index (0 = transparent) of pattern `pattern` at row `r`, column `c` (no flips). */
+static uint32_t pattern_index(const uint8_t *vram, uint32_t pattern, uint32_t r, uint32_t c) {
+  const uint8_t *row = &vram[((pattern & 511U) * 32U + r * 4U) & 0x3FFFU];
+  const uint32_t bit = 7U - c;
+  return ((row[0] >> bit) & 1U) | (((row[1] >> bit) & 1U) << 1U) | (((row[2] >> bit) & 1U) << 2U) | (((row[3] >> bit) & 1U) << 3U);
+}
+
+static uint32_t rgb_of(uint8_t cram) { return ((uint32_t)(cram & 3U) * 85U) | (((uint32_t)(cram >> 2U) & 3U) * 85U) << 8U | (((uint32_t)(cram >> 4U) & 3U) * 85U) << 16U; }
+
+static void put(uint8_t *px, uint32_t rgb) {
+  px[0] = (uint8_t)(rgb & 0xFFU);
+  px[1] = (uint8_t)((rgb >> 8U) & 0xFFU);
+  px[2] = (uint8_t)((rgb >> 16U) & 0xFFU);
+  px[3] = 255U;
+}
+
+/* The background pixel of the native picture at (x, line), and whether it is a priority cell with a non-zero colour (it hides sprites). */
+static uint32_t background(const SegaSmsFrameView *fv, int32_t x, uint32_t line, int *over) {
+  const SegaSmsFrameLine *l = &fv->lines[line];
+  const uint32_t table = ((uint32_t)fv->registers[2] & 0x0EU) << 10U;
+  const uint32_t px = ((uint32_t)x - l->hscroll) & 255U, py = (line + l->vscroll) % (NAME_ROWS * 8U);
+  const uint32_t at = table + ((py >> 3U) * 32U + (px >> 3U)) * 2U;
+  const uint32_t word = (uint32_t)fv->vram[at] | ((uint32_t)fv->vram[at + 1U] << 8U);
+  const uint32_t r = (word & 0x400U) ? 7U - (py & 7U) : py & 7U, c = (word & 0x200U) ? 7U - (px & 7U) : px & 7U;
+  const uint32_t index = pattern_index(fv->vram, word, r, c);
+  *over = (word & CELL_PRIORITY) != 0U && index != 0U;
+  if ((l->flags & SEGA_SMS_LINE_LEFT_BLANK) != 0U && x < 8) {
+    *over = 0;
+    return rgb_of(l->backdrop);   /* the line's backdrop colour */
+  }
+  return rgb_of(l->cram[index + ((word & 0x800U) ? 16U : 0U)]);
+}
+
+static void hud(const SegaSmsWidescreenApi *ws, const SegaSmsFrameView *fv, int32_t left) {
+  const uint8_t *vram = fv->vram, *reg = fv->registers;
+  const uint32_t sat = ((uint32_t)reg[5] & 0x7EU) << 7U, base = (reg[6] & 4U) ? SPRITE_PATTERNS_BASE : 0U, tall = (reg[1] & 2U) ? 16U : 8U;
+  const int32_t shift = (reg[0] & 8U) ? -8 : 0;
+  Sprite sp[64];
+  uint32_t n = 0U, b, i;
+  if (left <= 0) return;   /* the picture sits at the view's left edge: the HUD already is where it would move */
+  for (i = 0U; i < 64U && vram[sat + i] != 0xD0U; ++i) {
+    int32_t y = (int32_t)vram[sat + i] + 1;
+    if (y > 240) y -= 256;
+    sp[n].x = (int32_t)vram[sat + 128U + i * 2U] + shift;
+    sp[n].y = y;
+    sp[n].tile = vram[sat + 129U + i * 2U];
+    sp[n].hud = 0U;
+    ++n;
+  }
+  for (b = 0U; b < HUD_BOXES; ++b) {
+    const HudBox *box = &g_hud_box[b];
+    int icon = 0, x, y;
+    for (i = 0U; i < n; ++i) {
+      const uint32_t t = tall == 16U ? sp[i].tile & 0xFEU : sp[i].tile;
+      if (sp[i].x >= box->x && sp[i].x + 8 <= box->x + box->w && sp[i].y >= box->y && sp[i].y + (int32_t)tall <= box->y + box->h && hud_tile(t)) {
+        sp[i].hud = (uint8_t)(b + 1U);
+        if (t == box->key[0] || t == box->key[1]) icon = 1;
+      }
+    }
+    if (!icon) {
+      for (i = 0U; i < n; ++i) if (sp[i].hud == b + 1U) sp[i].hud = 0U;
+      continue;
+    }
+    for (y = 0; y < box->h; ++y)
+      for (x = 0; x < box->w; ++x) {
+        const int32_t px = box->x + x, line = box->y + y;
+        uint8_t *e = &g_erase[((uint32_t)y * (uint32_t)box->w + (uint32_t)x) * 4U], *m = &g_moved[((uint32_t)y * (uint32_t)box->w + (uint32_t)x) * 4U];
+        int first_hud = -1, first_other = -1, seen_hud = 0, over;
+        uint32_t hud_index = 0U, other_index = 0U;
+        e[0] = e[1] = e[2] = e[3] = 0U;
+        m[0] = m[1] = m[2] = m[3] = 0U;
+        for (i = 0U; i < n; ++i) {
+          const int32_t sx = px - sp[i].x, sy = line - sp[i].y;
+          uint32_t index, pattern;
+          if (sx < 0 || sx >= 8 || sy < 0 || sy >= (int32_t)tall) continue;
+          pattern = base + (tall == 16U ? (sp[i].tile & 0xFEU) + (uint32_t)sy / 8U : sp[i].tile);
+          index = pattern_index(vram, pattern, (uint32_t)sy & 7U, (uint32_t)sx);
+          if (index == 0U) continue;
+          if (sp[i].hud == b + 1U) {
+            if (first_hud < 0) { first_hud = (int)i; hud_index = index; }
+            if (first_other < 0) seen_hud = 1;
+          } else if (first_other < 0) {
+            first_other = (int)i;
+            other_index = index;
+          }
+        }
+        if (first_hud < 0) continue;
+        put(m, rgb_of(fv->lines[line].cram[16U + hud_index]));
+        if (!seen_hud) continue;   /* another sprite was in front of the HUD here: the native pixel stays */
+        {
+          const uint32_t bg = background(fv, px, (uint32_t)line, &over);
+          put(e, first_other >= 0 && !over ? rgb_of(fv->lines[line].cram[16U + other_index]) : bg);
+        }
+      }
+    /* layer 2b+1 covers the original HUD on the picture, layer 2b+2 shows it at the edge of the widened view */
+    if (ws->overlay_layer(2U * b + 1U, 0U, 0U, box->x, box->y, (uint32_t)box->w, (uint32_t)box->h, 0U) != SEGA_MOD_OK ||
+        ws->overlay_bitmap(2U * b + 1U, 0, 0, (uint32_t)box->w, (uint32_t)box->h, g_erase, (uint32_t)box->w * 4U) != SEGA_MOD_OK ||
+        ws->overlay_layer(2U * b + 2U, 0U, 1U, box->x, box->y, (uint32_t)box->w, (uint32_t)box->h, 1U) != SEGA_MOD_OK ||
+        ws->overlay_bitmap(2U * b + 2U, 0, 0, (uint32_t)box->w, (uint32_t)box->h, g_moved, (uint32_t)box->w * 4U) != SEGA_MOD_OK)
+      return;
+  }
+}
+
 static void render(const SegaModHost *host) {
   const SegaMasterSystemFeatures *f = (const SegaMasterSystemFeatures *)host->platform_features;
   const SegaSmsWidescreenApi *ws;
   const SegaSmsFrameView *fv;
   World *w = &g_world;
   uint32_t margin = 0U, h, v, i, level, map, attr_index, ptr, best = 0U, matches = 0U;
-  int32_t base_x, base_y, ox = 0, oy = 0, k, j, cam_left, lim_left, lim_right, lo, hi, left;
+  int32_t base_x, base_y, ox = 0, oy = 0, k, j, cam_left, lim_left, lim_right, soft_left, soft_right, soft_lo, soft_hi, lo, hi, left;
   const char *scene;
   if (f == NULL || f->size < sizeof *f || f->widescreen == NULL) return;
   ws = f->widescreen;
@@ -229,26 +349,42 @@ static void render(const SegaModHost *host) {
   if (w->failed) { decline(ws, scene, SEGA_SMS_REASON_BAD_STATE); return; }
   if (matches != 1U) { decline(ws, best > 1U ? scene : "other", best > 1U ? SEGA_SMS_REASON_MISMATCH : SEGA_SMS_REASON_UNSUPPORTED_SCENE); return; }
   (void)ws->scene(scene, length_of(scene));
-  /* placement: the widened view stays inside the level's camera extent; centred when it can be */
+  /* placement. Hard limits: the act's whole camera extent (its level header, else the game's limits), never left: outside them the world is not the act's. Soft limits: the game's CURRENT camera limits
+   * (equal to the extent in open play; locked at the end of an act, in boss arenas and during autoscroll). The picture is centred when the soft limits allow it, otherwise moved toward the side the game
+   * shows (at a lock it moves to the right edge, so the widened view shows only what lies left of it); only where the soft limits leave no room does the view use the hard extent, on the left first. */
   cam_left = ox * 8 - (int32_t)h;   /* world x of picture column 0 */
   camera_extent(w, level, map, attr_index, &lim_left, &lim_right);
+  if (w->failed) { (void)ws->decline(SEGA_SMS_COMPONENT_SCENERY | SEGA_SMS_COMPONENT_SPRITES, SEGA_SMS_REASON_BAD_STATE); return; }
+  soft_left = (int32_t)u16(w->ram, RAM_LIMITS);
+  soft_right = (int32_t)u16(w->ram, RAM_LIMITS + 2U);
   if (lim_left > cam_left) lim_left = cam_left;   /* what the game shows is always inside the extent */
   if (lim_right < cam_left) lim_right = cam_left;
-  if (w->failed) { (void)ws->decline(SEGA_SMS_COMPONENT_SCENERY | SEGA_SMS_COMPONENT_SPRITES, SEGA_SMS_REASON_BAD_STATE); return; }
+  if (soft_left < lim_left) soft_left = lim_left;   /* the soft limits lie inside the extent and around what the game shows */
+  if (soft_left > cam_left) soft_left = cam_left;
+  if (soft_right > lim_right) soft_right = lim_right;
+  if (soft_right < cam_left) soft_right = cam_left;
   lo = 2 * (int32_t)margin - (lim_right - cam_left);
   hi = cam_left - lim_left;
   if (lo < 0) lo = 0;
   if (hi > 2 * (int32_t)margin) hi = 2 * (int32_t)margin;
-  if (lo > hi) { decline(ws, scene, SEGA_SMS_REASON_UNSUPPORTED_SCENE); return; }   /* the area is narrower than the widened view */
+  if (lo > hi) { decline(ws, scene, SEGA_SMS_REASON_UNSUPPORTED_SCENE); return; }   /* the act is narrower than the widened view */
+  soft_lo = 2 * (int32_t)margin - (soft_right - cam_left);
+  soft_hi = cam_left - soft_left;
   left = (int32_t)margin;
+  if (soft_lo > soft_hi) left = soft_lo;   /* a lock narrower than the view: show what lies left of it */
+  else {
+    if (left < soft_lo) left = soft_lo;
+    if (left > soft_hi) left = soft_hi;
+  }
   if (left < lo) left = lo;
   if (left > hi) left = hi;
   if (left != (int32_t)margin && ws->view_left((uint32_t)left, margin) != SEGA_MOD_OK) return;
-  /* two windows: everything left of the picture plus its blanked column 0..7, and everything right of it */
-  if (!window(w, ws, v, -left - (int32_t)h, 7 - (int32_t)h, ox, oy) || !window(w, ws, v, 256 - (int32_t)h, 255 + (2 * (int32_t)margin - left) - (int32_t)h, ox, oy)) {
+  /* two windows: everything left of the picture plus its blanked column 0..7, and everything right of it (none when the picture sits at the view's right edge) */
+  if (!window(w, ws, v, -left - (int32_t)h, 7 - (int32_t)h, ox, oy) || (left < 2 * (int32_t)margin && !window(w, ws, v, 256 - (int32_t)h, 255 + (2 * (int32_t)margin - left) - (int32_t)h, ox, oy))) {
     (void)ws->decline(SEGA_SMS_COMPONENT_SCENERY | SEGA_SMS_COMPONENT_SPRITES, w->failed ? SEGA_SMS_REASON_BAD_STATE : SEGA_SMS_REASON_UNSUPPORTED_SCENE);
     return;
   }
+  hud(ws, fv, left);
 }
 
 static void phase(void *state, const SegaModHost *host) {
