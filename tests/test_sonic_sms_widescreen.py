@@ -222,12 +222,17 @@ class SonicSmsWidescreen(unittest.TestCase):
         self.assertIn("view_left 128 64", out)
         self.check_windows(out, lv, 128)
 
-    def test_a_lock_near_the_world_start_uses_the_act_extent(self):
-        # a lock 16 pixels right of the act's left edge: only 16 pixels exist left of the picture, so the rest of the margin goes right of the lock (the act's own world, by the header)
+    def test_a_lock_near_the_world_start_is_declined(self):
+        # a lock 16 pixels right of the act's left edge (an autoscroll start): only 16 pixels exist left of the picture, so the view could only be filled with what lies PAST the lock: declined
         lv = Level(camx=16, left=0, right=256, lock=(16, 16))
         out = self.run_level(lv)
-        self.assertIn("view_left 16 64", out)
-        self.check_windows(out, lv, 16)
+        self.assertIn("decline 6 2", out)
+        self.assertFalse([l for l in out if l.startswith(("window", "view_left"))], out)
+        # with room for the whole margin left of the lock it is served, the view ending at the lock
+        lv = Level(camx=128, left=0, right=256, lock=(128, 128))
+        out = self.run_level(lv)
+        self.assertIn("view_left 128 64", out)
+        self.check_windows(out, lv, 128)
 
     def test_open_limits_inside_the_extent_shift_the_picture(self):
         # the game's current right limit 40 pixels right of the camera: the picture moves right until the view ends at the limit's last picture column

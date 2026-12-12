@@ -434,7 +434,7 @@ static void render(const SegaModHost *host) {
   (void)ws->scene(scene, length_of(scene));
   /* placement. Hard limits: the act's whole camera extent (its level header, else the game's limits), never left: outside them the world is not the act's. Soft limits: the game's CURRENT camera limits
    * (equal to the extent in open play; locked at the end of an act, in boss arenas and during autoscroll). The picture is centred when the soft limits allow it, otherwise moved toward the side the game
-   * shows (at a lock it moves to the right edge, so the widened view shows only what lies left of it); only where the soft limits leave no room does the view use the hard extent, on the left first. */
+   * shows (at a lock it moves to the right edge, so the widened view shows only what lies left of it). A lock narrower than the view whose left side the act's extent cannot fill is declined. */
   cam_left = ox * 8 - (int32_t)h;   /* world x of picture column 0 */
   camera_extent(w, level, map, attr_index, &lim_left, &lim_right);
   if (w->failed) { (void)ws->decline(SEGA_SMS_COMPONENT_SCENERY | SEGA_SMS_COMPONENT_SPRITES, SEGA_SMS_REASON_BAD_STATE); return; }
@@ -461,6 +461,9 @@ static void render(const SegaModHost *host) {
   }
   if (left < lo) left = lo;
   if (left > hi) left = hi;
+  /* a lock narrower than the view that the act's extent does not let the view cover from the left (the start of an autoscroll, a stage frozen at its left edge): the view would show the world
+   * beyond the place where the game's own view stops. Declined: the original picture, never what lies past the lock. */
+  if (soft_lo > soft_hi && left < soft_lo) { decline(ws, scene, SEGA_SMS_REASON_UNSUPPORTED_SCENE); return; }
   if (left != (int32_t)margin && ws->view_left((uint32_t)left, margin) != SEGA_MOD_OK) return;
   /* two windows: everything left of the picture plus its blanked column 0..7, and everything right of it (none when the picture sits at the view's right edge) */
   if (!window(w, ws, v, -left - (int32_t)h, 7 - (int32_t)h, ox, oy) || (left < 2 * (int32_t)margin && !window(w, ws, v, 256 - (int32_t)h, 255 + (2 * (int32_t)margin - left) - (int32_t)h, ox, oy))) {
