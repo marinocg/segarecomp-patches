@@ -35,3 +35,6 @@ usa u16 0x001abad4 0x01bf 0x0200
 # only the HUD's pieces (palette line 3, pattern 0x680..0x7FF, on a visible line) below the visible lines (y + 0x100) and performs the LEA; the provider
 # redraws exactly those pieces from the frame's sprite table, at the picture or at the screen's corners.
 usa bytes 0x001aba0a 45f900ff7e40 4eb87a004e71
+# Sound effects for rumble (sfx_start in src/streaming.asm): the entry of the game's sound start (JSR.L gems_open 0x1E57AC) becomes JMP (abs.w) sfx_start 0x7F00 + NOP; sfx_start hands the
+# effect's number to the hooked sfx_note, then runs the replaced call and the rest of the routine unchanged.
+usa bytes 0x001e589a 4eb9001e57ac 4ef87f004e71

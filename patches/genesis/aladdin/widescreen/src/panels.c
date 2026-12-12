@@ -1,12 +1,53 @@
 /* Authored side panels. A scene is recognised from THIS frame only: the 64-bit FNV-1a hash of the planes' colour indices (palette line * 16 + colour, backdrop included, sprites ignored) on
  * the picture's 4 outer columns of each side, over all 224 lines, must equal the scene's hash. Colour indices do not change when the game fades its palette, so a fading scene is still recognised, and the
  * panel itself is CRAM-indexed: every pixel is recoloured from this frame's own per-line CRAM, so it fades exactly with the picture. The panels are 64 pixels wide (a 2:1 view's margin); a narrower margin
- * shows their inner part (the part next to the picture; a layer must lie inside the view), a wider one leaves the rest to the host's side style. */
+ * shows their inner part (the part next to the picture; a layer must lie inside the view), a wider one leaves the rest to the host's side style.
+ * The run-length panels are the package's data asset assets/panels.aldart (format ALP1, src/panels_data.h), read through SegaGenesisFeatures::asset the first time a recognised screen needs
+ * them; before that nothing is loaded, and the recognition itself needs only the hashes compiled here. A missing or malformed asset leaves every panel out for the session (the host's side style
+ * fills the margins), never a fault. */
 #include <stddef.h>
 #include "src/panels.h"
 #include "src/panels_data.h"
 
 static uint8_t g_panel[2][PANEL_W * PANEL_H * 4];
+static uint32_t g_asset;          /* 0 = not requested yet, 1 = loaded and its header and chunk table are valid, 2 = unavailable for this session */
+static const uint8_t *g_blob;
+static uint32_t g_blob_size;
+#define HEAD_BYTES 12U
+
+static uint32_t rd32(const uint8_t *p) { return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | (uint32_t)p[3]; }
+
+/* host.log is optional: a diagnostic only when it was granted. */
+static void note(const SegaModHost *h, const char *text) {
+  uint32_t n = 0U;
+  if (sega_mod_is_granted(h, SEGA_MOD_CAP_HOST_LOG) == 0) return;
+  while (text[n] != 0) ++n;
+  h->log(text, n);
+}
+
+uint32_t aladdin_panels_load(const SegaModHost *h) {
+  const SegaGenesisFeatures *f = (const SegaGenesisFeatures *)h->platform_features;
+  uint32_t k;
+  if (g_asset != 0U) return g_asset == 1U ? 1U : 0U;
+  g_asset = 2U;
+  if (f == NULL || f->size < sizeof(SegaGenesisFeatures) || f->asset == NULL) { note(h, "aladdin: side panels unavailable (no asset support)"); return 0U; }
+  if (f->asset(PANEL_ASSET, &g_blob, &g_blob_size) != SEGA_MOD_OK || g_blob == NULL) { note(h, "aladdin: side panels unavailable (the panel asset could not be loaded)"); return 0U; }
+  if (g_blob_size != PANEL_ASSET_SIZE || g_blob[0] != 'A' || g_blob[1] != 'L' || g_blob[2] != 'P' || g_blob[3] != '1' || ((uint32_t)g_blob[4] << 8 | g_blob[5]) != (uint32_t)PANEL_W ||
+      ((uint32_t)g_blob[6] << 8 | g_blob[7]) != (uint32_t)PANEL_H || rd32(g_blob + 8U) != PANEL_SCENES) { note(h, "aladdin: side panels unavailable (the panel asset is not ALP1 with the expected header)"); return 0U; }
+  for (k = 0U; k < 2U * PANEL_SCENES; ++k) {
+    const uint32_t off = rd32(g_blob + HEAD_BYTES + 8U * k), len = rd32(g_blob + HEAD_BYTES + 8U * k + 4U);
+    if (off < HEAD_BYTES + 16U * PANEL_SCENES || off > g_blob_size || len > g_blob_size - off) { note(h, "aladdin: side panels unavailable (a chunk lies outside the panel asset)"); return 0U; }
+  }
+  g_asset = 1U;
+  return 1U;
+}
+
+/* chunk 2 * scene + side of the loaded asset (bounds checked at load) */
+static const uint8_t *chunk(int32_t s, uint32_t side, uint32_t *len) {
+  const uint32_t at = HEAD_BYTES + 8U * (2U * (uint32_t)s + side);
+  *len = rd32(g_blob + at + 4U);
+  return g_blob + rd32(g_blob + at);
+}
 
 static uint32_t plane_index(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t pl, int32_t x, uint32_t y, uint32_t *pri) {
   const uint16_t *r = v->lines[y].registers;
@@ -78,8 +119,11 @@ uint32_t aladdin_panels_left(const SegaGenesisFrameView *v, const SegaGenesisVdp
   const int32_t w = shown(v), x0 = (int32_t)v->side - w;
   uint32_t y;
   int32_t c;
-  if (s < 0 || s >= (int32_t)PANEL_SCENES || (int32_t)buf_w < (int32_t)v->side) return 0U;
-  if (expand(k_panel_left[s], k_panel_left_len[s], v, vdp, g_panel[0]) == 0U) return 0U;
+  const uint8_t *rle;
+  uint32_t len;
+  if (g_asset != 1U || s < 0 || s >= (int32_t)PANEL_SCENES || (int32_t)buf_w < (int32_t)v->side) return 0U;
+  rle = chunk(s, 0U, &len);
+  if (expand(rle, len, v, vdp, g_panel[0]) == 0U) return 0U;
   for (y = 0U; y < PANEL_H; ++y)
     for (c = 0; c < w; ++c) {
       const uint8_t *src = g_panel[0] + ((size_t)y * PANEL_W + (size_t)(PANEL_W - w + c)) * 4U;
@@ -91,7 +135,11 @@ uint32_t aladdin_panels_left(const SegaGenesisFrameView *v, const SegaGenesisVdp
 
 uint32_t aladdin_panels_right(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t s, uint32_t layer) {
   const int32_t w = shown(v), side = (int32_t)v->side;
-  if (s < 0 || s >= (int32_t)PANEL_SCENES || expand(k_panel_right[s], k_panel_right_len[s], v, vdp, g_panel[1]) == 0U) return 0U;
+  const uint8_t *rle;
+  uint32_t len;
+  if (g_asset != 1U || s < 0 || s >= (int32_t)PANEL_SCENES) return 0U;
+  rle = chunk(s, 1U, &len);
+  if (expand(rle, len, v, vdp, g_panel[1]) == 0U) return 0U;
   /* anchored to the presentation's middle right: the layer's left edge touches the centred picture */
   if (r->overlay_layer_bitmap(layer, 5U, 1U, w - side, 0, (uint32_t)w, PANEL_H, 0U) != 0 || r->overlay_target(layer) != 0) return 0U;
   (void)r->overlay_bitmap(0, 0, (uint32_t)w, PANEL_H, g_panel[1], PANEL_W * 4U);

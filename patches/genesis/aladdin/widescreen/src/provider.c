@@ -29,7 +29,7 @@
  * frame's own sprite table, VRAM and per-line palettes as four RGBA layers: at the corners of the whole presentation in a served frame with HUD WIDE, at the picture's own positions otherwise (CLASSIC, and every
  * declined frame), not at all with HUD OFF.
  *
- * Authored side panels (src/panels.c): the seven screens the game never draws beyond its picture (title, story, help, Jafar's message, Genie bonus, continue, scarab) get authored margins on a frame without
+ * Authored side panels (src/panels.c, the data asset assets/panels.aldart): the seven screens the game never draws beyond its picture (title, story, help, Jafar's message, Genie bonus, continue, scarab) get authored margins on a frame without
  * provider scenery. Each screen is recognised from the exact frame (a hash of its planes' colour indices on the picture's outer columns) and the panels are palette-indexed, recoloured from the frame's own
  * per-line CRAM (fades and palette animation follow the picture). The left panel shares the fixed HUD overlay with the HUD's bottom-left group so the right panel can take that group's layer (3).
  *
@@ -107,7 +107,7 @@ static uint32_t g_panel_on;   /* 1 when this callback drew the authored side pan
 #define HUD_WIDE 0U
 #define HUD_CLASSIC 1U
 #define HUD_OFF 2U
-#define MENU_ITEMS 7U
+#define MENU_ITEMS 8U
 #define TURBO_PERIOD 16U   /* apple turbo: A held is delivered pressed for half of every period (one new press per period) */
 #define PENDING_FRAMES 8U   /* a Start press opens the menu only if the game's pause flag is set within this many frames */
 #define RESUME_FRAMES 12U   /* after the menu sends Start, a pause flag still set this many frames later reopens the menu */
@@ -159,8 +159,9 @@ typedef struct AladdinModState {
   uint32_t scene_idx;    /* 0 = no scene this frame, else the stage number (1..11) */
   uint32_t cam_xy;       /* the camera at the latest frame end of a level in play, (x << 16 | y) ^ CAM_KNOWN; 0: none (the zero state) */
   uint32_t settle;       /* 0..SETTLE_FRAMES: frames still declined after a camera jump (the extended window is still being streamed) */
+  uint32_t rumble;       /* 0/1: rumble the gamepad (on by default) */
 } AladdinModState;
-#define STATE_WORDS 27U
+#define STATE_WORDS 28U
 #define JUMP_PX 12             /* ordinary play moves the camera at most 11 pixels a frame; more is a jump (scroll-in, respawn, a room wrap) */
 #define SETTLE_FRAMES 8U
 #define CAM_KNOWN 0x80008000UL    /* never 0 for a real camera: x and y are never both -32768 */
@@ -171,6 +172,7 @@ static void state_reset(void) {
   uint32_t i;
   for (i = 0U; i < (uint32_t)sizeof st; ++i) p[i] = 0U;
   st.hud = HUD_WIDE;
+  st.rumble = 1U;
   st.play_palette = 0xFFFFFFFFUL;
 }
 
@@ -179,6 +181,90 @@ static int rd(const SegaModHost *h, uint32_t offset, uint32_t size, uint32_t *va
 static int wr(const SegaModHost *h, uint32_t offset, uint32_t size, uint32_t value) { return h->write(SEGA_GEN_SPACE_M68K_WORK_RAM, offset, size, value); }
 
 static uint32_t paused(const SegaModHost *h) { uint32_t v = 0U; return rd(h, PAUSE_FLAG, 1U, &v) == 0 && v != 0U ? 1U : 0U; }
+
+/* ------------------------------------------------------------------------------------------------------------ rumble */
+/* Presentation only (output.rumble, ABI minor 7): nothing here enters the guest or the saved mod state, and the viewer's own Rumble setting can switch every rumble off. Two sources:
+ * the game's own state at each frame end (a hit, a lost life, a 1-up, a health pickup, the rug ride's lava wave) and the game's own sound effects (the sfx-note hook records each sound the game
+ * starts; the ones that mark an impact are answered at the frame end). The game starts its effects only while its own SOUND EFFECTS option is on. */
+typedef struct Rumble { uint16_t low, high, ms, prio; } Rumble;
+static uint32_t g_rumbling;        /* 1 while a non-zero request may still run */
+static uint32_t g_rumble_cue;      /* 1: the confirmation buzz of RUMBLE ON, sent at the next frame end */
+static uint32_t g_level_cue;       /* 1: a level was started from LEVEL SELECT (its first frame in play rumbles) */
+static uint32_t g_prev_hp = 0xFFFFFFFFUL, g_prev_lives = 0xFFFFFFFFUL, g_prev_level;
+static uint32_t g_hold;            /* frames during which nothing weaker than the latest strong rumble is sent */
+static uint32_t g_hold_prio;
+static uint32_t g_sfx[4];          /* the effects the game started since the latest frame end (bit per sound number 0..127) */
+static uint32_t g_ride_t;          /* the rug ride's beat */
+static uint32_t g_death_hold;      /* frames after a lost life during which the lives' own later decrement (the same death) does not rumble again */
+
+static void rumble(const SegaModHost *h, uint32_t low, uint32_t high, uint32_t ms) {
+  const SegaGenesisFeatures *f = (const SegaGenesisFeatures *)h->platform_features;
+  if (f == NULL || f->size < sizeof(SegaGenesisFeatures) || f->rumble == NULL) return;
+  if (f->rumble(1U, low, high, ms) == SEGA_MOD_OK) g_rumbling = low != 0U || high != 0U ? 1U : 0U;
+}
+
+static void rumble_forget(void) {
+  uint32_t i;
+  g_prev_hp = 0xFFFFFFFFUL; g_prev_lives = 0xFFFFFFFFUL; g_prev_level = 0U; g_hold = 0U; g_hold_prio = 0U; g_rumble_cue = 0U; g_level_cue = 0U; g_ride_t = 0U; g_death_hold = 0U;
+  for (i = 0U; i < 4U; ++i) g_sfx[i] = 0U;
+}
+
+/* The game's effects that rumble (sound number -> motors, duration, priority), all below a hit (6) and a lost life (9); every other effect (swings, throws, apple pickups, voices, music)
+ * does not. Aladdin's own hurt sound is not here: the hit is read from the health itself. */
+#define SFX_RUMBLES 11U
+static const uint8_t k_sfx_id[SFX_RUMBLES] = {9U, 13U, 16U, 29U, 60U, 67U, 75U, 76U, 77U, 83U, 101U};
+static const Rumble k_sfx_rumble[SFX_RUMBLES] = {
+  {10000U, 22000U,  90U, 2U},   /*   9 an enemy defeated (the puff) */
+  {    0U, 12000U,  60U, 1U},   /*  13 a gem collected: a light tick */
+  {40000U, 14000U, 420U, 4U},   /*  16 the cave escape: the lava wave surges */
+  {34000U, 16000U, 350U, 3U},   /*  29 the rug ride: the lava bursts and the screen flashes */
+  { 8000U, 16000U, 110U, 1U},   /*  60 a splash */
+  {20000U, 12000U, 240U, 2U},   /*  67 a water geyser */
+  { 6000U, 20000U,  80U, 1U},   /*  75 a bounce (the Genie's level) */
+  {18000U,  9000U, 160U, 2U},   /*  76 fire on the floor */
+  {32000U, 12000U, 320U, 3U},   /*  77 rocks crumbling under Aladdin */
+  {30000U, 10000U, 300U, 3U},   /*  83 the cave escape: falling rock */
+  {58000U, 30000U, 480U, 8U}};  /* 101 the rug crashes */
+
+/* Called from frame_end with the game's pause flag `p`. */
+static void rumble_events(const SegaModHost *h, uint32_t p) {
+  uint32_t hp = 0U, lives = 0U, i;
+  Rumble best = {0U, 0U, 0U, 0U};
+  const uint32_t silent = st.rumble == 0U || st.menu != 0U || p != 0U ? 1U : 0U;
+  uint32_t sfx[4];
+  for (i = 0U; i < 4U; ++i) { sfx[i] = g_sfx[i]; g_sfx[i] = 0U; }
+  if (silent != 0U) {
+    if (g_rumbling != 0U) rumble(h, 0U, 0U, 0U);
+    if (g_rumble_cue != 0U && st.rumble != 0U && st.menu != 0U) { rumble(h, 22000U, 30000U, 90U); g_rumbling = 0U; }   /* the switch's buzz, inside the menu */
+    g_rumble_cue = 0U;
+    g_prev_hp = 0xFFFFFFFFUL; g_prev_lives = 0xFFFFFFFFUL;   /* a refill or option change while paused is no event: the next frame starts a new baseline */
+    return;
+  }
+  g_rumble_cue = 0U;
+  if (g_hold != 0U) { if (--g_hold == 0U) g_hold_prio = 0U; }
+  if (g_death_hold != 0U) --g_death_hold;
+  if (st.level_idx == 0U || rd(h, HEALTH, 1U, &hp) != 0 || rd(h, LIVES, 1U, &lives) != 0) { g_prev_hp = 0xFFFFFFFFUL; g_prev_lives = 0xFFFFFFFFUL; g_prev_level = 0U; return; }
+  if (g_level_cue != 0U) { g_level_cue = 0U; best = (Rumble){36000U, 18000U, 260U, 2U}; }
+  if (g_prev_level == st.level_idx && g_prev_hp != 0xFFFFFFFFUL) {
+    Rumble e = {0U, 0U, 0U, 0U};
+    if ((lives + 1U == g_prev_lives && g_death_hold == 0U) || (hp == 0U && g_prev_hp != 0U)) { e = (Rumble){65535U, 32000U, 700U, 9U}; g_death_hold = 600U; }   /* a lost life: the longest, strongest */
+    else if (lives + 1U == g_prev_lives) { /* the same death's own decrement: no second rumble */ }
+    else if (hp < g_prev_hp) e = (Rumble){42000U, 60000U, 220U, 6U};                                                                 /* a hit */
+    else if (lives == g_prev_lives + 1U && st.lives == 0U) e = (Rumble){12000U, 40000U, 160U, 3U};                                  /* a 1-up (not INFINITE LIVES' own write-back) */
+    else if (hp > g_prev_hp && st.invincible == 0U && st.refilled == 0U) e = (Rumble){0U, 26000U, 90U, 2U};                          /* health back */
+    if (e.prio > best.prio) best = e;
+  }
+  g_prev_hp = hp; g_prev_lives = lives; g_prev_level = st.level_idx;
+  for (i = 0U; i < SFX_RUMBLES; ++i)
+    if ((sfx[k_sfx_id[i] >> 5] >> (k_sfx_id[i] & 31U) & 1U) != 0U && k_sfx_rumble[i].prio > best.prio) best = k_sfx_rumble[i];
+  if (st.level_idx == 7U) {   /* the rug ride: the lava wave's rumble, a soft beat every 24 frames (a stronger rumble running in its place skips it) */
+    g_ride_t = (g_ride_t + 1U) % 24U;
+    if (g_ride_t == 0U && best.prio == 0U) best = (Rumble){14000U, 3000U, 200U, 1U};
+  } else g_ride_t = 0U;
+  if (best.prio == 0U || best.prio < g_hold_prio) return;
+  rumble(h, best.low, best.high, best.ms);
+  g_hold_prio = best.prio; g_hold = best.ms / 17U + 1U;
+}
 
 /* Frame end: the level in play (latched) and the scene it declares. */
 static void classify(const SegaModHost *h) {
@@ -217,10 +303,11 @@ static uint32_t menu_input(uint32_t pad, uint32_t edge) {
     const uint32_t confirm = (edge & (BTN_A | BTN_C)) != 0U ? 1U : 0U;
     if (st.cursor == 0U) { if (confirm != 0U) return menu_resume(pad); }
     else if (st.cursor == 1U) st.hud = (edge & BTN_LEFT) != 0U ? (st.hud + 2U) % 3U : (st.hud + 1U) % 3U;
-    else if (st.cursor == 2U) st.turbo ^= 1U;
-    else if (st.cursor == 3U) { st.lives ^= 1U; st.lives_hold = 0U; }
-    else if (st.cursor == 4U) { st.apples ^= 1U; st.apples_hold = 0U; }
-    else if (st.cursor == 5U) st.invincible ^= 1U;
+    else if (st.cursor == 2U) { st.rumble ^= 1U; if (st.rumble != 0U) g_rumble_cue = 1U; }   /* switched on: a short buzz confirms it */
+    else if (st.cursor == 3U) st.turbo ^= 1U;
+    else if (st.cursor == 4U) { st.lives ^= 1U; st.lives_hold = 0U; }
+    else if (st.cursor == 5U) { st.apples ^= 1U; st.apples_hold = 0U; }
+    else if (st.cursor == 6U) st.invincible ^= 1U;
     else if (confirm != 0U) st.fire = 1U;
   }
   return 0U;   /* the paused game sees no button while the menu is open */
@@ -262,7 +349,7 @@ static void post_input(const SegaModHost *h) {
   uint32_t v = 0U;
   if (st.title_op != 0U && st.title != 0U) {   /* the title menu: written only while the title menu is still detected */
     if ((st.title_op & 2U) != 0U) {
-      if (wr(h, SCRIPT, 4U, k_script_pos[st.lsel]) == 0 && wr(h, LEVEL, 1U, k_level_code[st.lsel]) == 0) { (void)wr(h, T_CURSOR, 2U, 0U); (void)wr(h, T_SWORD_Y, 2U, T_SWORD_Y0); }
+      if (wr(h, SCRIPT, 4U, k_script_pos[st.lsel]) == 0 && wr(h, LEVEL, 1U, k_level_code[st.lsel]) == 0) { (void)wr(h, T_CURSOR, 2U, 0U); (void)wr(h, T_SWORD_Y, 2U, T_SWORD_Y0); g_level_cue = 1U; }
     } else if ((st.title_op & 1U) != 0U) { (void)wr(h, T_CURSOR, 2U, 2U); (void)wr(h, T_SWORD_Y, 2U, T_SWORD_Y0 + 32U); }
     if ((st.title_op & 4U) != 0U) (void)wr(h, T_COUNT, 2U, T_COUNT_FULL);
   }
@@ -308,6 +395,7 @@ static void frame_end(const SegaModHost *h) {
   track_camera(h);
   p = paused(h);
   st.title = title_menu(h);
+  rumble_events(h, p);
   if (st.menu != 0U) { if (p == 0U) st.menu = 0U; return; }   /* unpaused another way: the menu closes */
   if (st.pending != 0U) {
     if (p != 0U) { st.menu = 1U; st.cursor = 0U; st.refilled = 0U; st.pending = 0U; }
@@ -471,7 +559,7 @@ static void text_center(int32_t y, const char *s, int32_t scale, uint32_t rgba, 
 
 static void draw_menu(const SegaModHost *h, const SegaGenesisRenderApi *r) {
   static const char *const hud_names[3] = {"< WIDE >", "< CLASSIC >", "< OFF >"};
-  static const char *const labels[MENU_ITEMS] = {"RESUME", "HUD", "APPLE TURBO", "INFINITE LIVES", "INFINITE APPLES", "INVINCIBLE", "REFILL HEALTH"};
+  static const char *const labels[MENU_ITEMS] = {"RESUME", "HUD", "RUMBLE", "APPLE TURBO", "INFINITE LIVES", "INFINITE APPLES", "INVINCIBLE", "REFILL HEALTH"};
   const uint32_t gold = 0xFFD65AFFU, shade = 0x3C1400FFU, white = 0xF4ECD8FFU, dim = 0xB4A0C8FFU;
   char line[40];
   int32_t x, y;
@@ -501,10 +589,10 @@ static void draw_menu(const SegaModHost *h, const SegaGenesisRenderApi *r) {
   }
   fill(16, 37, MENU_W - 32, 1, 0xE8B040C0U);
   for (i = 0U; i < MENU_ITEMS; ++i) {
-    const int32_t iy = 43 + (int32_t)i * 12;
+    const int32_t iy = 43 + (int32_t)i * 11;
     const uint32_t sel = i == st.cursor ? 1U : 0U, col = sel != 0U ? gold : white;
-    const uint32_t on = i == 2U ? st.turbo : i == 3U ? st.lives : i == 4U ? st.apples : st.invincible;
-    const char *value = i == 1U ? hud_names[st.hud] : (i >= 2U && i <= 5U) ? (on != 0U ? "< ON >" : "< OFF >") : i == 6U && st.refilled != 0U ? "FULL" : "";
+    const uint32_t on = i == 2U ? st.rumble : i == 3U ? st.turbo : i == 4U ? st.lives : i == 5U ? st.apples : st.invincible;
+    const char *value = i == 1U ? hud_names[st.hud] : (i >= 2U && i <= 6U) ? (on != 0U ? "< ON >" : "< OFF >") : i == 7U && st.refilled != 0U ? "FULL" : "";
     if (sel != 0U) { tint(10, iy - 2, MENU_W - 20, 11, 0xE8B04050U); text(13 + (int32_t)((h->frame >> 3) & 1U), iy, ">", 1, gold, shade); }
     text(24, iy, labels[i], 1, col, shade);
     text(MENU_W - 14 - text_w(value, 1), iy, value, 1, col, shade);
@@ -865,13 +953,13 @@ static uint32_t admit(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers
 /* ---------------------------------------------------------------------------------------- authored side panels (src/panels.c) */
 #define FIXED_W 128U
 static uint8_t g_fixed[FIXED_W * (uint32_t)PICTURE_H * 4U];
-static void panels(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
+static void panels(const SegaModHost *h, const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
   const int32_t side = (int32_t)v->side;
   uint32_t i, k;
   int32_t s;
   if (st.menu != 0U || side <= 0 || side >= (int32_t)FIXED_W) return;
   s = aladdin_panels_scene(v, vdp);
-  if (s < 0) return;
+  if (s < 0 || aladdin_panels_load(h) == 0U) return;   /* the asset is requested only when a panel screen first appears beside a margin */
   if (st.hud != HUD_OFF)
     for (i = 0U; i < g_piece_count; ++i)   /* the group's pieces must fit the fixed overlay beside the margin, else no panels (the HUD stays as it is) */
       if (group_of(&g_pieces[i]) == 2U && (g_pieces[i].x < 0 || (int32_t)g_pieces[i].x + 8 * (int32_t)g_pieces[i].w > (int32_t)FIXED_W - side)) return;
@@ -916,7 +1004,7 @@ static void provider_render(const SegaModHost *h) {
   /* the HUD, the menu and the title's LEVEL SELECT: any frame (the HUD is wherever the game draws it) */
   find_pieces(v);
   g_panel_on = 0U;
-  if (served == 0U) panels(render, v, features->vdp);   /* the authored side panels of the screens without scenery */
+  if (served == 0U) panels(h, render, v, features->vdp);   /* the authored side panels of the screens without scenery */
   if (st.title != 0U) { draw_title(render, v, features->vdp); return; }
   if (st.hud != HUD_OFF && g_piece_count != 0U) draw_hud(render, v, features->vdp, st.menu, st.hud == HUD_WIDE && served != 0U ? 1U : 0U);
   if (st.menu != 0U) draw_menu(h, render);
@@ -924,22 +1012,26 @@ static void provider_render(const SegaModHost *h) {
 
 static int provider_init(void *state, const SegaModHost *host) {
   (void)state;
-  return host->platform == SEGA_MOD_PLATFORM && host->platform_features != NULL ? 0 : 1;
+  if (host->platform != SEGA_MOD_PLATFORM || host->platform_features == NULL) return 1;
+  state_reset(); rumble_forget();   /* the defaults (RUMBLE on) hold before the first reset too; the panels are loaded only when a screen first needs them */
+  return 0;
 }
 
 static void provider_phase(void *state, const SegaModHost *host) {
   (void)state;
-  if (host->phase == SEGA_MOD_PHASE_RESET) state_reset();
+  if (host->phase == SEGA_MOD_PHASE_RESET) { state_reset(); rumble_forget(); }
   else if (host->phase == SEGA_MOD_PHASE_INPUT) intercept(host);
   else if (host->phase == SEGA_MOD_PHASE_POST_INPUT) post_input(host);
   else if (host->phase == SEGA_MOD_PHASE_FRAME_END) frame_end(host);
   else if (host->phase == SEGA_MOD_PHASE_RENDER) provider_render(host);
 }
 
-/* The streaming dispatcher's `before` hook: only records that a level frame ran. */
+/* The `before` hooks only observe. Hook 0 (sfx-note): the game starts sound effect d0 (recorded for the frame end's rumble, presentation only). Hook 1 (stream-dispatch): a level frame ran. */
 static int provider_hook(void *state, const SegaModHost *h, uint32_t hook_id) {
-  (void)state; (void)h; (void)hook_id;
-  st.dispatched = 1U;
+  uint32_t id = 0U;
+  (void)state;
+  if (hook_id == 1U) { st.dispatched = 1U; return 0; }
+  if (hook_id == 0U && h->read(SEGA_GEN_SPACE_M68K_HOOK_REGS, 0U, 4U, &id) == 0 && id < 128U) g_sfx[id >> 5] |= 1UL << (id & 31U);
   return 0;
 }
 
@@ -947,7 +1039,7 @@ static int provider_hook(void *state, const SegaModHost *h, uint32_t hook_id) {
 static void state_words(uint32_t *w, int out) {
   uint32_t *f[STATE_WORDS] = {&st.hud, &st.turbo, &st.menu, &st.cursor, &st.prev, &st.suppress, &st.pending, &st.fire, &st.refilled, &st.resume_wait, &st.lives, &st.apples, &st.invincible,
                               &st.inv_set, &st.lives_hold, &st.apples_hold, &st.turbo_t, &st.lsel, &st.title, &st.title_count, &st.title_op, &st.dispatched, &st.play_palette, &st.level_idx, &st.scene_idx,
-                              &st.cam_xy, &st.settle};
+                              &st.cam_xy, &st.settle, &st.rumble};
   uint32_t i;
   for (i = 0U; i < STATE_WORDS; ++i) { if (out != 0) w[i] = *f[i]; else *f[i] = w[i]; }
 }
@@ -970,13 +1062,14 @@ static int provider_load(void *state, const uint8_t *in, uint32_t len) {
   if (v[0] > HUD_OFF || v[1] > 1U || v[2] > 1U || v[3] >= MENU_ITEMS || v[4] > 0xFFU || v[5] > 0xFFU || v[6] > PENDING_FRAMES || v[7] > 1U || v[8] > 1U || v[9] > RESUME_FRAMES || v[10] > 1U ||
       v[11] > 1U || v[12] > 1U || v[13] > 1U || (v[14] != 0U && (v[14] < 0x30U || v[14] > 0x39U)) || v[15] > 100U || v[16] >= TURBO_PERIOD || v[17] >= LEVELS || v[18] > 1U || v[19] > 0xFFFFU || v[20] > 7U || (v[20] != 0U && v[18] == 0U) ||
       v[21] > 1U || (v[18] != 0U && v[23] != 0U) || v[23] > LEVELS || v[24] > LEVELS || (v[24] != 0U && v[24] != v[23]) || (v[23] != 0U && v[22] == 0xFFFFFFFFUL) ||
-      v[26] > SETTLE_FRAMES || (v[23] == 0U && (v[25] != 0U || v[26] != 0U)))
+      v[26] > SETTLE_FRAMES || (v[23] == 0U && (v[25] != 0U || v[26] != 0U)) || v[27] > 1U)
     return 1;
   state_words(v, 0);
+  rumble_forget();   /* a restored state starts with no rumble history (nothing of it is guest state) */
   return 0;
 }
 
-static const SegaModProvider provider = {sizeof(SegaModProvider), SEGA_MOD_ABI_MAJOR, 3U, SEGA_MOD_PLATFORM, "aladdin-widescreen", 1U, provider_init, provider_phase, provider_hook, provider_save, provider_load,
+static const SegaModProvider provider = {sizeof(SegaModProvider), SEGA_MOD_ABI_MAJOR, 7U, SEGA_MOD_PLATFORM, "aladdin-widescreen", 1U, provider_init, provider_phase, provider_hook, provider_save, provider_load,
                                          {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}};
 
 const SegaModProvider *segarecomp_mod_provider(void **state_out) {

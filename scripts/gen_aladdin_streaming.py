@@ -12,7 +12,8 @@ REGS = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'a0', 'a1', 'a2', 'a3', 
 E06, E08 = '0xff7e06', '0xff7e08'
 ORG = {'hook_left': 0x7000, 'hook_right': 0x7100, 'hook_top': 0x7200, 'hook_bottom': 0x7300, 'hook_start': 0x7400, 'hook_fill': 0x7480,
        'extras_cols': 0x7500, 'extras_row': 0x7600, 'draw_col': 0x7700, 'draw_span': 0x7800, 'extras_step': 0x7900, 'hud_hide': 0x7A00,
-       'act_left': 0x7B00, 'act_right': 0x7B80, 'act_top': 0x7C00, 'act_bottom': 0x7C80, 'act_col': 0x7D00, 'act_row': 0x7E00}
+       'act_left': 0x7B00, 'act_right': 0x7B80, 'act_top': 0x7C00, 'act_bottom': 0x7C80, 'act_col': 0x7D00, 'act_row': 0x7E00,
+       'sfx_start': 0x7F00, 'sfx_note': 0x7F80}
 LEAD = 4   # object activation leads the game's own by this many block columns on each side (64 px)
 out = []
 def o(*lines): out.extend(lines)
@@ -181,6 +182,15 @@ o('  move.w #0xfff0,0xfff150', '  move.w 0xff7e08,d0', '  andi.w #0xfff0,d0', ' 
   'ar_loop:', '  move.w (a0)+,d2', '  lsr.w #1,d2')   # the game's row loop also reads with post-increment: a handler sees a0 past its word
 act_call('ar'); o('  move.w d6,0xff7db0', '  move.w 0xff7db2,d0'); act_run()
 o('ar_next:', '  addi.w #16,d6', '  dbra d4,ar_loop', 'ar_done:', '  rts')
+
+
+# The game's sound start (GEMS gemsstartsong, the sequence number in the long argument on the stack) begins with `jsr gems_open`, which pops its own return address and links a6 on the
+# argument frame; the edit at its entry jumps here instead. sfx_start calls sfx_note with the sequence number in d0 (sfx_note only returns: the provider's `before` hook observes d0 there), then
+# continues exactly as the original: gems_open, then the command byte 0x10 and the rest of the routine at gems_start_body. d0 is the routine's own scratch (it loads 0x10 next).
+org('sfx_start')
+o('  move.l 4(sp),d0', '  jsr sfx_note', '  jsr @gems_open', '  moveq #16,d0', '  jmp @gems_start_body')
+org('sfx_note')
+o('  rts')
 
 
 def generate():

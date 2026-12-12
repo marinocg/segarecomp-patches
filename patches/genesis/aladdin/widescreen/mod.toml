@@ -28,6 +28,13 @@ path = "src/panels.h"
 kind = "native-c11"
 path = "src/panels_data.h"
 
+# The authored side panels: run-length coded palette-index strips, read by the provider at run time (SegaGenesisFeatures::asset) when a panel screen first needs them.
+[[source]]
+kind = "asset"
+path = "assets/panels.aldart"
+asset_class = "data"
+format = "aladdin-panels-v1"
+
 [[source]]
 kind = "rom-edit-set"
 path = "edits/aladdin.edits"
@@ -42,13 +49,14 @@ header_repair = "genesis-checksum"
 
 [abi]
 native = 2
-minor = 3
+minor = 7
 
 [capabilities]
 required = ["frame.vdp", "frame.work_ram", "hook.function", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["host.log", "output.rumble"]   # rumble and the panel diagnostics are extras: without them the package runs unchanged
 
 [state]
-schema = 1
+schema = 2
 
 # 0xFF7DB0..0xFF7E1F: level width, section descriptor, camera x.
 [[memory]]
@@ -187,9 +195,33 @@ address = "0x1ae47e"
 provenance = "verified"
 
 [[symbol]]
+name = "gems_open"
+revision = "usa"
+address = "0x1e57ac"
+provenance = "verified"
+
+[[symbol]]
+name = "gems_start"
+revision = "usa"
+address = "0x1e589a"
+provenance = "verified"
+
+[[symbol]]
+name = "gems_start_body"
+revision = "usa"
+address = "0x1e58a2"
+provenance = "verified"
+
+[[symbol]]
 name = "plane_fill"
 revision = "usa"
 address = "0x1aa81a"
+provenance = "verified"
+
+[[symbol]]
+name = "sfx_note"
+revision = "usa"
+address = "0x7f80"
 provenance = "verified"
 
 [[symbol]]
@@ -221,6 +253,14 @@ name = "stream_top"
 revision = "usa"
 address = "0x1ab66c"
 provenance = "verified"
+
+# A `before` hook only observes: it never changes the guest. sfx_note is the package's own one-instruction routine (src/streaming.asm) that the game's sound start calls with the effect's
+# number in d0 (edits/aladdin.edits): the provider rumbles for the effects that mark an impact.
+[[hook]]
+id = "sfx-note"
+symbol = "sfx_note"
+mode = "before"
+reads = ["d0"]
 
 # A `before` hook only observes: it never changes the guest. The game calls the dispatcher once per level frame (and during the level's scroll-in).
 [[hook]]

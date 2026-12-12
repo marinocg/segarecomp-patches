@@ -773,3 +773,13 @@ ar_next:
   dbra d4,ar_loop
 ar_done:
   rts
+org usa 0x00007f00
+sfx_start:
+  move.l 4(sp),d0
+  jsr sfx_note
+  jsr @gems_open
+  moveq #16,d0
+  jmp @gems_start_body
+org usa 0x00007f80
+sfx_note:
+  rts
