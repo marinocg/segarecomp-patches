@@ -247,16 +247,27 @@ class Provider(unittest.TestCase):
             elif t[0] == "decline": declines.append((int(t[1]), int(t[2])))
         return wins, origin, scene, declines
 
+    def placement(self, out, stage, side):
+        """(columns left of the picture, columns right) the provider chose, checked against the level's ends: centred unless an end is closer than the margin."""
+        placed = [tuple(int(x) for x in l.split()[1:]) for l in out if l.startswith("view_left")]
+        left = side
+        if min(stage.hs) < side: left = min(stage.hs)
+        elif 0x4000 - 320 - max(stage.hs) < side: left = 2 * side - (0x4000 - 320 - max(stage.hs))
+        self.assertEqual(placed, [] if left == side else [(left, side)], "a placement is declared exactly when the level ends inside the margin")
+        return left, 2 * side - left
+
     def assert_served(self, stage, side=53, exe="t", token="ppz1-present"):
         """Every off-picture plane A pixel the host asks is answered by a window with the independently expected word."""
-        wins, origin, scene, declines = self.parse(self.run_stage(stage, [f"side {side}"], exe))
+        out = self.run_stage(stage, [f"side {side}"], exe)
+        wins, origin, scene, declines = self.parse(out)
+        left, right = self.placement(out, stage, side)
         self.assertEqual((scene, declines), ([token], []))
         self.assertTrue(wins and all(w[0] == 0 for w in wins) and len(wins) <= 2, "plane A windows only (plane B is left to the generic extension)")
         self.assertEqual(origin[0], 0)
         checked = 0
         for l in range(224):
             hs, vs = (-stage.hs[l]) & 0x3FF, stage.vs[l] & 0x3FF   # what the host's helpers read
-            for x in list(range(-side, 0)) + list(range(320, 320 + side)):
+            for x in list(range(-left, 0)) + list(range(320, 320 + right)):
                 col, row = (x - hs) // 8 + origin[1][l], (l + vs) // 8
                 hit = [w for w in wins if w[1] <= col < w[1] + w[3] and w[2] <= row < w[2] + w[4]]
                 self.assertTrue(hit, (l, x, col, row))
@@ -309,7 +320,9 @@ class Provider(unittest.TestCase):
     # ---- the background
     def answered_b(self, s, side=53):
         """{line: [word per asked pixel]} of the plane B lines the provider answers itself, looked up as the host does; generic lines are absent."""
-        out = [l.split() for l in self.run_stage(s, [f"side {side}"])]
+        raw = self.run_stage(s, [f"side {side}"])
+        left, right = self.placement(raw, s, side)
+        out = [l.split() for l in raw]
         wins = [(int(t[2]), int(t[3]), int(t[4]), int(t[5]), [int(x, 16) for x in t[6:]]) for t in out if t[0] == "window" and t[1] == "1"]
         if not wins: return {}
         self.assertLessEqual(len(wins), 2)
@@ -319,7 +332,7 @@ class Provider(unittest.TestCase):
         for l in range(224):
             if mask[l >> 3] >> (l & 7) & 1: continue
             row = []
-            for x in list(range(-side, 0)) + list(range(320, 320 + side)):
+            for x in list(range(-left, 0)) + list(range(320, 320 + right)):
                 col, r = (x - ((-s.hsb[l]) & 0x3FF)) // 8 + delta[l], (l + s.vsb) // 8
                 hit = [w for w in wins if w[0] <= col < w[0] + w[2] and w[1] <= r < w[1] + w[3]]
                 self.assertEqual(len(hit), 1, (l, x, col, r))
@@ -329,9 +342,10 @@ class Provider(unittest.TestCase):
 
     def assert_background(self, s, side=53):
         got = self.answered_b(s, side)
+        left = min(s.hs) if min(s.hs) < side else (2 * side - (0x4000 - 320 - max(s.hs)) if 0x4000 - 320 - max(s.hs) < side else side)
         for l, row in got.items():
             self.assertIsNotNone(s.band[l], "a static band is the plane's own")
-            self.assertEqual(row, [s.cell(x + s.hsb[l], l + s.vsb, 0x40)[0] for x in list(range(-side, 0)) + list(range(320, 320 + side))], l)
+            self.assertEqual(row, [s.cell(x + s.hsb[l], l + s.vsb, 0x40)[0] for x in list(range(-left, 0)) + list(range(320, 320 + 2 * side - left))], l)
         return got
 
     def test_background_lines_that_follow_a_background_camera_are_authored(self):
@@ -339,6 +353,15 @@ class Provider(unittest.TestCase):
             for side in (8, 53, 60):
                 s = Stage(); s.background(cams, by, lambda b: (b // 3) % 3, ahead=3)
                 self.assertEqual(len(self.assert_background(s, side)), 224, (cams, by, side))
+
+    def test_background_is_authored_only_in_the_verified_zones(self):
+        """Zones without verified background authoring (and every zone's foreground) keep plane B on the host's generic extension."""
+        for i, (z, a, p, g, _, tok) in enumerate(self.scope):
+            if a != 0 or p != 1: continue
+            s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0); s.work[WK_ZONE] = z
+            out = self.run_stage(s, ["side 53"], f"e{i}")
+            self.assertEqual(any(l.startswith("window 1 ") for l in out), z in (0, 4, 5, 6), tok)
+            self.assertTrue(any(l.startswith("window 0 ") for l in out), tok)
 
     def test_static_bands_stay_the_planes_own(self):
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: None if b % 2 else 0)
@@ -506,9 +529,23 @@ class Provider(unittest.TestCase):
         self.assertTrue(blank_visible, "the fabricated picture shows a blank chunk")
         self.assertEqual(self.declined(s), [(2, 6)])
 
-    def test_cells_outside_the_level_decline_the_scenery(self):
-        self.assertEqual(self.declined(Stage(cx=30, cy=600)), [(2, 3)])        # left of the first column
-        self.assertEqual(self.declined(Stage(cx=16384 - 340, cy=600)), [(2, 3)])   # beyond the 64th chunk
+    def test_the_view_moves_off_centre_at_the_ends_of_the_level(self):
+        """There is no level beside the first column or beyond the 64th chunk: the picture is placed so that only level is shown (the same total of columns)."""
+        for cx in (0, 1, 7, 30, 52, 53, 54, 16384 - 320 - 54, 16384 - 320 - 53, 16384 - 320 - 20, 16384 - 320 - 1, 16384 - 320):
+            with self.subTest(cx=cx): self.assert_served(Stage(cx, 600, ram_dx=0, ram_dy=0))
+        self.assert_served(Stage(3, 600, ram_dx=0, ram_dy=0), side=120)
+
+    def test_a_background_at_the_start_of_the_level_follows_the_placement(self):
+        for cx in (0, 20, 16384 - 340):
+            with self.subTest(cx=cx):
+                s = Stage(cx, 600, ram_dx=0, ram_dy=0); s.background((1500, 1100, 900), 300, lambda b: 0)
+                self.assertEqual(len(self.assert_background(s)), 224)
+
+    def test_a_picture_outside_the_level_declines_the_scenery(self):
+        """A picture reaching beyond the 64th chunk has cells with no level data: the identity check already refuses it."""
+        out = self.run_stage(Stage(16384 - 300, 600, ram_dx=0, ram_dy=0), ["side 53"])
+        self.assertEqual(self.parse(out)[3], [(2, 6)])
+        self.assertFalse([l for l in out if l.startswith("view_left")], "a declined frame places nothing")
 
     # ---- the manifest
     def test_manifest_declares_only_what_the_provider_reads(self):

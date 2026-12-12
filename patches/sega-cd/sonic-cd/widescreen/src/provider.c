@@ -20,10 +20,12 @@
  *      rows of the picture, which the game can still be drawing while the frame is displayed (see identity_check). Layout, blocks and chunks are therefore the ones the game
  *      drew this very picture from; a snapshot that disagrees anywhere else (a stale load, a block the game replaced during the active display, a fade over another scene) is declined
  *      as MISMATCH.
- * A cell of the extension that cannot be derived unambiguously (left of the level's first column, beyond its 64 chunks, a blank chunk whose block-0 art is not blank) declines the scenery
- * of the frame (BAD_STATE): the host then shows its generic extension. A declined frame is a refusal, never a fault.
+ * A cell of the extension that cannot be derived unambiguously (a blank chunk whose block-0 art is not blank, a Word RAM word main did not own) declines the scenery of the frame
+ * (BAD_STATE): the host then shows its generic extension. A declined frame is a refusal, never a fault.
  *
- * Placement: the picture stays centred (no view_left): the host's default. A native provider is trusted code compiled into the program; it is not sandboxed. Strict C11, SDK headers only.
+ * Placement: the picture is centred, except when the level ends closer to the picture than the margin (the camera near the first column or near the end of the 64th chunk): there is no
+ * level to show beyond that end, so the picture is placed off centre (view_left, ADR 0315) and the same total of columns is shown with fewer on that side and more on the other. A
+ * declined frame declares no placement and is shown centred. A native provider is trusted code compiled into the program; it is not sandboxed. Strict C11, SDK headers only.
  */
 #include <segarecomp_mod_scd.h>
 
@@ -63,6 +65,7 @@
 #define CAMERA_SLACK 64            /* |displayed camera - work-RAM camera| bound: the camera moves at most 16 px per frame */
 #define BG_SLACK 24                /* the same for a background camera (a line further away does not follow it) */
 #define BG_SLOTS_MAX 8U
+#define BG_ZONES ((1U << 0) | (1U << 4) | (1U << 5) | (1U << 6)) /* PPZ, WWZ, SSZ, MMZ: see build_background */
 
 #define MAX_COLS 128U
 #define MAX_ROWS 64U
@@ -290,8 +293,24 @@ static unsigned identity_check(const Frame *f, const SegaGenesisFrameView *v) {
   return 0U;
 }
 
-/* One window per side (left, right) over the world columns the host asks there, keyed by world column through the per-row origin delta. Returns 0 or a decline reason. */
-static unsigned build_windows(const Frame *f, const SegaGenesisRenderApi *api, const ScopeEntry *entry, unsigned left_px, unsigned right_px) {
+/* The columns shown left of the picture for this frame: `side` (centred) unless the level ends closer than that, then what the level has there, the rest of the 2 * side going to the
+ * other end. -1 when the level cannot fill the view at all. The host applies one placement to all lines: the line nearest to each end bounds it. */
+static int place_view(const Frame *f, int side) {
+  int lo = f->off[0], hi = f->off[0], left = side, room_right;
+  for (unsigned l = 1U; l < LINES; ++l) {
+    if (f->off[l] < lo) lo = f->off[l];
+    if (f->off[l] > hi) hi = f->off[l];
+  }
+  room_right = WORLD_W - (hi + WIDTH);
+  if (lo < left) left = lo;
+  else if (room_right < side) left = 2 * side - room_right;
+  if (lo < 0 || room_right < 0 || left < 0 || left > 2 * side || left > lo || 2 * side - left > room_right) return -1;
+  return left;
+}
+
+/* One window per side (left, right) over the world columns the host asks there, keyed by world column through the per-row origin delta. Returns 0 or a decline reason; `*served` is set
+ * once the whole answer was accepted by the host. */
+static unsigned build_windows(const Frame *f, const SegaGenesisRenderApi *api, const ScopeEntry *entry, unsigned left_px, unsigned right_px, int *served) {
   const int rmin = floor_div(f->vs, 8), rmax = floor_div((int)LINES - 1 + f->vs, 8), rows = rmax - rmin + 1, wshift = (f->camy - f->vs) / 8;
   int c0[2] = {1 << 30, 1 << 30}, c1[2] = {-(1 << 30), -(1 << 30)};
   if (rows < 1 || rows > (int)MAX_ROWS) return REASON_BAD_SCROLL;
@@ -331,7 +350,8 @@ static unsigned build_windows(const Frame *f, const SegaGenesisRenderApi *api, c
   }
   for (unsigned s = 0U; s < 2U; ++s)
     if (c1[s] >= c0[s] && api->scenery_window(0U, c0[s], rmin, (uint32_t)(c1[s] - c0[s] + 1), (uint32_t)rows, g_words[s]) != SEGA_MOD_OK) return 0U;
-  (void)api->scenery_row_origin(0U, g_delta, LINES, LINES * 2U);
+  if (api->scenery_row_origin(0U, g_delta, LINES, LINES * 2U) != SEGA_MOD_OK) return 0U;
+  *served = 1;
   return 0U;
 }
 
@@ -342,6 +362,9 @@ static unsigned build_windows(const Frame *f, const SegaGenesisRenderApi *api, c
  *                   foreground), equals the layout at that position, and so does the plane beside the picture, as far as it can (margin_cell_b): the cells beside the picture are the
  *                   layout's next ones (authored);
  *   anything else (not proven, outside the layout, a background blank chunk that is not derivable): generic row.
+ * The frame cannot prove a cell the game has not drawn, and a stage can draw a background row from other data than the layout beside the picture (seen in Quartz Quadrant: the layout holds
+ * a pillar the game never draws, where the plane a width away is blank too). Background lines are therefore authored only in the zones where that authoring was verified against the game's
+ * own later frames (BG_ZONES); elsewhere plane B stays the host's generic extension.
  * Lines of one plane cell row can have different origins, but the host applies ONE cell delta per line to both sides: the words are therefore laid out in slots of `w` columns, every line's delta
  * moves it to the slot holding its world columns. The foreground answer never depends on this. */
 static uint8_t g_generic[LINES / 8U];
@@ -367,8 +390,10 @@ static int margin_cell_b(const Frame *f, const SegaGenesisFrameView *v, int col,
   return held ? w : -1;
 }
 
-static void build_background(const Frame *f, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const SegaGenesisRenderApi *api, int side) {
-  const int k0 = (WIDTH + side) / 8, w = (WIDTH + 2 * side + 6) / 8 - k0 + 1; /* the right side's first cell is k0 or k0 + 1 cells after the left side's; w: the cells per line that hold either side at every alignment */
+static void build_background(const Frame *f, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const SegaGenesisRenderApi *api, int left_px, int right_px) {
+  /* the right side's first cell is k0 or k0 + 1 cells after the left side's; need_l / need_r: the cells a side can ask at any alignment; w: the cells per line that hold either side */
+  const int k0 = (WIDTH + left_px) / 8, need_l = left_px != 0 ? (left_px + 6) / 8 + 1 : 0, need_r = right_px != 0 ? (WIDTH + left_px + right_px + 6) / 8 - k0 + 1 : 0;
+  const int w = need_l > need_r ? need_l : need_r;
   int slot_col[32][BG_SLOTS_MAX];
   uint8_t slot_used[32], row_static[32];
   int vs = 0, rmin, rows, wshift, slots, authored = 0, last_row = 1 << 30, last_hs = 1 << 30;
@@ -428,25 +453,25 @@ static void build_background(const Frame *f, const SegaGenesisFrameView *v, cons
       }
       if (!ok) continue;
     }
-    left = floor_div(off - side, 8); /* the world column of the line's first asked cell */
+    left = floor_div(off - left_px, 8); /* the world column of the line's first asked cell */
     for (slot = 0; slot < (int)slot_used[r] && slot_col[r][slot] != left; ++slot) {}
     if (slot == (int)slot_used[r]) {
       int ok = slot < slots;
       for (int i = 0; i < w && ok; ++i) { /* the left side's cells */
         const int a = margin_cell_b(f, v, left + i, prow, wcy);
-        ok = a >= 0 || i > (side + 6) / 8; /* every cell any line of this slot (any sub-cell scroll) can ask */
+        ok = a >= 0 || i >= need_l; /* every cell any line of this slot (any sub-cell scroll) can ask */
         g_words_b[0][(unsigned)(r * slots * w + slot * w + i)] = (uint16_t)(a >= 0 ? a : 0);
       }
       for (int i = 0; i < w && ok; ++i) {
         const int a = margin_cell_b(f, v, left + k0 + i, prow, wcy);
-        ok = a >= 0;
+        ok = a >= 0 || i >= need_r;
         g_words_b[1][(unsigned)(r * (slots * w) + slot * w + i)] = (uint16_t)(a >= 0 ? a : 0);
       }
       if (!ok) continue;
       slot_col[r][slot] = left;
       ++slot_used[r];
     }
-    c0 = floor_div(-side - (int)hb, 8); /* the plane column the host asks first */
+    c0 = floor_div(-left_px - (int)hb, 8); /* the plane column the host asks first */
     g_delta_b[l] = (int16_t)(slot * w - c0);
     g_generic[l >> 3] = (uint8_t)(g_generic[l >> 3] & ~(1U << (l & 7U)));
     authored = 1;
@@ -481,9 +506,16 @@ static void render(const SegaModHost *host, const SegaCdFeatures *feat) {
     for (unsigned i = 0U; i < 32U && f->blank_ok; ++i) f->blank_ok = v->vram[(f->blank_word & 0x7FFU) * 32U + i] == 0U;
     reason = identity_check(f, v);
   }
-  if (reason == 0U) reason = build_windows(f, api, entry, v->side, v->side); /* centred: `side` columns each side */
+  if (reason == 0U) {
+    const int side = (int)v->side, left = place_view(f, side);
+    int served = 0;
+    reason = left < 0 ? REASON_BAD_STATE : build_windows(f, api, entry, (unsigned)left, (unsigned)(2 * side - left), &served);
+    if (reason == 0U && served) {
+      if (left != side && api->view_left((uint32_t)left, v->side) != SEGA_MOD_OK) return;
+      if (((BG_ZONES >> entry->zone) & 1U) != 0U) build_background(f, v, vdp, api, left, 2 * side - left);
+    }
+  }
   if (reason != 0U) (void)api->decline(SEGA_GEN_COMPONENT_SCENERY, reason);
-  else build_background(f, v, vdp, api, (int)v->side);
 }
 
 static void phase(void *state, const SegaModHost *host) {
