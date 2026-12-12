@@ -16,7 +16,7 @@
 | Geometry claim | `aspect_max = 2:1`. Eleven scenes `stage-01` .. `stage-11`, each `scenery` + `hud` + `actors`. A scene is declared only in a served frame |
 | Launcher defaults | `[presentation]`: Enhanced Widescreen with the **Comfort** side style (what a declined frame shows beside the picture). No aspect is stated, so a player's own aspect choice is never overwritten |
 | Product dependencies | builds with the schema 3 / ABI 2 platform, guest-asm (ADR 0292/0293), function hooks, ADR 0315 (`view_margin` / `view_left`), the ABI 2 exact-frame view and bitmap layers (ADR 0320, minor 1) and `scenery_generic_rows` (minor 2). The SDK headers are the product's at `scripts/PRODUCT_REF` |
-| Package identity | `141bfa8567812b16a4c2524ea7eb86ffbaa42abcdeded8d85965371e21baaf66` (this directory, built with the SDK at `scripts/PRODUCT_REF`); effective image `f900414c386675d688057251d07120aa585029ccd444260ab79eeb09c206ea71` |
+| Package identity | `db82ea07f2dd4ec573214f0fbfd72192d06029c895dad518f8eae2df70ac155b` (this directory, built with the SDK at `scripts/PRODUCT_REF`); effective image `f900414c386675d688057251d07120aa585029ccd444260ab79eeb09c206ea71` |
 
 | Original image | SHA-256 |
 |---|---|

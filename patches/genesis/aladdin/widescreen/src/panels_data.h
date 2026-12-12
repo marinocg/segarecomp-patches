@@ -6,7 +6,7 @@
 #define PANEL_W 64
 #define PANEL_H 224
 #define PANEL_ASSET "assets/panels.aldart"
-#define PANEL_ASSET_SIZE 91630U   /* the asset is checked against this size and its header before use */
+#define PANEL_ASSET_SIZE 116286U   /* the asset is checked against this size and its header before use */
 static const uint64_t k_panel_hash[PANEL_SCENES] = {0x1a5cfb739dc75f21ULL, 0x1946e36763c3eef7ULL, 0x51b415598fb1a90eULL, 0x6045833796374de6ULL, 0x0a87c18558118ab1ULL, 0x26b62556f7b52f25ULL, 0x62dd2dc8808001e5ULL};
 static const char *const k_panel_name[PANEL_SCENES] = {"title", "story_agrabah", "help", "jafar_message", "genie_bonus", "continue", "scarab"};
 #endif
