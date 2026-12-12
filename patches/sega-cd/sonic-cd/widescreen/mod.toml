@@ -1,0 +1,52 @@
+# Sonic CD (USA): authored widescreen foreground, presentation only (SEG-148-T017). A native ABI 2 minor 7 provider for the Sega CD (product ADR 0358). It changes nothing of the game:
+# no disc edit, no guest write, no input. Native code is host code: the user approves the exact package identity.
+[mod]
+id = "sonic-cd-widescreen"
+author = "segarecomp SEG-148"
+version = "0.1.0"
+name = "Sonic CD Widescreen (USA, experimental)"
+license = "MPL-2.0"
+
+# The exact disc: segarecomp.disc.v1 identity of the single-BIN Sonic CD (USA) image. A title or region is never an identity.
+[target]
+platform = "sega-cd"
+disc_identity = "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92"
+
+# The BIOS is a requirement, never packaged: the console BIOS this package was verified with (Sega-CD Model 2, V2.00W, USA).
+[bios]
+requirement = "digest"
+sha256s = ["b1c2036b79467514eaaa69c76e5ba83801621e821059caa53cb921a0b21e3af4"]
+
+# ABI 2 minor 7: the Genesis VDP render API and exact-frame view on the Sega CD, and frame.word_ram (ADR 0358).
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.word_ram", "frame.work_ram", "memory.read.main.word_ram", "scenery.words"]
+
+# frame.word_ram copies ONLY these main Word RAM ranges at every vertical-blank onset (65,044 bytes in all, under the 65,536-byte limit):
+# the stage program's 20-byte program header (scene identification) ...
+[[memory]]
+space = "main.word_ram"
+offset = 0
+length = 20
+access = "read"
+
+# ... and the 127 chunks of 256 x 256 pixels a stage can address (chunk ids 1..127, 512 bytes each), which the game modifies during play: the live copy is the authority.
+[[memory]]
+space = "main.word_ram"
+offset = 65536
+length = 65024
+access = "read"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[geometry]
+aspect_max = "16:9"
+
+[[scene]]
+id = "stage"
+components = ["scenery"]
