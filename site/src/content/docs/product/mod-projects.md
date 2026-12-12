@@ -1,11 +1,11 @@
 ---
 title: "Mod projects and .segapatch schema 3 (developer preview)"
-description: "Imported copy of the product document docs/product/mod-projects.md at revision 06bd8fa1afa3."
+description: "Imported copy of the product document docs/product/mod-projects.md at revision 073138ad04a2."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/mod-projects.md`](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/product/mod-projects.md) at segarecomp revision `06bd8fa1afa3`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/mod-projects.md`](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/docs/product/mod-projects.md) at segarecomp revision `073138ad04a2`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 `segarecomp mod` creates, checks and packs a **mod project**: a folder with a `mod.toml` and the source files it names. It never runs a mod, never downloads anything and never accepts a build script or compiler flag. Schema 1/2 patch packages keep working through `segarecomp patch` exactly as before.
@@ -89,7 +89,7 @@ A closed TOML subset: tables, arrays of tables, strings, non-negative integers a
 | `[geometry]`, `[[scene]]` | `aspect_max` (and optional `aspect_min`, default `"4:3"`): the aspect range the package claims, `N:M` inside 4:3 to 32:9; one `[[scene]]` per named scene with `id` (token) and `components` (`actors`, `hud`, `scenery`). A scene needs `aspect_max`. A claim the viewer checks per frame, never a grant; part of the package identity (ADR 0302). `scenes = []` alone stays accepted and claims nothing |
 | `[[source]]` | `kind` (`native-c11`, `luau-source`, `asset`, `bps-image`, `rom-edit-set`, `guest-code`, `guest-asm`), `path` (project-relative: lower-case, at most 3 segments, no `..`), plus kind fields (`target_sha256`, `cpu`, `asset_class`, audio fields, ...) |
 | `[[dependency]]`, `[[incompatibility]]` | `id` (another mod), `version` (optional range such as `">=1.2.0 <2.0.0"`); checked against the chosen set, never resolved ([mod sets](/product/mod-sets/), ADR 0326) |
-| `[[memory]]` | `revision` (a declared label; absent = every revision), `space` (`m68k.work_ram`; Master System: `z80.work_ram`, or read-only `z80.cart_ram` on a `sega`-mapper revision, [guide](/product/master-system-mods/)), `offset`, `length` (decimal), `access` (`read`, `write` or `read-write`, backed by the matching `memory.*` capability). The ONLY guest memory a scheduled mod may touch; part of the package identity ([gameplay example](/product/gameplay-example/), ADR 0300) |
+| `[[memory]]` | `revision` (a declared label; absent = every revision), `space` (`m68k.work_ram`; Master System: `z80.work_ram`, or read-only `z80.cart_ram` on a `sega`-mapper revision, or `z80.rom` (native, `render` only, ADR 0357), [guide](/product/master-system-mods/)), `offset`, `length` (decimal), `access` (`read`, `write` or `read-write`, backed by the matching `memory.*` capability). The ONLY guest memory a scheduled mod may touch; part of the package identity ([gameplay example](/product/gameplay-example/), ADR 0300) |
 | `[[symbol]]` | `name` (token), `revision` (a declared label), `address` (string `"0x..."`, below `0x01000000`), `provenance` (`manual`, `verified`, `imported-hint`); one per (name, revision). Only `verified` entries may be an edit site |
 | `[[audio.mapping]]`, `[[audio.mapping.value]]` | declared audio mappings: [audio architecture](/product/modding-audio-architecture/) sections 5, 9 and 10 (the audio API on every platform: [audio mods](/product/audio-mods/); the Genesis sound-mod workflow: [Genesis sound mods](/product/genesis-sound-mods/)) |
 
@@ -110,7 +110,7 @@ rev-b bytes 0x00000300 aabbcc ddeeff
 * u8 0x00000010 0x00 0x01
 ```
 
-`expected` is checked against the exact original image before `value` replaces it; a mismatch, an overlap within one revision, an unverified symbol or an edit beyond the image refuses the build and writes nothing. Revisions resolve independently. Integers are `0x` plus exactly `2 x width` lower-case hex digits. Details and stable classes: ADR [0290](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/decisions/0290-typed-rom-edits-and-revision-symbols.md).
+`expected` is checked against the exact original image before `value` replaces it; a mismatch, an overlap within one revision, an unverified symbol or an edit beyond the image refuses the build and writes nothing. Revisions resolve independently. Integers are `0x` plus exactly `2 x width` lower-case hex digits. Details and stable classes: ADR [0290](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/docs/decisions/0290-typed-rom-edits-and-revision-symbols.md).
 
 ```sh
 segarecomp mod check <dir>                                            # syntax, count, symbols, overlap for every revision
@@ -169,11 +169,11 @@ A data-only Master System package builds into a distinct program with its own ca
 segarecomp build --rom <original> --output <dir> --cc <compiler> --runtime-dir <platforms-dir>/master-system --data-package <package.segapatch> --data-identity <package_identity>
 ```
 
-Asset replacement (tiles, palettes, text, tables) is a mod-owned adapter that turns declared `asset` sources into typed edits; the product ships no universal decoder. See the [asset replacement example](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/platforms/master-system/sdk/examples/asset-replace/README.md). The launcher does not yet install Master System mods.
+Asset replacement (tiles, palettes, text, tables) is a mod-owned adapter that turns declared `asset` sources into typed edits; the product ships no universal decoder. See the [asset replacement example](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/platforms/master-system/sdk/examples/asset-replace/README.md). The launcher does not yet install Master System mods.
 
 ## Sega CD disc mods
 
-A Sega CD mod edits **your own disc** into a new, separate image set; the originals are only read and nothing derived from them is ever packaged ([ADR 0328](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/decisions/0328-sega-cd-disc-extent-edits-and-main-m68k-patching.md), [source contract](/product/sega-cd-mod-sources/)). The package names the exact disc and the BIOS it needs:
+A Sega CD mod edits **your own disc** into a new, separate image set; the originals are only read and nothing derived from them is ever packaged ([ADR 0328](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/docs/decisions/0328-sega-cd-disc-extent-edits-and-main-m68k-patching.md), [source contract](/product/sega-cd-mod-sources/)). The package names the exact disc and the BIOS it needs:
 
 ```toml
 [target]
@@ -221,7 +221,7 @@ Everything else is refused with an exact class: `unsupported_code_class:sub_m68k
 
 ### Sega CD sound
 
-**Replace a CD-DA track** with your own recording ([ADR 0330](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/decisions/0330-sega-cd-cdda-track-replacement-and-sound-data.md); experimental). The replacement has exactly the track's length: `sector_count` (from `segarecomp sega-cd inspect --cue <disc.cue>`) x 588 stereo frames, 75 sectors per second. Prepare a 44.1 kHz stereo 16-bit WAV of that length, then:
+**Replace a CD-DA track** with your own recording ([ADR 0330](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/docs/decisions/0330-sega-cd-cdda-track-replacement-and-sound-data.md); experimental). The replacement has exactly the track's length: `sector_count` (from `segarecomp sega-cd inspect --cue <disc.cue>`) x 588 stereo frames, 75 sectors per second. Prepare a 44.1 kHz stereo 16-bit WAV of that length, then:
 
 ```text
 segarecomp mod convert-audio my-song.wav --out audio/track02.cdda --format cdda   # the WAV's samples, unchanged; nothing is resampled, padded or trimmed

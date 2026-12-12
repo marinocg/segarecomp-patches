@@ -12,13 +12,20 @@ def exec_step():
     return textwrap.dedent(m.group(1))
 
 
+def step_modules():
+    """The test modules the step runs, read from its unittest command (each one is stubbed below)."""
+    mods = re.findall(r"\btests\.(test_\w+)", exec_step())
+    assert mods and len(mods) == len(set(mods)), mods
+    return mods
+
+
 class ExecStep(unittest.TestCase):
     def run_step(self, body):
         step = exec_step()
         with tempfile.TemporaryDirectory() as d:
             d = pathlib.Path(d)
             (d / "tests").mkdir()
-            for m in ("test_castle_activation_exec", "test_castle_provider", "test_castle_activation", "test_castle_debug_fly", "test_sonic1_placement", "test_sonic3k_placement", "test_input_recorder", "test_mod_projects", "test_publication", "test_shinobi_enhanced", "test_beyond_oasis_enhanced", "test_sor2_native_widescreen", "test_sor2_stream_falsifiers", "test_data_only_lifecycle", "test_lion_king_widescreen"): (d / "tests" / (m + ".py")).write_text("import unittest\n" + textwrap.dedent(body))
+            for m in step_modules(): (d / "tests" / (m + ".py")).write_text("import unittest\n" + textwrap.dedent(body))
             (d / "step.sh").write_text(step)
             # GitHub runs a `run:` block as `bash -e {0}`: reproduce exactly that shell
             r = subprocess.run(["bash", "-e", str(d / "step.sh")], cwd=d, env={"PATH": "/usr/bin:/bin:/usr/local/bin", "RUNNER_TEMP": str(d), "HOME": str(d)}, capture_output=True, text=True)
@@ -30,7 +37,10 @@ class ExecStep(unittest.TestCase):
     def test_a_passing_suite_passes_the_step(self):
         code, out = self.run_step("class T(unittest.TestCase):\n    def test_a(self): pass\n    def test_b(self): pass\n")
         self.assertEqual(code, 0, out)
-        self.assertIn("Ran 30 tests", out)
+        self.assertIn("Ran %d tests" % (2 * len(step_modules())), out)
+
+    def test_every_sonic_sms_provider_test_runs_in_the_step(self):
+        self.assertIn("test_sonic_sms_widescreen", step_modules())
 
     def test_an_intentionally_failing_test_fails_the_step(self):
         code, out = self.run_step("class T(unittest.TestCase):\n    def test_a(self): pass\n    def test_fails(self): self.fail('intentional')\n")

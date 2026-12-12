@@ -10,7 +10,8 @@
 | Required capabilities | `frame.sms_vdp`, `frame.work_ram`, `memory.read.z80.rom`, `overlay.rgba`, `scenery.words`. No ROM edit, no guest write, no virtual sprites |
 | Guest memory | reads the frame's work RAM (the floor layout, the camera and its limits, the level number and the zone's table pointers) and two declared cartridge ranges (24,655 bytes: the block attribute tables, and the block mappings with the level headers), read from your own image at run time. **Writes nothing** |
 | Geometry | **16:9 is the acceptance target**; 21:9 and 32:9 are served by the same rules but are **experimental** (not separately qualified). 192-line frames only; Original and 4:3 present the unchanged picture. The Master System host does not yet enforce a manifest `[geometry]` range, so none is declared |
-| Product dependencies | Master System ABI 2 minor 7: the exact-frame raster journal, provider scenery windows and placement (ADR 0356) and provider reads of declared ROM ranges (ADR 0357) |
+| Product dependencies | Master System ABI 2 minor 7: the exact-frame raster journal, provider scenery windows and placement (ADR 0356) and provider reads of declared ROM ranges (ADR 0357); first in product `073138ad` (the SEG-147-T013 merge) |
+| Package identity | `66b0b670da7e15fd66de514159fb810422bdbf0e34244cf0af484b15f263c1bb` (content digest `951870637f83aaffd13e1fad1e4498c3a57c472f1032dc5808da1a91387fdb55`, 31,069 bytes), printed by `segarecomp mod pack` at product `073138ad`; packing is deterministic. Approve only this identity |
 | Publication | internal (unpublished source project, see `publication.json`) |
 
 | Original image | SHA-256 |
