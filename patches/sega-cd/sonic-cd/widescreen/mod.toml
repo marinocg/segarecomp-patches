@@ -47,6 +47,31 @@ path = "src/provider.c"
 [geometry]
 aspect_max = "16:9"
 
+# One scene claim per zone (at most 32 may be declared): every frame's token is <zone><act>-<period> (e.g. ppz1-present, mmz3-bad-future), whose first three letters are the zone's claim.
 [[scene]]
-id = "stage"
+id = "ccz"
+components = ["scenery"]
+
+[[scene]]
+id = "mmz"
+components = ["scenery"]
+
+[[scene]]
+id = "ppz"
+components = ["scenery"]
+
+[[scene]]
+id = "qqz"
+components = ["scenery"]
+
+[[scene]]
+id = "ssz"
+components = ["scenery"]
+
+[[scene]]
+id = "ttz"
+components = ["scenery"]
+
+[[scene]]
+id = "wwz"
 components = ["scenery"]

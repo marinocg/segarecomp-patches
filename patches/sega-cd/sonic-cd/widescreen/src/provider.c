@@ -41,6 +41,9 @@
 #define WK_CAMY 0xF704U
 #define LAYOUT_ROWS 8U
 #define LAYOUT_FG_COLS 0x40U
+#define LAYOUT_BG 0x40U            /* the background chunk ids: bytes 0x40..0x7F of each row */
+#define WK_BGCAMS 0xF708U          /* three background cameras of 8 bytes: word x at +0, word y at +4 (the y of the first is the background's vertical scroll) */
+#define BG_CAMERAS 3U
 #define WORLD_W 16384                    /* 64 chunks of 256 px */
 #define WORLD_H_MASK 0x7FFU              /* the layout wraps vertically every 8 chunks, as the game addresses it */
 
@@ -52,11 +55,14 @@
 
 /* ---- the VDP configuration of a running stage */
 #define PLANE_A_BASE 0xC000U
+#define PLANE_B_BASE 0xE000U
 #define PLANE_W 64U
 #define PLANE_H 32U
 #define LINES 224U
 #define WIDTH 320
 #define CAMERA_SLACK 64            /* |displayed camera - work-RAM camera| bound: the camera moves at most 16 px per frame */
+#define BG_SLACK 24                /* the same for a background camera (a line further away does not follow it) */
+#define BG_SLOTS_MAX 8U
 
 #define MAX_COLS 128U
 #define MAX_ROWS 64U
@@ -66,13 +72,91 @@
 #define REASON_BAD_SCROLL SEGA_GEN_REASON_BAD_SCROLL
 #define REASON_MISMATCH SEGA_GEN_REASON_MISMATCH
 
-/* The verified scope: zone, act, period, and the foreground-layout fingerprint of that stage file of this disc. Palmtree Panic act 1, Present only (SEG-148-T017).
- * SCD_FP_R11A can be overridden at compile time ONLY by the synthetic test (a fabricated layout has another fingerprint). */
-#ifndef SCD_FP_R11A
-#define SCD_FP_R11A 0x0BA736C9U
+/* The verified scope: every ordinary stage of the disc (7 zones x acts 1-2 x past / present / good future / bad future, and act 3 x good / bad future = 70 stage files). Per entry: zone
+ * (0..6), act (0..2), period (0 past, 1 present, 2 future), good-future flag (futures only; ignored for past and present), the fingerprint of the foreground layout that stage file loads, and
+ * the frame's scene token (<zone><act>-<period>; the leading three letters are the zone's declared scene). The fingerprints were computed from the user's own disc at development time
+ * (FNV-1a 32 of the 8 x 64 foreground bytes the game's layout loader builds); a few stage files load the same foreground layout (then the period state and the identity check of the
+ * picture tell them apart). No layout byte is stored here.
+ * SCD_TEST_FP / SCD_TEST_ENTRY may be defined ONLY by the synthetic test: entry SCD_TEST_ENTRY then has the fingerprint of its fabricated layout. */
+#ifdef SCD_TEST_FP
+#define FP(i, v) ((i) == (SCD_TEST_ENTRY) ? (uint32_t)(SCD_TEST_FP) : (uint32_t)(v))
+#else
+#define FP(i, v) (v)
 #endif
-typedef struct ScopeEntry { uint8_t zone, act, period; uint32_t fingerprint; } ScopeEntry;
-static const ScopeEntry k_scope[] = {{0U, 0U, 1U, SCD_FP_R11A}};
+typedef struct ScopeEntry { uint8_t zone, act, period, good; uint32_t fingerprint; const char *token; } ScopeEntry;
+static const ScopeEntry k_scope[] = {
+    {0U, 0U, 0U, 0U, FP(0, 0x58A75BB5U), "ppz1-past"},
+    {0U, 0U, 1U, 0U, FP(1, 0x0BA736C9U), "ppz1-present"},
+    {0U, 0U, 2U, 1U, FP(2, 0x91E2A1AAU), "ppz1-good-future"},
+    {0U, 0U, 2U, 0U, FP(3, 0x91E2A1AAU), "ppz1-bad-future"},
+    {0U, 1U, 0U, 0U, FP(4, 0xAE99BF34U), "ppz2-past"},
+    {0U, 1U, 1U, 0U, FP(5, 0xD0167412U), "ppz2-present"},
+    {0U, 1U, 2U, 1U, FP(6, 0x8F3B2B55U), "ppz2-good-future"},
+    {0U, 1U, 2U, 0U, FP(7, 0x8F3B2B55U), "ppz2-bad-future"},
+    {0U, 2U, 2U, 1U, FP(8, 0xB6FA2F4EU), "ppz3-good-future"},
+    {0U, 2U, 2U, 0U, FP(9, 0x53ED8D53U), "ppz3-bad-future"},
+    {1U, 0U, 0U, 0U, FP(10, 0xDFBB4269U), "ccz1-past"},
+    {1U, 0U, 1U, 0U, FP(11, 0x20880760U), "ccz1-present"},
+    {1U, 0U, 2U, 1U, FP(12, 0xEBD40B15U), "ccz1-good-future"},
+    {1U, 0U, 2U, 0U, FP(13, 0x7891651FU), "ccz1-bad-future"},
+    {1U, 1U, 0U, 0U, FP(14, 0x8CE39976U), "ccz2-past"},
+    {1U, 1U, 1U, 0U, FP(15, 0xA07D0149U), "ccz2-present"},
+    {1U, 1U, 2U, 1U, FP(16, 0xEE508C01U), "ccz2-good-future"},
+    {1U, 1U, 2U, 0U, FP(17, 0xA49574C1U), "ccz2-bad-future"},
+    {1U, 2U, 2U, 1U, FP(18, 0x226C1A43U), "ccz3-good-future"},
+    {1U, 2U, 2U, 0U, FP(19, 0x226C1A43U), "ccz3-bad-future"},
+    {2U, 0U, 0U, 0U, FP(20, 0xCA15C7B8U), "ttz1-past"},
+    {2U, 0U, 1U, 0U, FP(21, 0xCA15C7B8U), "ttz1-present"},
+    {2U, 0U, 2U, 1U, FP(22, 0x5CCF222CU), "ttz1-good-future"},
+    {2U, 0U, 2U, 0U, FP(23, 0xCA15C7B8U), "ttz1-bad-future"},
+    {2U, 1U, 0U, 0U, FP(24, 0x8767FBCAU), "ttz2-past"},
+    {2U, 1U, 1U, 0U, FP(25, 0x8767FBCAU), "ttz2-present"},
+    {2U, 1U, 2U, 1U, FP(26, 0x8767FBCAU), "ttz2-good-future"},
+    {2U, 1U, 2U, 0U, FP(27, 0x8767FBCAU), "ttz2-bad-future"},
+    {2U, 2U, 2U, 1U, FP(28, 0xB74957D6U), "ttz3-good-future"},
+    {2U, 2U, 2U, 0U, FP(29, 0xB74957D6U), "ttz3-bad-future"},
+    {3U, 0U, 0U, 0U, FP(30, 0x1AEAB61BU), "qqz1-past"},
+    {3U, 0U, 1U, 0U, FP(31, 0x0C9E0FB7U), "qqz1-present"},
+    {3U, 0U, 2U, 1U, FP(32, 0x5FC1BD4CU), "qqz1-good-future"},
+    {3U, 0U, 2U, 0U, FP(33, 0x5FC1BD4CU), "qqz1-bad-future"},
+    {3U, 1U, 0U, 0U, FP(34, 0x91F8255BU), "qqz2-past"},
+    {3U, 1U, 1U, 0U, FP(35, 0xB7CFB993U), "qqz2-present"},
+    {3U, 1U, 2U, 1U, FP(36, 0x59C9F365U), "qqz2-good-future"},
+    {3U, 1U, 2U, 0U, FP(37, 0x0448BCBAU), "qqz2-bad-future"},
+    {3U, 2U, 2U, 1U, FP(38, 0xE0F55E3AU), "qqz3-good-future"},
+    {3U, 2U, 2U, 0U, FP(39, 0x050216B5U), "qqz3-bad-future"},
+    {4U, 0U, 0U, 0U, FP(40, 0x9D5A16D8U), "wwz1-past"},
+    {4U, 0U, 1U, 0U, FP(41, 0xCCF5A67EU), "wwz1-present"},
+    {4U, 0U, 2U, 1U, FP(42, 0x380F7357U), "wwz1-good-future"},
+    {4U, 0U, 2U, 0U, FP(43, 0x6FC1DA43U), "wwz1-bad-future"},
+    {4U, 1U, 0U, 0U, FP(44, 0xC3E9F778U), "wwz2-past"},
+    {4U, 1U, 1U, 0U, FP(45, 0xC807605DU), "wwz2-present"},
+    {4U, 1U, 2U, 1U, FP(46, 0xC1A8A91CU), "wwz2-good-future"},
+    {4U, 1U, 2U, 0U, FP(47, 0xC1A8A91CU), "wwz2-bad-future"},
+    {4U, 2U, 2U, 1U, FP(48, 0x08C84301U), "wwz3-good-future"},
+    {4U, 2U, 2U, 0U, FP(49, 0x971290EFU), "wwz3-bad-future"},
+    {5U, 0U, 0U, 0U, FP(50, 0x7FDE86BAU), "ssz1-past"},
+    {5U, 0U, 1U, 0U, FP(51, 0x89B62CB5U), "ssz1-present"},
+    {5U, 0U, 2U, 1U, FP(52, 0xB92090EFU), "ssz1-good-future"},
+    {5U, 0U, 2U, 0U, FP(53, 0xF5EED123U), "ssz1-bad-future"},
+    {5U, 1U, 0U, 0U, FP(54, 0x543A2137U), "ssz2-past"},
+    {5U, 1U, 1U, 0U, FP(55, 0x396FCA9AU), "ssz2-present"},
+    {5U, 1U, 2U, 1U, FP(56, 0x94CD7113U), "ssz2-good-future"},
+    {5U, 1U, 2U, 0U, FP(57, 0x1FA5891FU), "ssz2-bad-future"},
+    {5U, 2U, 2U, 1U, FP(58, 0x8D3A2684U), "ssz3-good-future"},
+    {5U, 2U, 2U, 0U, FP(59, 0x12EFC51EU), "ssz3-bad-future"},
+    {6U, 0U, 0U, 0U, FP(60, 0xDAF73157U), "mmz1-past"},
+    {6U, 0U, 1U, 0U, FP(61, 0xAEE46989U), "mmz1-present"},
+    {6U, 0U, 2U, 1U, FP(62, 0x641381AFU), "mmz1-good-future"},
+    {6U, 0U, 2U, 0U, FP(63, 0x641381AFU), "mmz1-bad-future"},
+    {6U, 1U, 0U, 0U, FP(64, 0x21523399U), "mmz2-past"},
+    {6U, 1U, 1U, 0U, FP(65, 0xAA85B67FU), "mmz2-present"},
+    {6U, 1U, 2U, 1U, FP(66, 0x860BE6C3U), "mmz2-good-future"},
+    {6U, 1U, 2U, 0U, FP(67, 0x860BE6C3U), "mmz2-bad-future"},
+    {6U, 2U, 2U, 1U, FP(68, 0x1317E78BU), "mmz3-good-future"},
+    {6U, 2U, 2U, 0U, FP(69, 0x1317E78BU), "mmz3-bad-future"},
+};
+#define SCOPE_ENTRIES (sizeof k_scope / sizeof k_scope[0])
 
 typedef struct Frame {
   const SegaModHost *host;
@@ -81,7 +165,8 @@ typedef struct Frame {
   int hs[LINES];      /* the plane A horizontal scroll the VDP applies to the line, as the host reads it */
   int vs;             /* the plane A vertical scroll (full screen), as the host reads it */
   int camy;           /* the displayed foreground camera y (vs unwrapped near the work-RAM camera) */
-  int blank_ok;       /* block 0 is blank art: a blank chunk renders transparent whatever the game's flip */
+  int blank_ok;       /* block 0 is four times one blank pattern: a blank chunk renders transparent whatever the game's flip */
+  unsigned blank_word; /* that word without its flip bits (its priority and palette bits differ per stage) */
 } Frame;
 
 static Frame g_f;
@@ -108,20 +193,20 @@ static uint32_t layout_fingerprint(const uint8_t *ram) {
   return h;
 }
 
-/* The name-table word of foreground world cell (cx, cy), exactly as the game's block drawing builds it: -1 when it cannot be derived (outside the level's 64 chunks, a Word RAM word main did
+/* The name-table word of world cell (cx, cy) of one layout half (0 = foreground, LAYOUT_BG = background), exactly as the game's block drawing builds it: -1 when it cannot be derived (outside the level's 64 chunks, a Word RAM word main did
  * not own at the frame's end, a blank chunk whose block-0 art is not blank). A blank chunk (id 0) makes the game draw block 0 with the flip bits of the previous block it drew, so its
  * cells are answered only when block 0 is blank art (then every flip renders the same transparent cell). */
-static int world_cell(const Frame *f, int cx, int cy, int *blank) {
+static int world_cell(const Frame *f, unsigned half, int cx, int cy, int *blank) {
   unsigned x, y, id, block_word, block, col, row, word;
   uint32_t v = 0U;
   *blank = 0;
   if (cx < 0 || cx >= WORLD_W / 8) return -1;
   x = (unsigned)cx * 8U;
   y = ((unsigned)cy * 8U) & WORLD_H_MASK;
-  id = f->ram[WK_LAYOUT + (y >> 8) * 0x80U + (x >> 8)] & 0x7FU;
+  id = f->ram[WK_LAYOUT + half + (y >> 8) * 0x80U + (x >> 8)] & 0x7FU;
   if (id == 0U) {
     *blank = 1;
-    return f->blank_ok ? 0 : -1;
+    return f->blank_ok ? (int)f->blank_word : -1;
   }
   if (f->host->read(SEGA_SCD_SPACE_MAIN_WORD_RAM, WR_CHUNKS + (id - 1U) * WR_CHUNK_BYTES + ((y & 0xFFU) >> 4) * 32U + ((x & 0xFFU) >> 4) * 2U, 2U, &v) != SEGA_MOD_OK) return -1;
   block_word = (unsigned)v & 0xFFFFU;
@@ -135,7 +220,7 @@ static int world_cell(const Frame *f, int cx, int cy, int *blank) {
   return (int)word;
 }
 
-static unsigned scope_check(const SegaModHost *host, const uint8_t *ram) {
+static unsigned scope_check(const SegaModHost *host, const uint8_t *ram, const ScopeEntry **entry) {
   static const uint32_t header[5] = {0x00000000U, 0x00000000U, 0x00200100U, 0x0020010CU, 0x00200112U}; /* flags, origin, size: 0; entry, H-INT, V-INT in Word RAM */
   const unsigned period = ram[WK_TIME_ZONE] & 0x7FU;
   for (unsigned i = 0U; i < 5U; ++i) {
@@ -145,10 +230,12 @@ static unsigned scope_check(const SegaModHost *host, const uint8_t *ram) {
   if (ram[WK_GAME_MODE] != 0U || ram[WK_LEVEL_STARTED] != 1U || (ram[WK_TIME_ZONE] & 0x80U) != 0U) return REASON_BAD_STATE;
   if (u16(ram, WK_DEMO) != 0U) return REASON_UNSUPPORTED_SCENE;
   if (ram[WK_ZONE] > 6U || ram[WK_ACT] > 2U || period > 2U || ram[WK_GOOD_FUTURE] > 1U) return REASON_BAD_STATE;
-  for (unsigned i = 0U; i < sizeof k_scope / sizeof k_scope[0]; ++i)
-    if (k_scope[i].zone == ram[WK_ZONE] && k_scope[i].act == ram[WK_ACT] && k_scope[i].period == period)
+  for (unsigned i = 0U; i < SCOPE_ENTRIES; ++i)
+    if (k_scope[i].zone == ram[WK_ZONE] && k_scope[i].act == ram[WK_ACT] && k_scope[i].period == period && (period != 2U || k_scope[i].good == ram[WK_GOOD_FUTURE])) {
+      *entry = &k_scope[i];
       return layout_fingerprint(ram) == k_scope[i].fingerprint ? 0U : REASON_BAD_STATE;
-  return REASON_UNSUPPORTED_SCENE;
+    }
+  return REASON_BAD_STATE; /* a period an act does not have (act 3 is played in a future only): not a state of an ordinary stage */
 }
 
 static unsigned vdp_check(Frame *f, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
@@ -193,9 +280,9 @@ static unsigned identity_check(const Frame *f, const SegaGenesisFrameView *v) {
       if (x != 0 && floor_div(x - 1 - f->hs[l], 8) == pcol) continue; /* one check per cell */
       at = PLANE_A_BASE + ((((unsigned)prow & (PLANE_H - 1U)) * PLANE_W) + ((unsigned)pcol & (PLANE_W - 1U))) * 2U;
       vw = u16(v->vram, at);
-      w = world_cell(f, wcx, wcy, &blank);
+      w = world_cell(f, 0U, wcx, wcy, &blank);
       if (w < 0) return REASON_MISMATCH;
-      if (blank ? (vw & ~0x1800U) == 0U : (unsigned)w == vw) continue; /* a blank chunk: block 0 drawn with the game's stale flip bits */
+      if (blank ? (vw & ~0x1800U) == (unsigned)w : (unsigned)w == vw) continue; /* a blank chunk: block 0 drawn with the game's stale flip bits */
       if (floor_div(wcx, 2) == col_left || floor_div(wcx, 2) == col_right || floor_div(wcy, 2) == row_top || floor_div(wcy, 2) == row_bottom) continue; /* a boundary block: drawn late */
       return REASON_MISMATCH;
     }
@@ -204,7 +291,7 @@ static unsigned identity_check(const Frame *f, const SegaGenesisFrameView *v) {
 }
 
 /* One window per side (left, right) over the world columns the host asks there, keyed by world column through the per-row origin delta. Returns 0 or a decline reason. */
-static unsigned build_windows(const Frame *f, const SegaGenesisRenderApi *api, unsigned left_px, unsigned right_px) {
+static unsigned build_windows(const Frame *f, const SegaGenesisRenderApi *api, const ScopeEntry *entry, unsigned left_px, unsigned right_px) {
   const int rmin = floor_div(f->vs, 8), rmax = floor_div((int)LINES - 1 + f->vs, 8), rows = rmax - rmin + 1, wshift = (f->camy - f->vs) / 8;
   int c0[2] = {1 << 30, 1 << 30}, c1[2] = {-(1 << 30), -(1 << 30)};
   if (rows < 1 || rows > (int)MAX_ROWS) return REASON_BAD_SCROLL;
@@ -230,18 +317,145 @@ static unsigned build_windows(const Frame *f, const SegaGenesisRenderApi *api, u
         const unsigned idx = (unsigned)r * cols + (unsigned)(c - c0[s]);
         int w, blank;
         if (g_asked[s][idx] != 0U) continue;
-        w = world_cell(f, c, rmin + r + wshift, &blank);
+        w = world_cell(f, 0U, c, rmin + r + wshift, &blank);
         if (w < 0) return REASON_BAD_STATE; /* a cell that cannot be derived unambiguously: no scenery this frame */
         g_words[s][idx] = (uint16_t)w;
         g_asked[s][idx] = 1U;
       }
     }
   }
-  if (api->scene("stage", 5U) != SEGA_MOD_OK) return 0U;
+  {
+    uint32_t n = 0U;
+    while (entry->token[n] != '\0') ++n;
+    if (api->scene(entry->token, n) != SEGA_MOD_OK) return 0U;
+  }
   for (unsigned s = 0U; s < 2U; ++s)
     if (c1[s] >= c0[s] && api->scenery_window(0U, c0[s], rmin, (uint32_t)(c1[s] - c0[s] + 1), (uint32_t)rows, g_words[s]) != SEGA_MOD_OK) return 0U;
   (void)api->scenery_row_origin(0U, g_delta, LINES, LINES * 2U);
   return 0U;
+}
+
+/* ---- the background (plane B), per picture line. The game draws every 16-pixel background row either for one of its three background cameras (a line of it then scrolls with that camera) or
+ * once, as a static 512-pixel band that loops when its lines scroll (clouds). Which lines are which, and the per-line scroll, differ per stage; nothing of that is assumed here, the frame proves it:
+ *   static row:     all 64 cells of the line's plane row equal the layout's first 512 pixels: the band IS the plane, the host's own wrapped word is the game's (generic row);
+ *   following line: its scroll is within BG_SLACK of exactly one background camera's x and every visible cell, except the picture's first and last 16-pixel block column (drawn late, as for the
+ *                   foreground), equals the layout at that position, and so does the plane beside the picture, as far as it can (margin_cell_b): the cells beside the picture are the
+ *                   layout's next ones (authored);
+ *   anything else (not proven, outside the layout, a background blank chunk that is not derivable): generic row.
+ * Lines of one plane cell row can have different origins, but the host applies ONE cell delta per line to both sides: the words are therefore laid out in slots of `w` columns, every line's delta
+ * moves it to the slot holding its world columns. The foreground answer never depends on this. */
+static uint8_t g_generic[LINES / 8U];
+static int16_t g_delta_b[LINES];
+static uint16_t g_words_b[2][MAX_COLS * 32U];
+
+static int same_cell(const SegaGenesisFrameView *v, int pcol, int prow, int w, int blank) {
+  const unsigned vw = u16(v->vram, PLANE_B_BASE + ((((unsigned)prow & (PLANE_H - 1U)) * PLANE_W) + ((unsigned)pcol & (PLANE_W - 1U))) * 2U);
+  return w >= 0 && (blank ? (vw & ~0x1800U) == (unsigned)w : (unsigned)w == vw);
+}
+
+/* The word of background cell (col, wcy) beside the picture, or -1 when it is not derivable or the plane contradicts the layout there: the picture and both extensions are narrower than the plane,
+ * so its column holds either this very cell or the one a plane width away. Anything else is a picture the game did not draw from this layout (a backdrop it replaces column by column). */
+static int margin_cell_b(const Frame *f, const SegaGenesisFrameView *v, int col, int prow, int wcy) {
+  int blank, held = 0;
+  const int w = world_cell(f, LAYOUT_BG, col, wcy, &blank);
+  if (w < 0) return -1;
+  held = same_cell(v, col, prow, w, blank);
+  for (int d = -(int)PLANE_W; d <= (int)PLANE_W && !held; d += 2 * (int)PLANE_W) {
+    const int o = world_cell(f, LAYOUT_BG, col + d, wcy, &blank);
+    held = same_cell(v, col, prow, o, blank);
+  }
+  return held ? w : -1;
+}
+
+static void build_background(const Frame *f, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const SegaGenesisRenderApi *api, int side) {
+  const int k0 = (WIDTH + side) / 8, w = (WIDTH + 2 * side + 6) / 8 - k0 + 1; /* the right side's first cell is k0 or k0 + 1 cells after the left side's; w: the cells per line that hold either side at every alignment */
+  int slot_col[32][BG_SLOTS_MAX];
+  uint8_t slot_used[32], row_static[32];
+  int vs = 0, rmin, rows, wshift, slots, authored = 0, last_row = 1 << 30, last_hs = 1 << 30;
+  for (unsigned l = 0U; l < LINES; ++l) {
+    int32_t va = 0;
+    if ((v->lines[l].registers[4] & 0x07U) != (PLANE_B_BASE >> 13) || vdp->read_vscroll(v->lines[l].vsram, v->lines[l].registers, 1U, 0U, &va) != 0) return;
+    if (l == 0U) vs = (int)va;
+    else if ((int)va != vs) return;
+  }
+  wshift = unwrap(vs, (int)u16(f->ram, WK_BGCAMS + 4U), 1024) - vs; /* a multiple of 1024 */
+  rmin = floor_div(vs, 8);
+  rows = floor_div((int)LINES - 1 + vs, 8) - rmin + 1;
+  if (rows < 1 || rows > 32 || w > k0) return;
+  slots = k0 / w;
+  if (slots > ((int)MAX_COLS - 1) / w) slots = ((int)MAX_COLS - 1) / w;
+  if (slots > (int)BG_SLOTS_MAX) slots = (int)BG_SLOTS_MAX;
+  for (unsigned i = 0U; i < sizeof g_generic; ++i) g_generic[i] = 0xFFU;
+  for (unsigned s = 0U; s < 2U; ++s)
+    for (unsigned i = 0U; i < MAX_COLS * 32U; ++i) g_words_b[s][i] = 0U;
+  for (int r = 0; r < rows; ++r) {
+    const int prow = rmin + r, wcy = prow + wshift / 8;
+    slot_used[r] = 0U;
+    row_static[r] = 1U;
+    for (int c = 0; c < (int)PLANE_W && row_static[r] != 0U; ++c) {
+      int blank, word = world_cell(f, LAYOUT_BG, c, wcy, &blank);
+      row_static[r] = (uint8_t)same_cell(v, c, prow, word, blank);
+    }
+  }
+  for (unsigned l = 0U; l < LINES; ++l) {
+    const int prow = floor_div((int)l + vs, 8), r = prow - rmin, wcy = prow + wshift / 8;
+    int32_t hb = 0;
+    int off = -1, ambiguous = 0, c0, left, slot;
+    g_delta_b[l] = 0;
+    if (vdp->read_hscroll(v->vram, v->lines[l].registers, 1U, l, &hb) != 0) return;
+    if (prow == last_row && (int)hb == last_hs) { /* the same cells as the previous line */
+      g_delta_b[l] = g_delta_b[l - 1U];
+      if ((g_generic[(l - 1U) >> 3] & (1U << ((l - 1U) & 7U))) == 0U) g_generic[l >> 3] = (uint8_t)(g_generic[l >> 3] & ~(1U << (l & 7U)));
+      continue;
+    }
+    last_row = prow;
+    last_hs = (int)hb;
+    if (row_static[r] != 0U) continue;
+    for (unsigned k = 0U; k < BG_CAMERAS; ++k) {
+      const int cam = (int)u16(f->ram, WK_BGCAMS + 8U * k), o = unwrap(-(int)hb, cam, 1024);
+      if (o - cam > BG_SLACK || cam - o > BG_SLACK || o < 0) continue;
+      if (off >= 0 && off != o) ambiguous = 1;
+      off = o;
+    }
+    if (off < 0 || ambiguous) continue;
+    {
+      int ok = 1;
+      for (int c = floor_div(off, 8); c <= floor_div(off + WIDTH - 1, 8) && ok; ++c) {
+        int blank, word;
+        if (floor_div(c, 2) == floor_div(off, 16) || floor_div(c, 2) == floor_div(off + WIDTH - 1, 16)) continue;
+        word = world_cell(f, LAYOUT_BG, c, wcy, &blank);
+        ok = same_cell(v, c, prow, word, blank);
+      }
+      if (!ok) continue;
+    }
+    left = floor_div(off - side, 8); /* the world column of the line's first asked cell */
+    for (slot = 0; slot < (int)slot_used[r] && slot_col[r][slot] != left; ++slot) {}
+    if (slot == (int)slot_used[r]) {
+      int ok = slot < slots;
+      for (int i = 0; i < w && ok; ++i) { /* the left side's cells */
+        const int a = margin_cell_b(f, v, left + i, prow, wcy);
+        ok = a >= 0 || i > (side + 6) / 8; /* every cell any line of this slot (any sub-cell scroll) can ask */
+        g_words_b[0][(unsigned)(r * slots * w + slot * w + i)] = (uint16_t)(a >= 0 ? a : 0);
+      }
+      for (int i = 0; i < w && ok; ++i) {
+        const int a = margin_cell_b(f, v, left + k0 + i, prow, wcy);
+        ok = a >= 0;
+        g_words_b[1][(unsigned)(r * (slots * w) + slot * w + i)] = (uint16_t)(a >= 0 ? a : 0);
+      }
+      if (!ok) continue;
+      slot_col[r][slot] = left;
+      ++slot_used[r];
+    }
+    c0 = floor_div(-side - (int)hb, 8); /* the plane column the host asks first */
+    g_delta_b[l] = (int16_t)(slot * w - c0);
+    g_generic[l >> 3] = (uint8_t)(g_generic[l >> 3] & ~(1U << (l & 7U)));
+    authored = 1;
+  }
+  if (!authored) return; /* every line is the plane's own: the host's generic extension needs no provider */
+  (void)api->scenery_window(1U, 0, rmin, (uint32_t)(slots * w), (uint32_t)rows, g_words_b[0]);
+  (void)api->scenery_window(1U, k0, rmin, (uint32_t)(slots * w), (uint32_t)rows, g_words_b[1]);
+  (void)api->scenery_row_origin(1U, g_delta_b, LINES, LINES * 2U);
+  (void)api->scenery_generic_rows(1U, g_generic, LINES, (uint32_t)sizeof g_generic);
 }
 
 static void render(const SegaModHost *host, const SegaCdFeatures *feat) {
@@ -249,6 +463,7 @@ static void render(const SegaModHost *host, const SegaCdFeatures *feat) {
   const SegaGenesisFrameView *v = feat->frame;
   const SegaGenesisVdpHelpers *vdp = feat->vdp;
   Frame *f = &g_f;
+  const ScopeEntry *entry = NULL;
   unsigned reason;
   if ((v->requested & SEGA_GEN_COMPONENT_SCENERY) == 0U || v->side == 0U) return; /* nothing beside the picture is shown: nothing to answer */
   if (v->work_ram == NULL || v->vram == NULL || v->lines == NULL) {
@@ -257,15 +472,18 @@ static void render(const SegaModHost *host, const SegaCdFeatures *feat) {
   }
   f->host = host;
   f->ram = v->work_ram;
-  reason = scope_check(host, f->ram);
+  reason = scope_check(host, f->ram, &entry);
   if (reason == 0U) reason = vdp_check(f, v, vdp);
   if (reason == 0U) {
-    f->blank_ok = u16(f->ram, WK_BLOCKS) == 0U && u16(f->ram, WK_BLOCKS + 2U) == 0U && u16(f->ram, WK_BLOCKS + 4U) == 0U && u16(f->ram, WK_BLOCKS + 6U) == 0U;
-    for (unsigned i = 0U; i < 32U && f->blank_ok; ++i) f->blank_ok = v->vram[i] == 0U; /* pattern 0 is blank art */
+    f->blank_word = u16(f->ram, WK_BLOCKS) & ~0x1800U;
+    f->blank_ok = 1;
+    for (unsigned i = 1U; i < 4U; ++i) f->blank_ok &= (u16(f->ram, WK_BLOCKS + 2U * i) & ~0x1800U) == f->blank_word;
+    for (unsigned i = 0U; i < 32U && f->blank_ok; ++i) f->blank_ok = v->vram[(f->blank_word & 0x7FFU) * 32U + i] == 0U;
     reason = identity_check(f, v);
   }
-  if (reason == 0U) reason = build_windows(f, api, v->side, v->side); /* centred: `side` columns each side */
+  if (reason == 0U) reason = build_windows(f, api, entry, v->side, v->side); /* centred: `side` columns each side */
   if (reason != 0U) (void)api->decline(SEGA_GEN_COMPONENT_SCENERY, reason);
+  else build_background(f, v, vdp, api, (int)v->side);
 }
 
 static void phase(void *state, const SegaModHost *host) {
