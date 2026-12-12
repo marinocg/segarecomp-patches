@@ -1,16 +1,16 @@
 ---
 title: "Save states, game saves and rewind (Genesis, Master System, Sega CD)"
-description: "Imported copy of the product document docs/product/save-states.md at revision de311e85f614."
+description: "Imported copy of the product document docs/product/save-states.md at revision 06bd8fa1afa3."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/save-states.md`](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/product/save-states.md) at segarecomp revision `de311e85f614`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/save-states.md`](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/product/save-states.md) at segarecomp revision `06bd8fa1afa3`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
-Design: [ADR 0278](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/decisions/0278-genesis-save-states-persistence-and-rewind.md) (Genesis) and [ADR 0279](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/decisions/0279-master-system-and-sega-cd-save-states-and-rewind.md) (Master System and Sega CD); architecture contracts:
-[genesis-save-states-persistence-and-rewind.md](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/architecture/genesis-save-states-persistence-and-rewind.md) and
-[sms-sega-cd-save-states-inventory.md](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/architecture/sms-sega-cd-save-states-inventory.md).
+Design: [ADR 0278](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/decisions/0278-genesis-save-states-persistence-and-rewind.md) (Genesis) and [ADR 0279](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/decisions/0279-master-system-and-sega-cd-save-states-and-rewind.md) (Master System and Sega CD); architecture contracts:
+[genesis-save-states-persistence-and-rewind.md](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/architecture/genesis-save-states-persistence-and-rewind.md) and
+[sms-sega-cd-save-states-inventory.md](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/architecture/sms-sega-cd-save-states-inventory.md).
 
 ## Three different things
 
@@ -30,7 +30,7 @@ choice. **A state is never loaded when a game starts.**
   is not saved between sessions**: the supported board declarations (the Sega mapper and the plain 32 KiB ROM) cannot tell a battery-backed cartridge from one that simply maps RAM, and a false save is worse than
   none. A state is bound to the cartridge image **and the mapper you declared**: a state of one mapping never loads under another.
 * **Sega CD** (a game started from the launcher with a normal play session): five numbered states plus a quick slot and rewind. A state is bound to the exact **disc**, the exact **BIOS image** and the
-  generated program's executable-image set; the game's internal backup RAM is part of the state **in memory only** and its file lifecycle ([ADR 0252](https://github.com/marinocg/segarecomp/blob/de311e85f614cc601f5f625ea24b006156c19cab/docs/decisions/0252-seg-108-m12-persistent-sega-cd-backup-ram.md)) is unchanged
+  generated program's executable-image set; the game's internal backup RAM is part of the state **in memory only** and its file lifecycle ([ADR 0252](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/decisions/0252-seg-108-m12-persistent-sega-cd-backup-ram.md)) is unchanged
   (see "Sega CD" below).
 * Cartridge memory is supported for the cartridges Segarecomp already emulates: header-declared byte-wide SRAM and the Sega-board X24C01 serial EEPROM (Genesis). No new chip is guessed from a title.
 * **Not offered, with the reason shown in the menu:** a session that records input or replays a script (a restore would rewrite the history the recording describes), a session with no save folder

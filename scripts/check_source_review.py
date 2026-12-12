@@ -23,11 +23,17 @@ CLASSES = {
     ".luau": ("luau-source", "Original Luau script text; it contains no embedded image, table dump or asset data."),
     ".toml": ("mod-manifest-source", "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."),
 }
+ARTWORK = {   # by location: the bytes are not text, so the class follows where the file lives (docs/policy.md, Artwork)
+    "assets": ("runtime-asset", "A data asset the provider reads at run time: a runtime-ready representation of the project's artwork, documented file by file in artwork/provenance.json (generation, original-game elements, transformations, rights); never original game images or bulk extracted assets."),
+    "artwork": ("artwork-source", "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."),
+}
 MAX_BPS = 4096
 RUN = re.compile(r"(?:0x[0-9A-Fa-f]{2}\s*,\s*){16,}")   # 16+ consecutive byte literals would look like an embedded data table
 
 
 def classify(path):
+    for top, cls in ARTWORK.items():
+        if f"/{top}/" in path.as_posix(): return cls
     s = path.suffix
     if path.name.endswith(".manifest.json"): s = ".json"
     return CLASSES.get(s)
@@ -35,6 +41,7 @@ def classify(path):
 
 def measure(path):
     data = path.read_bytes()
+    if any(f"/{top}/" in path.as_posix() for top in ARTWORK): return {"sha256": hashlib.sha256(data).hexdigest(), "size": len(data), "longest_byte_literal_run": 0}   # binary data: the byte-literal measure is for text sources
     longest = max((len(re.findall(r"0x[0-9A-Fa-f]{2}", m.group(0))) for m in RUN.finditer(data.decode("latin-1"))), default=0)
     return {"sha256": hashlib.sha256(data).hexdigest(), "size": len(data), "longest_byte_literal_run": longest}
 
@@ -44,7 +51,7 @@ def current(root):
     out = {}
     for pt in release_meta.patches(root):
         if release_meta.state_of(root, pt.rel) != "eligible": continue
-        files = [pt.dir / "mod.toml", *sorted(f for top in lint_layout.MOD_SOURCE_DIRS for f in (pt.dir / top).rglob("*") if f.is_file())] if pt.is_mod \
+        files = [pt.dir / "mod.toml", *sorted(f for top in (*lint_layout.MOD_SOURCE_DIRS, lint_layout.ARTWORK_DIR) for f in (pt.dir / top).rglob("*") if f.is_file())] if pt.is_mod \
             else sorted(f for f in (pt.dir / "source").glob("*") if f.is_file())
         for f in files: out[f.relative_to(root).as_posix()] = (f, classify(f))
     return out
