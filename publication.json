@@ -85,6 +85,10 @@
       "state": "eligible",
       "review": "Approved for release selection after the per-file source review (docs/source-review.md): original example provider and manifest derived from the product's CC0 SDK example, published under MIT; it targets only a project-generated fixture and carries no cartridge, disc, BIOS or asset data."
     },
+    "genesis/the-lion-king/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for The Lion King (USA, Europe, Japan), version 0.1.0: native exact-frame provider, guest-asm plane streaming, the HUD relocated to the screen corners, a pause menu (HUD layout, rumble, infinite lives, invincibility, health refill), a title-menu level select, painted side art loaded from a data asset (AI-generated and adapted, provenance in artwork/provenance.json), optional gamepad rumble, and typed edits; needs native ABI 2 minor 7. Internal until a maintainer selects it for publication."
+    },
     "master-system/synthetic-fixture/gameplay-example": {
       "state": "eligible",
       "review": "Approved for release selection after the per-file source review (docs/source-review.md): original example provider and manifest derived from the product's CC0 SDK example, published under MIT; it targets only a project-generated fixture and carries no cartridge, disc, BIOS or asset data."
