@@ -42,6 +42,9 @@ class ExecStep(unittest.TestCase):
     def test_every_sonic_sms_provider_test_runs_in_the_step(self):
         self.assertIn("test_sonic_sms_widescreen", step_modules())
 
+    def test_every_aladdin_provider_test_runs_in_the_step(self):
+        self.assertIn("test_aladdin_widescreen", step_modules())
+
     def test_an_intentionally_failing_test_fails_the_step(self):
         code, out = self.run_step("class T(unittest.TestCase):\n    def test_a(self): pass\n    def test_fails(self): self.fail('intentional')\n")
         self.assertNotEqual(code, 0, "a failing test must fail the CI step (the pipeline status must not be hidden by tee)\n" + out)
