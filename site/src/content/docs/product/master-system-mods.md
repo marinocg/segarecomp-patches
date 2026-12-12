@@ -1,24 +1,24 @@
 ---
 title: "Master System mods (developer preview)"
-description: "Imported copy of the product document docs/product/master-system-mods.md at revision 06bd8fa1afa3."
+description: "Imported copy of the product document docs/product/master-system-mods.md at revision 073138ad04a2."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/master-system-mods.md`](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/product/master-system-mods.md) at segarecomp revision `06bd8fa1afa3`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/master-system-mods.md`](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/docs/product/master-system-mods.md) at segarecomp revision `073138ad04a2`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 A Master System mod can change gameplay through Luau or a native C11 provider, change what is **presented**, keep its own state across save states and rewind, and change sound through the game's own PSG
-driver. Design and limits: [ADR 0325](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/decisions/0325-master-system-mod-lifecycle-state-presentation-and-psg-sound-mods.md), [ADR 0324](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/docs/decisions/0324-master-system-target-edits-z80-injection-and-asset-adapters.md).
+driver. Design and limits: [ADR 0325](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/docs/decisions/0325-master-system-mod-lifecycle-state-presentation-and-psg-sound-mods.md), [ADR 0324](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/docs/decisions/0324-master-system-target-edits-z80-injection-and-asset-adapters.md).
 Support levels: [support matrix](/product/mod-support-matrix/). Everything below runs on **synthetic, project-authored cartridges**; nothing here is evidence about any commercial game.
 
 Examples (`platforms/master-system/sdk/examples/`):
 
-* [`gameplay`](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/platforms/master-system/sdk/examples/gameplay/README.md): hold button 2 to run (Luau), with HUD, tint and an authored marker;
-* [`gameplay-native`](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/platforms/master-system/sdk/examples/gameplay-native/README.md): the identical mod in C11;
-* [`sound`](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/platforms/master-system/sdk/examples/sound/README.md): PSG data edits and a driver patch;
-* [`audio-api`](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/platforms/master-system/sdk/examples/audio-api/README.md): the game's own sounds through declared mappings (Luau and C11);
-* [`asset-replace`](https://github.com/marinocg/segarecomp/blob/06bd8fa1afa3f8034545fb9887c6947bbee06f13/platforms/master-system/sdk/examples/asset-replace/README.md): art, palette and text.
+* [`gameplay`](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/platforms/master-system/sdk/examples/gameplay/README.md): hold button 2 to run (Luau), with HUD, tint and an authored marker;
+* [`gameplay-native`](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/platforms/master-system/sdk/examples/gameplay-native/README.md): the identical mod in C11;
+* [`sound`](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/platforms/master-system/sdk/examples/sound/README.md): PSG data edits and a driver patch;
+* [`audio-api`](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/platforms/master-system/sdk/examples/audio-api/README.md): the game's own sounds through declared mappings (Luau and C11);
+* [`asset-replace`](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/platforms/master-system/sdk/examples/asset-replace/README.md): art, palette and text.
 
 ## Workflow
 
@@ -51,7 +51,7 @@ Add `--sdl3-include` and `--sdl3-lib` for the played program. A headless program
   ```toml
   [[memory]]
   revision = "rev-a"
-  space = "z80.work_ram"      # 8 KiB, offset 0 = $C000; or "z80.cart_ram" (read only, sega mapper only)
+  space = "z80.work_ram"      # 8 KiB, offset 0 = $C000; or "z80.cart_ram" (read only, sega mapper only); or "z80.rom" (read only, native, render only; see below)
   offset = 22
   length = 1
   access = "write"            # read | write | read-write
@@ -69,6 +69,16 @@ Add `--sdl3-include` and `--sdl3-lib` for the played program. A headless program
   fails also disables the mod.
 * **Faults** (an undeclared range, a write outside the legal phases, a bad request, an exhausted budget) discard that callback's effects, disable only the mod and print one `E_MOD_FAULT cause=... phase=...
   frame=...` line. Luau and C11 report the same cause.
+
+* **Authored widescreen** (experimental, native C11 only, `abi.minor = 7`; ADR 0356): with `frame.sms_vdp`, `scenery.words` and `overlay.rgba` a provider answers the world beyond the 256-pixel
+  picture from the game's own level data (`scenery_window`, `scenery_pattern`), adds actors beyond the edges (`vsprite_add`: `VERIFIED` from the frame's own VRAM, or `AUTHORED`), places the picture
+  (`view_margin`, `view_left`) and draws positioned HUD layers (`overlay_layer`, `overlay_bitmap`; a layer whose `z` carries `SEGA_SMS_LAYER_WITH_SCENERY`, such as a HUD moved into the margin, is shown only on frames whose scenery is served). The frame view gives each line's scroll and CRAM, VRAM at the last active line, `SEGA_SMS_FRAME_VRAM_STABLE` / `SEGA_SMS_FRAME_REGISTERS_STABLE` and `vram_units` (which 32-byte units the game wrote during the display: check the units you read before trusting `vram`). A frame is widened only when every planned column is
+  answered; otherwise the viewer shows its generic picture and the summary names the reason. A complete example: [`widescreen-native`](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/platforms/master-system/sdk/examples/widescreen-native).
+  Headless: `--mod-aspect 16:9` (or `16:9:square`).
+* **Cartridge tables in `render`** (experimental, native C11 only, `abi.minor = 7`; ADR 0357): `memory.read.z80.rom` with `[[memory]]` ranges of space `z80.rom` (byte offsets into the revision's
+  image after its edits, not Z80 addresses; at most 32 KiB per revision; `access = "read"`) lets a provider read level tables from the user's own image when it draws a frame:
+  `host->read(SEGA_SMS_SPACE_Z80_ROM, offset, 1 or 2, &v)`, inside one declared range, at most 4096 reads and 8192 bytes per callback. The package stores no cartridge bytes; a range outside the
+  image is refused at build time (`E_MEMORY_RANGE`).
 
 Native C11 providers include `segarecomp_mod_sms.h` only (strict C11, `<stddef.h>` and `<stdint.h>`); they are trusted code, **not** sandboxed.
 
