@@ -25,17 +25,23 @@ HARNESS = r'''
 const SegaModProvider *segarecomp_mod_provider(void **state_out);
 static uint8_t work[65536], word[262144], vram[65536];
 static SegaGenesisFrameLine lines[224];
-static struct { uint32_t off, len; } ranges[8]; static int nranges, owned = 1, fault;
+static struct { uint32_t off, len; } ranges[8], wranges[8]; static int nranges, nwork, owned = 1, fault;
 static SegaModHost host; static SegaCdFeatures features; static SegaGenesisRenderApi api; static SegaGenesisFrameView view; static SegaGenesisVdpHelpers helpers;
+static int hud_range(uint32_t off, uint32_t w) { uint32_t i; for (i = 0; i < (uint32_t)nwork; ++i) if (off >= wranges[i].off && off + w <= wranges[i].off + wranges[i].len) return 1; return 0; }
 static int mread(uint32_t space, uint32_t off, uint32_t w, uint32_t *v) {
   uint32_t i, x = 0; int ok = 0;
+  if (space == SEGA_SCD_SPACE_MAIN_WORK_RAM) {   /* live reads: only the declared work RAM ranges */
+    if (w != 2U || !hud_range(off, w)) { fault = 1; printf("FAULT undeclared work %x\n", off); return SEGA_MOD_E_RANGE; }
+    *v = ((uint32_t)work[off] << 8) | work[off + 1U]; return SEGA_MOD_OK; }
   if (space != SEGA_SCD_SPACE_MAIN_WORD_RAM || (w != 1U && w != 2U && w != 4U) || (w > 1U && (off & 1U) != 0U)) { fault = 1; printf("FAULT read %u %x %u\n", space, off, w); return SEGA_MOD_E_RANGE; }
   for (i = 0; i < (uint32_t)nranges; ++i) if (off >= ranges[i].off && off + w <= ranges[i].off + ranges[i].len) ok = 1;
   if (!ok) { fault = 1; printf("FAULT undeclared %x %u\n", off, w); return SEGA_MOD_E_RANGE; }
   if (!owned) return SEGA_MOD_E_NOT_OWNER;
   for (i = 0; i < w; ++i) x = (x << 8) | word[off + i];
   *v = x; return SEGA_MOD_OK; }
-static int mwrite(uint32_t space, uint32_t off, uint32_t w, uint32_t v) { (void)space; (void)off; (void)w; (void)v; fault = 1; printf("FAULT write\n"); return SEGA_MOD_E_READONLY; }
+static int mwrite(uint32_t space, uint32_t off, uint32_t w, uint32_t v) {
+  if (space != SEGA_SCD_SPACE_MAIN_WORK_RAM || w != 2U || host.phase != SEGA_MOD_PHASE_FRAME_END || !hud_range(off, w)) { fault = 1; printf("FAULT write\n"); return SEGA_MOD_E_READONLY; }
+  printf("write %u %u\n", off, v); return SEGA_MOD_OK; }
 static int a_scene(const char *id, uint32_t n) { printf("scene %.*s\n", (int)n, id); return 0; }
 static int a_window(uint32_t plane, int32_t x0, int32_t y0, uint32_t cols, uint32_t rows, const uint16_t *w) {
   uint32_t i; if (cols == 0 || rows == 0 || cols > 128 || rows > 64 || cols * rows > 4096 || plane > 1) { printf("FAULT window\n"); return SEGA_MOD_E_RANGE; }
@@ -55,7 +61,13 @@ static int h_hscroll(const uint8_t v[65536], const uint16_t r[24], unsigned plan
 static int h_vscroll(const uint8_t s[80], const uint16_t r[24], unsigned plane, unsigned col, int32_t *out) {
   unsigned at = ((r[11] & 4U) != 0U ? (col / 2U) * 4U : 0U) + plane * 2U; *out = (int32_t)((((unsigned)s[at] << 8) | s[at + 1U]) & 0x3FFU); return 0; }
 static int h_percol(const uint16_t r[24]) { return (r[11] & 4U) != 0U; }
-static int h_rgb(const uint8_t c[128], unsigned i, uint8_t rgb[3]) { (void)c; (void)i; rgb[0] = rgb[1] = rgb[2] = 0; return 0; }
+static int h_rgb(const uint8_t c[128], unsigned i, uint8_t rgb[3]) { rgb[0] = c[2U * i]; rgb[1] = c[2U * i + 1U]; rgb[2] = (uint8_t)i; return 0; }
+static int a_fallback(uint32_t x, uint32_t y) { printf("fallback %u %u\n", x, y); return 0; }
+static int a_bitmap(int32_t x, int32_t y, uint32_t w, uint32_t h, const uint8_t *p, uint32_t stride) {
+  uint32_t i, j; if (w == 0 || w > 128 || h == 0 || h > 256 || stride < 4U * w) { printf("FAULT bitmap\n"); return SEGA_MOD_E_RANGE; }
+  printf("bitmap %d %d %u %u", x, y, w, h);
+  for (j = 0; j < h; ++j) for (i = 0; i < w; ++i) { const uint8_t *q = p + j * stride + 4U * i; if (q[3]) printf(" %u,%u,%u,%u,%u", i, j, q[0], q[1], q[2]); }
+  printf("\n"); return 0; }
 static void slurp(const char *dir, const char *name, void *p, size_t n) {
   char path[1024]; FILE *f; snprintf(path, sizeof path, "%s/%s", dir, name); f = fopen(path, "rb");
   if (f == NULL || fread(p, 1, n, f) != n) { printf("FAULT input %s\n", name); exit(2); } fclose(f); }
@@ -66,7 +78,7 @@ int main(int argc, char **argv) {
   host.size = sizeof host; host.abi_major = 2; host.abi_minor = 7; host.platform = SEGA_MOD_PLATFORM; host.platform_features = &features; host.platform_features_size = sizeof features;
   host.read = mread; host.write = mwrite; host.phase = SEGA_MOD_PHASE_RENDER;
   features.size = sizeof features; features.work_ram_bytes = 65536; features.word_ram_bytes = 262144; features.render = &api; features.frame = &view; features.vdp = &helpers;
-  api.size = sizeof api; api.scene = a_scene; api.scenery_window = a_window; api.scenery_row_origin = a_origin; api.decline = a_decline; api.view_left = a_left; api.scenery_generic_rows = a_generic;
+  api.size = sizeof api; api.scene = a_scene; api.scenery_window = a_window; api.scenery_row_origin = a_origin; api.decline = a_decline; api.overlay_fallback = a_fallback; api.overlay_bitmap = a_bitmap; api.view_left = a_left; api.scenery_generic_rows = a_generic;
   helpers.size = sizeof helpers; helpers.read_hscroll = h_hscroll; helpers.read_vscroll = h_vscroll; helpers.vscroll_is_per_column = h_percol; helpers.cram_rgb = h_rgb;
   view.size = sizeof view; view.width = 320; view.height = 224; view.side = 53; view.requested = SEGA_GEN_COMPONENT_SCENERY; view.work_ram = work; view.flags = SEGA_GEN_FRAME_VRAM_FRAME_START;
   view.vram = vram; view.lines = lines; view.line_count = 224;
@@ -75,6 +87,7 @@ int main(int argc, char **argv) {
     while (fgets(line, sizeof line, f)) {
       unsigned a, b;
       if (sscanf(line, "range %u %u", &a, &b) == 2 && nranges < 8) { ranges[nranges].off = a; ranges[nranges].len = b; ++nranges; }
+      else if (sscanf(line, "work %u %u", &a, &b) == 2 && nwork < 8) { wranges[nwork].off = a; wranges[nwork].len = b; ++nwork; }
       else if (sscanf(line, "side %u", &a) == 1) view.side = a;
       else if (sscanf(line, "requested %u", &a) == 1) view.requested = a;
       else if (sscanf(line, "owned %u", &a) == 1) owned = (int)a;
@@ -181,7 +194,7 @@ class Stage:
         lines = b""
         for l in range(224):
             vsram = bytearray(80); self.w16(vsram, 0, self.vs[l]); self.w16(vsram, 2, getattr(self, 'vsb', self.vs[l] // 2))
-            lines += struct.pack("=24H", *self.regs) + bytes(128) + bytes(vsram)
+            lines += struct.pack("=24H", *self.regs) + bytes((l + i) & 0xFF for i in range(128)) + bytes(vsram)
         (d / "work.bin").write_bytes(bytes(self.work)); (d / "word.bin").write_bytes(bytes(self.word)); (d / "vram.bin").write_bytes(bytes(self.vram)); (d / "lines.bin").write_bytes(lines)
         (d / "params.txt").write_text("\n".join(params) + "\n")
 
@@ -204,7 +217,8 @@ ENTRY = 1   # ppz1-present: the fabricated stage's default state (zone 0, act 0,
 
 def ranges():
     m = tomllib.loads((PROJECT / "mod.toml").read_text())
-    return [f"range {x['offset']} {x['length']}" for x in m["memory"] if x["space"] == "main.word_ram" and x["access"] == "read"]
+    return [f"range {x['offset']} {x['length']}" for x in m["memory"] if x["space"] == "main.word_ram" and x["access"] == "read"] + [
+        f"work {x['offset']} {x['length']}" for x in m["memory"] if x["space"] == "main.work_ram" and x["access"] == "read-write"]
 
 
 @unittest.skipUnless(SDK and tomllib is not None, "set SEGARECOMP_SDK_DIR to the product's platforms directory (and use Python 3.11+)")
@@ -262,8 +276,9 @@ class Provider(unittest.TestCase):
         wins, origin, scene, declines = self.parse(out)
         left, right = self.placement(out, stage, side)
         self.assertEqual((scene, declines), ([token], []))
-        self.assertTrue(wins and all(w[0] == 0 for w in wins) and len(wins) <= 2, "plane A windows only (plane B is left to the generic extension)")
-        self.assertEqual(origin[0], 0)
+        wins = [w for w in wins if w[0] == 0]
+        self.assertTrue(wins and len(wins) <= 2)
+        origin = next((int(t[1]), [int(v) for v in t[3:]]) for t in (l.split() for l in out) if t[0] == "origin" and t[1] == "0")
         checked = 0
         for l in range(224):
             hs, vs = (-stage.hs[l]) & 0x3FF, stage.vs[l] & 0x3FF   # what the host's helpers read
@@ -280,6 +295,8 @@ class Provider(unittest.TestCase):
         return wins
 
     def declined(self, stage, params=("side 53",), exe="t"):
+        """The decline (component, reason) of a frame with no plane B at the stages' base, so that the background fallback has nothing to answer and the refusal shows."""
+        stage.regs[4] = 0
         wins, origin, scene, declines = self.parse(self.run_stage(stage, params, exe))
         self.assertEqual((wins, origin, scene), ([], None, []), "a declined frame submits nothing")
         return declines
@@ -318,34 +335,60 @@ class Provider(unittest.TestCase):
         self.assertEqual(frames[0][2:].strip(), frames[1][2:].strip()); self.assertEqual(frames[1][2:].strip(), frames[2][2:].strip())
 
     # ---- the background
-    def answered_b(self, s, side=53):
-        """{line: [word per asked pixel]} of the plane B lines the provider answers itself, looked up as the host does; generic lines are absent."""
-        raw = self.run_stage(s, [f"side {side}"])
+    def answered_b(self, s, side=53, exe="t"):
+        """({line: [word per asked pixel]} of the plane B lines the provider answers itself, looked up as the host does; the set of generic lines). Every asked pixel of an answered line is in a window."""
+        raw = self.run_stage(s, [f"side {side}"], exe)
         left, right = self.placement(raw, s, side)
         out = [l.split() for l in raw]
         wins = [(int(t[2]), int(t[3]), int(t[4]), int(t[5]), [int(x, 16) for x in t[6:]]) for t in out if t[0] == "window" and t[1] == "1"]
-        if not wins: return {}
+        if not wins: return {}, set(range(224))
         self.assertLessEqual(len(wins), 2)
         delta = [[int(x) for x in t[3:]] for t in out if t[0] == "origin" and t[1] == "1"][0]
         mask = [[int(x) for x in t[3:]] for t in out if t[0] == "generic" and t[1] == "1"][0]
-        res = {}
+        res, generic = {}, set()
         for l in range(224):
-            if mask[l >> 3] >> (l & 7) & 1: continue
+            if mask[l >> 3] >> (l & 7) & 1: generic.add(l); continue
             row = []
             for x in list(range(-left, 0)) + list(range(320, 320 + right)):
                 col, r = (x - ((-s.hsb[l]) & 0x3FF)) // 8 + delta[l], (l + s.vsb) // 8
                 hit = [w for w in wins if w[0] <= col < w[0] + w[2] and w[1] <= r < w[1] + w[3]]
-                self.assertEqual(len(hit), 1, (l, x, col, r))
+                self.assertTrue(hit, (l, x, col, r))
                 row.append(hit[0][4][(r - hit[0][1]) * hit[0][2] + col - hit[0][0]])
             res[l] = row
-        return res
+        return res, generic
 
-    def assert_background(self, s, side=53):
-        got = self.answered_b(s, side)
+    @staticmethod
+    def asked(s, side):
         left = min(s.hs) if min(s.hs) < side else (2 * side - (0x4000 - 320 - max(s.hs)) if 0x4000 - 320 - max(s.hs) < side else side)
+        return list(range(-left, 0)) + list(range(320, 320 + 2 * side - left))
+
+    def plane_b(self, s, col, row): return s.r16(s.vram, 0xE000 + ((row & 31) * 64 + (col & 63)) * 2)
+
+    def fill(self, s, l, side):
+        """The visible fill of line l: per asked pixel a word made ONLY from the on-screen cells of the same plane row (repeated with their period, else mirrored)."""
+        hb, row = (-s.hsb[l]) & 0x3FF, (l + s.vsb) // 8
+        cl, cr = (-hb) // 8, (319 - hb) // 8
+        fl, fr = (7 - hb) // 8, (320 - hb) // 8 - 1   # shown in full
+        visible = [self.plane_b(s, c, row) for c in range(fl, fr + 1)]
+        period = next((p for p in range(1, len(visible) - 7) if all(visible[i] == visible[i + p] for i in range(len(visible) - p))), 0)
+        out = []
+        for x in self.asked(s, side):
+            c = (x - hb) // 8
+            if cl <= c <= cr and (fl <= c <= fr or self.plane_b(s, c, row)): out.append(self.plane_b(s, c, row))
+            elif period: out.append(visible[(c - fl) % period] & 0x7FFF)
+            else: out.append((visible[min(max((2 * fr + 1 - c if c > fr else 2 * fl - 1 - c) - fl, 0), fr - fl)] ^ 0x0800) & 0x7FFF)
+        return out
+
+    def layout_b(self, s, l, side): return [s.cell(x + s.hsb[l], l + s.vsb, 0x40)[0] for x in self.asked(s, side)]
+
+    def assert_background(self, s, side=53, authored=None, exe="t"):
+        """`authored` = the lines expected to show the layout's cells beside the picture (default: every non-static line). Every other answered line must be the visible fill; a generic line must be static."""
+        got, generic = self.answered_b(s, side, exe)
+        if authored is None: authored = [l for l in range(224) if s.band[l] is not None]
+        for l in generic: self.assertIsNone(s.band[l], (l, "only a proven static band is left to the plane"))
+        self.assertEqual(sorted(got), [l for l in range(224) if l not in generic])
         for l, row in got.items():
-            self.assertIsNotNone(s.band[l], "a static band is the plane's own")
-            self.assertEqual(row, [s.cell(x + s.hsb[l], l + s.vsb, 0x40)[0] for x in list(range(-left, 0)) + list(range(320, 320 + 2 * side - left))], l)
+            self.assertEqual(row, self.layout_b(s, l, side) if l in authored else self.fill(s, l, side), (l, l in authored))
         return got
 
     def test_background_lines_that_follow_a_background_camera_are_authored(self):
@@ -354,45 +397,114 @@ class Provider(unittest.TestCase):
                 s = Stage(); s.background(cams, by, lambda b: (b // 3) % 3, ahead=3)
                 self.assertEqual(len(self.assert_background(s, side)), 224, (cams, by, side))
 
-    def test_background_is_authored_only_in_the_verified_zones(self):
-        """Zones without verified background authoring (and every zone's foreground) keep plane B on the host's generic extension."""
+    def stage_start(self, verified_art=True):
+        """Plane B as at a stage start: only the picture and one block column more are drawn; every other ring cell was never written (word 0)."""
+        s = Stage()
+        for at in range(WK_BLOCKS + 8, WK_BLOCKS + 8 * 1024, 2): s.w16(s.work, at, s.r16(s.work, at) & ~0x400)   # patterns 0..0x3FF: their art is below 0x8000
+        s.draw(); s.background((1500, 1100, 900), 304, lambda b: 0)
+        if verified_art: s.vram[32:0x8000] = b"\x11" * (0x8000 - 32)   # the background's patterns show art (else they are blank)
+        for r in range(32):
+            for c in range(64):
+                if not (1500 - 16) // 8 <= (1500 - 16) // 8 + ((c - (1500 - 16) // 8) % 64) < (1500 + 336) // 8: s.w16(s.vram, 0xE000 + (r * 64 + c) * 2, 0)
+        return s
+
+    def test_never_written_cells_are_answered_from_the_layout_in_the_verified_zones(self):
+        got = self.assert_background(self.stage_start())
+        self.assertEqual(len(got), 224)
+        self.assertFalse(any(0 in row for row in got.values()), "no never-written cell is shown")
+
+    def test_never_written_cells_are_filled_from_the_picture_elsewhere(self):
+        """In a zone without verified background authoring, and on a row whose visible part shows no art (no evidence), an unwritten cell is never taken from the layout, nor shown."""
+        i = next(i for i, e in enumerate(self.scope) if e[0] == 1 and e[1] == 0 and e[2] == 1)
+        s = self.stage_start(); s.work[WK_ZONE] = 1
+        raw = self.run_stage(s, ["side 53"], f"e{i}")
+        self.assertTrue(any(l.startswith("window 1 ") for l in raw))
+        words = {int(x, 16) for l in raw if l.startswith("window 1 ") for x in l.split()[6:]}
+        onscreen = {self.plane_b(s, c, r) for r in range(32) for c in range(64)} - {0}
+        self.assertTrue({w & 0x7FFF for w in words} - {0} <= {w & 0x7FFF for w in onscreen} | {(w ^ 0x0800) & 0x7FFF for w in onscreen}, "every word is an on-screen cell (or its mirror), priority aside")
+        s = self.stage_start(verified_art=False)
+        self.assert_background(s, authored=[])
+
+    def test_background_is_authored_from_the_layout_only_in_the_verified_zones(self):
+        """Every zone answers plane B; a zone without verified authoring takes the layout only where the plane already holds exactly that cell."""
         for i, (z, a, p, g, _, tok) in enumerate(self.scope):
             if a != 0 or p != 1: continue
-            s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0); s.work[WK_ZONE] = z
+            s = self.stage_start(); s.work[WK_ZONE] = z
             out = self.run_stage(s, ["side 53"], f"e{i}")
-            self.assertEqual(any(l.startswith("window 1 ") for l in out), z in (0, 4, 5, 6), tok)
+            self.assertTrue(any(l.startswith("window 1 ") for l in out), tok)
             self.assertTrue(any(l.startswith("window 0 ") for l in out), tok)
+
+    def test_a_refused_foreground_still_answers_the_background(self):
+        """A frame whose foreground is refused is not declined: plane B alone is answered, so the background beside the picture never shows what the game did not draw; plane A is left to the host."""
+        def check(s, authored, exe="t", params=()):
+            raw = self.run_stage(s, ["side 53", *params], exe)
+            self.assertFalse([l for l in raw if l.startswith(("decline", "view_left", "window 0 ", "origin 0 ", "generic 0 "))])
+            self.assert_background(s, authored=authored, exe=exe)
+
+        s = self.stage_start()   # a visible plane A cell disagrees (mismatch), verified stage file: the background is still authored from the layout
+        pc, pr = ((s.cx + 100) // 8) % 64, ((s.cy + 50) // 8) % 32
+        s.w16(s.vram, 0xC000 + (pr * 64 + pc) * 2, s.r16(s.vram, 0xC000 + (pr * 64 + pc) * 2) ^ 1)
+        check(s, None)
+        s = self.stage_start(); s.w16(s.work, WK_DEMO, 1)   # a demo: not a verified state, only the picture's own cells
+        check(s, [])
+        s = self.stage_start()   # another load than the verified stage file
+        check(s, [], exe="shipped")
+        s = self.stage_start(); s.regs[1] = 0x34   # the display is off: nothing is answered
+        self.assertEqual(self.parse(self.run_stage(s, ["side 53"])), ([], None, [], [(2, 4)]))
+
+    def test_a_filled_cell_never_has_priority(self):
+        """Fill is a guess: a high-priority on-screen cell must not be repeated or mirrored over the foreground beside the picture."""
+        s = self.stage_start(verified_art=False)
+        for at in range(0xE000, 0xF000, 2):
+            if s.r16(s.vram, at): s.w16(s.vram, at, s.r16(s.vram, at) | 0x8000)
+        got = self.assert_background(s, authored=[])
+        beside = [w for l, row in got.items() for x, w in zip(self.asked(s, 53), row) if not (-((-s.hsb[l]) & 0x3FF)) // 8 <= (x - ((-s.hsb[l]) & 0x3FF)) // 8 <= (319 - ((-s.hsb[l]) & 0x3FF)) // 8]
+        self.assertTrue(beside)
+        self.assertFalse(any(w & 0x8000 for w in beside), "no cell wholly beside the picture has priority")
 
     def test_static_bands_stay_the_planes_own(self):
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: None if b % 2 else 0)
         got = self.assert_background(s)
         self.assertEqual(sorted(got), [l for l in range(224) if s.band[l] == 0])
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: None)
-        self.assertEqual(self.answered_b(s), {}, "only static bands: plane B is not submitted at all")
+        self.assertEqual(self.answered_b(s)[0], {}, "only static bands: plane B is not submitted at all")
 
     def test_lines_of_one_row_can_follow_different_scrolls(self):
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
         for l in range(224): s.hsb[l] = 1500 + (l % 3) * 8 - 8; s.w16(s.vram, 0xFC00 + l * 4 + 2, -s.hsb[l])
         self.assertEqual(len(self.assert_background(s)), 224)
 
-    def test_an_unproven_background_line_is_generic_and_the_foreground_is_still_served(self):
+    def test_a_row_with_more_scrolls_than_slots_is_never_generic(self):
+        s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
+        for l in range(224): s.hsb[l] = 2000 + (l % 8) * 24; s.w16(s.vram, 0xFC00 + l * 4 + 2, -s.hsb[l])
+        got, generic = self.answered_b(s)
+        self.assertEqual((len(got), generic), (224, set()))
+
+    def test_an_unproven_background_line_is_filled_from_the_picture_and_the_foreground_is_still_served(self):
         s = Stage(); s.background((1500, 1100, 900), 304, lambda b: 0)
         pr, pc = ((304 + 80) // 8) % 32, ((1500 + 160) // 8) % 64
         s.w16(s.vram, 0xE000 + (pr * 64 + pc) * 2, 0x0007)   # one visible cell of the lines 80..87 is not the layout's
-        self.assertEqual(sorted(self.assert_background(s)), [l for l in range(224) if not 80 <= l < 88])
+        self.assert_background(s, authored=[l for l in range(224) if not 80 <= l < 88])
         for far in (64, 400):   # lines that follow no background camera
             s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
             for k, x in enumerate((1500 + far, 1100 + 3000, 900 + 3000)): s.w16(s.work, WK_BGCAMS + 8 * k, x)
-            self.assertEqual(self.answered_b(s), {})
+            self.assert_background(s, authored=[])
             _, _, scene, declines = self.parse(self.run_stage(s, ["side 53"]))
             self.assertEqual((scene, declines), (["ppz1-present"], []))
 
-    def test_a_plane_that_contradicts_the_layout_beside_the_picture_is_generic(self):
+    def test_a_row_that_repeats_is_continued_with_its_own_period(self):
+        s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
+        for r in range(32):
+            for c in range(64): s.w16(s.vram, 0xE000 + (r * 64 + c) * 2, 1 + c % 8)
+        got = self.assert_background(s, authored=[])
+        self.assertTrue(all(all(1 <= w <= 8 for w in row) for row in got.values()))
+
+    def test_a_plane_that_contradicts_the_layout_beside_the_picture_is_filled(self):
         """The picture agrees with the layout, but the plane column just left of it holds neither the layout's cell nor the one a plane width away: a backdrop the game replaces column by column."""
         s = Stage(); s.background((1500, 1100, 900), 304, lambda b: 0)
         pr, pc = ((304 + 80) // 8) % 32, ((1500 - 20) // 8) % 64
         s.w16(s.vram, 0xE000 + (pr * 64 + pc) * 2, 0x0007)
-        self.assertEqual(sorted(self.assert_background(s)), [l for l in range(224) if not 80 <= l < 88])
+        self.assert_background(s, authored=[l for l in range(224) if not 80 <= l < 88])
         s = Stage(); s.background((1500, 1100, 900), 304, lambda b: 0)   # the cell a plane width away is no contradiction: the game has not drawn the new column yet
         for pr in range(32):
             wy = 288 + ((pr * 8 - 288) % 256)
@@ -401,10 +513,9 @@ class Provider(unittest.TestCase):
                     c = s.cell((col + d) * 8, wy, 0x40); s.w16(s.vram, 0xE000 + (pr * 64 + col % 64) * 2, c[0])
         self.assertEqual(len(self.assert_background(s)), 224)
 
-    def test_background_outside_its_layout_is_generic(self):
+    def test_background_outside_its_layout_is_filled(self):
         s = Stage(); s.background((20, 1100, 900), 300, lambda b: b % 2)   # camera 0 at the left end: the left margin has no background cell
-        got = self.assert_background(s)
-        self.assertEqual(sorted(got), [l for l in range(224) if s.band[l] == 1])
+        self.assert_background(s, authored=[l for l in range(224) if s.band[l] == 1])
 
     # ---- scene identification and load generation
     def test_another_stage_file_is_bad_state(self):
@@ -541,9 +652,83 @@ class Provider(unittest.TestCase):
                 s = Stage(cx, 600, ram_dx=0, ram_dy=0); s.background((1500, 1100, 900), 300, lambda b: 0)
                 self.assertEqual(len(self.assert_background(s)), 224)
 
+    def test_nothing_left_of_the_background_start_is_taken_from_the_layout(self):
+        """The background scrolls slower than the foreground: its camera can be at 0 while the view reaches further left. There is no level there, so those lines are filled from the picture."""
+        s = Stage(600, 600); s.background((0, 0, 0), 300, lambda b: 0)
+        self.assertEqual(len(self.assert_background(s, authored=[])), 224)
+
+    # ---- the HUD sprites
+    @staticmethod
+    def sprites(s, entries):
+        """A sprite table at 0xF800 (register 5 = 0x7C): entries = (x field, screen y, width cells, height cells, attribute word), linked in order."""
+        for n, (x, y, cw, ch, attr) in enumerate(entries):
+            at = 0xF800 + n * 8
+            s.w16(s.vram, at, y + 128); s.vram[at + 2] = ((cw - 1) << 2) | (ch - 1); s.vram[at + 3] = 0 if n == len(entries) - 1 else n + 1
+            s.w16(s.vram, at + 4, attr); s.w16(s.vram, at + 6, x)
+
+    @staticmethod
+    def art(s, tile, cells, index):
+        s.vram[tile * 32:(tile + cells) * 32] = bytes([index * 0x11]) * (cells * 32)
+
+    def hud(self, out):
+        boxes = [l.split() for l in out if l.startswith("bitmap")]
+        if not boxes: return None
+        self.assertEqual(len(boxes), 1)
+        self.assertEqual(boxes[0][1:5], ["0", "0", "120", "224"])
+        self.assertIn("fallback 8 0", out, "without a view the HUD stays at the sprites' original columns")
+        return {(int(x), int(y)): (r, g, i) for x, y, r, g, i in (tuple(int(v) for v in p.split(",")) for p in boxes[0][5:])}
+
+    def hud_stage(self, entries):
+        s = Stage(); self.sprites(s, entries); self.art(s, 0x568, 4, 3); self.art(s, 0x56C, 4, 5); return s
+
+    def test_the_hud_sprites_are_drawn_at_their_original_columns_from_the_view_edge(self):
+        s = self.hud_stage([(144, -120, 2, 2, 0x8568), (152, -120, 1, 1, 0xA56C)])   # parked 128 lines up; the second lies under the first
+        px = self.hud(self.run_stage(s, ["side 53", "requested 3"]))
+        self.assertEqual(sorted(px), [(x, y) for x in range(8, 24) for y in range(8, 24)])
+        self.assertEqual(set(v[2] for v in px.values()), {3}, "the first sprite of the list is in front")
+        self.assertEqual(px[(8, 9)], ((9 + 6) & 0xFF, (9 + 7) & 0xFF, 3), "that line's own palette")
+        px = self.hud(self.run_stage(self.hud_stage([(180, 264, 2, 2, 0xA568)]), ["side 53", "requested 3"]))
+        self.assertEqual((min(px), set(v[2] for v in px.values())), ((44, 200), {16 + 3}))
+
+    def test_only_parked_high_priority_hud_art_is_the_hud(self):
+        """In the picture, partly in it, just below it (where the game may still build a level sprite), or beside the HUD's columns: not the HUD."""
+        for x, y, attr in ((144, 8, 0x8568), (144, -10, 0x8568), (144, 224, 0x8568), (248, -120, 0x8568), (136, -120, 0x8568), (144, -120, 0x0568), (144, -120, 0x8567), (144, -120, 0x85E8)):
+            s = self.hud_stage([(x, y, 2, 2, attr)])
+            self.assertIsNone(self.hud(self.run_stage(s, ["side 53", "requested 3"])), (x, y, hex(attr)))
+
+    def test_the_hud_does_not_depend_on_the_scenery_or_a_view(self):
+        entries = [(144, -120, 2, 2, 0x8568)]
+        for params, mutate in ((["side 53", "requested 3"], lambda s: s.w16(s.work, WK_DEMO, 1)), (["side 53", "requested 3"], lambda s: s.work.__setitem__(WK_MODE, 0x80)),
+                               (["side 0", "requested 3"], lambda s: None), (["side 53", "requested 1"], lambda s: None)):
+            s = self.hud_stage(entries); mutate(s)
+            self.assertEqual(len(self.hud(self.run_stage(s, params))), 256, params)
+        self.assertIsNone(self.hud(self.run_stage(self.hud_stage(entries), ["side 53"])), "not asked for")
+        s = self.hud_stage(entries); s.word[9] ^= 0x10   # no stage program
+        self.assertIsNone(self.hud(self.run_stage(s, ["side 53", "requested 3"])))
+
+    HUD_OBJECTS = ((0xD080, 0x8568, 0x90, 0x88), (0xD0C0, 0x8568, 0x90, 0x148), (0xD140, 0x8568, 0x90, 0x88), (0xD7C0, 0x85A8, 0xC4, 0x152))
+
+    PARKED = {0x88: 0x08, 0x148: 0x188, 0x152: 0x192}
+
+    def test_the_hud_objects_are_moved_off_the_screen_and_nothing_else_is_written(self):
+        s = Stage()
+        for slot, tile, x, y in self.HUD_OBJECTS:
+            for off, v in ((2, tile), (8, x), (10, y)): s.w16(s.work, slot + off, v)
+        out = self.run_stage(s, ["side 53"])
+        self.assertEqual([l for l in out if l.startswith("write")], [f"write {slot + 10} {self.PARKED[y]}" for slot, _, _, y in self.HUD_OBJECTS])
+        s.w16(s.work, 0xD140 + 2, 0xA568); s.w16(s.work, 0xD140 + 8, 0x90); s.w16(s.work, 0xD140 + 10, 0x88)   # the flashing rings row: another palette, the same object
+        self.assertIn(f"write {0xD140 + 10} 8", self.run_stage(s, ["side 53"]))
+        for slot, tile, x, y in self.HUD_OBJECTS:
+            for off, v in ((2, tile ^ 1), (10, self.PARKED[y]), (8, x + 1), (10, y + 1)):   # another tile (not a HUD object), already moved, another position
+                s = Stage()
+                for o, w in ((2, tile), (8, x), (10, y)): s.w16(s.work, slot + o, w)
+                s.w16(s.work, slot + off, v)
+                self.assertEqual([l for l in self.run_stage(s, ["side 53"]) if l.startswith("write")], [], (hex(slot), off, v))
+
     def test_a_picture_outside_the_level_declines_the_scenery(self):
         """A picture reaching beyond the 64th chunk has cells with no level data: the identity check already refuses it."""
-        out = self.run_stage(Stage(16384 - 300, 600, ram_dx=0, ram_dy=0), ["side 53"])
+        s = Stage(16384 - 300, 600, ram_dx=0, ram_dy=0); s.regs[4] = 0   # no plane B at the stages' base: the refusal shows
+        out = self.run_stage(s, ["side 53"])
         self.assertEqual(self.parse(out)[3], [(2, 6)])
         self.assertFalse([l for l in out if l.startswith("view_left")], "a declined frame places nothing")
 
@@ -553,8 +738,10 @@ class Provider(unittest.TestCase):
         self.assertEqual(m["target"], {"platform": "sega-cd", "disc_identity": "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92"})
         self.assertEqual(m["bios"]["requirement"], "digest")
         self.assertEqual((m["abi"]["native"], m["abi"]["minor"]), (2, 7))
-        self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.vdp", "frame.word_ram", "frame.work_ram", "memory.read.main.word_ram", "scenery.words"])
-        mem = [(x["space"], x["offset"], x["length"], x["access"]) for x in m["memory"]]
+        self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.vdp", "frame.word_ram", "frame.work_ram", "memory.read.main.word_ram", "memory.read.main.work_ram", "memory.write.main.work_ram", "overlay.rgba", "scenery.words"])
+        self.assertEqual([(x["offset"], x["length"], x["access"]) for x in m["memory"] if x["space"] == "main.work_ram"], [(slot + 2, 10, "read-write") for slot, *_ in self.HUD_OBJECTS])
+        self.assertEqual([x["kind"] for x in m["source"]], ["native-c11"], "no disc edit")
+        mem = [(x["space"], x["offset"], x["length"], x["access"]) for x in m["memory"] if x["space"] == "main.word_ram"]
         self.assertEqual(mem, [("main.word_ram", 0, 20, "read"), ("main.word_ram", 0x10000, 127 * 0x200, "read")])
         self.assertLessEqual(sum(x[2] for x in mem), 65536)
 
