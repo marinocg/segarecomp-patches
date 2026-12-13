@@ -1,5 +1,6 @@
 # Sonic CD (USA): widescreen stages with the HUD at the left edge AND objects drawn in the margins (SEG-148-T018). GAMEPLAY-CHANGING: in-place main-CPU code patches of the stage program
-# files (disc-extent-edit, product ADRs 0328 and 0361) widen the game's own on-screen test by 53 pixels, so sprites and rings are drawn and count as on screen in the 16:9 margins.
+# files (disc-extent-edit, product ADRs 0328 and 0361) move the game's own on-screen test 53 pixels out, so sprites and rings are drawn and count as on screen in the 16:9 margins, and make the
+# sprite builder hide a piece that does not fit the 9-bit sprite X field instead of wrapping it to the other side. The demo files are not patched.
 # The presentation is the provider of ../widescreen, byte for byte (tests/test_sonic_cd_widescreen_gameplay.py). The patched disc is built from your own disc by `segarecomp mod disc-build`;
 # it is never published. Native code is host code: the user approves the exact package identity.
 [mod]
@@ -82,770 +83,864 @@ components = ["scenery", "hud"]
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/demo11a-draw.code"
-target = 0
-iso_file = "/DEMO11A.MMD;1"
-start = 15184
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
-code_cpu = "main"
-load_address = "0x203b50"
-
-[[source]]
-kind = "disc-extent-edit"
-path = "disc/demo43c-draw.code"
-target = 0
-iso_file = "/DEMO43C.MMD;1"
-start = 15100
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
-code_cpu = "main"
-load_address = "0x203afc"
-
-[[source]]
-kind = "disc-extent-edit"
-path = "disc/demo82a-draw.code"
-target = 0
-iso_file = "/DEMO82A.MMD;1"
-start = 14026
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
-code_cpu = "main"
-load_address = "0x2036ca"
-
-[[source]]
-kind = "disc-extent-edit"
-path = "disc/r11a-draw.code"
+path = "disc/r11a.bps"
 target = 0
 iso_file = "/R11A__.MMD;1"
 start = 15104
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203b00"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r11b-draw.code"
+path = "disc/r11b.bps"
 target = 0
 iso_file = "/R11B__.MMD;1"
 start = 14596
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203904"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r11c-draw.code"
+path = "disc/r11c.bps"
 target = 0
 iso_file = "/R11C__.MMD;1"
 start = 14424
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203858"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r11d-draw.code"
+path = "disc/r11d.bps"
 target = 0
 iso_file = "/R11D__.MMD;1"
 start = 14446
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x20386e"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r12a-draw.code"
+path = "disc/r12a.bps"
 target = 0
 iso_file = "/R12A__.MMD;1"
 start = 14740
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203994"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r12b-draw.code"
+path = "disc/r12b.bps"
 target = 0
 iso_file = "/R12B__.MMD;1"
 start = 14614
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203916"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r12c-draw.code"
+path = "disc/r12c.bps"
 target = 0
 iso_file = "/R12C__.MMD;1"
 start = 14428
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x20385c"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r12d-draw.code"
+path = "disc/r12d.bps"
 target = 0
 iso_file = "/R12D__.MMD;1"
 start = 14444
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x20386c"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r13c-draw.code"
+path = "disc/r13c.bps"
 target = 0
 iso_file = "/R13C__.MMD;1"
 start = 14414
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x20384e"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r13d-draw.code"
+path = "disc/r13d.bps"
 target = 0
 iso_file = "/R13D__.MMD;1"
 start = 14438
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203866"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r31a-draw.code"
+path = "disc/r31a.bps"
 target = 0
 iso_file = "/R31A__.MMD;1"
 start = 14976
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203a80"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r31b-draw.code"
+path = "disc/r31b.bps"
 target = 0
 iso_file = "/R31B__.MMD;1"
 start = 14678
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203956"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r31c-draw.code"
+path = "disc/r31c.bps"
 target = 0
 iso_file = "/R31C__.MMD;1"
 start = 14970
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203a7a"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r31d-draw.code"
+path = "disc/r31d.bps"
 target = 0
 iso_file = "/R31D__.MMD;1"
 start = 14914
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203a42"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r32a-draw.code"
+path = "disc/r32a.bps"
 target = 0
 iso_file = "/R32A__.MMD;1"
 start = 14962
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203a72"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r32b-draw.code"
+path = "disc/r32b.bps"
 target = 0
 iso_file = "/R32B__.MMD;1"
 start = 14652
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x20393c"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r32c-draw.code"
+path = "disc/r32c.bps"
 target = 0
 iso_file = "/R32C__.MMD;1"
 start = 14966
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203a76"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r32d-draw.code"
+path = "disc/r32d.bps"
 target = 0
 iso_file = "/R32D__.MMD;1"
 start = 14918
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203a46"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r33c-draw.code"
+path = "disc/r33c.bps"
 target = 0
 iso_file = "/R33C__.MMD;1"
 start = 14938
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203a5a"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r33d-draw.code"
+path = "disc/r33d.bps"
 target = 0
 iso_file = "/R33D__.MMD;1"
 start = 14882
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203a22"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r41a-draw.code"
+path = "disc/r41a.bps"
 target = 0
 iso_file = "/R41A__.MMD;1"
 start = 15248
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203b90"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r41b-draw.code"
+path = "disc/r41b.bps"
 target = 0
 iso_file = "/R41B__.MMD;1"
 start = 15018
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203aaa"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r41c-draw.code"
+path = "disc/r41c.bps"
 target = 0
 iso_file = "/R41C__.MMD;1"
 start = 15062
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203ad6"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r41d-draw.code"
+path = "disc/r41d.bps"
 target = 0
 iso_file = "/R41D__.MMD;1"
 start = 15044
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203ac4"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r42a-draw.code"
+path = "disc/r42a.bps"
 target = 0
 iso_file = "/R42A__.MMD;1"
 start = 15192
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203b58"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r42b-draw.code"
+path = "disc/r42b.bps"
 target = 0
 iso_file = "/R42B__.MMD;1"
 start = 15006
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203a9e"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r42c-draw.code"
+path = "disc/r42c.bps"
 target = 0
 iso_file = "/R42C__.MMD;1"
 start = 15050
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203aca"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r42d-draw.code"
+path = "disc/r42d.bps"
 target = 0
 iso_file = "/R42D__.MMD;1"
 start = 15032
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203ab8"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r43c-draw.code"
+path = "disc/r43c.bps"
 target = 0
 iso_file = "/R43C__.MMD;1"
 start = 15012
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203aa4"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r43d-draw.code"
+path = "disc/r43d.bps"
 target = 0
 iso_file = "/R43D__.MMD;1"
 start = 15032
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203ab8"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r51a-draw.code"
+path = "disc/r51a.bps"
 target = 0
 iso_file = "/R51A__.MMD;1"
 start = 15214
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203b6e"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r51b-draw.code"
+path = "disc/r51b.bps"
 target = 0
 iso_file = "/R51B__.MMD;1"
 start = 14924
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203a4c"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r51c-draw.code"
+path = "disc/r51c.bps"
 target = 0
 iso_file = "/R51C__.MMD;1"
 start = 14700
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x20396c"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r51d-draw.code"
+path = "disc/r51d.bps"
 target = 0
 iso_file = "/R51D__.MMD;1"
 start = 14948
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203a64"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r52a-draw.code"
+path = "disc/r52a.bps"
 target = 0
 iso_file = "/R52A__.MMD;1"
 start = 15172
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203b44"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r52b-draw.code"
+path = "disc/r52b.bps"
 target = 0
 iso_file = "/R52B__.MMD;1"
 start = 14918
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203a46"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r52c-draw.code"
+path = "disc/r52c.bps"
 target = 0
 iso_file = "/R52C__.MMD;1"
 start = 14694
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203966"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r52d-draw.code"
+path = "disc/r52d.bps"
 target = 0
 iso_file = "/R52D__.MMD;1"
 start = 14942
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203a5e"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r53c-draw.code"
+path = "disc/r53c.bps"
 target = 0
 iso_file = "/R53C__.MMD;1"
 start = 14376
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203828"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r53c-onscreen-a.code"
+path = "disc/r53c-onscreen.bps"
 target = 0
 iso_file = "/R53C__.MMD;1"
-start = 50194
-original_sha256 = "882a20e6379eb83aecb916f4b9ea79c1e6c08a0d80f6ad1dc9a9421758246001"
+start = 50196
+length = 30
+original_sha256 = "9ce4e9afeba64ce06e4ed282168e707cd15e444e5b2d3b5d9903df3f2edf4862"
+replacement = "bps"
 code_cpu = "main"
-load_address = "0x20c412"
+load_address = "0x20c414"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r53c-onscreen-b.code"
-target = 0
-iso_file = "/R53C__.MMD;1"
-start = 50200
-original_sha256 = "3f4d1889b36c97d839f7fab4661021eeee3b586b26636059230a7a84543af7de"
-code_cpu = "main"
-load_address = "0x20c418"
-
-[[source]]
-kind = "disc-extent-edit"
-path = "disc/r53d-draw.code"
+path = "disc/r53d.bps"
 target = 0
 iso_file = "/R53D__.MMD;1"
 start = 14596
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203904"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r53d-onscreen-a.code"
+path = "disc/r53d-onscreen.bps"
 target = 0
 iso_file = "/R53D__.MMD;1"
-start = 50414
-original_sha256 = "882a20e6379eb83aecb916f4b9ea79c1e6c08a0d80f6ad1dc9a9421758246001"
+start = 50416
+length = 30
+original_sha256 = "9ce4e9afeba64ce06e4ed282168e707cd15e444e5b2d3b5d9903df3f2edf4862"
+replacement = "bps"
 code_cpu = "main"
-load_address = "0x20c4ee"
+load_address = "0x20c4f0"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r53d-onscreen-b.code"
-target = 0
-iso_file = "/R53D__.MMD;1"
-start = 50420
-original_sha256 = "3f4d1889b36c97d839f7fab4661021eeee3b586b26636059230a7a84543af7de"
-code_cpu = "main"
-load_address = "0x20c4f4"
-
-[[source]]
-kind = "disc-extent-edit"
-path = "disc/r61a-draw.code"
+path = "disc/r61a.bps"
 target = 0
 iso_file = "/R61A__.MMD;1"
 start = 14582
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2038f6"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r61b-draw.code"
+path = "disc/r61b.bps"
 target = 0
 iso_file = "/R61B__.MMD;1"
 start = 14496
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2038a0"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r61c-draw.code"
+path = "disc/r61c.bps"
 target = 0
 iso_file = "/R61C__.MMD;1"
 start = 14526
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2038be"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r61d-draw.code"
+path = "disc/r61d.bps"
 target = 0
 iso_file = "/R61D__.MMD;1"
 start = 14566
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2038e6"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r62a-draw.code"
+path = "disc/r62a.bps"
 target = 0
 iso_file = "/R62A__.MMD;1"
 start = 14494
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x20389e"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r62b-draw.code"
+path = "disc/r62b.bps"
 target = 0
 iso_file = "/R62B__.MMD;1"
 start = 14468
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203884"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r62c-draw.code"
+path = "disc/r62c.bps"
 target = 0
 iso_file = "/R62C__.MMD;1"
 start = 14438
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203866"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r62d-draw.code"
+path = "disc/r62d.bps"
 target = 0
 iso_file = "/R62D__.MMD;1"
 start = 14478
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x20388e"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r63c-draw.code"
+path = "disc/r63c.bps"
 target = 0
 iso_file = "/R63C__.MMD;1"
 start = 14526
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2038be"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r63d-draw.code"
+path = "disc/r63d.bps"
 target = 0
 iso_file = "/R63D__.MMD;1"
 start = 14566
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2038e6"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r71a-draw.code"
+path = "disc/r71a.bps"
 target = 0
 iso_file = "/R71A__.MMD;1"
 start = 14380
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x20382c"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r71b-draw.code"
+path = "disc/r71b.bps"
 target = 0
 iso_file = "/R71B__.MMD;1"
 start = 14434
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203862"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r71c-draw.code"
+path = "disc/r71c.bps"
 target = 0
 iso_file = "/R71C__.MMD;1"
 start = 14574
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2038ee"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r71d-draw.code"
+path = "disc/r71d.bps"
 target = 0
 iso_file = "/R71D__.MMD;1"
 start = 14558
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2038de"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r72a-draw.code"
+path = "disc/r72a.bps"
 target = 0
 iso_file = "/R72A__.MMD;1"
 start = 14380
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x20382c"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r72b-draw.code"
+path = "disc/r72b.bps"
 target = 0
 iso_file = "/R72B__.MMD;1"
 start = 14434
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203862"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r72c-draw.code"
+path = "disc/r72c.bps"
 target = 0
 iso_file = "/R72C__.MMD;1"
 start = 14574
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2038ee"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r72d-draw.code"
+path = "disc/r72d.bps"
 target = 0
 iso_file = "/R72D__.MMD;1"
 start = 14558
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2038de"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r73c-draw.code"
+path = "disc/r73c.bps"
 target = 0
 iso_file = "/R73C__.MMD;1"
 start = 14558
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2038de"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r73d-draw.code"
+path = "disc/r73d.bps"
 target = 0
 iso_file = "/R73D__.MMD;1"
 start = 14572
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2038ec"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r81a-draw.code"
+path = "disc/r81a.bps"
 target = 0
 iso_file = "/R81A__.MMD;1"
 start = 13950
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x20367e"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r81b-draw.code"
+path = "disc/r81b.bps"
 target = 0
 iso_file = "/R81B__.MMD;1"
 start = 13856
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203620"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r81c-draw.code"
+path = "disc/r81c.bps"
 target = 0
 iso_file = "/R81C__.MMD;1"
 start = 14136
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203738"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r81d-draw.code"
+path = "disc/r81d.bps"
 target = 0
 iso_file = "/R81D__.MMD;1"
 start = 14464
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203880"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r82a-draw.code"
+path = "disc/r82a.bps"
 target = 0
 iso_file = "/R82A__.MMD;1"
 start = 13938
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203672"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r82b-draw.code"
+path = "disc/r82b.bps"
 target = 0
 iso_file = "/R82B__.MMD;1"
 start = 14594
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203902"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r82c-draw.code"
+path = "disc/r82c.bps"
 target = 0
 iso_file = "/R82C__.MMD;1"
 start = 14792
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2039c8"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r82d-draw.code"
+path = "disc/r82d.bps"
 target = 0
 iso_file = "/R82D__.MMD;1"
 start = 14490
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x20389a"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r83c-draw.code"
+path = "disc/r83c.bps"
 target = 0
 iso_file = "/R83C__.MMD;1"
 start = 14128
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x203730"
 
 [[source]]
 kind = "disc-extent-edit"
-path = "disc/r83d-draw.code"
+path = "disc/r83d.bps"
 target = 0
 iso_file = "/R83D__.MMD;1"
 start = 14264
-original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+length = 722
+original_sha256 = "6cedc6e988b2f9ad0ef93f64869ff642418d2b1f4b2b30ada28723867e3c4f19"
+replacement = "bps"
 code_cpu = "main"
 load_address = "0x2037b8"

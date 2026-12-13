@@ -1,5 +1,5 @@
 """Sonic CD widescreen with margin objects (patches/sega-cd/sonic-cd/widescreen-gameplay): what the repository itself promises, with no disc, BIOS or game data. The presentation is the provider of
-../widescreen byte for byte (its behaviour is tested in test_sonic_cd_widescreen.py), the manifest is the presentation package's plus disc code patches, the committed patches are only new
+../widescreen byte for byte (its behaviour is tested in test_sonic_cd_widescreen.py), the manifest is the presentation package's plus disc code patches, the committed BPS deltas carry only the new
 instruction bytes, and the generator is run on a FABRICATED disc (pseudo-random file content with fabricated routine windows whose digests replace the real ones)."""
 import hashlib, pathlib, random, shutil, struct, sys, tempfile, unittest
 try: import tomllib
@@ -8,12 +8,20 @@ except ImportError: tomllib = None
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import gen_sonic_cd_widescreen_gameplay as gen
+import lint_layout
 
 BASE = ROOT / "patches/sega-cd/sonic-cd/widescreen"
 PROJECT = ROOT / "patches/sega-cd/sonic-cd/widescreen-gameplay"
 STAGES = [f"R{z}{a}{p}__.MMD" for z in "1345678" for a, ps in (("1", "ABCD"), ("2", "ABCD"), ("3", "CD")) for p in ps]
 DEMOS = ["DEMO11A.MMD", "DEMO43C.MMD", "DEMO82A.MMD"]
 SECOND = ["R53C__.MMD", "R53D__.MMD"]
+BRANCH = 0x42   # the fabricated branch displacement
+
+
+def literals(payload, length):
+    out = lint_layout.bps_disc_literals(payload, length)
+    if isinstance(out, str): raise AssertionError(out)
+    return out
 
 
 @unittest.skipIf(tomllib is None, "Python 3.11+ (tomllib)")
@@ -28,27 +36,63 @@ class Committed(unittest.TestCase):
         self.assertEqual([s for s in self.mod["source"] if s["kind"] != "disc-extent-edit"], self.base["source"])
         self.assertNotEqual(self.mod["mod"]["id"], self.base["mod"]["id"])
 
-    def test_one_patch_per_stage_and_demo_file_and_the_second_test(self):
-        self.assertEqual((len(STAGES), len(self.disc)), (70, 77))
+    def test_one_edit_per_stage_file_the_second_test_and_no_demo(self):
+        self.assertEqual((len(STAGES), len(self.disc)), (70, 72))
         by = {}
-        for s in self.disc: by.setdefault(s["iso_file"], []).append(s["path"].rsplit("-", 1)[1] if "onscreen" not in s["path"] else s["path"].split("-", 1)[1])
-        self.assertEqual(sorted(by), sorted(f"/{n};1" for n in STAGES + DEMOS))
-        for name, kinds in by.items():
-            self.assertEqual(sorted(kinds), ["draw.code", "onscreen-a.code", "onscreen-b.code"] if name[1:-2] in SECOND else ["draw.code"], name)
+        for s in self.disc: by.setdefault(s["iso_file"], []).append(s["path"].endswith("-onscreen.bps"))
+        self.assertEqual(sorted(by), sorted(f"/{n};1" for n in STAGES))
+        for name, kinds in by.items(): self.assertEqual(sorted(kinds), [False, True] if name[1:-2] in SECOND else [False], name)
         self.assertEqual(len({s["path"] for s in self.disc}), len(self.disc))
-        for s in self.disc: self.assertEqual(int(s["load_address"], 16), 0x200000 + s["start"])
-
-    def test_payloads_are_only_the_new_instructions(self):
-        want = gen.payloads(0x60)
-        self.assertEqual(want, {"draw.code": bytes([0x67, 0x60, 0x70, 53, 0xD0, 0x28]), "onscreen-a.code": bytes([0x70, 53]), "onscreen-b.code": bytes([0xD0, 0x28])})
         for s in self.disc:
-            kind = "draw.code" if s["path"].endswith("draw.code") else s["path"].split("-", 1)[1]
-            self.assertEqual((PROJECT / s["path"]).read_bytes(), want[kind], s["path"])
+            self.assertEqual((s["replacement"], s["code_cpu"], int(s["load_address"], 16)), ("bps", "main", 0x200000 + s["start"]))
         self.assertEqual({f.relative_to(PROJECT).as_posix() for f in (PROJECT / "disc").iterdir()}, {s["path"] for s in self.disc})
 
-    def test_margin_is_the_16_9_margin_and_fits_the_sprite_field(self):
+    def test_deltas_carry_only_the_new_instructions(self):
+        for s in self.disc:
+            data, new = (PROJECT / s["path"]).read_bytes(), literals((PROJECT / s["path"]).read_bytes(), s["length"])
+            if s["path"].endswith("-onscreen.bps"):
+                self.assertEqual(new, b"".join(b for _, b in gen.second_runs()), s["path"])
+                continue
+            sites = new[len(b"".join(b for _, b in gen.draw_runs(0))) + len(gen.CAVE):]
+            self.assertEqual(new[:8], b"".join(b for _, b in gen.draw_runs(new[1])), s["path"])
+            self.assertEqual(new[8:8 + len(gen.CAVE)], gen.CAVE, s["path"])
+            self.assertEqual((len(sites), sites[0::6], sites[1::6], sites[4::6], sites[5::6]), (24, b"\x61" * 4, b"\x00" * 4, b"\x60" * 4, b"\x04" * 4), s["path"])
+            self.assertEqual(len(new), 56, s["path"])
+
+    def test_margin_is_the_16_9_margin_and_the_widened_limits_fit_word_arithmetic(self):
         self.assertEqual(gen.MARGIN, (426 - 320) // 2)
+        self.assertEqual(struct.unpack(">H", gen.draw_runs(2)[2][1])[0], 320 + gen.MARGIN)
         self.assertLess(320 + gen.MARGIN, 512 - 128)
+
+
+class Cave(unittest.TestCase):
+    """The sprite routine, executed by a tiny model of the eight instructions it consists of (the byte values are checked against the encodings below). The generated-native check of the same bytes
+    against the original instructions is recorded in the pull request."""
+    def run_cave(self, x, words):
+        """words: the SAT entry so far [y, size/link, tile]; returns the entry after `move.w d0,(a2)+`."""
+        entry, d0, pc, z, c = list(words), x & 0xFFFF, 0, False, False
+        while True:
+            op = gen.CAVE[pc:pc + 2].hex(); pc += 2
+            if op == "0c40": imm = int.from_bytes(gen.CAVE[pc:pc + 2], "big"); pc += 2; z, c = d0 == imm, d0 < imm
+            elif op == "6408": pc += 8 if not c else 0
+            elif op == "4a40": z, c = d0 == 0, False
+            elif op == "670a": pc += 10 if z else 0
+            elif op == "34c0": entry.append(d0)
+            elif op == "4e75": return entry
+            elif op == "426a": self.assertEqual(gen.CAVE[pc:pc + 2].hex(), "fffa"); pc += 2; entry[0] = 0
+            elif op == "60f6": pc -= 10
+            elif op == "5240": d0 = (d0 + 1) & 0xFFFF
+            elif op == "60f2": pc -= 14
+            else: self.fail(op)
+
+    def test_every_word(self):
+        words = [0x1234, 0x0F05, 0x2000]
+        for x in range(0x10000):
+            original = (x & 0x1FF) or 1
+            got = self.run_cave(x, words)
+            if x == 0: self.assertEqual(got, words + [1])
+            elif x < 0x200: self.assertEqual(got, words + [original])
+            else: self.assertEqual(got, [0] + words[1:] + [x])   # hidden above the picture; the exact coordinate stays in the x word (the VDP reads its low 9 bits)
 
 
 class Generator(unittest.TestCase):
@@ -56,13 +100,13 @@ class Generator(unittest.TestCase):
     def setUp(self):
         self.t = pathlib.Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, self.t)
         r = random.Random(148)
-        self.draw = bytes([1, 2, 3, 0x42]) + r.randbytes(28); self.second = r.randbytes(34)
-        saved = gen.DRAW_WINDOW, gen.SECOND_WINDOW
-        self.addCleanup(lambda: (setattr(gen, "DRAW_WINDOW", saved[0]), setattr(gen, "SECOND_WINDOW", saved[1])))
-        gen.DRAW_WINDOW = (32, hashlib.sha256(self.draw).hexdigest()); gen.SECOND_WINDOW = (34, hashlib.sha256(self.second).hexdigest())
+        self.draw = bytes([0x67, 0, 0, BRANCH]) + r.randbytes(28); self.sprite = r.randbytes(410); self.second = r.randbytes(34)
+        saved = gen.DRAW_WINDOW, gen.SPRITE_WINDOW, gen.SECOND_WINDOW
+        self.addCleanup(lambda: (setattr(gen, "DRAW_WINDOW", saved[0]), setattr(gen, "SPRITE_WINDOW", saved[1]), setattr(gen, "SECOND_WINDOW", saved[2])))
+        gen.DRAW_WINDOW = (32, hashlib.sha256(self.draw).hexdigest()); gen.SPRITE_WINDOW = (410, hashlib.sha256(self.sprite).hexdigest()); gen.SECOND_WINDOW = (34, hashlib.sha256(self.second).hexdigest())
         self.files = {}
         for i, n in enumerate(STAGES + DEMOS):
-            d = bytearray(r.randbytes(3000)); d[100 + 2 * i:132 + 2 * i] = self.draw
+            d = bytearray(r.randbytes(3000)); d[100 + 2 * i:132 + 2 * i] = self.draw; d[600 + 2 * i:1010 + 2 * i] = self.sprite
             if n in SECOND: d[2500:2534] = self.second
             self.files[n] = bytes(d)
 
@@ -88,15 +132,30 @@ class Generator(unittest.TestCase):
     def generate(self, files=None): return gen.generate(self.disc(files or self.files), header="[mod]\n" + gen.MARKER + "\nold\n")
 
     @unittest.skipIf(tomllib is None, "Python 3.11+ (tomllib)")
-    def test_edits_carry_offsets_digests_and_only_new_bytes(self):
+    def test_edits_keep_the_disc_and_add_only_new_bytes(self):
         out = self.generate(); toml = out.pop("mod.toml").decode()
         self.assertNotIn("old", toml)
         src = tomllib.loads(toml)["source"]
-        self.assertEqual(len(src), 77); self.assertEqual(sorted(out), sorted(s["path"] for s in src))
+        self.assertEqual(len(src), 72); self.assertEqual(sorted(out), sorted(s["path"] for s in src))
+        self.assertFalse([s for s in src if "DEMO" in s["iso_file"]])
         for s in src:
-            data = self.files[s["iso_file"][1:-2]]; new = out[s["path"]]
-            self.assertEqual(s["original_sha256"], hashlib.sha256(data[s["start"]:s["start"] + len(new)]).hexdigest())
-            if s["path"].endswith("draw.code"): self.assertEqual((data[s["start"]:s["start"] + 4], new[1]), (self.draw[:4], 0x42))
+            data = self.files[s["iso_file"][1:-2]]; original = data[s["start"]:s["start"] + s["length"]]
+            self.assertEqual(s["original_sha256"], hashlib.sha256(original).hexdigest())
+            onscreen = s["path"].endswith("-onscreen.bps")
+            if onscreen: runs = gen.second_runs()
+            else:
+                at = data.index(self.sprite) - s["start"]
+                runs = gen.draw_runs(BRANCH) + gen.sprite_runs(at + gen.SPRITE_CAVE, [at + x for x in gen.SPRITE_SITES])
+                _, new = gen.make_bps(original, runs)
+                for site in gen.SPRITE_SITES:   # every bsr.w lands on the cave
+                    off = at + site
+                    self.assertEqual(off + 2 + struct.unpack_from(">h", new, off + 2)[0], at + gen.SPRITE_CAVE)
+            delta, new = gen.make_bps(original, runs)
+            self.assertEqual(delta, out[s["path"]])
+            self.assertEqual(literals(delta, s["length"]), b"".join(b for _, b in runs))
+            kept = bytearray(original)
+            for off, b in runs: kept[off:off + len(b)] = b
+            self.assertEqual(new, bytes(kept))
 
     def refuse(self, files, text):
         with self.assertRaises(SystemExit) as e: self.generate(files)
@@ -108,6 +167,10 @@ class Generator(unittest.TestCase):
     def test_repeated_routine_is_refused(self):
         d = bytearray(self.files[STAGES[0]]); d[2000:2032] = self.draw
         self.refuse(self.files | {STAGES[0]: bytes(d)}, "found 2")
+
+    def test_missing_sprite_builder_is_refused(self):
+        d = bytearray(self.files[STAGES[2]]); d[700] ^= 0xFF
+        self.refuse(self.files | {STAGES[2]: bytes(d)}, "found 0")
 
     def test_missing_second_test_is_refused(self):
         d = bytearray(self.files[SECOND[0]]); d[2500:2534] = bytes(34)

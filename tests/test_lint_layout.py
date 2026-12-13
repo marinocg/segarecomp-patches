@@ -1,5 +1,5 @@
 """Positive and negative fixtures for scripts/lint_layout.py: the platform/game/patch layout (no commercial data)."""
-import copy, json, pathlib, shutil, sys, tempfile, unittest
+import copy, json, pathlib, shutil, sys, tempfile, unittest, zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -101,7 +101,58 @@ class Layout(unittest.TestCase):
     def test_disc_extent_edit_needs_load_address(self): self.expect(self.disc(load_address=None), "load_address is an even address")
     def test_disc_extent_edit_load_address_outside_ram(self): self.expect(self.disc(load_address="0x000200"), "load_address is an even address")
     def test_disc_extent_edit_other_length(self): self.expect(self.disc(length=8), "exactly the length")
-    def test_disc_extent_edit_bps_replacement(self): self.expect(self.disc(replacement="bps"), "replacement are not accepted")
+    def test_disc_extent_edit_bps_needs_a_bps_payload(self): self.expect(self.disc(replacement="bps"), "bps (a .bps delta)")
+
+    @staticmethod
+    def bps(length, actions, source=None, target=None, meta=0, crc=None):
+        def num(v):
+            out = bytearray()
+            while True:
+                x, v = v & 0x7F, v >> 7
+                if v == 0: out.append(0x80 | x); return bytes(out)
+                out.append(x); v -= 1
+        body = b"BPS1" + num(length if source is None else source) + num(length if target is None else target) + num(meta) + bytes(meta)
+        for mode, n, data in actions: body += num(((n - 1) << 2) | mode) + data
+        body += bytes(8)
+        return body + (zlib.crc32(body) if crc is None else crc).to_bytes(4, "little")
+
+    def disc_bps(self, delta, length=64, **over): return self.disc(payload=delta, path="disc/a.bps", replacement="bps", length=length, **over)
+    def good(self): return self.bps(64, [(0, 2, b""), (1, 4, b"\x4e\x71" * 2), (0, 58, b"")])
+
+    def test_disc_bps_accepted(self): self.assertEqual(self.errs(self.disc_bps(self.good())), [])
+    def test_disc_bps_bad_crc(self): self.expect(self.disc_bps(self.bps(64, [(1, 64, bytes(64))], crc=0)), "CRC")
+    def test_disc_bps_copy_actions_refused(self):
+        for mode in (2, 3): self.expect(self.disc_bps(self.bps(64, [(mode, 2, b"\x80"), (0, 62, b"")])), "only SourceRead and TargetRead")
+    def test_disc_bps_sizes_and_coverage(self):
+        self.expect(self.disc_bps(self.bps(64, [(0, 64, b"")], target=66)), "same size")
+        self.expect(self.disc_bps(self.bps(64, [(1, 2, b"\x4e\x71")])), "do not cover")
+        self.expect(self.disc_bps(self.good(), length=None), "states its length")
+    def test_disc_bps_literals_are_words(self):
+        self.expect(self.disc_bps(self.bps(64, [(0, 1, b""), (1, 2, b"ab"), (0, 61, b"")])), "instruction words")
+    def test_disc_bps_literal_bound(self):
+        self.expect(self.disc_bps(self.bps(80, [(1, 66, bytes(66)), (0, 14, b"")]), length=80), "new bytes")
+        self.expect(self.disc_bps(self.bps(64, [(0, 64, b"")])), "new bytes")
+    def test_disc_bps_malformed_deltas(self):
+        good = self.good()
+        def sealed(body): return body + zlib.crc32(body).to_bytes(4, "little")
+        self.expect(self.disc_bps(sealed(b"BPS2" + good[4:-4])), "a BPS1 delta")
+        self.expect(self.disc_bps(self.bps(600, [(1, 300, bytes(300)), (0, 300, b"")]), length=600), "at most 256 bytes")
+        self.expect(self.disc_bps(self.bps(64, [(1, 4, b"\x4e\x71" * 2), (0, 60, b"")], meta=2)), "no metadata")
+        self.expect(self.disc_bps(self.bps(64, [(1, 4, b"\x4e\x71")])), "instruction words")          # a literal run longer than the bytes left
+        self.expect(self.disc_bps(self.bps(64, [(0, 66, b"")])), "inside the range")                  # an action past the range
+        self.expect(self.disc_bps(sealed(good[:-16] + b"\x01" * 9 + bytes(8))), "malformed number")   # a number that never ends
+    def test_disc_bps_length_bounds(self):
+        for length in (63, 4098, 0): self.expect(self.disc_bps(self.good(), length=length), "states its length")
+    def test_disc_bps_payload_only_under_disc(self):
+        root = self.disc_bps(self.good()); [p] = root.rglob("mod.toml")
+        p.write_text(p.read_text().replace('kind = "disc-extent-edit"', 'kind = "bps-image"')); self.expect(root, "bps/ holds the bps-image source and nothing else")
+    def test_disc_bps_replacement_must_match_the_file(self):
+        self.expect(self.disc(payload=self.good(), path="disc/a.bps", length=64), "replacement is inline")
+        self.expect(self.disc(replacement="copy"), "replacement is inline")
+    def test_disc_bps_project_cap_counts_literals(self):
+        delta = self.bps(64, [(1, 64, bytes(64))])
+        self.assertEqual(self.errs(self.disc_bps(delta, edits=64)), [])
+        self.expect(self.disc_bps(delta, edits=65), "more than 4096")
     def test_disc_extent_edit_original_bytes_field(self): self.expect(self.disc(original="4e714e71"), "original are not accepted")
     def test_disc_extent_edit_needs_digest(self): self.expect(self.disc(original_sha256=None), "original_sha256")
     def test_disc_extent_edit_odd_payload(self): self.expect(self.disc(payload=b"\x4e\x71\x4e"), "whole number of instruction words")

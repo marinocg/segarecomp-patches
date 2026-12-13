@@ -7,7 +7,7 @@ Checks the structure of every `patches/<platform>/<game>/<patch>/` directory and
 The layout is always three levels: platform / game / patch. Digest, license, catalog and forbidden-content checks stay in check_repo.py,
 which calls `lint()` so a pull request cannot skip it.
 """
-import argparse, hashlib, json, pathlib, re, sys
+import argparse, hashlib, json, pathlib, re, sys, zlib
 try: import tomllib
 except ImportError: tomllib = None   # Python < 3.11: schema 3 projects cannot be linted there (reported as a problem, never skipped)
 
@@ -24,13 +24,17 @@ ARTWORK_EXT = {".png", ".json"}
 ART_CATEGORIES = {"authored", "ai-generated", "adapted"}
 MOD_ENTRIES = {"README.md", "mod.toml", "package.json", *MOD_SOURCE_DIRS, ARTWORK_DIR, "tests", "tests.toml"}   # a schema 3 patch; package.json exists only once a package version was pinned (prepare_release.py pin)
 PROJECT_FILES = PROJECT_ENTRIES | MOD_ENTRIES | {"release.json"}
-MOD_SOURCE_EXT = {"native-c11": {".c", ".h"}, "luau-source": {".luau"}, "rom-edit-set": {".edits"}, "guest-asm": {".asm"}, "bps-image": {".bps"}, "asset": None, "disc-extent-edit": {".code"}}   # asset: class data only, under assets/, any extension check_repo.py does not forbid, bounded by ASSET_MAX_BYTES   # what a schema 3 project may commit as source: text, plus two small binary patches, never a game image: the one BPS delta (BPS_MAX_BYTES) and the Sega CD disc-extent-edit instruction bytes (DISC_*)
+MOD_SOURCE_EXT = {"native-c11": {".c", ".h"}, "luau-source": {".luau"}, "rom-edit-set": {".edits"}, "guest-asm": {".asm"}, "bps-image": {".bps"}, "asset": None, "disc-extent-edit": {".code", ".bps"}}   # asset: class data only, under assets/, any extension check_repo.py does not forbid, bounded by ASSET_MAX_BYTES   # what a schema 3 project may commit as source: text, plus two small binary patches, never a game image: the one BPS delta (BPS_MAX_BYTES) and the Sega CD disc-extent-edit instruction bytes (DISC_*)
 ASSET_MAX_BYTES = 512 * 1024   # a data asset of a schema 3 project (authored data such as painted art; never game data, which check_repo.py and review keep out)
 BPS_MAX_BYTES = 4096        # a BPS delta of a schema 3 project (the same bound as a schema 1/2 patch, docs/layout-and-versioning.md)
 MOD_NATIVE_ABI = 2
 # disc-extent-edit (product ADRs 0328 and 0361), Sega CD schema 3 projects only: in-place main-M68K code patches of ISO9660 stage files. Not accepted: sub-CPU or Z80 code, a plain data edit
-# (no code_cpu), a BPS replacement, a track replacement. The original bytes are named by digest only; the payload is only new instruction bytes (reviewed: no lint can tell what bytes mean).
-DISC_EDIT_KEYS = {"kind", "path", "target", "iso_file", "start", "length", "original_sha256", "code_cpu", "load_address"}
+# (no code_cpu), a track replacement. The original bytes are named by digest only; the payload is only new instruction bytes (reviewed: no lint can tell what bytes mean).
+# The bytes are given inline (`.code`, the whole range) or, to change several places of one routine with one edit, as a BPS1 delta (`replacement = "bps"`, `.bps`) that this lint decodes: it may only keep
+# unchanged bytes (SourceRead) and carry new literal instruction words (TargetRead), so it cannot move or copy bytes and the literals it carries are bounded like an inline payload.
+DISC_EDIT_KEYS = {"kind", "path", "target", "iso_file", "start", "length", "original_sha256", "code_cpu", "load_address", "replacement"}
+DISC_BPS_MAX_RANGE = 4096          # the replaced range of one BPS edit
+DISC_BPS_MAX_BYTES = 256           # the delta file of one BPS edit
 DISC_EDIT_MAX_BYTES = 64           # one edit
 DISC_PROJECT_MAX_BYTES = 4096      # all replacement bytes of one project (a payload file used by several edits counts once per edit)
 
@@ -100,12 +104,42 @@ def _artwork(d, where, declared, errs):
         errs.append(f"layout: {where}: {ARTWORK_DIR}/provenance.json lists {rel}, which does not exist")
 
 
+def bps_disc_literals(data, length):
+    """The new literal bytes of a BPS1 disc delta over a range of `length` bytes, or a problem text. Only SourceRead and TargetRead, sizes equal to the range, no metadata, a matching patch CRC, and every
+    literal run a whole number of instruction words at an even offset."""
+    if not (DISC_BPS_MAX_BYTES >= len(data) >= 19 and data[:4] == b"BPS1"): return f"a BPS1 delta of at most {DISC_BPS_MAX_BYTES} bytes"
+    if zlib.crc32(data[:-4]) != int.from_bytes(data[-4:], "little"): return "the delta's own CRC does not match"
+    body, at = data[4:-12], 0
+    def number():
+        nonlocal at
+        value, shift = 0, 1
+        for _ in range(5):
+            if at >= len(body): break
+            x = body[at]; at += 1; value += (x & 0x7F) * shift
+            if x & 0x80: return value
+            shift <<= 7; value += shift
+        raise ValueError
+    literals, out = bytearray(), 0
+    try:
+        if number() != length or number() != length or number() != 0: return "source, target and range have the same size and no metadata"
+        while at < len(body):
+            word = number(); mode, n = word & 3, (word >> 2) + 1
+            if mode not in (0, 1) or out + n > length: return "only SourceRead and TargetRead actions inside the range"
+            if mode == 1:
+                if out % 2 or n % 2 or at + n > len(body): return "a literal run is a whole number of instruction words at an even offset"
+                literals += body[at:at + n]; at += n
+            out += n
+    except ValueError: return "a malformed number"
+    if out != length: return "the actions do not cover the range"
+    return bytes(literals)
+
+
 def _disc_edit(d, platform, where, path, src, errs):
-    """One disc-extent-edit source against the repository's bounds; returns the replacement bytes it declares (0 when the file is missing)."""
+    """One disc-extent-edit source against the repository's bounds; returns the replacement bytes it carries (0 when the file is missing)."""
     w = f"{where}/{path}: disc-extent-edit"
     if platform != "sega-cd": errs.append(f"layout: {w}: only Sega CD projects may patch disc code")
     extra = sorted(set(src) - DISC_EDIT_KEYS)
-    if extra: errs.append(f"layout: {w}: key(s) {', '.join(extra)} are not accepted (no original bytes, no track or BPS replacement: {', '.join(sorted(DISC_EDIT_KEYS))})")
+    if extra: errs.append(f"layout: {w}: key(s) {', '.join(extra)} are not accepted (no original bytes, no track replacement: {', '.join(sorted(DISC_EDIT_KEYS))})")
     if src.get("code_cpu") != "main": errs.append(f"layout: {w}: only main-M68K code patches (code_cpu = \"main\"): no sub-CPU, Z80 or plain data edit")
     iso = src.get("iso_file")
     if not (isinstance(iso, str) and re.fullmatch(r"(/[A-Z0-9_.]+)+;1", iso)): errs.append(f"layout: {w}: iso_file names the ISO9660 stage file (\"/NAME.EXT;1\")")
@@ -119,6 +153,17 @@ def _disc_edit(d, platform, where, path, src, errs):
     f = d / path
     if not f.is_file(): return 0
     size = f.stat().st_size
+    rep = src.get("replacement", "inline")
+    if rep not in ("inline", "bps") or (rep == "bps") != path.endswith(".bps"):
+        errs.append(f"layout: {w}: replacement is inline (a .code payload) or bps (a .bps delta)"); return size
+    if rep == "bps":
+        length = src.get("length")
+        if type(length) is not int or not 2 <= length <= DISC_BPS_MAX_RANGE or length % 2:
+            errs.append(f"layout: {w}: a bps replacement states its length, an even number of bytes up to {DISC_BPS_MAX_RANGE}"); return size
+        lit = bps_disc_literals(f.read_bytes(), length)
+        if isinstance(lit, str): errs.append(f"layout: {w}: {lit}"); return size
+        if not 2 <= len(lit) <= DISC_EDIT_MAX_BYTES: errs.append(f"layout: {w}: an edit carries 2 to {DISC_EDIT_MAX_BYTES} new bytes (got {len(lit)})")
+        return len(lit)
     if not 2 <= size <= DISC_EDIT_MAX_BYTES or size % 2: errs.append(f"layout: {w}: a payload is 2 to {DISC_EDIT_MAX_BYTES} bytes, a whole number of instruction words (got {size})")
     if "length" in src and src["length"] != size: errs.append(f"layout: {w}: the replacement has exactly the length of what it replaces (length {src['length']!r}, payload {size})")
     return size

@@ -1,30 +1,74 @@
 #!/usr/bin/env python3
-"""Generates the disc code patches (disc/*.code and the [[source]] entries of mod.toml) of patches/sega-cd/sonic-cd/widescreen-gameplay from YOUR disc.
+"""Generates the disc code patches (disc/*.bps and the [[source]] entries of mod.toml) of patches/sega-cd/sonic-cd/widescreen-gameplay from YOUR disc.
 
-  gen_sonic_cd_widescreen_gameplay.py --cue <disc.cue>           (re)write disc/*.code and the generated part of mod.toml
+  gen_sonic_cd_widescreen_gameplay.py --cue <disc.cue>           (re)write disc/*.bps and the generated part of mod.toml
   gen_sonic_cd_widescreen_gameplay.py --cue <disc.cue> --check   fail when the committed files differ from what this disc yields
 
-The disc is only read. Nothing of it is stored: the routines are found by the SHA-256 of the whole routine window, each edit records the digest of the
-bytes it replaces, and the replacement is new instruction bytes (the one value carried over is the branch displacement of the shortened branch).
+The disc is only read. Nothing of it is stored: the routines are found by the SHA-256 of whole routine windows, each edit records the digest of the range it replaces,
+and each payload is a BPS1 delta that keeps the range's unchanged bytes (SourceRead) and carries only new instruction bytes (the one value carried over is the branch
+displacement of the shortened branch; the delta's footer also holds CRC-32s).
 
-What is patched, in every stage program file (70 stage files and 3 demo files):
-* The object draw routine culls an object when x + width < 0 or x - width >= 320 (screen x). The width it uses is widened by MARGIN, so objects
-  within MARGIN pixels beside the picture are queued for drawing (and count as on screen for the game's own logic). `beq.w` becomes `beq.s`, which
-  frees the two bytes for `moveq #MARGIN,d0`; the following `move.b width(a0),d0` becomes `add.b width(a0),d0`. Same length, same cycle count.
-* Quartz Quadrant act 3 (two files) has a second, separate on-screen test (a projectile deletes itself when off screen): `moveq #0,d0` becomes
-  `moveq #MARGIN,d0` and `move.b width(a0),d0` becomes `add.b width(a0),d0`.
+What is patched, in every stage program file (70 stage files; the 3 demo files are NOT patched, so recorded demos play the original game):
+* The object draw routine culls an object when x + width < 0 or x - width >= 320 (screen x). Both limits move MARGIN pixels out, so objects within MARGIN pixels
+  beside the picture are queued for drawing (and count as on screen for the game's own logic): `beq.w` becomes `beq.s` plus `moveq #MARGIN,d1`, `move.w d3,d1` becomes
+  `add.w d3,d1` and `cmpi.w #320,d1` becomes `cmpi.w #320+MARGIN,d1`. Word arithmetic (no 8-bit overflow for any object width), same length, same cycle count.
+* The sprite builder (all four flip variants) stored each piece's screen x with `andi.w #$1FF`, so a piece beyond the 9-bit X field (screen -128..383) reappeared on the
+  other side. Each variant now calls a routine placed in an unused (unreachable) block just before it: a piece whose x does not fit the field gets sprite Y 0 (above the
+  picture, on no visible line) instead of wrapping. In range the stored entry is as before (x 0 still becomes 1). The decision uses the piece's exact coordinate, before
+  any truncation.
+* Quartz Quadrant act 3 (two files) has a second, separate on-screen test (a projectile deletes itself when off screen): it is widened the same way.
 """
-import argparse, hashlib, pathlib, re, struct, sys
+import argparse, hashlib, pathlib, re, struct, sys, zlib
 
 PROJECT = pathlib.Path(__file__).resolve().parent.parent / "patches" / "sega-cd" / "sonic-cd" / "widescreen-gameplay"
 MARKER = "# BEGIN GENERATED (scripts/gen_sonic_cd_widescreen_gameplay.py; do not edit below this line)"
-MARGIN = 53                      # the 16:9 margin: (426 - 320) / 2 columns. A sprite's X field is 9 bits (screen x up to 383), and 320 + 53 = 373 stays inside it.
+MARGIN = 53                      # the 16:9 margin: (426 - 320) / 2 columns
 LOAD_BASE = 0x200000             # a stage program file is loaded at the start of Word RAM
 STAGE = re.compile(r"/R[1-8][1-3][A-D]__\.MMD;1")
-DEMO = re.compile(r"/DEMO(11A|43C|82A)\.MMD;1")
 SECOND_TEST_FILES = {"/R53C__.MMD;1", "/R53D__.MMD;1"}
 DRAW_WINDOW = (32, "f276c88d4d5e2810993554f50e053c51b1b31ad1c3e45a902daf807cac73d45c")     # (length, SHA-256) of the draw routine's horizontal test
+SPRITE_WINDOW = (410, "b5b05045017b4b62277a5a497a2f3d822b53bfc4e2f255980fe93bd9856f9a82")   # the unused block before the sprite builder and all four of its variants
 SECOND_WINDOW = (34, "8d3a5c1153d62502eee5a27ef343de6920618be12717a46bbf587aede4b8f504")   # of the second on-screen test
+SPRITE_CAVE = 2                  # the unused block, within the sprite window: 24 bytes
+SPRITE_SITES = (162, 240, 310, 394)   # the 10 bytes `andi.w #$1FF,d0; bne; addq.w #1,d0; move.w d0,(a2)+` of each variant, within the sprite window
+# x in d0, the entry's Y word at -6(a2): in [0, 512) store it (0 as 1); else set the entry's Y to 0 and store it all the same (the VDP reads 9 bits; Y 0 is above the picture)
+CAVE = bytes.fromhex("0c400200" "6408" "4a40" "670a" "34c0" "4e75" "426afffa" "60f6" "5240" "60f2")
+
+
+def draw_runs(branch):
+    """New words of the horizontal test at its offsets: beq.s, moveq #MARGIN,d1; add.w d3,d1; the immediate of cmpi.w #320+MARGIN,d1."""
+    return [(0, bytes([0x67, branch, 0x72, MARGIN])), (16, bytes([0xD2, 0x43])), (28, struct.pack(">H", 320 + MARGIN))]
+
+
+def second_runs():
+    """New words of the second test, relative to its `moveq #0,d1` (the second instruction of its window)."""
+    return [(0, bytes([0x72, MARGIN])), (16, bytes([0xD2, 0x43])), (28, struct.pack(">H", 320 + MARGIN))]
+
+
+def sprite_runs(cave, sites):
+    """The cave at offset `cave` and, at each site offset, `bsr.w cave; bra.s` past the site's remaining 4 bytes."""
+    return [(cave, CAVE)] + [(s, b"\x61\x00" + struct.pack(">h", cave - (s + 2)) + b"\x60\x04") for s in sites]
+
+
+def _number(v):
+    out = bytearray()
+    while True:
+        x, v = v & 0x7F, v >> 7
+        if v == 0: out.append(0x80 | x); return bytes(out)
+        out.append(x); v -= 1
+
+
+def make_bps(original, runs):
+    """(BPS1 delta, patched bytes): `runs` = [(offset, new bytes)] in ascending order; everything else is kept (SourceRead)."""
+    new = bytearray(original); body = bytearray(b"BPS1" + _number(len(original)) * 2 + _number(0)); at = 0
+    for off, data in runs:
+        if off < at or off + len(data) > len(original): raise ValueError("overlapping or out-of-range run")
+        if off > at: body += _number((off - at - 1) << 2)
+        body += _number(((len(data) - 1) << 2) | 1) + data
+        new[off:off + len(data)] = data; at = off + len(data)
+    if at < len(original): body += _number((len(original) - at - 1) << 2)
+    body += struct.pack("<II", zlib.crc32(original), zlib.crc32(bytes(new)))
+    return bytes(body) + struct.pack("<I", zlib.crc32(body)), bytes(new)
 
 
 def user_data(cue):
@@ -70,46 +114,46 @@ def find_window(data, window, what):
     return hits[0]
 
 
-def payloads(branch):
-    return {"draw.code": bytes([0x67, branch, 0x70, MARGIN, 0xD0, 0x28]),   # beq.s; moveq #MARGIN,d0; add.b d16(a0),d0 (its operand stays on the disc)
-            "onscreen-a.code": bytes([0x70, MARGIN]),                       # moveq #MARGIN,d0
-            "onscreen-b.code": bytes([0xD0, 0x28])}                         # add.b d16(a0),d0
-
-
 def edits(files, read):
-    """([(payload, iso_file, offset, sha256 of the replaced bytes)], branch displacement) for a disc."""
-    names = sorted(n for n in files if STAGE.fullmatch(n) or DEMO.fullmatch(n))
-    stages, demos = sum(bool(STAGE.fullmatch(n)) for n in names), sum(bool(DEMO.fullmatch(n)) for n in names)
-    if (stages, demos) != (70, 3): raise SystemExit(f"expected 70 stage files and 3 demo files, found {stages} and {demos} (another disc revision?)")
+    """[(payload file name, payload, iso_file, offset, length, sha256 of the replaced range)] for a disc."""
+    names = sorted(n for n in files if STAGE.fullmatch(n))
+    if len(names) != 70: raise SystemExit(f"expected 70 stage files, found {len(names)} (another disc revision?)")
     out, branches = [], set()
     for name in names:
         lba, size = files[name]
         if size > 1 << 19: raise SystemExit(f"{name}: implausibly large")
         data = read(lba, size)
-        at = find_window(data, DRAW_WINDOW, name)
-        branches.add(data[at + 3])
-        out.append(("draw.code", name, at, data[at:at + 6]))
+        draw = find_window(data, DRAW_WINDOW, name)
+        sprite = find_window(data, SPRITE_WINDOW, name)
+        if data[draw] != 0x67 or data[draw + 1] or data[draw + 2] or not 0 < data[draw + 3] < 128: raise SystemExit(f"{name}: unexpected draw routine")
+        if not draw + DRAW_WINDOW[0] <= sprite or sprite + SPRITE_SITES[-1] + 10 - draw > 4096: raise SystemExit(f"{name}: unexpected routine layout")
+        branches.add(data[draw + 3])
+        stem = name[1:].split(".")[0].strip("_").lower()
+        cave = sprite + SPRITE_CAVE - draw
+        length = sprite + SPRITE_SITES[-1] + 10 - draw
+        runs = draw_runs(data[draw + 3]) + sprite_runs(cave, [sprite + s - draw for s in SPRITE_SITES])
+        original = data[draw:draw + length]
+        out.append((f"disc/{stem}.bps", make_bps(original, runs)[0], name, draw, original))
         if name in SECOND_TEST_FILES:
-            r = find_window(data, SECOND_WINDOW, name)
-            out.append(("onscreen-a.code", name, r, data[r:r + 2]))
-            out.append(("onscreen-b.code", name, r + 6, data[r + 6:r + 8]))
+            at = find_window(data, SECOND_WINDOW, name) + 2
+            original = data[at:at + 30]
+            out.append((f"disc/{stem}-onscreen.bps", make_bps(original, second_runs())[0], name, at, original))
     if len(branches) != 1: raise SystemExit("the draw routine differs between files")
-    return [(p, n, o, hashlib.sha256(b).hexdigest()) for p, n, o, b in out], branches.pop()
+    return [(path, payload, name, at, len(o), hashlib.sha256(o).hexdigest()) for path, payload, name, at, o in out]
 
 
 def generate(cue, project=PROJECT, header=None):
     read = user_data(cue)
-    try: found, branch = edits(iso_files(read), read)
+    try: found = edits(iso_files(read), read)
     finally: read.close()
     toml = (project / "mod.toml").read_text(encoding="utf-8") if header is None else header
     if MARKER not in toml: raise SystemExit("mod.toml has no generated-part marker")
     out = toml.split(MARKER)[0] + MARKER + "\n"
-    content, files = payloads(branch), {}
-    for payload, name, offset, digest in found:
-        path = f"disc/{name[1:].split('.')[0].strip('_').lower()}-{payload}"   # one file per edit: the product refuses a payload path used twice
-        files[path] = content[payload]
-        out += (f'\n[[source]]\nkind = "disc-extent-edit"\npath = "{path}"\ntarget = 0\niso_file = "{name}"\nstart = {offset}\n'
-                f'original_sha256 = "{digest}"\ncode_cpu = "main"\nload_address = "0x{LOAD_BASE + offset:06x}"\n')
+    files = {}
+    for path, payload, name, start, length, digest in found:   # one file per edit: the product refuses a payload path used twice
+        files[path] = payload
+        out += (f'\n[[source]]\nkind = "disc-extent-edit"\npath = "{path}"\ntarget = 0\niso_file = "{name}"\nstart = {start}\nlength = {length}\n'
+                f'original_sha256 = "{digest}"\nreplacement = "bps"\ncode_cpu = "main"\nload_address = "0x{LOAD_BASE + start:06x}"\n')
     files["mod.toml"] = out.encode("utf-8")
     return files
 
@@ -119,10 +163,10 @@ def main(argv=None):
     files = generate(a.cue)
     if a.check:
         bad = [n for n, b in files.items() if not (PROJECT / n).is_file() or (PROJECT / n).read_bytes() != b]
-        bad += sorted(f"disc/{f.name}" for f in (PROJECT / "disc").glob("*.code") if f"disc/{f.name}" not in files)
+        bad += sorted(f"disc/{f.name}" for f in (PROJECT / "disc").glob("*") if f"disc/{f.name}" not in files)
         for n in bad: print("differs:", n, file=sys.stderr)
         print("ok" if not bad else f"{len(bad)} file(s) differ"); return 1 if bad else 0
-    for stale in (PROJECT / "disc").glob("*.code"): stale.unlink()
+    for stale in (PROJECT / "disc").glob("*"): stale.unlink()
     for n, b in files.items():
         (PROJECT / n).parent.mkdir(parents=True, exist_ok=True); (PROJECT / n).write_bytes(b)
     print(f"wrote {len(files)} files under {PROJECT}")
