@@ -6,8 +6,8 @@
  * widescreen extension columns with the name-table words the game itself would have drawn there: level layout (main work RAM) -> 256 x 256 chunk (main Word RAM, the live copy the game
  * plays from, read through frame.word_ram) -> 16 x 16 block (main work RAM) -> four name-table words, with the game's own priority, palette and flip rules; the plane B (background) cells
  * beside the picture the same way where the frame proves it, and otherwise from the row's own on-screen cells (see build_background), so that no cell the game has not drawn is ever shown;
- * and it draws the game's HUD sprites at the left edge of the view (see move_hud and draw_hud). The one guest write is the y of the game's HUD objects;
- * nothing is remembered between frames.
+ * and it draws the game's HUD sprites at the left edge of the view and asks the host not to draw the originals (see draw_hud; suppress_sprites, ADR 0360). Presentation only: it writes nothing of the guest,
+ * and nothing is remembered between frames.
  *
  * When it answers the scenery. Only when the frame provably shows a running stage of the verified scope, from the game's own state cross-checked against the frame's own VDP state:
  *   1. main Word RAM is the main processor's at the frame's end and starts with the stage-program header every ordinary stage program carries (else UNSUPPORTED_SCENE: title, special stage,
@@ -553,59 +553,50 @@ static int build_background(const Frame *f, const SegaGenesisFrameView *v, const
   return 1;
 }
 
-/* ---- the HUD (sprites). Once per frame, between two frames of the game, the provider moves the game's own HUD OBJECTS off the screen VERTICALLY (the only guest write of the package): the score / time / rings
- * 128 lines up (y 0x88 to 0x08), the lives and the time-travel Past / Future sign 64 lines down (y 0x148 to 0x188, 0x152 to 0x192). Not sideways: the widescreen view shows what a sprite has beside the
- * picture, so a HUD parked left of the screen would appear a second time in the margin; off the screen's lines nothing shows at any margin. An object is recognised in its fixed slot by the tile and the
- * position the game creates it with, identical in all 70 stage programs; anything else in a slot is left alone. The game still builds, animates, blinks and links the same sprites and nothing else of it
- * changes. The provider then draws those very sprites, from the frame's own sprite table, tiles and per-line palettes, back on their lines, at their original columns measured 8 px from the LEFT EDGE OF
- * THE VIEW (at their original place when there is no widescreen view). A HUD sprite is a high-priority sprite of the stage programs' HUD art (VRAM tiles HUD_TILE_FIRST .. HUD_TILE_END - 1) at a moved
- * position: columns 16..127, and wholly above the screen or 32 lines or more below it, where the game builds no sprite of the level. Title cards, the score tally, pause and game over are other objects and
- * are never touched. The HUD does not depend on the scenery: a frame whose scenery is declined, and a view the host rejects, still show it (no view_bound). */
-typedef struct HudObject { uint16_t slot, tile, x, y, parked_y; } HudObject; /* slot: work RAM offset of the object; its tile is at +2, screen x at +8, screen y at +0xA */
-static const HudObject k_hud_objects[] = {
-    {0xD080U, 0x8568U, 0x90U, 0x88U, 0x08U}, {0xD0C0U, 0x8568U, 0x90U, 0x148U, 0x188U}, {0xD140U, 0x8568U, 0x90U, 0x88U, 0x08U}, {0xD7C0U, 0x85A8U, 0xC4U, 0x152U, 0x192U},
-};
-#define HUD_UP 128    /* lines the upper HUD is parked above its place */
-#define HUD_DOWN 64   /* lines the lower HUD is parked below its place */
-
-static void move_hud(const SegaModHost *host) {
-  for (unsigned i = 0U; i < sizeof k_hud_objects / sizeof k_hud_objects[0]; ++i) {
-    const HudObject *o = &k_hud_objects[i];
-    uint32_t tile = 0U, x = 0U, y = 0U;
-    if (host->read(SEGA_SCD_SPACE_MAIN_WORK_RAM, o->slot + 2U, 2U, &tile) != SEGA_MOD_OK || (tile & ~0x6000U) != o->tile) continue; /* palette bits aside: the rings row flashes */
-    if (host->read(SEGA_SCD_SPACE_MAIN_WORK_RAM, o->slot + 8U, 2U, &x) != SEGA_MOD_OK || x != o->x) continue;
-    if (host->read(SEGA_SCD_SPACE_MAIN_WORK_RAM, o->slot + 10U, 2U, &y) != SEGA_MOD_OK || y != o->y) continue;
-    (void)host->write(SEGA_SCD_SPACE_MAIN_WORK_RAM, o->slot + 10U, 2U, o->parked_y);
-  }
-}
-
+/* ---- the HUD (sprites). Presentation only: the provider draws the game's own HUD sprites again at the LEFT EDGE OF THE VIEW (at their original columns measured 8 px from it; at their original place when
+ * there is no widescreen view), from the frame's own sprite table, tiles and per-line palettes, and asks the host not to draw those table entries in the presented picture (suppress_sprites, ADR 0360). The
+ * guest is untouched: the game builds, animates, blinks and links its HUD as always. The host applies the suppression only while it shows the whole replacement, otherwise the game's own HUD is shown.
+ * A HUD sprite is a high-priority sprite of the stage programs' HUD art (VRAM tiles HUD_TILE_FIRST .. HUD_TILE_END - 1) lying wholly inside one of the two HUD areas: columns 16..127 and lines 8..55
+ * (score, time, rings, the time-travel Past / Future sign) or lines 192..223 (lives). Title cards, the score tally, pause and game over are other objects and are not part of it. The HUD does not depend on
+ * the scenery: a frame whose scenery is declined, and a view the host rejects, still show it (no view_bound). */
 #define HUD_TILE_FIRST 0x568U
 #define HUD_TILE_END 0x5E8U
 #define HUD_PAD 8U   /* the overlay's left edge is picture column 8: at the view's left edge the HUD (column 16) sits 8 px in, as the Genesis packages place it */
 #define HUD_W 120U   /* picture columns 8..127: every HUD sprite */
 #define HUD_H 224U
 #define SAT_MAX 80U
+#define HUD_COL_FIRST 16  /* the HUD areas of the picture: columns, the upper lines and the lower lines */
+#define HUD_COL_END 128
+#define HUD_TOP_FIRST 8
+#define HUD_TOP_END 56
+#define HUD_BOTTOM_FIRST 192
 static uint8_t g_hud[HUD_W * HUD_H * 4U];
 
-static int draw_hud(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
+/* Composes the HUD overlay; returns the number of sprite-table entries drawn into it (their numbers in `entries`), 0 when the frame has none or nothing of them is visible. */
+static unsigned draw_hud(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint8_t entries[SAT_MAX]) {
   const uint16_t *reg = v->lines[0].registers;
   const unsigned base = (unsigned)(reg[5] & 0x7EU) << 9; /* H40: a 1 KiB aligned table */
-  unsigned list[SAT_MAX], count = 0U, link = 0U, drew = 0U;
-  if (v->width != (uint32_t)WIDTH || (reg[1] & 0x40U) == 0U || (reg[12] & 0x81U) != 0x81U) return 0;
+  unsigned list[SAT_MAX], count = 0U, link = 0U, drew = 0U, total;
+  if (v->width != (uint32_t)WIDTH || (reg[1] & 0x40U) == 0U || (reg[12] & 0x81U) != 0x81U) return 0U;
   for (unsigned n = 0U; n < SAT_MAX; ++n) { /* the display list, first = frontmost */
     const unsigned at = base + link * 8U, size = v->vram[(at + 2U) & 0xFFFFU];
     const unsigned attr = u16(v->vram, at + 4U), tile = attr & 0x7FFU;
     const int x = (int)(u16(v->vram, at + 6U) & 0x1FFU) - 128, y = (int)(u16(v->vram, at) & 0x3FFU) - 128;
-    const int parked = y + 8 * (int)((size & 3U) + 1U) <= 0 || y >= (int)LINES + 32;
-    if ((attr & 0x8000U) != 0U && tile >= HUD_TILE_FIRST && tile < HUD_TILE_END && parked && x >= 16 && x + 8 * (int)(((size >> 2) & 3U) + 1U) <= 128) list[count++] = at;
+    const int y_end = y + 8 * (int)((size & 3U) + 1U);
+    const int in_rows = (y >= HUD_TOP_FIRST && y_end <= HUD_TOP_END) || (y >= HUD_BOTTOM_FIRST && y_end <= (int)LINES);
+    if ((attr & 0x8000U) != 0U && tile >= HUD_TILE_FIRST && tile < HUD_TILE_END && in_rows && x >= HUD_COL_FIRST && x + 8 * (int)(((size >> 2) & 3U) + 1U) <= HUD_COL_END) {
+      entries[count] = (uint8_t)link;
+      list[count++] = at;
+    }
     link = v->vram[(at + 3U) & 0xFFFFU] & 0x7FU;
-    if (link == 0U) break;
+    if (link == 0U || link >= SAT_MAX) break;
   }
-  if (count == 0U) return 0;
+  if (count == 0U) return 0U;
+  total = count;
   for (unsigned i = 0U; i < (unsigned)sizeof g_hud; ++i) g_hud[i] = 0U;
   while (count-- != 0U) { /* back to front */
     const unsigned at = list[count], size = v->vram[(at + 2U) & 0xFFFFU], attr = u16(v->vram, at + 4U);
-    const int parked_y = (int)(u16(v->vram, at) & 0x3FFU) - 128, y0 = parked_y < 0 ? parked_y + HUD_UP : parked_y - HUD_DOWN;
+    const int y0 = (int)(u16(v->vram, at) & 0x3FFU) - 128;
     const int x0 = (int)(u16(v->vram, at + 6U) & 0x1FFU) - 128 - (int)HUD_PAD;
     const unsigned cw = ((size >> 2) & 3U) + 1U, ch = (size & 3U) + 1U, pal = (attr >> 13) & 3U;
     for (unsigned py = 0U; py < ch * 8U; ++py) {
@@ -630,7 +621,7 @@ static int draw_hud(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *
       }
     }
   }
-  return (int)drew;
+  return drew != 0U ? total : 0U;
 }
 
 /* The chunk 0 / block 0 word the game draws for a blank chunk, and whether that block is wholly blank. */
@@ -659,9 +650,13 @@ static void render(const SegaModHost *host, const SegaCdFeatures *feat) {
   const ScopeEntry *entry = NULL;
   unsigned reason;
   int verified = 0; /* the loaded layout is that of a verified stage file */
-  if ((v->requested & SEGA_GEN_COMPONENT_HUD) != 0U && v->vram != NULL && v->lines != NULL && stage_program(host) && draw_hud(v, vdp)) {
-    (void)api->overlay_fallback(HUD_PAD, 0U); /* without a view (Original, 4:3): the sprites' original columns */
-    (void)api->overlay_bitmap(0, 0, HUD_W, HUD_H, g_hud, HUD_W * 4U);
+  if ((v->requested & SEGA_GEN_COMPONENT_HUD) != 0U && v->vram != NULL && v->lines != NULL && api->size >= sizeof(SegaGenesisRenderApi) && api->suppress_sprites != NULL && stage_program(host)) {
+    uint8_t entries[SAT_MAX];
+    const unsigned count = draw_hud(v, vdp, entries);
+    /* the originals are suppressed only together with their replacement */
+    if (count != 0U && api->overlay_fallback(HUD_PAD, 0U) == SEGA_MOD_OK && /* without a view (Original, 4:3): the sprites' original columns */
+        api->overlay_bitmap(0, 0, HUD_W, HUD_H, g_hud, HUD_W * 4U) == SEGA_MOD_OK)
+      (void)api->suppress_sprites(entries, count);
   }
   if ((v->requested & SEGA_GEN_COMPONENT_SCENERY) == 0U || v->side == 0U) return; /* nothing beside the picture is shown: nothing to answer */
   if (v->work_ram == NULL || v->vram == NULL || v->lines == NULL) {
@@ -700,7 +695,6 @@ static void render(const SegaModHost *host, const SegaCdFeatures *feat) {
 static void phase(void *state, const SegaModHost *host) {
   const SegaCdFeatures *f = (const SegaCdFeatures *)host->platform_features;
   (void)state;
-  if (host->phase == SEGA_MOD_PHASE_FRAME_END) move_hud(host);
   if (host->phase != SEGA_MOD_PHASE_RENDER || f == NULL || f->size < sizeof(SegaCdFeatures) || f->render == NULL || f->frame == NULL || f->vdp == NULL) return;
   render(host, f);
 }

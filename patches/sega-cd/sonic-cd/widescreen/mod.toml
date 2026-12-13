@@ -1,5 +1,5 @@
-# Sonic CD (USA): widescreen stages with the HUD at the left edge (SEG-148-T017). A native ABI 2 minor 7 provider for the Sega CD (product ADR 0358). It presents, and it changes one thing of the game: the y
-# of its own HUD objects (four declared object slots), so that the game's HUD sprites leave the screen's lines and are drawn again at the left edge of the view. No disc edit, no input. Native code is host code:
+# Sonic CD (USA): widescreen stages with the HUD at the left edge (SEG-148-T017). A native ABI 2 minor 7 provider for the Sega CD (product ADR 0358). Presentation only: it writes nothing of the
+# guest; the game's HUD sprites are not drawn in the presented picture (suppress_sprites, product ADR 0360) and are drawn again at the left edge of the view. No disc edit, no input. Native code is host code:
 # the user approves the exact package identity.
 [mod]
 id = "sonic-cd-widescreen"
@@ -24,7 +24,7 @@ native = 2
 minor = 7
 
 [capabilities]
-required = ["frame.vdp", "frame.word_ram", "frame.work_ram", "memory.read.main.word_ram", "memory.read.main.work_ram", "memory.write.main.work_ram", "overlay.rgba", "scenery.words"]
+required = ["frame.vdp", "frame.word_ram", "frame.work_ram", "memory.read.main.word_ram", "overlay.rgba", "scenery.words"]
 
 # frame.word_ram copies ONLY these main Word RAM ranges at every vertical-blank onset (65,044 bytes in all, under the 65,536-byte limit):
 # the stage program's 20-byte program header (scene identification) ...
@@ -40,31 +40,6 @@ space = "main.word_ram"
 offset = 65536
 length = 65024
 access = "read"
-
-# The HUD objects' slots (tile, x, y of each; only y is ever written): score / time / rings (two slots), the lives, the time-travel sign.
-[[memory]]
-space = "main.work_ram"
-offset = 53378
-length = 10
-access = "read-write"
-
-[[memory]]
-space = "main.work_ram"
-offset = 53442
-length = 10
-access = "read-write"
-
-[[memory]]
-space = "main.work_ram"
-offset = 53570
-length = 10
-access = "read-write"
-
-[[memory]]
-space = "main.work_ram"
-offset = 55234
-length = 10
-access = "read-write"
 
 [[source]]
 kind = "native-c11"

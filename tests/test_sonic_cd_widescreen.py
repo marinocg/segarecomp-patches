@@ -25,23 +25,17 @@ HARNESS = r'''
 const SegaModProvider *segarecomp_mod_provider(void **state_out);
 static uint8_t work[65536], word[262144], vram[65536];
 static SegaGenesisFrameLine lines[224];
-static struct { uint32_t off, len; } ranges[8], wranges[8]; static int nranges, nwork, owned = 1, fault;
+static struct { uint32_t off, len; } ranges[8]; static int nranges, owned = 1, fault;
 static SegaModHost host; static SegaCdFeatures features; static SegaGenesisRenderApi api; static SegaGenesisFrameView view; static SegaGenesisVdpHelpers helpers;
-static int hud_range(uint32_t off, uint32_t w) { uint32_t i; for (i = 0; i < (uint32_t)nwork; ++i) if (off >= wranges[i].off && off + w <= wranges[i].off + wranges[i].len) return 1; return 0; }
 static int mread(uint32_t space, uint32_t off, uint32_t w, uint32_t *v) {
   uint32_t i, x = 0; int ok = 0;
-  if (space == SEGA_SCD_SPACE_MAIN_WORK_RAM) {   /* live reads: only the declared work RAM ranges */
-    if (w != 2U || !hud_range(off, w)) { fault = 1; printf("FAULT undeclared work %x\n", off); return SEGA_MOD_E_RANGE; }
-    *v = ((uint32_t)work[off] << 8) | work[off + 1U]; return SEGA_MOD_OK; }
   if (space != SEGA_SCD_SPACE_MAIN_WORD_RAM || (w != 1U && w != 2U && w != 4U) || (w > 1U && (off & 1U) != 0U)) { fault = 1; printf("FAULT read %u %x %u\n", space, off, w); return SEGA_MOD_E_RANGE; }
   for (i = 0; i < (uint32_t)nranges; ++i) if (off >= ranges[i].off && off + w <= ranges[i].off + ranges[i].len) ok = 1;
   if (!ok) { fault = 1; printf("FAULT undeclared %x %u\n", off, w); return SEGA_MOD_E_RANGE; }
   if (!owned) return SEGA_MOD_E_NOT_OWNER;
   for (i = 0; i < w; ++i) x = (x << 8) | word[off + i];
   *v = x; return SEGA_MOD_OK; }
-static int mwrite(uint32_t space, uint32_t off, uint32_t w, uint32_t v) {
-  if (space != SEGA_SCD_SPACE_MAIN_WORK_RAM || w != 2U || host.phase != SEGA_MOD_PHASE_FRAME_END || !hud_range(off, w)) { fault = 1; printf("FAULT write\n"); return SEGA_MOD_E_READONLY; }
-  printf("write %u %u\n", off, v); return SEGA_MOD_OK; }
+static int mwrite(uint32_t space, uint32_t off, uint32_t w, uint32_t v) { (void)space; (void)off; (void)w; (void)v; fault = 1; printf("FAULT write\n"); return SEGA_MOD_E_READONLY; }
 static int a_scene(const char *id, uint32_t n) { printf("scene %.*s\n", (int)n, id); return 0; }
 static int a_window(uint32_t plane, int32_t x0, int32_t y0, uint32_t cols, uint32_t rows, const uint16_t *w) {
   uint32_t i; if (cols == 0 || rows == 0 || cols > 128 || rows > 64 || cols * rows > 4096 || plane > 1) { printf("FAULT window\n"); return SEGA_MOD_E_RANGE; }
@@ -62,6 +56,9 @@ static int h_vscroll(const uint8_t s[80], const uint16_t r[24], unsigned plane, 
   unsigned at = ((r[11] & 4U) != 0U ? (col / 2U) * 4U : 0U) + plane * 2U; *out = (int32_t)((((unsigned)s[at] << 8) | s[at + 1U]) & 0x3FFU); return 0; }
 static int h_percol(const uint16_t r[24]) { return (r[11] & 4U) != 0U; }
 static int h_rgb(const uint8_t c[128], unsigned i, uint8_t rgb[3]) { rgb[0] = c[2U * i]; rgb[1] = c[2U * i + 1U]; rgb[2] = (uint8_t)i; return 0; }
+static int a_suppress(const uint8_t *e, uint32_t n) {
+  uint32_t i; if (e == NULL || n == 0 || n > SEGA_GEN_SUPPRESS_SPRITES_MAX) { printf("FAULT suppress\n"); return SEGA_MOD_E_RANGE; }
+  printf("suppress"); for (i = 0; i < n; ++i) { if (e[i] >= SEGA_GEN_SUPPRESS_SPRITES_MAX) { printf("FAULT suppress\n"); return SEGA_MOD_E_RANGE; } printf(" %u", e[i]); } printf("\n"); return 0; }
 static int a_fallback(uint32_t x, uint32_t y) { printf("fallback %u %u\n", x, y); return 0; }
 static int a_bitmap(int32_t x, int32_t y, uint32_t w, uint32_t h, const uint8_t *p, uint32_t stride) {
   uint32_t i, j; if (w == 0 || w > 128 || h == 0 || h > 256 || stride < 4U * w) { printf("FAULT bitmap\n"); return SEGA_MOD_E_RANGE; }
@@ -78,7 +75,7 @@ int main(int argc, char **argv) {
   host.size = sizeof host; host.abi_major = 2; host.abi_minor = 7; host.platform = SEGA_MOD_PLATFORM; host.platform_features = &features; host.platform_features_size = sizeof features;
   host.read = mread; host.write = mwrite; host.phase = SEGA_MOD_PHASE_RENDER;
   features.size = sizeof features; features.work_ram_bytes = 65536; features.word_ram_bytes = 262144; features.render = &api; features.frame = &view; features.vdp = &helpers;
-  api.size = sizeof api; api.scene = a_scene; api.scenery_window = a_window; api.scenery_row_origin = a_origin; api.decline = a_decline; api.overlay_fallback = a_fallback; api.overlay_bitmap = a_bitmap; api.view_left = a_left; api.scenery_generic_rows = a_generic;
+  api.size = sizeof api; api.scene = a_scene; api.scenery_window = a_window; api.scenery_row_origin = a_origin; api.decline = a_decline; api.overlay_fallback = a_fallback; api.overlay_bitmap = a_bitmap; api.view_left = a_left; api.scenery_generic_rows = a_generic; api.suppress_sprites = a_suppress;
   helpers.size = sizeof helpers; helpers.read_hscroll = h_hscroll; helpers.read_vscroll = h_vscroll; helpers.vscroll_is_per_column = h_percol; helpers.cram_rgb = h_rgb;
   view.size = sizeof view; view.width = 320; view.height = 224; view.side = 53; view.requested = SEGA_GEN_COMPONENT_SCENERY; view.work_ram = work; view.flags = SEGA_GEN_FRAME_VRAM_FRAME_START;
   view.vram = vram; view.lines = lines; view.line_count = 224;
@@ -87,7 +84,6 @@ int main(int argc, char **argv) {
     while (fgets(line, sizeof line, f)) {
       unsigned a, b;
       if (sscanf(line, "range %u %u", &a, &b) == 2 && nranges < 8) { ranges[nranges].off = a; ranges[nranges].len = b; ++nranges; }
-      else if (sscanf(line, "work %u %u", &a, &b) == 2 && nwork < 8) { wranges[nwork].off = a; wranges[nwork].len = b; ++nwork; }
       else if (sscanf(line, "side %u", &a) == 1) view.side = a;
       else if (sscanf(line, "requested %u", &a) == 1) view.requested = a;
       else if (sscanf(line, "owned %u", &a) == 1) owned = (int)a;
@@ -217,8 +213,7 @@ ENTRY = 1   # ppz1-present: the fabricated stage's default state (zone 0, act 0,
 
 def ranges():
     m = tomllib.loads((PROJECT / "mod.toml").read_text())
-    return [f"range {x['offset']} {x['length']}" for x in m["memory"] if x["space"] == "main.word_ram" and x["access"] == "read"] + [
-        f"work {x['offset']} {x['length']}" for x in m["memory"] if x["space"] == "main.work_ram" and x["access"] == "read-write"]
+    return [f"range {x['offset']} {x['length']}" for x in m["memory"] if x["space"] == "main.word_ram" and x["access"] == "read"]
 
 
 @unittest.skipUnless(SDK and tomllib is not None, "set SEGARECOMP_SDK_DIR to the product's platforms directory (and use Python 3.11+)")
@@ -682,48 +677,46 @@ class Provider(unittest.TestCase):
         s = Stage(); self.sprites(s, entries); self.art(s, 0x568, 4, 3); self.art(s, 0x56C, 4, 5); return s
 
     def test_the_hud_sprites_are_drawn_at_their_original_columns_from_the_view_edge(self):
-        s = self.hud_stage([(144, -120, 2, 2, 0x8568), (152, -120, 1, 1, 0xA56C)])   # parked 128 lines up; the second lies under the first
-        px = self.hud(self.run_stage(s, ["side 53", "requested 3"]))
+        s = self.hud_stage([(144, 8, 2, 2, 0x8568), (152, 8, 1, 1, 0xA56C)])   # the second lies under the first
+        out = self.run_stage(s, ["side 53", "requested 3"])
+        px = self.hud(out)
         self.assertEqual(sorted(px), [(x, y) for x in range(8, 24) for y in range(8, 24)])
         self.assertEqual(set(v[2] for v in px.values()), {3}, "the first sprite of the list is in front")
         self.assertEqual(px[(8, 9)], ((9 + 6) & 0xFF, (9 + 7) & 0xFF, 3), "that line's own palette")
-        px = self.hud(self.run_stage(self.hud_stage([(180, 264, 2, 2, 0xA568)]), ["side 53", "requested 3"]))
+        self.assertIn("suppress 0 1", out, "exactly the drawn entries are not drawn in the picture")
+        px = self.hud(self.run_stage(self.hud_stage([(180, 200, 2, 2, 0xA568)]), ["side 53", "requested 3"]))
         self.assertEqual((min(px), set(v[2] for v in px.values())), ((44, 200), {16 + 3}))
 
-    def test_only_parked_high_priority_hud_art_is_the_hud(self):
-        """In the picture, partly in it, just below it (where the game may still build a level sprite), or beside the HUD's columns: not the HUD."""
-        for x, y, attr in ((144, 8, 0x8568), (144, -10, 0x8568), (144, 224, 0x8568), (248, -120, 0x8568), (136, -120, 0x8568), (144, -120, 0x0568), (144, -120, 0x8567), (144, -120, 0x85E8)):
-            s = self.hud_stage([(x, y, 2, 2, attr)])
-            self.assertIsNone(self.hud(self.run_stage(s, ["side 53", "requested 3"])), (x, y, hex(attr)))
+    def test_the_suppressed_entries_are_the_hud_entries_of_the_list(self):
+        """Entry numbers are table positions (the link order), not list positions; other sprites are never named."""
+        s = Stage(); self.art(s, 0x568, 4, 3)
+        self.sprites(s, [(300, 100, 2, 2, 0x8100), (144, 8, 2, 2, 0x8568), (200, 120, 1, 1, 0x8568), (144, 200, 2, 2, 0x8568)])
+        self.assertIn("suppress 1 3", self.run_stage(s, ["side 53", "requested 3"]))
+
+    def test_only_high_priority_hud_art_inside_a_hud_area_is_the_hud(self):
+        """In the middle of the picture, above or across an area's edge, or beside the HUD's columns, without priority or with other art: not the HUD, nothing suppressed."""
+        for x, y, attr in ((144, 100, 0x8568), (144, 0, 0x8568), (144, 48, 0x8568), (144, 184, 0x8568), (144, 216, 0x8568), (144, -120, 0x8568), (248, 8, 0x8568), (136, 8, 0x8568),
+                           (144, 8, 0x0568), (144, 8, 0x8567), (144, 8, 0x85E8)):
+            out = self.run_stage(self.hud_stage([(x, y, 2, 2, attr)]), ["side 53", "requested 3"])
+            self.assertIsNone(self.hud(out), (x, y, hex(attr)))
+            self.assertFalse([l for l in out if l.startswith("suppress")], (x, y, hex(attr)))
+
+    def test_nothing_is_suppressed_without_a_drawn_replacement(self):
+        for mutate, params in ((lambda s: s.vram.__setitem__(slice(0x568 * 32, 0x56C * 32), bytes(128)), ["side 53", "requested 3"]),   # blank art: nothing drawn
+                               (lambda s: None, ["side 53"]),   # the HUD not asked for
+                               (lambda s: s.word.__setitem__(9, s.word[9] ^ 0x10), ["side 53", "requested 3"])):   # no stage program
+            s = self.hud_stage([(144, 8, 2, 2, 0x8568)]); mutate(s)
+            out = self.run_stage(s, params)
+            self.assertFalse([l for l in out if l.startswith(("suppress", "bitmap"))], params)
 
     def test_the_hud_does_not_depend_on_the_scenery_or_a_view(self):
-        entries = [(144, -120, 2, 2, 0x8568)]
+        entries = [(144, 8, 2, 2, 0x8568)]
         for params, mutate in ((["side 53", "requested 3"], lambda s: s.w16(s.work, WK_DEMO, 1)), (["side 53", "requested 3"], lambda s: s.work.__setitem__(WK_MODE, 0x80)),
                                (["side 0", "requested 3"], lambda s: None), (["side 53", "requested 1"], lambda s: None)):
             s = self.hud_stage(entries); mutate(s)
-            self.assertEqual(len(self.hud(self.run_stage(s, params))), 256, params)
-        self.assertIsNone(self.hud(self.run_stage(self.hud_stage(entries), ["side 53"])), "not asked for")
-        s = self.hud_stage(entries); s.word[9] ^= 0x10   # no stage program
-        self.assertIsNone(self.hud(self.run_stage(s, ["side 53", "requested 3"])))
-
-    HUD_OBJECTS = ((0xD080, 0x8568, 0x90, 0x88), (0xD0C0, 0x8568, 0x90, 0x148), (0xD140, 0x8568, 0x90, 0x88), (0xD7C0, 0x85A8, 0xC4, 0x152))
-
-    PARKED = {0x88: 0x08, 0x148: 0x188, 0x152: 0x192}
-
-    def test_the_hud_objects_are_moved_off_the_screen_and_nothing_else_is_written(self):
-        s = Stage()
-        for slot, tile, x, y in self.HUD_OBJECTS:
-            for off, v in ((2, tile), (8, x), (10, y)): s.w16(s.work, slot + off, v)
-        out = self.run_stage(s, ["side 53"])
-        self.assertEqual([l for l in out if l.startswith("write")], [f"write {slot + 10} {self.PARKED[y]}" for slot, _, _, y in self.HUD_OBJECTS])
-        s.w16(s.work, 0xD140 + 2, 0xA568); s.w16(s.work, 0xD140 + 8, 0x90); s.w16(s.work, 0xD140 + 10, 0x88)   # the flashing rings row: another palette, the same object
-        self.assertIn(f"write {0xD140 + 10} 8", self.run_stage(s, ["side 53"]))
-        for slot, tile, x, y in self.HUD_OBJECTS:
-            for off, v in ((2, tile ^ 1), (10, self.PARKED[y]), (8, x + 1), (10, y + 1)):   # another tile (not a HUD object), already moved, another position
-                s = Stage()
-                for o, w in ((2, tile), (8, x), (10, y)): s.w16(s.work, slot + o, w)
-                s.w16(s.work, slot + off, v)
-                self.assertEqual([l for l in self.run_stage(s, ["side 53"]) if l.startswith("write")], [], (hex(slot), off, v))
+            out = self.run_stage(s, params)
+            self.assertEqual(len(self.hud(out)), 256, params)
+            self.assertIn("suppress 0", out, params)
 
     def test_a_picture_outside_the_level_declines_the_scenery(self):
         """A picture reaching beyond the 64th chunk has cells with no level data: the identity check already refuses it."""
@@ -738,8 +731,8 @@ class Provider(unittest.TestCase):
         self.assertEqual(m["target"], {"platform": "sega-cd", "disc_identity": "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92"})
         self.assertEqual(m["bios"]["requirement"], "digest")
         self.assertEqual((m["abi"]["native"], m["abi"]["minor"]), (2, 7))
-        self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.vdp", "frame.word_ram", "frame.work_ram", "memory.read.main.word_ram", "memory.read.main.work_ram", "memory.write.main.work_ram", "overlay.rgba", "scenery.words"])
-        self.assertEqual([(x["offset"], x["length"], x["access"]) for x in m["memory"] if x["space"] == "main.work_ram"], [(slot + 2, 10, "read-write") for slot, *_ in self.HUD_OBJECTS])
+        self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.vdp", "frame.word_ram", "frame.work_ram", "memory.read.main.word_ram", "overlay.rgba", "scenery.words"], "no write capability")
+        self.assertEqual([x for x in m["memory"] if x["space"] != "main.word_ram" or x["access"] != "read"], [], "no live guest memory beyond the two read ranges")
         self.assertEqual([x["kind"] for x in m["source"]], ["native-c11"], "no disc edit")
         mem = [(x["space"], x["offset"], x["length"], x["access"]) for x in m["memory"] if x["space"] == "main.word_ram"]
         self.assertEqual(mem, [("main.word_ram", 0, 20, "read"), ("main.word_ram", 0x10000, 127 * 0x200, "read")])
