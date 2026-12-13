@@ -11,6 +11,8 @@
 | Product | product ADRs 0328, 0361 (main-CPU code patches of file-first stage files), 0358 and 0360. **`sega-cd build` accepts at most 64 `--file-first-witness` / `--file-first-bind` files and this package patches 73, so `mod disc-build` of the current product refuses it** (`E_DISC_BUILD`). It was verified with a locally built CLI whose limit is raised to 128 and no other change |
 | Scope | the 70 stage program files and the 3 demo files; presentation scope as in the presentation-only package |
 
+The provider (`src/provider.c`) is native code: it is executable host code and is not sandboxed. The package also patches the game's own stage code.
+
 ## What is patched
 
 The patches are applied by `segarecomp mod disc-build` to a patched **copy** of your own disc; nothing of the disc is stored in this repository (each edit records the SHA-256 of the bytes it replaces, and each payload holds only new instruction bytes, plus the displacement of the shortened branch).
