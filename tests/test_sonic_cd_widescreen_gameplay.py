@@ -1,5 +1,5 @@
-"""Sonic CD widescreen with margin objects (patches/sega-cd/sonic-cd/widescreen-gameplay): what the repository itself promises, with no disc, BIOS or game data. The presentation is the provider of
-../widescreen byte for byte (its behaviour is tested in test_sonic_cd_widescreen.py), the manifest is the presentation package's plus disc code patches, the committed BPS deltas carry only the new
+"""Sonic CD widescreen with margin objects (patches/sega-cd/sonic-cd/widescreen-gameplay): what the repository itself promises, with no disc, BIOS or game data. The provider is the one of
+../widescreen with the single variant line generated (its behaviour, the variant's included, is tested in test_sonic_cd_widescreen.py), the manifest is the presentation package's plus disc code patches, the committed BPS deltas carry only the new
 instruction bytes, and the generator is run on a FABRICATED disc (pseudo-random file content with fabricated routine windows whose digests replace the real ones)."""
 import hashlib, pathlib, random, shutil, struct, sys, tempfile, unittest
 try: import tomllib
@@ -30,8 +30,18 @@ class Committed(unittest.TestCase):
         self.base = tomllib.loads((BASE / "mod.toml").read_text()); self.mod = tomllib.loads((PROJECT / "mod.toml").read_text())
         self.disc = [s for s in self.mod["source"] if s["kind"] == "disc-extent-edit"]
 
-    def test_presentation_is_the_widescreen_packages(self):
-        self.assertEqual((PROJECT / "src/provider.c").read_bytes(), (BASE / "src/provider.c").read_bytes())
+    def test_provider_is_the_widescreen_packages_with_the_one_generated_line(self):
+        base, mine = (BASE / "src/provider.c").read_text().splitlines(), (PROJECT / "src/provider.c").read_text().splitlines()
+        self.assertEqual(len(base), len(mine))
+        self.assertEqual([(a, b) for a, b in zip(base, mine) if a != b], [("#define SCD_OBJECT_COLUMNS 0", f"#define SCD_OBJECT_COLUMNS {gen.MARGIN}")])
+        self.assertEqual((PROJECT / "src/provider.c").read_bytes(), gen.provider_variant((BASE / "src/provider.c").read_bytes()))
+        self.assertEqual(gen.main(["--provider", "--check"]), 0)
+
+    def test_the_variant_line_must_be_single(self):
+        for text in (b"int x;\n", gen.VARIANT_LINE.encode() * 2):
+            with self.assertRaises(SystemExit): gen.provider_variant(text)
+
+    def test_the_manifest_is_the_widescreen_packages(self):
         for k in ("target", "bios", "abi", "capabilities", "memory", "geometry", "scene"): self.assertEqual(self.mod[k], self.base[k], k)
         self.assertEqual([s for s in self.mod["source"] if s["kind"] != "disc-extent-edit"], self.base["source"])
         self.assertNotEqual(self.mod["mod"]["id"], self.base["mod"]["id"])
@@ -134,6 +144,7 @@ class Generator(unittest.TestCase):
     @unittest.skipIf(tomllib is None, "Python 3.11+ (tomllib)")
     def test_edits_keep_the_disc_and_add_only_new_bytes(self):
         out = self.generate(); toml = out.pop("mod.toml").decode()
+        self.assertEqual(out.pop("src/provider.c"), gen.provider_variant((BASE / "src/provider.c").read_bytes()))
         self.assertNotIn("old", toml)
         src = tomllib.loads(toml)["source"]
         self.assertEqual(len(src), 72); self.assertEqual(sorted(out), sorted(s["path"] for s in src))

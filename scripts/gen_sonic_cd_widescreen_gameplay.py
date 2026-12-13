@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Generates the disc code patches (disc/*.bps and the [[source]] entries of mod.toml) of patches/sega-cd/sonic-cd/widescreen-gameplay from YOUR disc.
+"""Generates the disc code patches (disc/*.bps and the [[source]] entries of mod.toml) of patches/sega-cd/sonic-cd/widescreen-gameplay from YOUR disc,
+and its provider (src/provider.c) from the presentation-only package's.
 
-  gen_sonic_cd_widescreen_gameplay.py --cue <disc.cue>           (re)write disc/*.bps and the generated part of mod.toml
+  gen_sonic_cd_widescreen_gameplay.py --cue <disc.cue>           (re)write disc/*.bps, the generated part of mod.toml and src/provider.c
   gen_sonic_cd_widescreen_gameplay.py --cue <disc.cue> --check   fail when the committed files differ from what this disc yields
+  gen_sonic_cd_widescreen_gameplay.py --provider [--check]       the same for src/provider.c alone (no disc needed)
+
+The provider is ../widescreen/src/provider.c with ONE line changed: SCD_OBJECT_COLUMNS becomes MARGIN, so no scenery is shown beyond the columns the patched game draws objects in.
 
 The disc is only read. Nothing of it is stored: the routines are found by the SHA-256 of whole routine windows, each edit records the digest of the range it replaces,
 and each payload is a BPS1 delta that keeps the range's unchanged bytes (SourceRead) and carries only new instruction bytes (the one value carried over is the branch
@@ -23,6 +27,8 @@ import argparse, hashlib, pathlib, re, struct, sys, zlib
 PROJECT = pathlib.Path(__file__).resolve().parent.parent / "patches" / "sega-cd" / "sonic-cd" / "widescreen-gameplay"
 MARKER = "# BEGIN GENERATED (scripts/gen_sonic_cd_widescreen_gameplay.py; do not edit below this line)"
 MARGIN = 53                      # the 16:9 margin: (426 - 320) / 2 columns
+BASE_PROVIDER = PROJECT.parent / "widescreen" / "src" / "provider.c"
+VARIANT_LINE = "#define SCD_OBJECT_COLUMNS 0\n"   # in BASE_PROVIDER, exactly once
 LOAD_BASE = 0x200000             # a stage program file is loaded at the start of Word RAM
 STAGE = re.compile(r"/R[1-8][1-3][A-D]__\.MMD;1")
 SECOND_TEST_FILES = {"/R53C__.MMD;1", "/R53D__.MMD;1"}
@@ -33,6 +39,13 @@ SPRITE_CAVE = 2                  # the unused block, within the sprite window: 2
 SPRITE_SITES = (162, 240, 310, 394)   # the 10 bytes `andi.w #$1FF,d0; bne; addq.w #1,d0; move.w d0,(a2)+` of each variant, within the sprite window
 # x in d0, the entry's Y word at -6(a2): in [0, 512) store it (0 as 1); else set the entry's Y to 0 and store it all the same (the VDP reads 9 bits; Y 0 is above the picture)
 CAVE = bytes.fromhex("0c400200" "6408" "4a40" "670a" "34c0" "4e75" "426afffa" "60f6" "5240" "60f2")
+
+
+def provider_variant(base):
+    """The gameplay package's provider (bytes) from the presentation-only package's (bytes)."""
+    line = VARIANT_LINE.encode()
+    if base.count(line) != 1: raise SystemExit("the provider source has no single variant line")
+    return base.replace(line, f"#define SCD_OBJECT_COLUMNS {MARGIN}\n".encode())
 
 
 def draw_runs(branch):
@@ -155,18 +168,21 @@ def generate(cue, project=PROJECT, header=None):
         out += (f'\n[[source]]\nkind = "disc-extent-edit"\npath = "{path}"\ntarget = 0\niso_file = "{name}"\nstart = {start}\nlength = {length}\n'
                 f'original_sha256 = "{digest}"\nreplacement = "bps"\ncode_cpu = "main"\nload_address = "0x{LOAD_BASE + start:06x}"\n')
     files["mod.toml"] = out.encode("utf-8")
+    files["src/provider.c"] = provider_variant(BASE_PROVIDER.read_bytes())
     return files
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("--cue", required=True); ap.add_argument("--check", action="store_true"); a = ap.parse_args(argv)
-    files = generate(a.cue)
+    ap = argparse.ArgumentParser(); what = ap.add_mutually_exclusive_group(required=True); what.add_argument("--cue"); what.add_argument("--provider", action="store_true")
+    ap.add_argument("--check", action="store_true"); a = ap.parse_args(argv)
+    files = {"src/provider.c": provider_variant(BASE_PROVIDER.read_bytes())} if a.provider else generate(a.cue)
     if a.check:
         bad = [n for n, b in files.items() if not (PROJECT / n).is_file() or (PROJECT / n).read_bytes() != b]
-        bad += sorted(f"disc/{f.name}" for f in (PROJECT / "disc").glob("*") if f"disc/{f.name}" not in files)
+        if a.cue: bad += sorted(f"disc/{f.name}" for f in (PROJECT / "disc").glob("*") if f"disc/{f.name}" not in files)
         for n in bad: print("differs:", n, file=sys.stderr)
         print("ok" if not bad else f"{len(bad)} file(s) differ"); return 1 if bad else 0
-    for stale in (PROJECT / "disc").glob("*"): stale.unlink()
+    if a.cue:
+        for stale in (PROJECT / "disc").glob("*"): stale.unlink()
     for n, b in files.items():
         (PROJECT / n).parent.mkdir(parents=True, exist_ok=True); (PROJECT / n).write_bytes(b)
     print(f"wrote {len(files)} files under {PROJECT}")

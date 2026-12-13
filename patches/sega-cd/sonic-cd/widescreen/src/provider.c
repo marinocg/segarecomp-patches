@@ -28,9 +28,15 @@
  *
  * Placement: the picture is centred, except when the level ends closer to the picture than the margin (the camera near the first column or near the end of the 64th chunk): there is no
  * level to show beyond that end, so the picture is placed off centre (view_left, ADR 0315) and the same total of columns is shown with fewer on that side and more on the other. A
- * declined frame declares no placement and is shown centred. A native provider is trusted code compiled into the program; it is not sandboxed. Strict C11, SDK headers only.
+ * declined frame declares no placement and is shown centred. In the variant for the package that patches the game to draw objects in the margins (SCD_OBJECT_COLUMNS), no scenery is ever
+ * shown beyond the columns those objects cover: the placement stays inside them and a side with no level beyond its end shows the game's own empty cell there. A native provider is trusted code compiled into the program; it is not sandboxed. Strict C11, SDK headers only.
  */
 #include <segarecomp_mod_scd.h>
+
+/* The ONE difference between the two packages that ship this source. 0: the game is not patched (presentation-only package, ../widescreen): the view follows the level's ends. Above 0: the
+ * columns on each side of the picture in which the patched game draws objects (../widescreen-gameplay, whose copy of this file scripts/gen_sonic_cd_widescreen_gameplay.py writes from this one
+ * by changing this line only; do not edit that copy): no scenery is shown beyond them. */
+#define SCD_OBJECT_COLUMNS 0
 
 /* ---- main work RAM (offsets into the 64 KiB copy; identical in every ordinary stage program of this disc) */
 #define WK_BLOCKS 0x2000U          /* 16 x 16 blocks: 8 bytes each (four name-table words TL TR BL BR), at most 1024 */
@@ -322,7 +328,9 @@ static unsigned identity_check(const Frame *f, const SegaGenesisFrameView *v) {
 }
 
 /* The columns shown left of the picture for this frame: `side` (centred) unless the level ends closer than that, then what the level has there, the rest of the 2 * side going to the
- * other end. -1 when the level cannot fill the view at all. The host applies one placement to all lines: the line nearest to each end bounds it. */
+ * other end. -1 when the level cannot fill the view at all. The host applies one placement to all lines: the line nearest to each end bounds it.
+ * With SCD_OBJECT_COLUMNS, neither side may exceed it: the placement moves off centre only as far as that allows (not at all at a margin of that width), so a side can reach beyond the level's
+ * end (build_windows shows nothing there); -1 for a margin wider than it. */
 static int place_view(const Frame *f, int side) {
   int lo = f->off[0], hi = f->off[0], left = side, room_right;
   for (unsigned l = 1U; l < LINES; ++l) {
@@ -332,7 +340,15 @@ static int place_view(const Frame *f, int side) {
   room_right = WORLD_W - (hi + WIDTH);
   if (lo < left) left = lo;
   else if (room_right < side) left = 2 * side - room_right;
+#if SCD_OBJECT_COLUMNS > 0
+  if (side > SCD_OBJECT_COLUMNS || lo < 0 || room_right < 0) return -1;
+  if (left > SCD_OBJECT_COLUMNS) left = SCD_OBJECT_COLUMNS;
+  if (left < 2 * side - SCD_OBJECT_COLUMNS) left = 2 * side - SCD_OBJECT_COLUMNS;
+  if (left < 0) left = 0;
+  if (left > 2 * side) left = 2 * side;
+#else
   if (lo < 0 || room_right < 0 || left < 0 || left > 2 * side || left > lo || 2 * side - left > room_right) return -1;
+#endif
   return left;
 }
 
@@ -365,6 +381,9 @@ static unsigned build_windows(const Frame *f, const SegaGenesisRenderApi *api, u
         int w, blank;
         if (g_asked[s][idx] != 0U) continue;
         w = world_cell(f, 0U, c, rmin + r + wshift, &blank);
+#if SCD_OBJECT_COLUMNS > 0
+        if ((c < 0 || c >= WORLD_W / 8) && f->blank_ok) w = (int)f->blank_word; /* beyond the level's end there is nothing: the cell the game draws for an empty chunk */
+#endif
         if (w < 0) return REASON_BAD_STATE; /* a cell that cannot be derived unambiguously: no scenery this frame */
         g_words[s][idx] = (uint16_t)w;
         g_asked[s][idx] = 1U;

@@ -13,6 +13,8 @@ except ImportError: tomllib = None
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PROJECT = ROOT / "patches/sega-cd/sonic-cd/widescreen"
+GAMEPLAY = ROOT / "patches/sega-cd/sonic-cd/widescreen-gameplay"   # ships the generated variant of the same provider (SCD_OBJECT_COLUMNS 53)
+COVER = 53
 SDK, CC = os.environ.get("SEGARECOMP_SDK_DIR"), os.environ.get("SEGARECOMP_CC", "cc")
 if os.environ.get("SEGARECOMP_REQUIRE_EXEC") == "1" and (not SDK or tomllib is None):
     raise RuntimeError("SEGARECOMP_REQUIRE_EXEC=1 but SEGARECOMP_SDK_DIR is not set or Python lacks tomllib: the Sonic CD tests would be skipped")
@@ -229,8 +231,10 @@ class Provider(unittest.TestCase):
         cls.scope = scope()
         variants = [("t", ["-DSCD_TEST_ENTRY=%d" % ENTRY, "-DSCD_TEST_FP=0x%08XU" % cls.fp]), ("shipped", [])]
         variants += [(f"e{i}", ["-DSCD_TEST_ENTRY=%d" % i, "-DSCD_TEST_FP=0x%08XU" % cls.fp]) for i in range(len(cls.scope))]
+        sources = {"g": GAMEPLAY, "g-shipped": GAMEPLAY}
+        variants += [("g", variants[0][1]), ("g-shipped", [])]
         for name, extra in variants:
-            r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", "-Wconversion", *defs, *extra, *inc, "-c", "-o", str(cls.tmp / f"{name}.o"), str(PROJECT / "src/provider.c")], capture_output=True, text=True)
+            r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", "-Wconversion", *defs, *extra, *inc, "-c", "-o", str(cls.tmp / f"{name}.o"), str(sources.get(name, PROJECT) / "src/provider.c")], capture_output=True, text=True)
             if r.returncode != 0: raise AssertionError("the provider does not compile as strict C11:\n" + r.stderr)
             r = subprocess.run([CC, "-std=c11", *defs, *inc, "-o", str(cls.tmp / name), str(cls.tmp / "harness.c"), str(cls.tmp / f"{name}.o")], capture_output=True, text=True)
             if r.returncode != 0: raise AssertionError("the harness does not build:\n" + r.stderr)
@@ -266,11 +270,16 @@ class Provider(unittest.TestCase):
         self.assertEqual(placed, [] if left == side else [(left, side)], "a placement is declared exactly when the level ends inside the margin")
         return left, 2 * side - left
 
-    def assert_served(self, stage, side=53, exe="t", token="ppz1-present"):
-        """Every off-picture plane A pixel the host asks is answered by a window with the independently expected word."""
+    def assert_served(self, stage, side=53, exe="t", token="ppz1-present", placed=None):
+        """Every off-picture plane A pixel the host asks is answered by a window with the independently expected word. `placed` (the gameplay variant) = the columns left of the picture it
+        must choose; beyond the level's end it then expects block 0's blank cell."""
         out = self.run_stage(stage, [f"side {side}"], exe)
         wins, origin, scene, declines = self.parse(out)
-        left, right = self.placement(out, stage, side)
+        if placed is None:
+            left, right = self.placement(out, stage, side)
+        else:
+            left, right = placed, 2 * side - placed
+            self.assertEqual([l for l in out if l.startswith("view_left")], [] if placed == side else [f"view_left {placed} {side}"])
         self.assertIn(scene, ([token], [token + "-approx"]))
         self.assertEqual(declines, [])
         wins = [w for w in wins if w[0] == 0]
@@ -285,7 +294,9 @@ class Provider(unittest.TestCase):
                 self.assertTrue(hit, (l, x, col, row))
                 w = hit[0]; got = w[5][(row - w[2]) * w[3] + (col - w[1])]
                 expect = stage.cell(x + stage.hs[l], l + stage.vs[l])
-                self.assertIsNotNone(expect)
+                if expect is None:
+                    self.assertIsNotNone(placed, "the presentation variant never asks beyond the level")
+                    expect = (stage.r16(stage.work, WK_BLOCKS) & ~0x1800, True)
                 self.assertEqual(got, expect[0], (l, x))
                 checked += 1
         self.assertEqual(checked, 224 * 2 * side)
@@ -675,6 +686,38 @@ class Provider(unittest.TestCase):
         for cx in (0, 1, 7, 30, 52, 53, 54, 16384 - 320 - 54, 16384 - 320 - 53, 16384 - 320 - 20, 16384 - 320 - 1, 16384 - 320):
             with self.subTest(cx=cx): self.assert_served(Stage(cx, 600, ram_dx=0, ram_dy=0))
         self.assert_served(Stage(3, 600, ram_dx=0, ram_dy=0), side=120)
+
+    # ---- the gameplay package's variant: no scenery beyond the columns its patched game draws objects in
+    def test_the_gameplay_variant_stays_centred_at_the_ends_of_the_level(self):
+        """At the 16:9 margin the view never moves: both sides are within object coverage, and beyond the level's end the answer is the game's own empty cell."""
+        ends = (0, 1, 7, 30, 52, 53, 54, 16384 - 320 - 53, 16384 - 320 - 20, 16384 - 320)
+        for cx in ends:
+            with self.subTest(cx=cx): self.assert_served(Stage(cx, 600, ram_dx=0, ram_dy=0), exe="g", placed=53)
+
+    def test_the_gameplay_variant_moves_the_view_only_within_object_coverage(self):
+        for side, cx, left in ((8, 0, 0), (8, 3, 3), (40, 0, 80 - COVER), (40, 35, 35), (40, 16384 - 320, COVER), (27, 0, 1), (53, 0, 53)):
+            with self.subTest(side=side, cx=cx):
+                self.assertLessEqual(max(left, 2 * side - left), COVER)
+                self.assert_served(Stage(cx, 600, ram_dx=0, ram_dy=0), side=side, exe="g", placed=left)
+
+    def test_the_gameplay_variant_refuses_a_margin_wider_than_object_coverage(self):
+        for side in (54, 120):
+            with self.subTest(side=side): self.assertEqual(self.declined(Stage(), [f"side {side}"], "g"), [(2, 3)])
+
+    def test_the_gameplay_variant_needs_a_derivable_empty_cell_beyond_the_level(self):
+        s = Stage(0, 600, ram_dx=0, ram_dy=0); s.vram[5] = 0x11   # pattern 0 is not blank; the picture itself shows no blank chunk
+        self.assertEqual(self.declined(s, exe="g"), [(2, 3)])
+
+    def test_the_gameplay_variant_answers_the_background_at_the_start_of_the_level(self):
+        s = Stage(0, 600, ram_dx=0, ram_dy=0); s.background((0, 0, 0), 300, lambda b: 0)
+        out = self.run_stage(s, ["side 53"], "g")
+        wins, _, scene, declines = self.parse(out)
+        self.assertEqual(({w[0] for w in wins}, scene, declines), ({0, 1}, ["ppz1-present-approx"], []))
+        self.assertFalse([l for l in out if l.startswith("view_left")])
+
+    def test_the_variants_answer_alike_away_from_the_level_ends(self):
+        for s in (Stage(), Stage(cx=3500), Stage(53, 600, ram_dx=0, ram_dy=0)):
+            self.assertEqual(self.run_stage(s, ["side 53"], "g"), self.run_stage(s, ["side 53"]))
 
     def test_a_background_at_the_start_of_the_level_follows_the_placement(self):
         for cx in (0, 20, 16384 - 340):
