@@ -80,6 +80,44 @@ class Layout(unittest.TestCase):
     def test_duplicate_identity_between_a_mod_and_a_legacy_package(self):
         root = self.tree(); self.legacy(root, patch="demo"); self.mod(root, game="synthetic", patch="other", mid="synthetic-demo"); self.expect(root, "declared by both")
 
+    # --- Sega CD disc code patches (disc-extent-edit): fabricated payload bytes -----------------------------------------------
+    def disc(self, payload=b"\x4e\x71" * 3, platform="sega-cd", path="disc/a.code", edits=1, **over):
+        root = self.tree(); d = self.mod(root, platform=platform)
+        f = {"kind": "disc-extent-edit", "path": path, "target": 0, "iso_file": "/STAGE.MMD;1", "start": 16, "original_sha256": "0" * 64,
+             "code_cpu": "main", "load_address": "0x200010"}
+        f.update(over)
+        toml = (MOD % "synthetic-mod-a").replace('platform = "genesis"', f'platform = "{platform}"')
+        for _ in range(edits): toml += "\n[[source]]\n" + "".join(f"{k} = {json.dumps(v)}\n" for k, v in f.items() if v is not None)
+        (d / "mod.toml").write_text(toml); (d / path).parent.mkdir(exist_ok=True); (d / path).write_bytes(payload)
+        return root
+
+    def test_disc_extent_edit_accepted_for_sega_cd(self): self.assertEqual(self.errs(self.disc()), [])
+    def test_disc_extent_edit_shared_payload_and_exact_length(self): self.assertEqual(self.errs(self.disc(edits=3, length=6)), [])
+    def test_disc_extent_edit_other_platform(self): self.expect(self.disc(platform="genesis"), "only Sega CD projects")
+    def test_disc_extent_edit_sub_cpu(self): self.expect(self.disc(code_cpu="sub"), "only main-M68K code patches")
+    def test_disc_extent_edit_z80(self): self.expect(self.disc(code_cpu="z80"), "only main-M68K code patches")
+    def test_disc_extent_edit_plain_data(self): self.expect(self.disc(code_cpu=None, load_address=None), "only main-M68K code patches")
+    def test_disc_extent_edit_needs_iso_file(self): self.expect(self.disc(iso_file=None), "iso_file names")
+    def test_disc_extent_edit_needs_load_address(self): self.expect(self.disc(load_address=None), "load_address is an even address")
+    def test_disc_extent_edit_load_address_outside_ram(self): self.expect(self.disc(load_address="0x000200"), "load_address is an even address")
+    def test_disc_extent_edit_other_length(self): self.expect(self.disc(length=8), "exactly the length")
+    def test_disc_extent_edit_bps_replacement(self): self.expect(self.disc(replacement="bps"), "replacement are not accepted")
+    def test_disc_extent_edit_original_bytes_field(self): self.expect(self.disc(original="4e714e71"), "original are not accepted")
+    def test_disc_extent_edit_needs_digest(self): self.expect(self.disc(original_sha256=None), "original_sha256")
+    def test_disc_extent_edit_odd_payload(self): self.expect(self.disc(payload=b"\x4e\x71\x4e"), "whole number of instruction words")
+    def test_disc_extent_edit_per_edit_cap(self):
+        self.assertEqual(self.errs(self.disc(payload=b"\x4e\x71" * 32)), [])
+        self.expect(self.disc(payload=b"\x4e\x71" * 33), "2 to 64 bytes")
+    def test_disc_extent_edit_project_cap(self):
+        self.assertEqual(self.errs(self.disc(payload=b"\x4e\x71" * 32, edits=64)), [])
+        self.expect(self.disc(payload=b"\x4e\x71" * 32, edits=65), "more than 4096")
+    def test_disc_extent_edit_one_directory(self):
+        self.expect(self.disc(path="src/a.code"), "disc/ holds the disc-extent-edit sources")
+        self.expect(self.disc(path="disc/a.bin"), "disallowed file type")
+    def test_disc_directory_holds_nothing_else(self):
+        root = self.disc(); d = root / "patches/sega-cd/synthetic/mod-a"; (d / "disc/extra.code").write_bytes(b"\x4e\x71"); self.expect(root, "not a declared source file")
+    def test_disc_track_replace_stays_rejected(self): self.expect(self.disc(kind="disc-track-replace"), "is not accepted in a repository project")
+
     # --- negative: package.json -------------------------------------------------------------------------------------------------
     def test_stray_project_file(self):
         r, d = self.project(); (d / "notes.txt").write_text("x"); self.expect(r, "unexpected entry")

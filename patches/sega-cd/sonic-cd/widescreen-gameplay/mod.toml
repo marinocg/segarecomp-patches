@@ -1,0 +1,851 @@
+# Sonic CD (USA): widescreen stages with the HUD at the left edge AND objects drawn in the margins (SEG-148-T018). GAMEPLAY-CHANGING: in-place main-CPU code patches of the stage program
+# files (disc-extent-edit, product ADRs 0328 and 0361) widen the game's own on-screen test by 53 pixels, so sprites and rings are drawn and count as on screen in the 16:9 margins.
+# The presentation is the provider of ../widescreen, byte for byte (tests/test_sonic_cd_widescreen_gameplay.py). The patched disc is built from your own disc by `segarecomp mod disc-build`;
+# it is never published. Native code is host code: the user approves the exact package identity.
+[mod]
+id = "sonic-cd-widescreen-gameplay"
+author = "segarecomp SEG-148"
+version = "0.1.0"
+name = "Sonic CD Widescreen + margin objects (USA, experimental)"
+license = "MPL-2.0"
+
+# The exact disc: segarecomp.disc.v1 identity of the single-BIN Sonic CD (USA) image. A title or region is never an identity.
+[target]
+platform = "sega-cd"
+disc_identity = "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92"
+
+# The BIOS is a requirement, never packaged: the console BIOS this package was verified with (Sega-CD Model 2, V2.00W, USA).
+[bios]
+requirement = "digest"
+sha256s = ["b1c2036b79467514eaaa69c76e5ba83801621e821059caa53cb921a0b21e3af4"]
+
+# ABI 2 minor 7: the Genesis VDP render API and exact-frame view on the Sega CD, and frame.word_ram (ADR 0358).
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.word_ram", "frame.work_ram", "memory.read.main.word_ram", "overlay.rgba", "scenery.words"]
+
+# frame.word_ram copies ONLY these main Word RAM ranges at every vertical-blank onset (65,044 bytes in all, under the 65,536-byte limit):
+# the stage program's 20-byte program header (scene identification) ...
+[[memory]]
+space = "main.word_ram"
+offset = 0
+length = 20
+access = "read"
+
+# ... and the 127 chunks of 256 x 256 pixels a stage can address (chunk ids 1..127, 512 bytes each), which the game modifies during play: the live copy is the authority.
+[[memory]]
+space = "main.word_ram"
+offset = 65536
+length = 65024
+access = "read"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[geometry]
+aspect_max = "16:9"
+
+# One scene claim per zone (at most 32 may be declared): every frame's token is <zone><act>-<period> (e.g. ppz1-present, mmz3-bad-future), whose first three letters are the zone's claim.
+[[scene]]
+id = "ccz"
+components = ["scenery", "hud"]
+
+[[scene]]
+id = "mmz"
+components = ["scenery", "hud"]
+
+[[scene]]
+id = "ppz"
+components = ["scenery", "hud"]
+
+[[scene]]
+id = "qqz"
+components = ["scenery", "hud"]
+
+[[scene]]
+id = "ssz"
+components = ["scenery", "hud"]
+
+[[scene]]
+id = "ttz"
+components = ["scenery", "hud"]
+
+[[scene]]
+id = "wwz"
+components = ["scenery", "hud"]
+
+# BEGIN GENERATED (scripts/gen_sonic_cd_widescreen_gameplay.py; do not edit below this line)
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/demo11a-draw.code"
+target = 0
+iso_file = "/DEMO11A.MMD;1"
+start = 15184
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203b50"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/demo43c-draw.code"
+target = 0
+iso_file = "/DEMO43C.MMD;1"
+start = 15100
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203afc"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/demo82a-draw.code"
+target = 0
+iso_file = "/DEMO82A.MMD;1"
+start = 14026
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2036ca"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r11a-draw.code"
+target = 0
+iso_file = "/R11A__.MMD;1"
+start = 15104
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203b00"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r11b-draw.code"
+target = 0
+iso_file = "/R11B__.MMD;1"
+start = 14596
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203904"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r11c-draw.code"
+target = 0
+iso_file = "/R11C__.MMD;1"
+start = 14424
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203858"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r11d-draw.code"
+target = 0
+iso_file = "/R11D__.MMD;1"
+start = 14446
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x20386e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r12a-draw.code"
+target = 0
+iso_file = "/R12A__.MMD;1"
+start = 14740
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203994"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r12b-draw.code"
+target = 0
+iso_file = "/R12B__.MMD;1"
+start = 14614
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203916"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r12c-draw.code"
+target = 0
+iso_file = "/R12C__.MMD;1"
+start = 14428
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x20385c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r12d-draw.code"
+target = 0
+iso_file = "/R12D__.MMD;1"
+start = 14444
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x20386c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r13c-draw.code"
+target = 0
+iso_file = "/R13C__.MMD;1"
+start = 14414
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x20384e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r13d-draw.code"
+target = 0
+iso_file = "/R13D__.MMD;1"
+start = 14438
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203866"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r31a-draw.code"
+target = 0
+iso_file = "/R31A__.MMD;1"
+start = 14976
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203a80"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r31b-draw.code"
+target = 0
+iso_file = "/R31B__.MMD;1"
+start = 14678
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203956"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r31c-draw.code"
+target = 0
+iso_file = "/R31C__.MMD;1"
+start = 14970
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203a7a"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r31d-draw.code"
+target = 0
+iso_file = "/R31D__.MMD;1"
+start = 14914
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203a42"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r32a-draw.code"
+target = 0
+iso_file = "/R32A__.MMD;1"
+start = 14962
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203a72"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r32b-draw.code"
+target = 0
+iso_file = "/R32B__.MMD;1"
+start = 14652
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x20393c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r32c-draw.code"
+target = 0
+iso_file = "/R32C__.MMD;1"
+start = 14966
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203a76"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r32d-draw.code"
+target = 0
+iso_file = "/R32D__.MMD;1"
+start = 14918
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203a46"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r33c-draw.code"
+target = 0
+iso_file = "/R33C__.MMD;1"
+start = 14938
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203a5a"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r33d-draw.code"
+target = 0
+iso_file = "/R33D__.MMD;1"
+start = 14882
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203a22"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r41a-draw.code"
+target = 0
+iso_file = "/R41A__.MMD;1"
+start = 15248
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203b90"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r41b-draw.code"
+target = 0
+iso_file = "/R41B__.MMD;1"
+start = 15018
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203aaa"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r41c-draw.code"
+target = 0
+iso_file = "/R41C__.MMD;1"
+start = 15062
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203ad6"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r41d-draw.code"
+target = 0
+iso_file = "/R41D__.MMD;1"
+start = 15044
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203ac4"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r42a-draw.code"
+target = 0
+iso_file = "/R42A__.MMD;1"
+start = 15192
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203b58"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r42b-draw.code"
+target = 0
+iso_file = "/R42B__.MMD;1"
+start = 15006
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203a9e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r42c-draw.code"
+target = 0
+iso_file = "/R42C__.MMD;1"
+start = 15050
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203aca"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r42d-draw.code"
+target = 0
+iso_file = "/R42D__.MMD;1"
+start = 15032
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203ab8"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r43c-draw.code"
+target = 0
+iso_file = "/R43C__.MMD;1"
+start = 15012
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203aa4"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r43d-draw.code"
+target = 0
+iso_file = "/R43D__.MMD;1"
+start = 15032
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203ab8"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r51a-draw.code"
+target = 0
+iso_file = "/R51A__.MMD;1"
+start = 15214
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203b6e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r51b-draw.code"
+target = 0
+iso_file = "/R51B__.MMD;1"
+start = 14924
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203a4c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r51c-draw.code"
+target = 0
+iso_file = "/R51C__.MMD;1"
+start = 14700
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x20396c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r51d-draw.code"
+target = 0
+iso_file = "/R51D__.MMD;1"
+start = 14948
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203a64"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r52a-draw.code"
+target = 0
+iso_file = "/R52A__.MMD;1"
+start = 15172
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203b44"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r52b-draw.code"
+target = 0
+iso_file = "/R52B__.MMD;1"
+start = 14918
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203a46"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r52c-draw.code"
+target = 0
+iso_file = "/R52C__.MMD;1"
+start = 14694
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203966"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r52d-draw.code"
+target = 0
+iso_file = "/R52D__.MMD;1"
+start = 14942
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203a5e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r53c-draw.code"
+target = 0
+iso_file = "/R53C__.MMD;1"
+start = 14376
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203828"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r53c-onscreen-a.code"
+target = 0
+iso_file = "/R53C__.MMD;1"
+start = 50194
+original_sha256 = "882a20e6379eb83aecb916f4b9ea79c1e6c08a0d80f6ad1dc9a9421758246001"
+code_cpu = "main"
+load_address = "0x20c412"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r53c-onscreen-b.code"
+target = 0
+iso_file = "/R53C__.MMD;1"
+start = 50200
+original_sha256 = "3f4d1889b36c97d839f7fab4661021eeee3b586b26636059230a7a84543af7de"
+code_cpu = "main"
+load_address = "0x20c418"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r53d-draw.code"
+target = 0
+iso_file = "/R53D__.MMD;1"
+start = 14596
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203904"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r53d-onscreen-a.code"
+target = 0
+iso_file = "/R53D__.MMD;1"
+start = 50414
+original_sha256 = "882a20e6379eb83aecb916f4b9ea79c1e6c08a0d80f6ad1dc9a9421758246001"
+code_cpu = "main"
+load_address = "0x20c4ee"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r53d-onscreen-b.code"
+target = 0
+iso_file = "/R53D__.MMD;1"
+start = 50420
+original_sha256 = "3f4d1889b36c97d839f7fab4661021eeee3b586b26636059230a7a84543af7de"
+code_cpu = "main"
+load_address = "0x20c4f4"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r61a-draw.code"
+target = 0
+iso_file = "/R61A__.MMD;1"
+start = 14582
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2038f6"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r61b-draw.code"
+target = 0
+iso_file = "/R61B__.MMD;1"
+start = 14496
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2038a0"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r61c-draw.code"
+target = 0
+iso_file = "/R61C__.MMD;1"
+start = 14526
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2038be"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r61d-draw.code"
+target = 0
+iso_file = "/R61D__.MMD;1"
+start = 14566
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2038e6"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r62a-draw.code"
+target = 0
+iso_file = "/R62A__.MMD;1"
+start = 14494
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x20389e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r62b-draw.code"
+target = 0
+iso_file = "/R62B__.MMD;1"
+start = 14468
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203884"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r62c-draw.code"
+target = 0
+iso_file = "/R62C__.MMD;1"
+start = 14438
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203866"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r62d-draw.code"
+target = 0
+iso_file = "/R62D__.MMD;1"
+start = 14478
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x20388e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r63c-draw.code"
+target = 0
+iso_file = "/R63C__.MMD;1"
+start = 14526
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2038be"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r63d-draw.code"
+target = 0
+iso_file = "/R63D__.MMD;1"
+start = 14566
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2038e6"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r71a-draw.code"
+target = 0
+iso_file = "/R71A__.MMD;1"
+start = 14380
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x20382c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r71b-draw.code"
+target = 0
+iso_file = "/R71B__.MMD;1"
+start = 14434
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203862"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r71c-draw.code"
+target = 0
+iso_file = "/R71C__.MMD;1"
+start = 14574
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2038ee"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r71d-draw.code"
+target = 0
+iso_file = "/R71D__.MMD;1"
+start = 14558
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2038de"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r72a-draw.code"
+target = 0
+iso_file = "/R72A__.MMD;1"
+start = 14380
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x20382c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r72b-draw.code"
+target = 0
+iso_file = "/R72B__.MMD;1"
+start = 14434
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203862"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r72c-draw.code"
+target = 0
+iso_file = "/R72C__.MMD;1"
+start = 14574
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2038ee"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r72d-draw.code"
+target = 0
+iso_file = "/R72D__.MMD;1"
+start = 14558
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2038de"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r73c-draw.code"
+target = 0
+iso_file = "/R73C__.MMD;1"
+start = 14558
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2038de"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r73d-draw.code"
+target = 0
+iso_file = "/R73D__.MMD;1"
+start = 14572
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2038ec"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r81a-draw.code"
+target = 0
+iso_file = "/R81A__.MMD;1"
+start = 13950
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x20367e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r81b-draw.code"
+target = 0
+iso_file = "/R81B__.MMD;1"
+start = 13856
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203620"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r81c-draw.code"
+target = 0
+iso_file = "/R81C__.MMD;1"
+start = 14136
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203738"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r81d-draw.code"
+target = 0
+iso_file = "/R81D__.MMD;1"
+start = 14464
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203880"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r82a-draw.code"
+target = 0
+iso_file = "/R82A__.MMD;1"
+start = 13938
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203672"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r82b-draw.code"
+target = 0
+iso_file = "/R82B__.MMD;1"
+start = 14594
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203902"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r82c-draw.code"
+target = 0
+iso_file = "/R82C__.MMD;1"
+start = 14792
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2039c8"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r82d-draw.code"
+target = 0
+iso_file = "/R82D__.MMD;1"
+start = 14490
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x20389a"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r83c-draw.code"
+target = 0
+iso_file = "/R83C__.MMD;1"
+start = 14128
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x203730"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/r83d-draw.code"
+target = 0
+iso_file = "/R83D__.MMD;1"
+start = 14264
+original_sha256 = "d1cf05eb7c1144cb5c1f9a9ae8069b9fc27a7dac7c6142a8ffc98097e7a5f07b"
+code_cpu = "main"
+load_address = "0x2037b8"
