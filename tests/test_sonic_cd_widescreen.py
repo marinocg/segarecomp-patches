@@ -89,6 +89,7 @@ int main(int argc, char **argv) {
       else if (sscanf(line, "owned %u", &a) == 1) owned = (int)a;
       else if (sscanf(line, "calls %u", &a) == 1) calls = a;
       else if (sscanf(line, "noframe %u", &a) == 1 && a) features.frame = NULL;
+      else if (sscanf(line, "flags %u", &a) == 1) view.flags = a;
     }
     fclose(f);
   }
@@ -270,7 +271,8 @@ class Provider(unittest.TestCase):
         out = self.run_stage(stage, [f"side {side}"], exe)
         wins, origin, scene, declines = self.parse(out)
         left, right = self.placement(out, stage, side)
-        self.assertEqual((scene, declines), ([token], []))
+        self.assertIn(scene, ([token], [token + "-approx"]))
+        self.assertEqual(declines, [])
         wins = [w for w in wins if w[0] == 0]
         self.assertTrue(wins and len(wins) <= 2)
         origin = next((int(t[1]), [int(v) for v in t[3:]]) for t in (l.split() for l in out) if t[0] == "origin" and t[1] == "0")
@@ -429,23 +431,26 @@ class Provider(unittest.TestCase):
             self.assertTrue(any(l.startswith("window 1 ") for l in out), tok)
             self.assertTrue(any(l.startswith("window 0 ") for l in out), tok)
 
-    def test_a_refused_foreground_still_answers_the_background(self):
-        """A frame whose foreground is refused is not declined: plane B alone is answered, so the background beside the picture never shows what the game did not draw; plane A is left to the host."""
-        def check(s, authored, exe="t", params=()):
-            raw = self.run_stage(s, ["side 53", *params], exe)
-            self.assertFalse([l for l in raw if l.startswith(("decline", "view_left", "window 0 ", "origin 0 ", "generic 0 "))])
-            self.assert_background(s, authored=authored, exe=exe)
+    def test_a_refused_foreground_submits_nothing(self):
+        """A refused foreground is a refused frame: no plane B either, so that the host claims nothing authored and its default side style shows no never-written or left-over cell."""
+        mismatch = self.stage_start()
+        pc, pr = ((mismatch.cx + 100) // 8) % 64, ((mismatch.cy + 50) // 8) % 32
+        mismatch.w16(mismatch.vram, 0xC000 + (pr * 64 + pc) * 2, mismatch.r16(mismatch.vram, 0xC000 + (pr * 64 + pc) * 2) ^ 1)
+        demo = self.stage_start(); demo.w16(demo.work, WK_DEMO, 1)
+        for s, reason, exe in ((mismatch, 6, "t"), (demo, 2, "t"), (self.stage_start(), 3, "shipped")):
+            self.assertEqual(self.parse(self.run_stage(s, ["side 53"], exe)), ([], None, [], [(2, reason)]))
 
-        s = self.stage_start()   # a visible plane A cell disagrees (mismatch), verified stage file: the background is still authored from the layout
-        pc, pr = ((s.cx + 100) // 8) % 64, ((s.cy + 50) // 8) % 32
-        s.w16(s.vram, 0xC000 + (pr * 64 + pc) * 2, s.r16(s.vram, 0xC000 + (pr * 64 + pc) * 2) ^ 1)
-        check(s, None)
-        s = self.stage_start(); s.w16(s.work, WK_DEMO, 1)   # a demo: not a verified state, only the picture's own cells
-        check(s, [])
-        s = self.stage_start()   # another load than the verified stage file
-        check(s, [], exe="shipped")
-        s = self.stage_start(); s.regs[1] = 0x34   # the display is off: nothing is answered
-        self.assertEqual(self.parse(self.run_stage(s, ["side 53"])), ([], None, [], [(2, 4)]))
+    def test_only_a_background_the_level_data_explains_is_named_without_approx(self):
+        s = Stage(); s.background((1500, 1100, 900), 300, lambda b: (b // 3) % 3)
+        self.assertEqual(self.parse(self.run_stage(s, ["side 53"]))[2], ["ppz1-present"])
+        for k in range(3): s.w16(s.work, WK_BGCAMS + 8 * k, 6000 + 40 * k)   # no line follows a camera: every line is a fill
+        self.assertEqual(self.parse(self.run_stage(s, ["side 53"]))[2], ["ppz1-present-approx"])
+        self.assertLessEqual(max(len(t + "-approx") for *_, t in self.scope), 32)
+
+    def test_a_frame_without_a_frame_start_picture_is_refused(self):
+        out = self.run_stage(self.hud_stage([(144, 8, 2, 2, 0x8568)]), ["side 53", "requested 3", "flags 0"])
+        self.assertEqual(self.parse(out), ([], None, [], [(2, 3)]))
+        self.assertIsNone(self.hud(out))
 
     def test_a_filled_cell_never_has_priority(self):
         """Fill is a guess: a high-priority on-screen cell must not be repeated or mirrored over the foreground beside the picture."""
@@ -469,11 +474,15 @@ class Provider(unittest.TestCase):
         for l in range(224): s.hsb[l] = 1500 + (l % 3) * 8 - 8; s.w16(s.vram, 0xFC00 + l * 4 + 2, -s.hsb[l])
         self.assertEqual(len(self.assert_background(s)), 224)
 
-    def test_a_row_with_more_scrolls_than_slots_is_never_generic(self):
+    def test_eight_scrolls_in_one_cell_row_each_keep_their_own_words(self):
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
         for l in range(224): s.hsb[l] = 2000 + (l % 8) * 24; s.w16(s.vram, 0xFC00 + l * 4 + 2, -s.hsb[l])
-        got, generic = self.answered_b(s)
-        self.assertEqual((len(got), generic), (224, set()))
+        self.assertEqual(len(self.assert_background(s, authored=[])), 224, "every line has its own words: none borrows another line's")
+        s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
+        for k in range(3): s.w16(s.work, WK_BGCAMS + 8 * k, 6000)
+        for l in range(224): s.hsb[l] = 100 + (l % 8) * 56; s.w16(s.vram, 0xFC00 + l * 4 + 2, -s.hsb[l])
+        for side in (53, 60):
+            self.assertEqual(len(self.assert_background(s, side, authored=[])), 224)
 
     def test_an_unproven_background_line_is_filled_from_the_picture_and_the_foreground_is_still_served(self):
         s = Stage(); s.background((1500, 1100, 900), 304, lambda b: 0)
@@ -485,7 +494,7 @@ class Provider(unittest.TestCase):
             for k, x in enumerate((1500 + far, 1100 + 3000, 900 + 3000)): s.w16(s.work, WK_BGCAMS + 8 * k, x)
             self.assert_background(s, authored=[])
             _, _, scene, declines = self.parse(self.run_stage(s, ["side 53"]))
-            self.assertEqual((scene, declines), (["ppz1-present"], []))
+            self.assertEqual((scene, declines), (["ppz1-present-approx"], []))
 
     def test_a_row_that_repeats_is_continued_with_its_own_period(self):
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
@@ -612,14 +621,40 @@ class Provider(unittest.TestCase):
         at = 0xC000 + (pr * 64 + pc) * 2
         s.w16(s.vram, at, s.r16(s.vram, at) ^ 0x0001)
 
-    def test_only_the_boundary_blocks_may_be_drawn_late(self):
-        """The game draws the newly exposed block column/row while the frame is displayed: the frame-start name table may hold old content in the picture's boundary blocks, and only there."""
-        for ram_dx, ram_dy, x, l, served in ((6, 0, 319, 100, True), (6, 0, 0, 100, True), (-6, 0, 3, 100, True), (0, 0, 160, 0, True), (0, 5, 160, 223, True), (0, 0, 160, 220, True),
-                                             (6, 0, 4, 100, False), (6, 0, 300, 100, False), (0, 0, 160, 16, False), (0, 0, 160, 200, False), (-6, 3, 20, 120, False)):
-            s = Stage(cx=3004, cy=1296, ram_dx=ram_dx, ram_dy=ram_dy)   # boundary blocks: screen x 0-3 and 308-319, lines 0-15 and 208-223
-            self.corrupt(s, x, l)
-            if served: self.assert_served(s)
-            else: self.assertEqual(self.declined(s), [(2, 6)], (ram_dx, ram_dy, x, l))
+    def stale(self, s, x, l, content):
+        """The plane A cell of screen pixel (x, l) holds `content`: 'zero' (never written), a (dx, dy) cell offset of one plane period (what was drawn there before), or 'other'."""
+        wcx, wcy = (s.cx + x) // 8, (s.cy + l) // 8
+        at = 0xC000 + ((wcy % 32) * 64 + wcx % 64) * 2
+        if content == "zero": word = 0
+        elif content == "other": word = s.r16(s.vram, at) ^ 0x0001
+        else: word = s.cell((wcx + content[0]) * 8, (wcy + content[1]) * 8)[0]
+        if content != "other": self.assertNotEqual(word, s.cell(wcx * 8, wcy * 8)[0], "the case must differ from the current cell")
+        s.w16(s.vram, at, word)
+
+    def test_only_undrawn_cells_of_the_boundary_blocks_are_accepted(self):
+        """The game draws a newly exposed block column/row while the frame is displayed: only there, and only with what an undrawn cell can hold, may the frame-start name table differ."""
+        for x, l, content, served in ((319, 100, (-64, 0), True), (0, 100, (64, 0), True), (319, 100, "zero", True), (160, 0, (0, 32), True), (160, 223, (0, -32), True), (319, 223, (-64, -32), True),
+                                      (319, 100, "other", False), (0, 100, "other", False), (160, 0, "other", False),
+                                      (4, 100, (64, 0), False), (300, 100, (-64, 0), False), (160, 16, (0, 32), False), (160, 100, "zero", False)):
+            s = Stage(cx=3004, cy=1296)   # boundary blocks: screen x 0-3 and 308-319, lines 0-15 and 208-223
+            self.stale(s, x, l, content)
+            with self.subTest(x=x, l=l, content=content):
+                if served: self.assert_served(s)
+                else: self.assertEqual(self.declined(s), [(2, 6)])
+
+    def test_another_load_of_the_same_layout_is_a_mismatch(self):
+        """Two periods can share a foreground layout: the chunks and blocks the picture was drawn from decide, so a picture drawn from other chunks is refused whatever the fingerprint says."""
+        s = Stage()
+        for at in range(WR_CHUNKS, WR_CHUNKS + 127 * 0x200, 2): s.w16(s.word, at, s.r16(s.word, at) ^ 1)
+        self.assertEqual(self.declined(s), [(2, 6)])
+        s = Stage()
+        for at in range(WK_BLOCKS + 8, WK_BLOCKS + 8 * 1024, 2): s.w16(s.work, at, s.r16(s.work, at) ^ 1)   # other blocks under the same chunks
+        self.assertEqual(self.declined(s), [(2, 6)])
+
+    def test_a_camera_jump_is_refused(self):
+        """The work-RAM camera moved away (a warp, a teleport) while the picture still shows the old place."""
+        self.assertEqual(self.declined(Stage(ram_dx=600)), [(2, 4)])
+        self.assertEqual(self.declined(Stage(ram_dy=300)), [(2, 4)])
 
     def test_a_blank_chunk_is_block_zero_with_its_own_attributes(self):
         """Some stages' block 0 is the blank pattern with priority and palette bits: the cells are that word, flips aside."""
@@ -711,12 +746,61 @@ class Provider(unittest.TestCase):
 
     def test_the_hud_does_not_depend_on_the_scenery_or_a_view(self):
         entries = [(144, 8, 2, 2, 0x8568)]
-        for params, mutate in ((["side 53", "requested 3"], lambda s: s.w16(s.work, WK_DEMO, 1)), (["side 53", "requested 3"], lambda s: s.work.__setitem__(WK_MODE, 0x80)),
-                               (["side 0", "requested 3"], lambda s: None), (["side 53", "requested 1"], lambda s: None)):
+        for params, mutate in ((["side 53", "requested 3"], lambda s: s.work.__setitem__(WK_LAYOUT, s.work[WK_LAYOUT] ^ 1)), (["side 0", "requested 3"], lambda s: None),
+                               (["side 53", "requested 1"], lambda s: None)):
             s = self.hud_stage(entries); mutate(s)
             out = self.run_stage(s, params)
             self.assertEqual(len(self.hud(out)), 256, params)
             self.assertIn("suppress 0", out, params)
+
+    def refused_hud(self, s, why):
+        out = self.run_stage(s, ["side 53", "requested 3"])
+        self.assertIsNone(self.hud(out), why)
+        self.assertFalse([l for l in out if l.startswith("suppress")], why)
+
+    def test_the_hud_needs_a_running_stage(self):
+        for off, val in ((WK_MODE, 0x80), (WK_STARTED, 0), (WK_TZ, 0x81), (WK_DEMO + 1, 1)):
+            s = self.hud_stage([(144, 8, 2, 2, 0x8568)]); s.work[off] = val
+            self.refused_hud(s, hex(off))
+
+    def test_the_hud_is_replaced_only_when_the_console_showed_it_whole_and_in_front(self):
+        """The replacement is drawn in front of everything: a HUD sprite the console showed partly, behind another sprite, or not at all keeps the game's own HUD (all of it)."""
+        hud = (144, 8, 2, 2, 0x8568)
+        other = lambda x, y, cw=2, ch=2: (x, y, cw, ch, 0x8100)
+        refused = {
+            "an earlier sprite overlaps it": [other(150, 12), hud],
+            "the second HUD sprite is covered": [hud, other(200, 204), (200, 200, 2, 2, 0x8568)],
+            "a masking sprite before it": [other(0, 8, 1, 1), hud],
+            "more than 20 sprites on its line": [other(300 + i, 8, 1, 1) for i in range(20)] + [hud],
+            "more than 320 pixels on its line": [other(300, 8, 4, 2) for _ in range(10)] + [hud],
+            "partly outside its area": [hud, (240, 8, 4, 2, 0x8568)],
+        }
+        for why, entries in refused.items():
+            self.refused_hud(self.hud_stage(entries), why)
+        for reg, val, why in ((12, 0x89, "shadow/highlight"), (12, 0x00, "another width"), (1, 0x34, "display off")):
+            s = self.hud_stage([hud]); s.regs[reg] = val
+            self.refused_hud(s, why)
+        admitted = {
+            "a sprite after it in the list overlaps it": [hud, other(150, 12)],
+            "an earlier sprite beside it": [other(161, 8), hud],
+            "19 sprites on its line before it": [other(300 + i, 8, 1, 1) for i in range(19)] + [hud],
+            "a masking sprite after it": [hud, other(0, 8, 1, 1)],
+        }
+        for why, entries in admitted.items():
+            out = self.run_stage(self.hud_stage(entries), ["side 53", "requested 3"])
+            self.assertEqual(len(self.hud(out)), 256, why)
+            self.assertTrue([l for l in out if l.startswith("suppress")], why)
+
+    def test_a_register_change_during_the_display_refuses_the_hud(self):
+        s = self.hud_stage([(144, 8, 2, 2, 0x8568)])
+        raw = pathlib.Path(tempfile.mkdtemp(dir=self.tmp))
+        s.write(raw, ranges() + ["side 53", "requested 3"])
+        data = bytearray((raw / "lines.bin").read_bytes())
+        stride = len(data) // 224
+        data[10 * stride + 5 * 2] ^= 0x02   # the sprite table base of line 10
+        (raw / "lines.bin").write_bytes(bytes(data))
+        out = subprocess.run([str(self.tmp / "t"), str(raw)], capture_output=True, text=True, timeout=60).stdout.splitlines()
+        self.assertFalse([l for l in out if l.startswith(("suppress", "bitmap"))])
 
     def test_a_picture_outside_the_level_declines_the_scenery(self):
         """A picture reaching beyond the 64th chunk has cells with no level data: the identity check already refuses it."""
