@@ -21,6 +21,7 @@ if os.environ.get("SEGARECOMP_REQUIRE_EXEC") == "1" and (not SDK or tomllib is N
 
 HARNESS = r'''
 #include <segarecomp_mod_scd.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -50,6 +51,9 @@ static int a_left(uint32_t l, uint32_t m) { printf("view_left %u %u\n", l, m); r
 static int a_generic(uint32_t p, const uint8_t *m, uint32_t r, uint32_t b) {
   uint32_t i; if (p > 1 || r == 0 || r > 448 || b != (r + 7U) / 8U) { printf("FAULT generic\n"); return SEGA_MOD_E_RANGE; }
   printf("generic %u %u", p, r); for (i = 0; i < b; ++i) printf(" %u", m[i]); printf("\n"); return 0; }
+static int a_approx(uint32_t p, const uint8_t *m, uint32_t r, uint32_t b) {
+  uint32_t i; if (p > 1 || r == 0 || r > 448 || b != (r + 7U) / 8U) { printf("FAULT approx\n"); return SEGA_MOD_E_RANGE; }
+  printf("approx %u %u", p, r); for (i = 0; i < b; ++i) printf(" %u", m[i]); printf("\n"); return 0; }
 static int h_hscroll(const uint8_t v[65536], const uint16_t r[24], unsigned plane, unsigned line, int32_t *out) {
   unsigned base = (unsigned)(r[13] & 0x3FU) << 10, mode = r[11] & 3U, at;
   at = base + (mode == 3U ? line * 4U : mode == 0U ? 0U : (line & ~7U) * 4U) + plane * 2U;
@@ -77,7 +81,7 @@ int main(int argc, char **argv) {
   host.size = sizeof host; host.abi_major = 2; host.abi_minor = 7; host.platform = SEGA_MOD_PLATFORM; host.platform_features = &features; host.platform_features_size = sizeof features;
   host.read = mread; host.write = mwrite; host.phase = SEGA_MOD_PHASE_RENDER;
   features.size = sizeof features; features.work_ram_bytes = 65536; features.word_ram_bytes = 262144; features.render = &api; features.frame = &view; features.vdp = &helpers;
-  api.size = sizeof api; api.scene = a_scene; api.scenery_window = a_window; api.scenery_row_origin = a_origin; api.decline = a_decline; api.overlay_fallback = a_fallback; api.overlay_bitmap = a_bitmap; api.view_left = a_left; api.scenery_generic_rows = a_generic; api.suppress_sprites = a_suppress;
+  api.size = sizeof api; api.scene = a_scene; api.scenery_window = a_window; api.scenery_row_origin = a_origin; api.decline = a_decline; api.overlay_fallback = a_fallback; api.overlay_bitmap = a_bitmap; api.view_left = a_left; api.scenery_generic_rows = a_generic; api.suppress_sprites = a_suppress; api.scenery_approximate = a_approx;
   helpers.size = sizeof helpers; helpers.read_hscroll = h_hscroll; helpers.read_vscroll = h_vscroll; helpers.vscroll_is_per_column = h_percol; helpers.cram_rgb = h_rgb;
   view.size = sizeof view; view.width = 320; view.height = 224; view.side = 53; view.requested = SEGA_GEN_COMPONENT_SCENERY; view.work_ram = work; view.flags = SEGA_GEN_FRAME_VRAM_FRAME_START;
   view.vram = vram; view.lines = lines; view.line_count = 224;
@@ -92,6 +96,7 @@ int main(int argc, char **argv) {
       else if (sscanf(line, "calls %u", &a) == 1) calls = a;
       else if (sscanf(line, "noframe %u", &a) == 1 && a) features.frame = NULL;
       else if (sscanf(line, "flags %u", &a) == 1) view.flags = a;
+      else if (sscanf(line, "oldhost %u", &a) == 1 && a) api.size = offsetof(SegaGenesisRenderApi, scenery_approximate);   /* a table without ADR 0362: the member past `size` must not be read */
     }
     fclose(f);
   }
@@ -248,7 +253,15 @@ class Provider(unittest.TestCase):
         r = subprocess.run([str(self.tmp / exe), str(d)], capture_output=True, text=True, timeout=60)
         self.assertNotIn("FAULT", r.stdout + r.stderr)
         self.assertEqual(r.returncode, 0, r.stdout[-2000:])
+        self.assertNotIn("approx 0 ", r.stdout, "the foreground is never approximate")
         return r.stdout.splitlines()
+
+    @staticmethod
+    def marked(out):
+        """The lines the provider told the host are approximate (plane B): at most one submission per frame."""
+        calls = [[int(x) for x in l.split()[3:]] for l in out if l.startswith("approx 1 ")]
+        assert len(calls) <= 1, calls
+        return [l for l in range(224) if calls and calls[0][l >> 3] >> (l & 7) & 1]
 
     @staticmethod
     def parse(out):
@@ -280,7 +293,7 @@ class Provider(unittest.TestCase):
         else:
             left, right = placed, 2 * side - placed
             self.assertEqual([l for l in out if l.startswith("view_left")], [] if placed == side else [f"view_left {placed} {side}"])
-        self.assertIn(scene, ([token], [token + "-approx"]))
+        self.assertEqual(scene, [token])
         self.assertEqual(declines, [])
         wins = [w for w in wins if w[0] == 0]
         self.assertTrue(wins and len(wins) <= 2)
@@ -346,6 +359,7 @@ class Provider(unittest.TestCase):
     def answered_b(self, s, side=53, exe="t"):
         """({line: [word per asked pixel]} of the plane B lines the provider answers itself, looked up as the host does; the set of generic lines). Every asked pixel of an answered line is in a window."""
         raw = self.run_stage(s, [f"side {side}"], exe)
+        self.approximate = self.marked(raw)
         left, right = self.placement(raw, s, side)
         out = [l.split() for l in raw]
         wins = [(int(t[2]), int(t[3]), int(t[4]), int(t[5]), [int(x, 16) for x in t[6:]]) for t in out if t[0] == "window" and t[1] == "1"]
@@ -397,6 +411,7 @@ class Provider(unittest.TestCase):
         self.assertEqual(sorted(got), [l for l in range(224) if l not in generic])
         for l, row in got.items():
             self.assertEqual(row, self.layout_b(s, l, side) if l in authored else self.fill(s, l, side), (l, l in authored))
+        self.assertEqual(self.approximate, [l for l in sorted(got) if l not in authored], "exactly the filled lines are marked approximate")
         return got
 
     def test_background_lines_that_follow_a_background_camera_are_authored(self):
@@ -451,11 +466,28 @@ class Provider(unittest.TestCase):
         for s, reason, exe in ((mismatch, 6, "t"), (demo, 2, "t"), (self.stage_start(), 3, "shipped")):
             self.assertEqual(self.parse(self.run_stage(s, ["side 53"], exe)), ([], None, [], [(2, reason)]))
 
-    def test_only_a_background_the_level_data_explains_is_named_without_approx(self):
+    def test_only_the_filled_lines_are_marked_approximate(self):
+        """The host credits no marked line of plane B (ADR 0362): the lines of one static band, one authored band and one filled band carry the mark exactly on the filled one."""
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: (b // 3) % 3)
-        self.assertEqual(self.parse(self.run_stage(s, ["side 53"]))[2], ["ppz1-present"])
+        out = self.run_stage(s, ["side 53"])
+        self.assertEqual((self.marked(out), self.parse(out)[2]), ([], ["ppz1-present"]))
+        s = Stage(); s.background((1500, 1100, 900), 304, lambda b: None if b % 4 == 0 else 0 if b % 4 < 3 else 1)
+        s.w16(s.work, WK_BGCAMS + 8, 6000)   # the rows of camera 1 follow no camera any more
+        filled = [l for l in range(224) if s.band[l] == 1]
+        self.assertTrue(filled and any(s.band[l] is None for l in range(224)))
+        self.assert_background(s, authored=[l for l in range(224) if s.band[l] == 0])
+        self.assertEqual(self.approximate, filled)
+        self.assertEqual(self.parse(self.run_stage(s, ["side 53"]))[2], ["ppz1-present"], "the host counts the marked lines itself")
+
+    def test_a_host_without_the_mark_is_told_by_the_scene_token(self):
+        s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
+        for params, token in ((["side 53", "oldhost 1"], "ppz1-present"), (["side 53"], "ppz1-present")):
+            out = self.run_stage(s, params)
+            self.assertEqual((self.marked(out), self.parse(out)[2]), ([], [token]))
         for k in range(3): s.w16(s.work, WK_BGCAMS + 8 * k, 6000 + 40 * k)   # no line follows a camera: every line is a fill
-        self.assertEqual(self.parse(self.run_stage(s, ["side 53"]))[2], ["ppz1-present-approx"])
+        out = self.run_stage(s, ["side 53", "oldhost 1"])
+        self.assertEqual((self.marked(out), self.parse(out)[2]), ([], ["ppz1-present-approx"]))
+        self.assertTrue(any(l.startswith("window 1 ") for l in out))
         self.assertLessEqual(max(len(t + "-approx") for *_, t in self.scope), 32)
 
     def test_a_frame_without_a_frame_start_picture_is_refused(self):
@@ -504,8 +536,9 @@ class Provider(unittest.TestCase):
             s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
             for k, x in enumerate((1500 + far, 1100 + 3000, 900 + 3000)): s.w16(s.work, WK_BGCAMS + 8 * k, x)
             self.assert_background(s, authored=[])
-            _, _, scene, declines = self.parse(self.run_stage(s, ["side 53"]))
-            self.assertEqual((scene, declines), (["ppz1-present-approx"], []))
+            out = self.run_stage(s, ["side 53"])
+            _, _, scene, declines = self.parse(out)
+            self.assertEqual((self.marked(out), scene, declines), (list(range(224)), ["ppz1-present"], []))
 
     def test_a_row_that_repeats_is_continued_with_its_own_period(self):
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
@@ -712,7 +745,7 @@ class Provider(unittest.TestCase):
         s = Stage(0, 600, ram_dx=0, ram_dy=0); s.background((0, 0, 0), 300, lambda b: 0)
         out = self.run_stage(s, ["side 53"], "g")
         wins, _, scene, declines = self.parse(out)
-        self.assertEqual(({w[0] for w in wins}, scene, declines), ({0, 1}, ["ppz1-present-approx"], []))
+        self.assertEqual(({w[0] for w in wins}, scene, declines, self.marked(out)), ({0, 1}, ["ppz1-present"], [], list(range(224))))
         self.assertFalse([l for l in out if l.startswith("view_left")])
 
     def test_the_variants_answer_alike_away_from_the_level_ends(self):

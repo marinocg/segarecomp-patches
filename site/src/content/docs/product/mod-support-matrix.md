@@ -1,18 +1,18 @@
 ---
 title: "Mod platform support matrix"
-description: "Imported copy of the product document docs/product/mod-support-matrix.md at revision e0d03e1d76d9."
+description: "Imported copy of the product document docs/product/mod-support-matrix.md at revision 6f1bc73ae665."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/mod-support-matrix.md`](https://github.com/marinocg/segarecomp/blob/e0d03e1d76d906b565de843c9bdc848732414c1c/docs/product/mod-support-matrix.md) at segarecomp revision `e0d03e1d76d9`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/mod-support-matrix.md`](https://github.com/marinocg/segarecomp/blob/6f1bc73ae66587c4ce7def76556bdf413fd08d2b/docs/product/mod-support-matrix.md) at segarecomp revision `6f1bc73ae665`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
-[`mod-support-matrix.json`](https://github.com/marinocg/segarecomp/blob/e0d03e1d76d906b565de843c9bdc848732414c1c/docs/product/mod-support-matrix.json) is the machine-readable record of **what modding support exists, per platform and capability, and on what test evidence**. It lives next to the
+[`mod-support-matrix.json`](https://github.com/marinocg/segarecomp/blob/6f1bc73ae66587c4ce7def76556bdf413fd08d2b/docs/product/mod-support-matrix.json) is the machine-readable record of **what modding support exists, per platform and capability, and on what test evidence**. It lives next to the
 [compatibility ledger](/product/compatibility-ledger/) and is checked by the same gate (`python3 tools/check_product_truth.py`, run by the `product_truth_test` CTest case); there is no separate gate.
 It is a *reporting* document: it never changes the launcher, the build admission rules or any runtime behavior, and contains no commercial-derived data.
 
-The plan behind it is the Modding Platform contract set: [gap inventory](https://github.com/marinocg/segarecomp/blob/e0d03e1d76d906b565de843c9bdc848732414c1c/docs/architecture/modding-platform-gap-inventory.md), [adapters](/product/mod-platform-adapters/),
+The plan behind it is the Modding Platform contract set: [gap inventory](https://github.com/marinocg/segarecomp/blob/6f1bc73ae66587c4ce7def76556bdf413fd08d2b/docs/architecture/modding-platform-gap-inventory.md), [adapters](/product/mod-platform-adapters/),
 [schema 3](/product/segapatch-schema-3/), [phases](/product/mod-execution-phases/), [ABI 2](/product/native-sdk-abi-2/), [Luau policy](/product/luau-trust-policy/) and
 [audio](/product/modding-audio-architecture/). **This page implements nothing**: a row's level and its cited tests state what exists.
 
@@ -37,7 +37,7 @@ The plan behind it is the Modding Platform contract set: [gap inventory](https:/
 
 ## Limits of the published synthetic examples
 
-The *Public docs and patch distribution* rows rest on the patches repository's hosted validation of 2026-12-01 ([run 46665338110](https://github.com/marinocg/segarecomp-patches/actions/runs/46665338110), product CLI at `3daa429`, hosted Linux): download through the hosted catalog, digest checks, install, `mod test`, build and a bounded run, from the **command line**, on synthetic fixtures. **The launcher installs Genesis mods only**: Master System and Sega CD packages are command line only. Sega CD stays experimental.
+The *Public docs and patch distribution* rows rest on the patches repository's hosted validation of 2026-12-01 ([run 46665338110](https://github.com/marinocg/segarecomp-patches/actions/runs/46665338110), product CLI at `3daa429`, hosted Linux): download through the hosted catalog, digest checks, install, `mod test`, build and a bounded run, from the **command line**, on synthetic fixtures. The launcher installs Genesis mods and, experimentally, Sega CD mods (synthetic evidence: `launcher_sega_cd_mods_gui_test`); Master System packages are command line only. Sega CD stays experimental.
 
 ## Public-beta test matrix
 

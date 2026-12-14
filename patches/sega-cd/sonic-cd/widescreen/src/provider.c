@@ -5,7 +5,8 @@
  * What it does. In the exact-frame `render` callback (capability frame.vdp: once per presented frame, against copies of that frame) it answers the plane A (foreground) cells of the
  * widescreen extension columns with the name-table words the game itself would have drawn there: level layout (main work RAM) -> 256 x 256 chunk (main Word RAM, the live copy the game
  * plays from, read through frame.word_ram) -> 16 x 16 block (main work RAM) -> four name-table words, with the game's own priority, palette and flip rules; the plane B (background) cells
- * beside the picture the same way where the frame proves it, and otherwise APPROXIMATELY from the row's own on-screen cells, marked by the scene token's "-approx" suffix (see build_background);
+ * beside the picture the same way where the frame proves it, and otherwise APPROXIMATELY from the row's own on-screen cells, which it tells the host line by line (scenery_approximate, ADR 0362; see
+ * build_background);
  * and it draws the game's HUD sprites at the left edge of the view and asks the host not to draw the originals (see hud_sprites / draw_hud; suppress_sprites, ADR 0360). Presentation only: it writes nothing of
  * the guest, and nothing is remembered between frames. Both need the frame-start picture (SEGA_GEN_FRAME_VRAM_FRAME_START).
  *
@@ -32,6 +33,7 @@
  * shown beyond the columns those objects cover: the placement stays inside them and a side with no level beyond its end shows the game's own empty cell there. A native provider is trusted code compiled into the program; it is not sandboxed. Strict C11, SDK headers only.
  */
 #include <segarecomp_mod_scd.h>
+#include <stddef.h>
 
 /* The ONE difference between the two packages that ship this source. 0: the game is not patched (presentation-only package, ../widescreen): the view follows the level's ends. Above 0: the
  * columns on each side of the picture in which the patched game draws objects (../widescreen-gameplay, whose copy of this file scripts/gen_sonic_cd_widescreen_gameplay.py writes from this one
@@ -405,8 +407,8 @@ static unsigned build_windows(const Frame *f, const SegaGenesisRenderApi *api, u
  *                  foreground) equals the layout there, and every cell beside the picture is accepted by margin_cell_b: the layout's next cells;
  *   APPROXIMATE:   every other line: the cells beside the picture are filled ONLY from cells of the same plane row that are on screen: repeated with the row's own horizontal period when the
  *                  visible cells show one, else mirrored about the picture's edge cell (a mirrored cell has its horizontal flip toggled, so the picture continues seamlessly). This is NOT the
- *                  level's content: a frame with such a line has "-approx" appended to its scene token. The host's coverage cannot mark plane B of a line as approximate without also withdrawing
- *                  that line's foreground, so it counts these lines as answered (a known overclaim of the host's authored count, documented in the README).
+ *                  level's content: those lines, and only those, are marked approximate for plane B (scenery_approximate, ADR 0362), so the host presents them and never counts them as authored,
+ *                  while the line's exact foreground keeps its credit. A host whose table has no such entry (built before ADR 0362) cannot be told: there the frame's scene token gets "-approx".
  * A stage can draw a background row from other data than the layout beside the picture (seen in Quartz Quadrant: the layout holds a pillar the game never draws), so the layout is taken for a
  * cell the plane does not currently hold only in the zones where that was verified against the game's own later frames (BG_ZONES). The foreground answer never depends on this.
  * Lines of one plane cell row can have different origins, but the host applies ONE cell delta per line to both sides: each distinct answer of a cell row gets its own placement in a 256-column
@@ -418,6 +420,7 @@ static unsigned build_windows(const Frame *f, const SegaGenesisRenderApi *api, u
 #define BG_PERIOD_MIN_PAIRS 8 /* equal visible pairs needed before the row's content is taken to repeat */
 #define BG_NEED_MAX 64
 static uint8_t g_generic[LINES / 8U];
+static uint8_t g_approx[LINES / 8U]; /* the lines filled from their own row */
 static int16_t g_delta_b[LINES];
 static uint16_t g_words_b[2][128U * BG_ROWS_MAX];
 
@@ -508,7 +511,9 @@ static int place_b(uint8_t *used, int *places, unsigned *count, unsigned r, int 
 
 #define BG_NONE 0
 #define BG_ANSWERED 1
-#define BG_APPROXIMATE 2 /* answered, with at least one line filled from its own row */
+#define BG_UNMARKED 2 /* answered, with at least one line filled from its own row that the host could not be told about (the scene token says so) */
+
+#define API_HAS(api, member) ((api)->size >= offsetof(SegaGenesisRenderApi, member) + sizeof (api)->member)
 
 static int build_background(const Frame *f, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const SegaGenesisRenderApi *api, int verified_zone, int left_px, int right_px) {
   /* the right side's first cell is k0 or k0 + 1 cells after the left side's; need_l / need_r: the cells a side can ask at any alignment */
@@ -532,7 +537,7 @@ static int build_background(const Frame *f, const SegaGenesisFrameView *v, const
   }
   rows = rmax - rmin + 1;
   if (rows < 1 || rows > (int)BG_ROWS_MAX) return BG_NONE;
-  for (unsigned i = 0U; i < sizeof g_generic; ++i) g_generic[i] = 0xFFU;
+  for (unsigned i = 0U; i < sizeof g_generic; ++i) { g_generic[i] = 0xFFU; g_approx[i] = 0U; }
   for (unsigned s = 0U; s < 2U; ++s)
     for (unsigned i = 0U; i < 128U * BG_ROWS_MAX; ++i) g_words_b[s][i] = 0U;
   for (unsigned i = 0U; i < BG_ROWS_MAX; ++i) {
@@ -551,6 +556,7 @@ static int build_background(const Frame *f, const SegaGenesisFrameView *v, const
     if (prow == last_row && (int)hb == last_hs) { /* the same cells as the previous line */
       g_delta_b[l] = g_delta_b[l - 1U];
       if ((g_generic[(l - 1U) >> 3] & (1U << ((l - 1U) & 7U))) == 0U) g_generic[l >> 3] = (uint8_t)(g_generic[l >> 3] & ~(1U << (l & 7U)));
+      if ((g_approx[(l - 1U) >> 3] & (1U << ((l - 1U) & 7U))) != 0U) g_approx[l >> 3] = (uint8_t)(g_approx[l >> 3] | (1U << (l & 7U)));
       continue;
     }
     last_row = prow;
@@ -599,6 +605,7 @@ static int build_background(const Frame *f, const SegaGenesisFrameView *v, const
       const int period = row_period(v, prow, fl, fr);
       for (int i = 0; i < need_l; ++i) lw[i] = (uint16_t)fill_cell(v, c0 + i, prow, cl, cr, fl, fr, period);
       for (int i = 0; i < need_r; ++i) rw[i] = (uint16_t)fill_cell(v, c0 + k0 + i, prow, cl, cr, fl, fr, period);
+      g_approx[l >> 3] = (uint8_t)(g_approx[l >> 3] | (1U << (l & 7U)));
       approximate = 1;
     }
     base = place_b(used[r], places[r], &count[r], (unsigned)r, k0, lw, need_l, rw, need_r);
@@ -614,7 +621,8 @@ static int build_background(const Frame *f, const SegaGenesisFrameView *v, const
     if (high[s] != 0 && api->scenery_window(1U, (int32_t)(128U * s), rmin, 128U, (uint32_t)rows, g_words_b[s]) != SEGA_MOD_OK) return BG_NONE;
   (void)api->scenery_row_origin(1U, g_delta_b, LINES, LINES * 2U);
   (void)api->scenery_generic_rows(1U, g_generic, LINES, (uint32_t)sizeof g_generic);
-  return approximate != 0 ? BG_APPROXIMATE : BG_ANSWERED;
+  if (approximate != 0 && (!API_HAS(api, scenery_approximate) || api->scenery_approximate(1U, g_approx, LINES, (uint32_t)sizeof g_approx) != SEGA_MOD_OK)) return BG_UNMARKED;
+  return BG_ANSWERED;
 }
 
 /* ---- the HUD (sprites). Presentation only: the provider draws the game's own HUD sprites again at the LEFT EDGE OF THE VIEW (at their original columns measured 8 px from it; at their original place when
@@ -785,7 +793,7 @@ static void render(const SegaModHost *host, const SegaCdFeatures *feat) {
       uint32_t n = 0U;
       if (left != side && api->view_left((uint32_t)left, v->side) != SEGA_MOD_OK) return;
       while (entry->token[n] != '\0') { token[n] = entry->token[n]; ++n; }
-      if (build_background(f, v, vdp, api, verified, left, 2 * side - left) == BG_APPROXIMATE)
+      if (build_background(f, v, vdp, api, verified, left, 2 * side - left) == BG_UNMARKED)
         for (uint32_t i = 0U; suffix[i] != '\0'; ++i) token[n++] = suffix[i];
       (void)api->scene(token, n);
     }

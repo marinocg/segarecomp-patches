@@ -30,7 +30,7 @@ Scenery and actor coverage are not the same:
 * **Actors: 53 pixels** beside the original picture on each side, exactly the 16:9 margin (426 columns wide) of a centred view. Nothing wider is offered.
 * **No wrapped sprite pieces.** A piece that does not fit the sprite X field (screen -128..383) is not drawn instead of reappearing on the other side. This includes wide objects such as the Stardust Speedway light beams.
 * **No scenery beyond the actors.** Unlike the presentation-only package, the view is not moved off centre at a level end: at 16:9 the picture stays centred, so neither side shows more than 53 columns (a narrower margin moves it only as far as keeps both sides within 53). A margin wider than 53 refuses the frame's scenery.
-* **Beside a level end** (camera x below 53 at a level's left end) there is no level on part of one side. The foreground there is the game's own empty cell, and the background is what the presentation-only package's rules give for those columns (approximate, scene token `-approx`, when the layout cannot prove it). If block 0 is not a blank cell there, the frame's scenery is refused.
+* **Beside a level end** (camera x below 53 at a level's left end) there is no level on part of one side. The foreground there is the game's own empty cell, and the background is what the presentation-only package's rules give for those columns (approximate and marked so, never counted as authored, when the layout cannot prove it). If block 0 is not a blank cell there, the frame's scenery is refused.
 
 ## Gameplay changes
 

@@ -1,11 +1,11 @@
 ---
 title: "Patch packages (.segapatch, schema 1 and 2)"
-description: "Imported copy of the product document docs/product/patch-packages.md at revision e0d03e1d76d9."
+description: "Imported copy of the product document docs/product/patch-packages.md at revision 6f1bc73ae665."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/patch-packages.md`](https://github.com/marinocg/segarecomp/blob/e0d03e1d76d906b565de843c9bdc848732414c1c/docs/product/patch-packages.md) at segarecomp revision `e0d03e1d76d9`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/patch-packages.md`](https://github.com/marinocg/segarecomp/blob/6f1bc73ae66587c4ce7def76556bdf413fd08d2b/docs/product/patch-packages.md) at segarecomp revision `6f1bc73ae665`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 A patch package is a small, portable file that describes one optional modification of one verified game. There are two kinds, and they have very different trust properties:
