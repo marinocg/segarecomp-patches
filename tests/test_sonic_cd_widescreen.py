@@ -27,6 +27,7 @@ HARNESS = r'''
 #include <string.h>
 const SegaModProvider *segarecomp_mod_provider(void **state_out);
 static uint8_t work[65536], word[262144], vram[65536];
+static int refuse_b;   /* the host refuses plane B's windows */
 static SegaGenesisFrameLine lines[224];
 static struct { uint32_t off, len; } ranges[8]; static int nranges, owned = 1, fault;
 static SegaModHost host; static SegaCdFeatures features; static SegaGenesisRenderApi api; static SegaGenesisFrameView view; static SegaGenesisVdpHelpers helpers;
@@ -42,6 +43,7 @@ static int mwrite(uint32_t space, uint32_t off, uint32_t w, uint32_t v) { (void)
 static int a_scene(const char *id, uint32_t n) { printf("scene %.*s\n", (int)n, id); return 0; }
 static int a_window(uint32_t plane, int32_t x0, int32_t y0, uint32_t cols, uint32_t rows, const uint16_t *w) {
   uint32_t i; if (cols == 0 || rows == 0 || cols > 128 || rows > 64 || cols * rows > 4096 || plane > 1) { printf("FAULT window\n"); return SEGA_MOD_E_RANGE; }
+  if (plane == 1 && refuse_b) return SEGA_MOD_E_RANGE;
   printf("window %u %d %d %u %u", plane, x0, y0, cols, rows); for (i = 0; i < cols * rows; ++i) printf(" %04x", w[i]); printf("\n"); return 0; }
 static int a_origin(uint32_t plane, const int16_t *d, uint32_t rows, uint32_t bytes) {
   uint32_t i; if (plane > 1 || rows == 0 || rows > 448 || bytes != rows * 2U) { printf("FAULT origin\n"); return SEGA_MOD_E_RANGE; }
@@ -96,6 +98,8 @@ int main(int argc, char **argv) {
       else if (sscanf(line, "calls %u", &a) == 1) calls = a;
       else if (sscanf(line, "noframe %u", &a) == 1 && a) features.frame = NULL;
       else if (sscanf(line, "flags %u", &a) == 1) view.flags = a;
+      else if (sscanf(line, "refuse_b %u", &a) == 1) refuse_b = (int)a;
+      else if (sscanf(line, "nosuppress %u", &a) == 1 && a) api.size = offsetof(SegaGenesisRenderApi, suppress_sprites);
       else if (sscanf(line, "oldhost %u", &a) == 1 && a) api.size = offsetof(SegaGenesisRenderApi, scenery_approximate);   /* a table without ADR 0362: the member past `size` must not be read */
     }
     fclose(f);
@@ -479,6 +483,32 @@ class Provider(unittest.TestCase):
         self.assertEqual(self.approximate, filled)
         self.assertEqual(self.parse(self.run_stage(s, ["side 53"]))[2], ["ppz1-present"], "the host counts the marked lines itself")
 
+    def test_a_frame_whose_background_cannot_be_answered_is_refused(self):
+        """Plane B is shown whatever the provider answers: credited plane A beside a wrapped plane B would call the row authored, so the whole scenery is declined (the host drops what was
+        submitted before the decline)."""
+        def stage(): s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0); return s
+        raster = stage()   # per-line plane B vertical scroll: every line shows one cell row, with more than eight different scrolls
+        write = raster.write
+
+        def per_line(d, params):
+            write(d, params)
+            lines = bytearray((d / "lines.bin").read_bytes()); n = len(lines) // 224
+            for l in range(224):
+                struct.pack_into(">H", lines, l * n + n - 80 + 2, (300 - l) & 0x3FF)
+                raster.w16(raster.vram, 0xFC00 + l * 4 + 2, -(1500 + (l % 16) * 8))
+            (d / "lines.bin").write_bytes(bytes(lines)); (d / "vram.bin").write_bytes(bytes(raster.vram))
+        raster.write = per_line
+        base = stage(); base.regs[4] = 0   # plane B somewhere else than the stages' name table
+        for s, params in ((raster, ()), (base, ()), (stage(), ("refuse_b 1",))):
+            _, _, scene, declines = self.parse(self.run_stage(s, ["side 53", *params]))
+            self.assertEqual((scene, declines), ([], [(2, 4)]))
+
+    def test_the_hud_needs_only_the_members_it_calls(self):
+        """A host table that ends before scenery_approximate (ADR 0362) has suppress_sprites and keeps the relocated HUD; one that ends before suppress_sprites does not."""
+        s = self.hud_stage([(144, 8, 2, 2, 0x8568)])
+        self.assertIsNotNone(self.hud(self.run_stage(s, ["side 53", "requested 3", "oldhost 1"])))
+        self.assertIsNone(self.hud(self.run_stage(s, ["side 53", "requested 3", "nosuppress 1"])))
+
     def test_a_host_without_the_mark_is_told_by_the_scene_token(self):
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
         for params, token in ((["side 53", "oldhost 1"], "ppz1-present"), (["side 53"], "ppz1-present")):
@@ -511,6 +541,7 @@ class Provider(unittest.TestCase):
         self.assertEqual(sorted(got), [l for l in range(224) if s.band[l] == 0])
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: None)
         self.assertEqual(self.answered_b(s)[0], {}, "only static bands: plane B is not submitted at all")
+        self.assertEqual(self.parse(self.run_stage(s, ["side 53"]))[2:], (["ppz1-present"], []), "the plane's own words are right: the frame is served")
 
     def test_lines_of_one_row_can_follow_different_scrolls(self):
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)

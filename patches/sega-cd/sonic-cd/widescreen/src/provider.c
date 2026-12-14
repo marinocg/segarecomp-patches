@@ -24,7 +24,9 @@
  *      one plane period away; see identity_check). Layout, blocks and chunks are therefore the ones the game drew this very picture from; a snapshot that disagrees otherwise (a stale
  *      load, a block the game replaced during the active display, another scene) is declined as MISMATCH.
  * A cell of the extension that cannot be derived unambiguously (a blank chunk whose block-0 art is not blank, a Word RAM word main did not own) declines the scenery of the frame
- * (BAD_STATE). A declined frame is a refusal, never a fault: it submits no scenery at all (neither plane), so nothing of it is claimed as authored, and the host presents it with its
+ * (BAD_STATE). So does a plane B that is shown beside the picture and cannot be answered (another name table, a scroll with more variants than the windows hold, a window the host refused;
+ * BAD_SCROLL): an authored foreground beside an unproven wrapped plane B would be credited as an authored row. A declined frame is a refusal, never a fault: nothing of its scenery is presented
+ * or claimed as authored (neither plane), and the host presents it with its
  * generic extension under the user's side style (the default style replaces the sides with its own fill, so no never-written or left-over plane cell is shown).
  *
  * Placement: the picture is centred, except when the level ends closer to the picture than the margin (the camera near the first column or near the end of the 64th chunk): there is no
@@ -413,7 +415,7 @@ static unsigned build_windows(const Frame *f, const SegaGenesisRenderApi *api, u
  * cell the plane does not currently hold only in the zones where that was verified against the game's own later frames (BG_ZONES). The foreground answer never depends on this.
  * Lines of one plane cell row can have different origins, but the host applies ONE cell delta per line to both sides: each distinct answer of a cell row gets its own placement in a 256-column
  * space (two 128-column windows) and the line's delta moves it there; lines with identical words share one. A cell row is shown by at most 8 lines, and the space holds at least 8 placements,
- * so no line ever takes another's words; if it could not be placed the plane is left unanswered. */
+ * so no line ever takes another's words; if it could not be placed the frame is refused. */
 #define BG_ROWS_MAX 32U
 #define BG_COLS 256           /* two windows of 128 columns */
 #define BG_PLACES 8U          /* lines of one 8-pixel cell row */
@@ -509,9 +511,10 @@ static int place_b(uint8_t *used, int *places, unsigned *count, unsigned r, int 
 #undef BG_AT
 }
 
-#define BG_NONE 0
+#define BG_NONE 0     /* nothing submitted: every line is a proven static band, so the host's own wrapped plane B is the game's */
 #define BG_ANSWERED 1
 #define BG_UNMARKED 2 /* answered, with at least one line filled from its own row that the host could not be told about (the scene token says so) */
+#define BG_REFUSED 3  /* plane B is shown beside the picture and cannot be answered: the frame's scenery is declined, or the host would credit its foreground beside an unproven plane */
 
 #define API_HAS(api, member) ((api)->size >= offsetof(SegaGenesisRenderApi, member) + sizeof (api)->member)
 
@@ -525,18 +528,19 @@ static int build_background(const Frame *f, const SegaGenesisFrameView *v, const
   uint8_t row_static[BG_ROWS_MAX];
   int rmin = 1 << 30, rmax = -(1 << 30), rows, answered = BG_NONE, approximate = 0, last_row = 1 << 30, last_hs = 1 << 30, high[2] = {0, 0};
   const int camyb = (int)u16(f->ram, WK_BGCAMS + 4U);
-  if ((need_l == 0 && need_r == 0) || need_l > BG_NEED_MAX || need_r > BG_NEED_MAX) return BG_NONE;
+  if (need_l == 0 && need_r == 0) return BG_NONE;
+  if (need_l > BG_NEED_MAX || need_r > BG_NEED_MAX) return BG_REFUSED;
   for (unsigned l = 0U; l < LINES; ++l) {
     int32_t va = 0;
     int prow;
-    if ((v->lines[l].registers[4] & 0x07U) != (PLANE_B_BASE >> 13) || vdp->read_vscroll(v->lines[l].vsram, v->lines[l].registers, 1U, 0U, &va) != 0) return BG_NONE;
+    if ((v->lines[l].registers[4] & 0x07U) != (PLANE_B_BASE >> 13) || vdp->read_vscroll(v->lines[l].vsram, v->lines[l].registers, 1U, 0U, &va) != 0) return BG_REFUSED;
     vsl[l] = (int)va;
     prow = floor_div((int)l + vsl[l], 8);
     if (prow < rmin) rmin = prow;
     if (prow > rmax) rmax = prow;
   }
   rows = rmax - rmin + 1;
-  if (rows < 1 || rows > (int)BG_ROWS_MAX) return BG_NONE;
+  if (rows < 1 || rows > (int)BG_ROWS_MAX) return BG_REFUSED;
   for (unsigned i = 0U; i < sizeof g_generic; ++i) { g_generic[i] = 0xFFU; g_approx[i] = 0U; }
   for (unsigned s = 0U; s < 2U; ++s)
     for (unsigned i = 0U; i < 128U * BG_ROWS_MAX; ++i) g_words_b[s][i] = 0U;
@@ -552,7 +556,7 @@ static int build_background(const Frame *f, const SegaGenesisFrameView *v, const
     int off = -1, ambiguous = 0, evidence = 0, proven = 0, c0, left = 0, base;
     uint16_t lw[BG_NEED_MAX], rw[BG_NEED_MAX];
     g_delta_b[l] = 0;
-    if (vdp->read_hscroll(v->vram, v->lines[l].registers, 1U, l, &hb) != 0) return BG_NONE;
+    if (vdp->read_hscroll(v->vram, v->lines[l].registers, 1U, l, &hb) != 0) return BG_REFUSED;
     if (prow == last_row && (int)hb == last_hs) { /* the same cells as the previous line */
       g_delta_b[l] = g_delta_b[l - 1U];
       if ((g_generic[(l - 1U) >> 3] & (1U << ((l - 1U) & 7U))) == 0U) g_generic[l >> 3] = (uint8_t)(g_generic[l >> 3] & ~(1U << (l & 7U)));
@@ -609,7 +613,7 @@ static int build_background(const Frame *f, const SegaGenesisFrameView *v, const
       approximate = 1;
     }
     base = place_b(used[r], places[r], &count[r], (unsigned)r, k0, lw, need_l, rw, need_r);
-    if (base < 0) return BG_NONE; /* no room: the plane is left unanswered, never another line's words */
+    if (base < 0) return BG_REFUSED; /* no room: the frame is refused, never another line's words */
     if (base + need_l > 128 || (need_r != 0 && base + k0 > 127)) high[1] = 1;
     if (base < 128 || (need_r != 0 && base + k0 < 128)) high[0] = 1;
     g_delta_b[l] = (int16_t)(base - c0);
@@ -618,7 +622,7 @@ static int build_background(const Frame *f, const SegaGenesisFrameView *v, const
   }
   if (answered == BG_NONE) return BG_NONE; /* every line is a proven static band: the host's generic extension needs no provider */
   for (unsigned s = 0U; s < 2U; ++s)
-    if (high[s] != 0 && api->scenery_window(1U, (int32_t)(128U * s), rmin, 128U, (uint32_t)rows, g_words_b[s]) != SEGA_MOD_OK) return BG_NONE;
+    if (high[s] != 0 && api->scenery_window(1U, (int32_t)(128U * s), rmin, 128U, (uint32_t)rows, g_words_b[s]) != SEGA_MOD_OK) return BG_REFUSED;
   (void)api->scenery_row_origin(1U, g_delta_b, LINES, LINES * 2U);
   (void)api->scenery_generic_rows(1U, g_generic, LINES, (uint32_t)sizeof g_generic);
   if (approximate != 0 && (!API_HAS(api, scenery_approximate) || api->scenery_approximate(1U, g_approx, LINES, (uint32_t)sizeof g_approx) != SEGA_MOD_OK)) return BG_UNMARKED;
@@ -758,7 +762,7 @@ static void render(const SegaModHost *host, const SegaCdFeatures *feat) {
   unsigned reason;
   int verified = 0; /* the loaded layout is that of a verified stage file */
   const int frame_start = (v->flags & SEGA_GEN_FRAME_VRAM_FRAME_START) != 0U; /* without it the VRAM is the onset's: not the state this picture was drawn from */
-  if ((v->requested & SEGA_GEN_COMPONENT_HUD) != 0U && frame_start && v->work_ram != NULL && v->vram != NULL && v->lines != NULL && api->size >= sizeof(SegaGenesisRenderApi) && api->suppress_sprites != NULL &&
+  if ((v->requested & SEGA_GEN_COMPONENT_HUD) != 0U && frame_start && v->work_ram != NULL && v->vram != NULL && v->lines != NULL && API_HAS(api, suppress_sprites) && api->suppress_sprites != NULL &&
       stage_running(host, v->work_ram)) {
     uint8_t entries[SAT_MAX];
     const unsigned count = draw_hud(v, vdp, entries);
@@ -793,12 +797,17 @@ static void render(const SegaModHost *host, const SegaCdFeatures *feat) {
       uint32_t n = 0U;
       if (left != side && api->view_left((uint32_t)left, v->side) != SEGA_MOD_OK) return;
       while (entry->token[n] != '\0') { token[n] = entry->token[n]; ++n; }
-      if (build_background(f, v, vdp, api, verified, left, 2 * side - left) == BG_UNMARKED)
-        for (uint32_t i = 0U; suffix[i] != '\0'; ++i) token[n++] = suffix[i];
-      (void)api->scene(token, n);
+      const int background = build_background(f, v, vdp, api, verified, left, 2 * side - left);
+      if (background == BG_REFUSED) {
+        reason = REASON_BAD_SCROLL; /* declined below: the host drops the foreground windows submitted above */
+      } else {
+        if (background == BG_UNMARKED)
+          for (uint32_t i = 0U; suffix[i] != '\0'; ++i) token[n++] = suffix[i];
+        (void)api->scene(token, n);
+      }
     }
   }
-  /* A refused frame submits nothing: the host presents both planes generically and claims nothing authored (its default side style then fills the sides itself, showing no never-written or stale cell). */
+  /* A refused frame presents nothing of the provider: the host shows both planes generically and claims nothing authored (its default side style then fills the sides itself, showing no never-written or stale cell). */
   if (reason != 0U) (void)api->decline(SEGA_GEN_COMPONENT_SCENERY, reason);
 }
 
