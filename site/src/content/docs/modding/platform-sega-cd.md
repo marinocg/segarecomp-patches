@@ -28,7 +28,7 @@ segarecomp mod test <dir> --cue disc.cue --bios bios.bin --cc cc --sdk-dir <plat
 segarecomp mod disc-build <dir> --cue disc.cue --bios bios.bin --out build --runtime-dir <product> --cc cc --budget <instructions>
 ```
 
-`build/modded/program` runs only with the patched disc in `build/disc`. Always give it `--instruction-budget`.
+`build/modded/program` runs from your original disc plus the change overlay in `build/disc-overlay.bin` (`--disc-dir <original> --disc-overlay build/disc-overlay.bin`); no patched disc copy is kept. Always give it `--instruction-budget`.
 
 ## Support level by area
 

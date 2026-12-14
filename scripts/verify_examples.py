@@ -118,7 +118,7 @@ def build_and_run(platform, cli, cc, product, installed, identity, fx, work):
     if platform == "sega-cd":
         doc = ok(cli, "disc-build", "mod", "disc-build", installed, "--cue", fx["cue"], "--bios", fx["bios"], "--out", out, "--runtime-dir", product, "--cc", cc, "--budget", "3000000")
         need(doc.get("package_identity") == identity and doc.get("runtime_mod") is True, f"disc-build did not build this package: {doc}")
-        r = run([out / "modded/program", "--disc-dir", out / "disc", "--bios", fx["bios"], "--instruction-budget", "20000000", "--report", work / "report.json",
+        r = run([out / "modded/program", "--disc-dir", pathlib.Path(fx["cue"]).parent, "--disc-overlay", out / "disc-overlay.bin", "--bios", fx["bios"], "--instruction-budget", "20000000", "--report", work / "report.json",
                  "--mod-frames", "45", "--mod-pad", "30:1:0x20,35:1:0x10,38:1:0x08,40:1:0x00"], 300)
         report = work / "report.json"
         need(r.returncode == 11 and report.is_file() and json.loads(report.read_text()).get("result") == "deadline",   # 11: the run ended at its instruction budget

@@ -60,7 +60,7 @@ Command line only here; the launcher does **not** install Sega CD mods.
 ```sh
 segarecomp mod disc-build ./mods/mods/$ID.segapatch --cue fx/disc/disc.cue --bios fx/bios.bin --out out \
   --runtime-dir "$PRODUCT" --cc cc --budget 3000000
-out/modded/program --disc-dir out/disc --bios fx/bios.bin --instruction-budget 20000000 --report report.json \
+out/modded/program --disc-dir fx/disc --disc-overlay out/disc-overlay.bin --bios fx/bios.bin --instruction-budget 20000000 --report report.json \
   --mod-frames 45 --mod-pad 30:1:0x20,35:1:0x10
 ```
 

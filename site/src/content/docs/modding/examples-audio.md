@@ -54,7 +54,7 @@ cd "$PRODUCT"
 python3 tools/sega_cd_bios_loader_fixture.py build --case mod_audio --out /tmp/scd-audio-fx      # synthetic disc and test BIOS
 segarecomp mod disc-build platforms/sega-cd/sdk/examples/audio-api/luau --cue /tmp/scd-audio-fx/disc/disc.cue --bios /tmp/scd-audio-fx/bios.bin \
   --out /tmp/scd-audio-build --runtime-dir . --cc cc --budget 3000000
-/tmp/scd-audio-build/modded/program --disc-dir /tmp/scd-audio-build/disc --bios /tmp/scd-audio-fx/bios.bin --instruction-budget 20000000 \
+/tmp/scd-audio-build/modded/program --disc-dir /tmp/scd-audio-fx/disc --disc-overlay /tmp/scd-audio-build/disc-overlay.bin --bios /tmp/scd-audio-fx/bios.bin --instruction-budget 20000000 \
   --report /tmp/scd-audio-report.json --mod-frames 80 --mod-pad 30:1:0x20,32:1:0x00 --audio-pcm /tmp/scd-audio.pcm
 ```
 
