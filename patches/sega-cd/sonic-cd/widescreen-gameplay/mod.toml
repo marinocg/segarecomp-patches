@@ -1,7 +1,7 @@
 # Sonic CD (USA): widescreen stages with the HUD at the left edge AND objects drawn in the margins (SEG-148-T018). GAMEPLAY-CHANGING: in-place main-CPU code patches of the stage program
-# files (disc-extent-edit, product ADRs 0328 and 0361) move the game's own on-screen test 53 pixels out, so sprites and rings are drawn and count as on screen in the 16:9 margins, and make the
-# sprite builder hide a piece that does not fit the 9-bit sprite X field instead of wrapping it to the other side. The demo files are not patched.
-# The presentation is the provider of ../widescreen, byte for byte (tests/test_sonic_cd_widescreen_gameplay.py). The patched disc is built from your own disc by `segarecomp mod disc-build`;
+# files (disc-extent-edit, product ADRs 0328 and 0361) move the game's own on-screen test 106 pixels out (one whole 16:9 extension: at a level's end it is all on one side), so sprites and rings are drawn and count as on screen there, and make the
+# sprite builder keep a piece that does not fit the 9-bit sprite X field off screen with its exact position instead of wrapping it; the provider draws those the view reaches. The demo files are not patched.
+# The presentation is the provider of ../widescreen with one generated line (tests/test_sonic_cd_widescreen_gameplay.py). The patched disc is built from your own disc by `segarecomp mod disc-build`;
 # it is never published. Native code is host code: the user approves the exact package identity.
 [mod]
 id = "sonic-cd-widescreen-gameplay"
@@ -53,31 +53,31 @@ aspect_max = "16:9"
 # One scene claim per zone (at most 32 may be declared, fewer than the 70 stage files). The host matches scene ids exactly, so every frame that submits scenery or HUD names its zone's id, and nothing else.
 [[scene]]
 id = "ccz"
-components = ["scenery", "hud"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "mmz"
-components = ["scenery", "hud"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "ppz"
-components = ["scenery", "hud"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "qqz"
-components = ["scenery", "hud"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "ssz"
-components = ["scenery", "hud"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "ttz"
-components = ["scenery", "hud"]
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "wwz"
-components = ["scenery", "hud"]
+components = ["scenery", "hud", "actors"]
 
 # BEGIN GENERATED (scripts/gen_sonic_cd_widescreen_gameplay.py; do not edit below this line)
 

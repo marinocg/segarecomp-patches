@@ -42,7 +42,8 @@ class Committed(unittest.TestCase):
             with self.assertRaises(SystemExit): gen.provider_variant(text)
 
     def test_the_manifest_is_the_widescreen_packages(self):
-        for k in ("target", "bios", "abi", "capabilities", "memory", "geometry", "scene"): self.assertEqual(self.mod[k], self.base[k], k)
+        for k in ("target", "bios", "abi", "capabilities", "memory", "geometry"): self.assertEqual(self.mod[k], self.base[k], k)
+        self.assertEqual(self.mod["scene"], [{**x, "components": x["components"] + ["actors"]} for x in self.base["scene"]], "the same scenes, which here also draw actors")
         self.assertEqual([s for s in self.mod["source"] if s["kind"] != "disc-extent-edit"], self.base["source"])
         self.assertNotEqual(self.mod["mod"]["id"], self.base["mod"]["id"])
 
@@ -63,46 +64,42 @@ class Committed(unittest.TestCase):
             if s["path"].endswith("-onscreen.bps"):
                 self.assertEqual(new, b"".join(b for _, b in gen.second_runs()), s["path"])
                 continue
-            sites = new[len(b"".join(b for _, b in gen.draw_runs(0))) + len(gen.CAVE):]
+            sites = new[8 + len(gen.CAVE):]
             self.assertEqual(new[:8], b"".join(b for _, b in gen.draw_runs(new[1])), s["path"])
             self.assertEqual(new[8:8 + len(gen.CAVE)], gen.CAVE, s["path"])
-            self.assertEqual((len(sites), sites[0::6], sites[1::6], sites[4::6], sites[5::6]), (24, b"\x61" * 4, b"\x00" * 4, b"\x60" * 4, b"\x04" * 4), s["path"])
-            self.assertEqual(len(new), 56, s["path"])
+            self.assertEqual((len(sites), sites[0::4], sites[1::4]), (16, b"\x61" * 4, b"\x00" * 4), s["path"])
+            self.assertEqual(len(new), 46, s["path"])
 
-    def test_margin_is_the_16_9_margin_and_the_widened_limits_fit_word_arithmetic(self):
-        self.assertEqual(gen.MARGIN, (426 - 320) // 2)
+    def test_margin_covers_one_whole_16_9_extension_and_fits_the_instructions(self):
+        self.assertEqual(gen.MARGIN, 426 - 320)
+        self.assertLess(gen.MARGIN, 128)   # a moveq immediate
         self.assertEqual(struct.unpack(">H", gen.draw_runs(2)[2][1])[0], 320 + gen.MARGIN)
-        self.assertLess(320 + gen.MARGIN, 512 - 128)
 
 
 class Cave(unittest.TestCase):
-    """The sprite routine, executed by a tiny model of the eight instructions it consists of (the byte values are checked against the encodings below). The generated-native check of the same bytes
-    against the original instructions is recorded in the pull request."""
-    def run_cave(self, x, words):
-        """words: the SAT entry so far [y, size/link, tile]; returns the entry after `move.w d0,(a2)+`."""
-        entry, d0, pc, z, c = list(words), x & 0xFFFF, 0, False, False
+    """The sprite routine, executed by a tiny model of the instructions it consists of (the byte values are checked against the encodings below), against the instruction it replaces,
+    `andi.w #$1FF,d0`. The generated-native check of the same bytes is recorded in the pull request."""
+    def run_cave(self, x, yword):
+        d0, y, pc, n, z, c = x & 0xFFFF, yword & 0xFFFF, 0, False, False, False
         while True:
             op = gen.CAVE[pc:pc + 2].hex(); pc += 2
-            if op == "0c40": imm = int.from_bytes(gen.CAVE[pc:pc + 2], "big"); pc += 2; z, c = d0 == imm, d0 < imm
-            elif op == "6408": pc += 8 if not c else 0
-            elif op == "4a40": z, c = d0 == 0, False
-            elif op == "670a": pc += 10 if z else 0
-            elif op == "34c0": entry.append(d0)
-            elif op == "4e75": return entry
-            elif op == "426a": self.assertEqual(gen.CAVE[pc:pc + 2].hex(), "fffa"); pc += 2; entry[0] = 0
-            elif op == "60f6": pc -= 10
-            elif op == "5240": d0 = (d0 + 1) & 0xFFFF
-            elif op == "60f2": pc -= 14
+            if op == "0c40": imm = int.from_bytes(gen.CAVE[pc:pc + 2], "big"); pc += 2; z, c, n = d0 == imm, d0 < imm, bool((d0 - imm) & 0x8000)
+            elif op == "650c": pc += 12 if c else 0
+            elif op == "e6ea": self.assertEqual(gen.CAVE[pc:pc + 2].hex(), "fffa"); pc += 2; c = bool(y & 1); y = (y >> 1) | ((y & 1) << 15); z, n = y == 0, bool(y & 0x8000)
+            elif op == "4a40": z, n, c = d0 == 0, bool(d0 & 0x8000), False
+            elif op == "4e75": return d0, y, (n, z, c)
             else: self.fail(op)
 
-    def test_every_word(self):
-        words = [0x1234, 0x0F05, 0x2000]
+    def test_every_x(self):
         for x in range(0x10000):
-            original = (x & 0x1FF) or 1
-            got = self.run_cave(x, words)
-            if x == 0: self.assertEqual(got, words + [1])
-            elif x < 0x200: self.assertEqual(got, words + [original])
-            else: self.assertEqual(got, [0] + words[1:] + [x])   # hidden above the picture; the exact coordinate stays in the x word (the VDP reads its low 9 bits)
+            d0, y, flags = self.run_cave(x, 0x00A5)
+            if x < 0x200: self.assertEqual((d0, y, flags), (x & 0x1FF, 0x00A5, (False, x == 0, False)), x)   # as andi.w #$1FF leaves them
+            else: self.assertEqual((d0, y, flags[1]), (x, ((0xA5 >> 3) | (0xA5 << 13)) & 0xFFFF, False), x)   # the game's `bne` stores the full word
+
+    def test_every_y_is_recoverable(self):
+        for yw in range(0x10000):
+            _, y, _ = self.run_cave(0x300, yw)
+            self.assertEqual(((y << 3) | (y >> 13)) & 0xFFFF, yw)
 
 
 class Generator(unittest.TestCase):

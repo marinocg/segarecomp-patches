@@ -13,8 +13,8 @@ except ImportError: tomllib = None
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PROJECT = ROOT / "patches/sega-cd/sonic-cd/widescreen"
-GAMEPLAY = ROOT / "patches/sega-cd/sonic-cd/widescreen-gameplay"   # ships the generated variant of the same provider (SCD_OBJECT_COLUMNS 53)
-COVER = 53
+GAMEPLAY = ROOT / "patches/sega-cd/sonic-cd/widescreen-gameplay"   # ships the generated variant of the same provider (SCD_OBJECT_COLUMNS 106)
+COVER = 106
 SDK, CC = os.environ.get("SEGARECOMP_SDK_DIR"), os.environ.get("SEGARECOMP_CC", "cc")
 if os.environ.get("SEGARECOMP_REQUIRE_EXEC") == "1" and (not SDK or tomllib is None):
     raise RuntimeError("SEGARECOMP_REQUIRE_EXEC=1 but SEGARECOMP_SDK_DIR is not set or Python lacks tomllib: the Sonic CD tests would be skipped")
@@ -50,6 +50,14 @@ static int a_origin(uint32_t plane, const int16_t *d, uint32_t rows, uint32_t by
   printf("origin %u %u", plane, rows); for (i = 0; i < rows; ++i) printf(" %d", d[i]); printf("\n"); return 0; }
 static int a_decline(uint32_t c, uint32_t r) { printf("decline %u %u\n", c, r); return 0; }
 static int a_left(uint32_t l, uint32_t m) { printf("view_left %u %u\n", l, m); return 0; }
+static int a_sprites(const GenesisVirtualSpriteSet *s) {
+  uint32_t i; if (s == NULL || s->count > 64) { printf("FAULT sprites\n"); return SEGA_MOD_E_RANGE; }
+  printf("vset %u %u %u %d\n", s->count, s->budget_mode, s->space, memcmp(s->authored_vram, vram, sizeof vram) == 0);
+  for (i = 0; i < s->count; ++i) { const GenesisVirtualSprite *q = &s->sprites[i]; const uint8_t *c = s->authored_cram + 32U * q->palette;
+    printf("vsprite %d %d %u %u %u %u %u %u %u %u %d %d %u %u %u %u\n", q->x, q->y, q->width_cells, q->height_cells, q->tile_index, q->layer, q->h_flip, q->v_flip, q->provenance, q->flags,
+           q->has_clip ? q->clip_x : -9999, q->clip_y, q->clip_w, q->clip_h, c[0], c[31]); }
+  return 0; }
+static int a_bound(uint32_t c) { printf("view_bound %u\n", c); return 0; }
 static int a_generic(uint32_t p, const uint8_t *m, uint32_t r, uint32_t b) {
   uint32_t i; if (p > 1 || r == 0 || r > 448 || b != (r + 7U) / 8U) { printf("FAULT generic\n"); return SEGA_MOD_E_RANGE; }
   printf("generic %u %u", p, r); for (i = 0; i < b; ++i) printf(" %u", m[i]); printf("\n"); return 0; }
@@ -83,7 +91,7 @@ int main(int argc, char **argv) {
   host.size = sizeof host; host.abi_major = 2; host.abi_minor = 7; host.platform = SEGA_MOD_PLATFORM; host.platform_features = &features; host.platform_features_size = sizeof features;
   host.read = mread; host.write = mwrite; host.phase = SEGA_MOD_PHASE_RENDER;
   features.size = sizeof features; features.work_ram_bytes = 65536; features.word_ram_bytes = 262144; features.render = &api; features.frame = &view; features.vdp = &helpers;
-  api.size = sizeof api; api.scene = a_scene; api.scenery_window = a_window; api.scenery_row_origin = a_origin; api.decline = a_decline; api.overlay_fallback = a_fallback; api.overlay_bitmap = a_bitmap; api.view_left = a_left; api.scenery_generic_rows = a_generic; api.suppress_sprites = a_suppress; api.scenery_approximate = a_approx;
+  api.size = sizeof api; api.scene = a_scene; api.scenery_window = a_window; api.scenery_row_origin = a_origin; api.decline = a_decline; api.overlay_fallback = a_fallback; api.overlay_bitmap = a_bitmap; api.view_left = a_left; api.scenery_generic_rows = a_generic; api.suppress_sprites = a_suppress; api.scenery_approximate = a_approx; api.virtual_sprites = a_sprites; api.view_bound = a_bound;
   helpers.size = sizeof helpers; helpers.read_hscroll = h_hscroll; helpers.read_vscroll = h_vscroll; helpers.vscroll_is_per_column = h_percol; helpers.cram_rgb = h_rgb;
   view.size = sizeof view; view.width = 320; view.height = 224; view.side = 53; view.requested = SEGA_GEN_COMPONENT_SCENERY; view.work_ram = work; view.flags = SEGA_GEN_FRAME_VRAM_FRAME_START;
   view.vram = vram; view.lines = lines; view.line_count = 224;
@@ -114,7 +122,9 @@ int main(int argc, char **argv) {
 
 # The documented structure (the provider's comments): the offsets are the provider's, the CONTENT below is fabricated.
 WK_BLOCKS, WK_STARTED, WK_ZONE, WK_ACT, WK_DEMO, WK_TZ, WK_GF, WK_LAYOUT, WK_MODE, WK_CAMX, WK_CAMY, WK_BGCAMS = 0x2000, 0x1957, 0x1506, 0x1507, 0x1580, 0x152E, 0x156A, 0xA000, 0xF600, 0xF700, 0xF704, 0xF708
+WK_CAMR = 0xF72A
 WR_CHUNKS = 0x10000
+END = 16384 - 320     # the last camera x of the fabricated level (its layout ends at the 64th chunk)
 HEADER = bytes.fromhex("0000000000000000002001000020010c00200112")
 
 
@@ -145,6 +155,7 @@ class Stage:
                 self.w16(self.work, WK_BLOCKS + b * 8 + k * 2, (0x8000 if (b + k) % 5 == 0 else 0) | (((b + k) % 4) << 13) | (((b * 3 + k) % 4) << 11) | (1 + (b * 4 + k) % 0x7FE))
         self.work[WK_STARTED], self.work[WK_TZ] = 1, 1
         self.w16(self.work, WK_CAMX, cx + ram_dx); self.w16(self.work, WK_CAMY, cy + ram_dy)
+        self.w16(self.work, WK_CAMR, END)   # the camera's right limit: the last camera position of this fabricated level
         self.regs = [0] * 24
         for i, v in ((1, 0x74), (2, 0x30), (4, 0x07), (5, 0x7C), (11, 0x03), (12, 0x81), (13, 0x3F), (16, 0x01)): self.regs[i] = v
         self.hs = [cx] * 224          # displayed camera x per line
@@ -202,7 +213,8 @@ class Stage:
         lines = b""
         for l in range(224):
             vsram = bytearray(80); self.w16(vsram, 0, self.vs[l]); self.w16(vsram, 2, getattr(self, 'vsb', self.vs[l] // 2))
-            lines += struct.pack("=24H", *self.regs) + bytes((l + i) & 0xFF for i in range(128)) + bytes(vsram)
+            cram = bytes(i & 0xFF for i in range(128)) if getattr(self, 'water', None) is not None and l < self.water else bytes((i + 7) & 0xFF for i in range(128)) if getattr(self, 'water', None) is not None else bytes((l + i) & 0xFF for i in range(128))
+            lines += struct.pack("=24H", *self.regs) + cram + bytes(vsram)
         (d / "work.bin").write_bytes(bytes(self.work)); (d / "word.bin").write_bytes(bytes(self.word)); (d / "vram.bin").write_bytes(bytes(self.vram)); (d / "lines.bin").write_bytes(lines)
         (d / "params.txt").write_text("\n".join(params) + "\n")
 
@@ -278,25 +290,30 @@ class Provider(unittest.TestCase):
             elif t[0] == "decline": declines.append((int(t[1]), int(t[2])))
         return wins, origin, scene, declines
 
-    def placement(self, out, stage, side):
-        """(columns left of the picture, columns right) the provider chose, checked against the level's ends: centred unless an end is closer than the margin."""
+    @staticmethod
+    def expected_left(stage, side, end=END):
+        """The Genesis packages' placement (left at the first camera position, centred, right at the last, ramps of 6 margins), from the displayed camera; never past either end."""
+        cam, far = min(stage.hs), max(stage.hs)
+        zone = min(end // 2, 6 * side)
+        left = side * min(cam, zone) // zone + side - side * min(max(end - cam, 0), zone) // zone
+        room = max(end - far, 0)
+        if 2 * side - left > room: left = 2 * side - room
+        return min(left, cam)
+
+    def placement(self, out, stage, side, end=END):
+        """(columns left of the picture, columns right) the provider chose."""
         placed = [tuple(int(x) for x in l.split()[1:]) for l in out if l.startswith("view_left")]
-        left = side
-        if min(stage.hs) < side: left = min(stage.hs)
-        elif 0x4000 - 320 - max(stage.hs) < side: left = 2 * side - (0x4000 - 320 - max(stage.hs))
-        self.assertEqual(placed, [] if left == side else [(left, side)], "a placement is declared exactly when the level ends inside the margin")
+        left = self.expected_left(stage, side, end)
+        self.assertEqual(placed, [] if left == side else [(left, side)])
+        self.assertLessEqual(left, min(stage.hs), "nothing left of the level's first column")
+        self.assertLessEqual(2 * side - left, max(end - max(stage.hs), 0), "nothing right of the last column the camera shows")
         return left, 2 * side - left
 
-    def assert_served(self, stage, side=53, exe="t", token="ppz1-present", placed=None):
-        """Every off-picture plane A pixel the host asks is answered by a window with the independently expected word. `placed` (the gameplay variant) = the columns left of the picture it
-        must choose; beyond the level's end it then expects block 0's blank cell."""
+    def assert_served(self, stage, side=53, exe="t", token="ppz1-present", end=END):
+        """Every off-picture plane A pixel the host asks is answered by a window with the independently expected word, and none lies outside the level."""
         out = self.run_stage(stage, [f"side {side}"], exe)
         wins, origin, scene, declines = self.parse(out)
-        if placed is None:
-            left, right = self.placement(out, stage, side)
-        else:
-            left, right = placed, 2 * side - placed
-            self.assertEqual([l for l in out if l.startswith("view_left")], [] if placed == side else [f"view_left {placed} {side}"])
+        left, right = self.placement(out, stage, side, end)
         self.assertEqual(scene, [token[:3]], "the declared zone scene, exactly: the host matches scene ids as they are")
         self.assertEqual(declines, [])
         wins = [w for w in wins if w[0] == 0]
@@ -311,9 +328,7 @@ class Provider(unittest.TestCase):
                 self.assertTrue(hit, (l, x, col, row))
                 w = hit[0]; got = w[5][(row - w[2]) * w[3] + (col - w[1])]
                 expect = stage.cell(x + stage.hs[l], l + stage.vs[l])
-                if expect is None:
-                    self.assertIsNotNone(placed, "the presentation variant never asks beyond the level")
-                    expect = (stage.r16(stage.work, WK_BLOCKS) & ~0x1800, True)
+                self.assertIsNotNone(expect, "no column outside the level is ever asked")
                 self.assertEqual(got, expect[0], (l, x))
                 checked += 1
         self.assertEqual(checked, 224 * 2 * side)
@@ -385,7 +400,7 @@ class Provider(unittest.TestCase):
 
     @staticmethod
     def asked(s, side):
-        left = min(s.hs) if min(s.hs) < side else (2 * side - (0x4000 - 320 - max(s.hs)) if 0x4000 - 320 - max(s.hs) < side else side)
+        left = Provider.expected_left(s, side)
         return list(range(-left, 0)) + list(range(320, 320 + 2 * side - left))
 
     def plane_b(self, s, col, row): return s.r16(s.vram, 0xE000 + ((row & 31) * 64 + (col & 63)) * 2)
@@ -746,45 +761,114 @@ class Provider(unittest.TestCase):
         self.assertEqual(self.declined(s), [(2, 6)])
 
     def test_the_view_moves_off_centre_at_the_ends_of_the_level(self):
-        """There is no level beside the first column or beyond the 64th chunk: the picture is placed so that only level is shown (the same total of columns)."""
-        for cx in (0, 1, 7, 30, 52, 53, 54, 16384 - 320 - 54, 16384 - 320 - 53, 16384 - 320 - 20, 16384 - 320 - 1, 16384 - 320):
-            with self.subTest(cx=cx): self.assert_served(Stage(cx, 600, ram_dx=0, ram_dy=0))
+        """Left at the first camera position, centred in the middle, right at the last, ramping slowly between; in both packages."""
+        for exe in ("t", "g"):
+            for cx in (0, 1, 7, 53, 159, 160, 317, 318, 3000, END - 318, END - 159, END - 53, END - 1, END):
+                with self.subTest(exe=exe, cx=cx): self.assert_served(Stage(cx, 600, ram_dx=0, ram_dy=0), exe=exe)
         self.assert_served(Stage(3, 600, ram_dx=0, ram_dy=0), side=120)
+        self.assertEqual([self.expected_left(Stage(cx, 600), 53) for cx in (0, 318, 3000, END - 318, END)], [0, 53, 53, 53, 106])
 
-    # ---- the gameplay package's variant: no scenery beyond the columns its patched game draws objects in
-    def test_the_gameplay_variant_stays_centred_at_the_ends_of_the_level(self):
-        """At the 16:9 margin the view never moves: both sides are within object coverage, and beyond the level's end the answer is the game's own empty cell."""
-        ends = (0, 1, 7, 30, 52, 53, 54, 16384 - 320 - 53, 16384 - 320 - 20, 16384 - 320)
-        for cx in ends:
-            with self.subTest(cx=cx): self.assert_served(Stage(cx, 600, ram_dx=0, ram_dy=0), exe="g", placed=53)
+    def test_the_placement_ramps_slowly(self):
+        """The picture moves at most one column per 6 camera columns: no 1:1 slide of the background beside a level end."""
+        lefts = []
+        for cx in range(0, 361, 12):
+            out = self.run_stage(Stage(cx, 600, ram_dx=0, ram_dy=0), ["side 53"])
+            placed = [int(l.split()[1]) for l in out if l.startswith("view_left")]
+            lefts.append(placed[0] if placed else 53)
+        self.assertEqual((lefts[0], lefts[-1]), (0, 53))
+        self.assertTrue(all(0 <= b - a <= 2 for a, b in zip(lefts, lefts[1:])), lefts)
 
-    def test_the_gameplay_variant_moves_the_view_only_within_object_coverage(self):
-        for side, cx, left in ((8, 0, 0), (8, 3, 3), (40, 0, 80 - COVER), (40, 35, 35), (40, 16384 - 320, COVER), (27, 0, 1), (53, 0, 53)):
-            with self.subTest(side=side, cx=cx):
-                self.assertLessEqual(max(left, 2 * side - left), COVER)
-                self.assert_served(Stage(cx, 600, ram_dx=0, ram_dy=0), side=side, exe="g", placed=left)
+    def test_the_end_is_the_acts_camera_limit_not_the_layout(self):
+        """The view stops at the last column the camera can show (ppz1: camera 10391), whatever the layout holds beyond; a lower live limit (a boss arena) does not move the end."""
+        end = 10391
+        for live, cx in ((end, end), (end, end - 100), (2752, 2752), (2752, 5000), (END, 12000)):
+            with self.subTest(live=live, cx=cx):
+                s = Stage(cx, 600, ram_dx=0, ram_dy=0); s.w16(s.work, WK_CAMR, live)
+                self.assert_served(s, end=max(live, end))
 
-    def test_the_gameplay_variant_refuses_a_margin_wider_than_object_coverage(self):
+    def test_a_camera_beyond_the_end_shows_nothing_right_of_the_picture(self):
+        s = Stage(10400, 600, ram_dx=0, ram_dy=0); s.w16(s.work, WK_CAMR, 10391)
+        out = self.run_stage(s, ["side 53"])
+        self.assertIn("view_left 106 53", out)
+
+    def test_the_gameplay_variant_refuses_a_view_wider_than_object_coverage(self):
         for side in (54, 120):
             with self.subTest(side=side): self.assertEqual(self.declined(Stage(), [f"side {side}"], "g"), [(2, 3)])
 
-    def test_the_gameplay_variant_needs_a_derivable_empty_cell_beyond_the_level(self):
-        s = Stage(0, 600, ram_dx=0, ram_dy=0); s.vram[5] = 0x11   # pattern 0 is not blank; the picture itself shows no blank chunk
-        self.assertEqual(self.declined(s, exe="g"), [(2, 3)])
-
-    def test_the_gameplay_variant_answers_the_background_at_the_start_of_the_level(self):
-        s = Stage(0, 600, ram_dx=0, ram_dy=0); s.background((0, 0, 0), 300, lambda b: 0)
-        out = self.run_stage(s, ["side 53"], "g")
-        wins, _, scene, declines = self.parse(out)
-        self.assertEqual(({w[0] for w in wins}, scene, declines, self.marked(out)), ({0, 1}, ["ppz"], [], list(range(224))))
-        self.assertFalse([l for l in out if l.startswith("view_left")])
-
-    def test_the_variants_answer_alike_away_from_the_level_ends(self):
+    def test_the_variants_answer_alike_without_hidden_pieces(self):
         for s in (Stage(), Stage(cx=3500), Stage(53, 600, ram_dx=0, ram_dy=0)):
-            self.assertEqual(self.run_stage(s, ["side 53"], "g"), self.run_stage(s, ["side 53"]))
+            self.assertEqual(self.run_stage(s, ["side 53", "requested 6"], "g"), self.run_stage(s, ["side 53", "requested 6"]))
+
+    # ---- the gameplay variant: sprite pieces beyond the sprite X field (the patched builder keeps the full x word and rotates the Y word right by 3)
+    @staticmethod
+    def hidden(x, y, cw, ch, attr):
+        """The table entry of a piece the patched builder keeps off screen: screen (x, y) as it computed them."""
+        yf = (y + 128) & 0xFFFF
+        return ((x + 128) & 0xFFFF, ((yf >> 3) | (yf << 13)) & 0xFFFF, cw, ch, attr)
+
+    def beyond(self, entries, cx=0, exe="g", params=("side 53", "requested 6"), water=224):
+        s = Stage(cx, 600, ram_dx=0, ram_dy=0); s.water = water   # one palette above line `water`, another below; None: a different one on every line
+        for n, (xw, yw, cw, ch, attr) in enumerate(entries):
+            at = 0xF800 + n * 8
+            s.w16(s.vram, at, yw); s.vram[at + 2] = ((cw - 1) << 2) | (ch - 1); s.vram[at + 3] = 0 if n == len(entries) - 1 else n + 1
+            s.w16(s.vram, at + 4, attr); s.w16(s.vram, at + 6, xw)
+        out = self.run_stage(s, list(params), exe)
+        return out, [tuple(int(v) for v in l.split()[1:]) for l in out if l.startswith("vsprite ")]
+
+    def test_the_rotated_y_word_is_never_on_screen(self):
+        """What the VDP sees of a hidden piece: the low 9 bits of the rotated word, above or below the picture for every Y the builder can produce, with any piece height."""
+        for y in range(-512 - 128, 768 - 128):
+            seen = (self.hidden(0, y, 1, 1, 0)[1] & 0x1FF) - 128
+            self.assertTrue(seen + 32 <= 0 or seen >= 224, y)
+
+    def test_hidden_pieces_in_the_view_are_drawn_where_the_builder_put_them(self):
+        """At a level's left end the view shows 106 columns right of the picture: pieces at screen x 384..425, which the X field cannot hold, are drawn there."""
+        entries = [self.hidden(384, 40, 4, 2, 0x8100), self.hidden(420, -16, 1, 4, 0x3A34), self.hidden(425, 216, 1, 1, 0x4001)]
+        out, got = self.beyond(entries)
+        self.assertIn("view_left 0 53", out)
+        self.assertIn("vset 3 1 1 1", out, "extended budget, presentation space, the frame's own tiles")
+        self.assertIn("view_bound 4", out)
+        first = {(g[0], g[4]): g for g in got}
+        self.assertEqual((len(got), sorted(first)), (3, [(384, 0x100), (420, 0x234), (425, 1)]), "one command each, in the game's order")
+        self.assertEqual(first[(384, 0x100)][:10], (384, 40, 4, 2, 0x100, 2, 0, 0, 2, 0))
+        self.assertEqual(first[(420, 0x234)][:10], (420, -16, 1, 4, 0x234, 1, 1, 1, 2, 0))
+        self.assertEqual((first[(384, 0x100)][10], first[(384, 0x100)][12]), (0, 426), "clipped to the view")
+
+    def test_a_palette_that_changes_during_the_display_is_followed_line_by_line(self):
+        """The stage's palette differs on every fabricated line: one command per run of equal colours, at most four palettes; lines beyond that are left out, never miscoloured."""
+        out, got = self.beyond([self.hidden(390, 40, 2, 2, 0x2001)], water=48)
+        self.assertEqual([(g[11], g[13], g[14]) for g in got], [(40, 8, 32), (48, 8, 39)], "a water line splits the piece: each part with its own colours")
+        out, got = self.beyond([self.hidden(390, 40, 2, 2, 0x2001)], water=None)
+        self.assertEqual([(g[11], g[13]) for g in got], [(40 + i, 1) for i in range(4)])
+        self.assertEqual([(g[14], g[15]) for g in got], [((40 + i + 32) & 0xFF, (40 + i + 63) & 0xFF) for i in range(4)], "each line's own colours of the piece's palette line")
+
+    def test_hidden_pieces_on_the_left_reach_the_widest_view_only(self):
+        out, got = self.beyond([self.hidden(-137, 50, 4, 1, 1), self.hidden(-160, 50, 4, 1, 2), self.hidden(400, 50, 1, 1, 3)], cx=END)
+        self.assertIn("view_left 106 53", out)
+        self.assertEqual({(g[0], g[4]) for g in got}, {(-137, 1)}, "-137 + 32 reaches column -106; the others are outside the view")
+
+    def test_nothing_else_is_drawn(self):
+        mask = (0, 40 + 128, 1, 1, 0)   # a masking sprite (x word 0) on the piece's lines
+        cases = {
+            "a centred view ends inside the X field": ([self.hidden(384, 40, 1, 1, 1)], 3000, ("side 53", "requested 6"), "g"),
+            "no hidden piece": ([(300, 40 + 128, 1, 1, 1)], 0, ("side 53", "requested 6"), "g"),
+            "sprites not asked": ([self.hidden(390, 40, 1, 1, 1)], 0, ("side 53", "requested 2"), "g"),
+            "the presentation package": ([self.hidden(390, 40, 1, 1, 1)], 0, ("side 53", "requested 6"), "t"),
+            "below the picture": ([self.hidden(390, 224, 1, 1, 1)], 0, ("side 53", "requested 6"), "g"),
+            "above the picture": ([self.hidden(390, -8, 1, 1, 1)], 0, ("side 53", "requested 6"), "g"),
+            "a word the builder cannot produce": ([(520, 0x1234, 1, 1, 1)], 0, ("side 53", "requested 6"), "g"),
+            "masked": ([mask, self.hidden(390, 40, 1, 1, 1)], 0, ("side 53", "requested 6"), "g"),
+        }
+        for why, (entries, cx, params, exe) in cases.items():
+            with self.subTest(why=why):
+                out, got = self.beyond(entries, cx, exe, params)
+                self.assertEqual(got, [], why)
+                self.assertFalse([l for l in out if l.startswith(("vset", "view_bound"))])
+        s = Stage(0, 600, ram_dx=0, ram_dy=0); s.regs[4] = 0; s.vram[0xC000 + 2 * 64 * 20 + 40] ^= 0x55
+        self.assertFalse([l for l in self.run_stage(s, ["side 53", "requested 6"], "g") if l.startswith("vset")], "no sprites without served scenery")
 
     def test_a_background_at_the_start_of_the_level_follows_the_placement(self):
-        for cx in (0, 20, 16384 - 340):
+        for cx in (0, 20, END - 20):
             with self.subTest(cx=cx):
                 s = Stage(cx, 600, ram_dx=0, ram_dy=0); s.background((1500, 1100, 900), 300, lambda b: 0)
                 self.assertEqual(len(self.assert_background(s)), 224)

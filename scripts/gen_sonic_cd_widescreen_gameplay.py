@@ -17,16 +17,16 @@ What is patched, in every stage program file (70 stage files; the 3 demo files a
   beside the picture are queued for drawing (and count as on screen for the game's own logic): `beq.w` becomes `beq.s` plus `moveq #MARGIN,d1`, `move.w d3,d1` becomes
   `add.w d3,d1` and `cmpi.w #320,d1` becomes `cmpi.w #320+MARGIN,d1`. Word arithmetic (no 8-bit overflow for any object width), same length, same cycle count.
 * The sprite builder (all four flip variants) stored each piece's screen x with `andi.w #$1FF`, so a piece beyond the 9-bit X field (screen -128..383) reappeared on the
-  other side. Each variant now calls a routine placed in an unused (unreachable) block just before it: a piece whose x does not fit the field gets sprite Y 0 (above the
-  picture, on no visible line) instead of wrapping. In range the stored entry is as before (x 0 still becomes 1). The decision uses the piece's exact coordinate, before
-  any truncation.
+  other side. Each variant's `andi.w` becomes a call of a routine placed in an unused (unreachable) block just before it: a piece whose x does not fit the field keeps its full x
+  word (the instructions after the call are the game's own) and gets its Y word rotated right by three bits, which puts it above or below the picture. Nothing is lost: the provider
+  reads both coordinates back and draws such a piece where the view reaches it. In range, d0 and every condition code are as before. The decision uses the exact coordinate.
 * Quartz Quadrant act 3 (two files) has a second, separate on-screen test (a projectile deletes itself when off screen): it is widened the same way.
 """
 import argparse, hashlib, pathlib, re, struct, sys, zlib
 
 PROJECT = pathlib.Path(__file__).resolve().parent.parent / "patches" / "sega-cd" / "sonic-cd" / "widescreen-gameplay"
 MARKER = "# BEGIN GENERATED (scripts/gen_sonic_cd_widescreen_gameplay.py; do not edit below this line)"
-MARGIN = 53                      # the 16:9 margin: (426 - 320) / 2 columns
+MARGIN = 106                     # the widest one side of a 16:9 view gets: all 426 - 320 extension columns (the picture at the other edge, at a level's end)
 BASE_PROVIDER = PROJECT.parent / "widescreen" / "src" / "provider.c"
 VARIANT_LINE = "#define SCD_OBJECT_COLUMNS 0\n"   # in BASE_PROVIDER, exactly once
 LOAD_BASE = 0x200000             # a stage program file is loaded at the start of Word RAM
@@ -36,9 +36,10 @@ DRAW_WINDOW = (32, "f276c88d4d5e2810993554f50e053c51b1b31ad1c3e45a902daf807cac73
 SPRITE_WINDOW = (410, "b5b05045017b4b62277a5a497a2f3d822b53bfc4e2f255980fe93bd9856f9a82")   # the unused block before the sprite builder and all four of its variants
 SECOND_WINDOW = (34, "8d3a5c1153d62502eee5a27ef343de6920618be12717a46bbf587aede4b8f504")   # of the second on-screen test
 SPRITE_CAVE = 2                  # the unused block, within the sprite window: 24 bytes
-SPRITE_SITES = (162, 240, 310, 394)   # the 10 bytes `andi.w #$1FF,d0; bne; addq.w #1,d0; move.w d0,(a2)+` of each variant, within the sprite window
-# x in d0, the entry's Y word at -6(a2): in [0, 512) store it (0 as 1); else set the entry's Y to 0 and store it all the same (the VDP reads 9 bits; Y 0 is above the picture)
-CAVE = bytes.fromhex("0c400200" "6408" "4a40" "670a" "34c0" "4e75" "426afffa" "60f6" "5240" "60f2")
+SPRITE_SITES = (162, 240, 310, 394)   # the `andi.w #$1FF,d0` (4 bytes) of each variant, within the sprite window; its `bne; addq.w #1,d0; move.w d0,(a2)+` stay
+# x in d0, the entry's Y word at -6(a2): `cmpi.w #$200,d0; bcs.s t; ror.w -6(a2)` x3; `t: tst.w d0; rts`. For x in [0, 512) d0 and the condition codes are those of `andi.w #$1FF,d0`;
+# otherwise the Y word is rotated right by 3 (low 9 bits, all the VDP reads: above or below the picture for every Y in [-512, 768)) and d0 keeps the full coordinate, which the next instructions store.
+CAVE = bytes.fromhex("0c400200" "650c" "e6eafffa" "e6eafffa" "e6eafffa" "4a40" "4e75")
 
 
 def provider_variant(base):
@@ -59,8 +60,8 @@ def second_runs():
 
 
 def sprite_runs(cave, sites):
-    """The cave at offset `cave` and, at each site offset, `bsr.w cave; bra.s` past the site's remaining 4 bytes."""
-    return [(cave, CAVE)] + [(s, b"\x61\x00" + struct.pack(">h", cave - (s + 2)) + b"\x60\x04") for s in sites]
+    """The cave at offset `cave` and, at each site offset, `bsr.w cave` over the 4-byte `andi.w`."""
+    return [(cave, CAVE)] + [(s, b"\x61\x00" + struct.pack(">h", cave - (s + 2))) for s in sites]
 
 
 def _number(v):
@@ -143,7 +144,7 @@ def edits(files, read):
         branches.add(data[draw + 3])
         stem = name[1:].split(".")[0].strip("_").lower()
         cave = sprite + SPRITE_CAVE - draw
-        length = sprite + SPRITE_SITES[-1] + 10 - draw
+        length = sprite + SPRITE_SITES[-1] + 10 - draw   # the range up to the end of the last variant's store
         runs = draw_runs(data[draw + 3]) + sprite_runs(cave, [sprite + s - draw for s in SPRITE_SITES])
         original = data[draw:draw + length]
         out.append((f"disc/{stem}.bps", make_bps(original, runs)[0], name, draw, original))

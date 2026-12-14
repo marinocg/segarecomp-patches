@@ -30,17 +30,18 @@
  * or claimed as authored (neither plane), and the host presents it with its
  * generic extension under the user's side style (the default style replaces the sides with its own fill, so no never-written or left-over plane cell is shown).
  *
- * Placement: the picture is centred, except when the level ends closer to the picture than the margin (the camera near the first column or near the end of the 64th chunk): there is no
- * level to show beyond that end, so the picture is placed off centre (view_left, ADR 0315) and the same total of columns is shown with fewer on that side and more on the other. A
- * declined frame declares no placement and is shown centred. In the variant for the package that patches the game to draw objects in the margins (SCD_OBJECT_COLUMNS), no scenery is ever
- * shown beyond the columns those objects cover: the placement stays inside them and a side with no level beyond its end shows the game's own empty cell there. A native provider is trusted code compiled into the program; it is not sandboxed. Strict C11, SDK headers only.
+ * Placement (as the Genesis widescreen packages, SEG-152-T014): a pure function of the camera and the act's camera range, no state. The picture is at the left edge of the view at the level's first
+ * camera position (the extension all on its right), centred in the middle and at the right edge at the last one, with slow ramps at both ends, so no column outside the level is ever shown. A
+ * declined frame declares no placement and is shown centred. In the variant for the package that patches the game to draw objects in the margins (SCD_OBJECT_COLUMNS), the provider also draws, as
+ * virtual sprites, the sprite pieces that lie beyond the sprite X field (which the patched game keeps off screen with their exact position; see draw_beyond). A native provider is trusted code
+ * compiled into the program; it is not sandboxed. Strict C11, SDK headers only.
  */
 #include <segarecomp_mod_scd.h>
 #include <stddef.h>
 
-/* The ONE difference between the two packages that ship this source. 0: the game is not patched (presentation-only package, ../widescreen): the view follows the level's ends. Above 0: the
- * columns on each side of the picture in which the patched game draws objects (../widescreen-gameplay, whose copy of this file scripts/gen_sonic_cd_widescreen_gameplay.py writes from this one
- * by changing this line only; do not edit that copy): no scenery is shown beyond them. */
+/* The ONE difference between the two packages that ship this source. 0: the game is not patched (presentation-only package, ../widescreen). Above 0: the columns beside the picture, on one side,
+ * within which the patched game draws objects (../widescreen-gameplay, whose copy of this file scripts/gen_sonic_cd_widescreen_gameplay.py writes from this one by changing this line only; do not edit
+ * that copy): a view that needs more on one side is refused, and the pieces the patched game kept beyond the sprite X field are drawn (draw_beyond). */
 #define SCD_OBJECT_COLUMNS 0
 
 /* ---- main work RAM (offsets into the 64 KiB copy; identical in every ordinary stage program of this disc) */
@@ -58,6 +59,8 @@
 #define LAYOUT_ROWS 8U
 #define LAYOUT_FG_COLS 0x40U
 #define LAYOUT_BG 0x40U            /* the background chunk ids: bytes 0x40..0x7F of each row */
+#define WK_CAM_RIGHT 0xF72AU       /* word: the camera's right limit (the act's last camera x; the left limit of every act starts at 0) */
+#define RAMP_DEN 6                 /* placement: the ramp at each end of the level is over RAMP_DEN margins of camera travel (the Genesis packages' value) */
 #define WK_BGCAMS 0xF708U          /* three background cameras of 8 bytes: word x at +0, word y at +4 (the y of the first is the background's vertical scroll) */
 #define BG_CAMERAS 3U
 #define WORLD_W 16384                    /* 64 chunks of 256 px */
@@ -174,6 +177,9 @@ static const ScopeEntry k_scope[] = {
     {6U, 2U, 2U, 0U, FP(69, 0x1317E78BU), "mmz3-bad-future"},
 };
 #define SCOPE_ENTRIES (sizeof k_scope / sizeof k_scope[0])
+/* The camera's last x per zone and act, as each stage file's own bounds table initialises the right limit (the four periods of an act agree). Boss arenas lower the limit for a while (act 3): the level
+ * does not end there, so the larger of this and the live limit is the end the view is placed against. */
+static const uint16_t k_camera_end[7][3] = {{10391U, 10391U, 3479U}, {11927U, 9879U, 1175U}, {7319U, 7319U, 3479U}, {10903U, 10903U, 3735U}, {8855U, 9111U, 3479U}, {11927U, 11927U, 16023U}, {7831U, 7831U, 3735U}};
 
 typedef struct Frame {
   const SegaModHost *host;
@@ -182,6 +188,7 @@ typedef struct Frame {
   int hs[LINES];      /* the plane A horizontal scroll the VDP applies to the line, as the host reads it */
   int vs;             /* the plane A vertical scroll (full screen), as the host reads it */
   int camy;           /* the displayed foreground camera y (vs unwrapped near the work-RAM camera) */
+  int end;            /* the camera's last x in this act */
   int blank_ok;       /* block 0 is four times one blank pattern: a blank chunk renders transparent whatever the game's flip */
   unsigned blank_word; /* that word without its flip bits (its priority and palette bits differ per stage) */
 } Frame;
@@ -327,27 +334,36 @@ static unsigned identity_check(const Frame *f, const SegaGenesisFrameView *v) {
   return 0U;
 }
 
-/* The columns shown left of the picture for this frame: `side` (centred) unless the level ends closer than that, then what the level has there, the rest of the 2 * side going to the
- * other end. -1 when the level cannot fill the view at all. The host applies one placement to all lines: the line nearest to each end bounds it.
- * With SCD_OBJECT_COLUMNS, neither side may exceed it: the placement moves off centre only as far as that allows (not at all at a margin of that width), so a side can reach beyond the level's
- * end (build_windows shows nothing there); -1 for a margin wider than it. */
+/* Where the picture sits in the 2 * margin extension columns: `left` of them left of it. The placement of the Genesis widescreen packages (patches/genesis/sonic-1/native-widescreen-abi2): aligned left
+ * at the first camera position (0), centred in the middle, aligned right at the last (`range`), ramping over RAMP_DEN margins of camera travel at each end (slope at most 1/RAMP_DEN, so the background
+ * layers drift slowly against the foreground) and constant elsewhere; a range narrower than 2 * margin keeps the picture at the left until the camera is `margin` in. A pure function: no state. */
+static int placement(int cam, int range, int margin) {
+  int zone, lo, hi;
+  if (cam < 0) cam = 0;
+  if (range < 2 * margin) return cam < margin ? cam : margin;
+  if (cam > range) cam = range;
+  zone = range / 2 < RAMP_DEN * margin ? range / 2 : RAMP_DEN * margin;
+  lo = cam < zone ? cam : zone;
+  hi = range - cam < zone ? range - cam : zone;
+  return margin * lo / zone + margin - margin * hi / zone;
+}
+
+/* The columns shown left of the picture for this frame, from the displayed camera (the leftmost line: the host applies one placement to all lines) and the act's camera end. The view never passes
+ * column 0 or the last column the camera can show; -1 when the level cannot fill the view. A camera already beyond the end shows nothing right of the picture. In the gameplay variant a view that
+ * needs more columns on one side than the patched game draws objects in is refused. */
 static int place_view(const Frame *f, int side) {
-  int lo = f->off[0], hi = f->off[0], left = side, room_right;
+  int lo = f->off[0], hi = f->off[0], left, room;
   for (unsigned l = 1U; l < LINES; ++l) {
     if (f->off[l] < lo) lo = f->off[l];
     if (f->off[l] > hi) hi = f->off[l];
   }
-  room_right = WORLD_W - (hi + WIDTH);
-  if (lo < left) left = lo;
-  else if (room_right < side) left = 2 * side - room_right;
+  room = f->end > hi ? f->end - hi : 0; /* columns of level right of the picture on every line */
+  left = placement(lo, f->end, side);
+  if (2 * side - left > room) left = 2 * side - room;
+  if (left > lo) left = lo;
+  if (lo < 0 || left < 0 || left > 2 * side || 2 * side - left > room) return -1;
 #if SCD_OBJECT_COLUMNS > 0
-  if (side > SCD_OBJECT_COLUMNS || lo < 0 || room_right < 0) return -1;
-  if (left > SCD_OBJECT_COLUMNS) left = SCD_OBJECT_COLUMNS;
-  if (left < 2 * side - SCD_OBJECT_COLUMNS) left = 2 * side - SCD_OBJECT_COLUMNS;
-  if (left < 0) left = 0;
-  if (left > 2 * side) left = 2 * side;
-#else
-  if (lo < 0 || room_right < 0 || left < 0 || left > 2 * side || left > lo || 2 * side - left > room_right) return -1;
+  if (2 * side > SCD_OBJECT_COLUMNS) return -1;
 #endif
   return left;
 }
@@ -381,9 +397,6 @@ static unsigned build_windows(const Frame *f, const SegaGenesisRenderApi *api, u
         int w, blank;
         if (g_asked[s][idx] != 0U) continue;
         w = world_cell(f, 0U, c, rmin + r + wshift, &blank);
-#if SCD_OBJECT_COLUMNS > 0
-        if ((c < 0 || c >= WORLD_W / 8) && f->blank_ok) w = (int)f->blank_word; /* beyond the level's end there is nothing: the cell the game draws for an empty chunk */
-#endif
         if (w < 0) return REASON_BAD_STATE; /* a cell that cannot be derived unambiguously: no scenery this frame */
         g_words[s][idx] = (uint16_t)w;
         g_asked[s][idx] = 1U;
@@ -741,6 +754,98 @@ static unsigned draw_hud(const SegaGenesisFrameView *v, const SegaGenesisVdpHelp
   return drew != 0U ? total : 0U;
 }
 
+#if SCD_OBJECT_COLUMNS > 0
+/* ---- sprite pieces beyond the sprite X field. The patched sprite builder stores a piece whose screen x does not fit the 9-bit X field with its FULL x word and its Y word rotated right by three bits:
+ * the VDP then sees a Y above or below the picture (never a wrapped piece), and both coordinates are exact. An entry whose x word is 0x200 or more is such a piece (every other write of the builder
+ * is below 0x200). Those that reach into the columns shown are drawn here as virtual sprites from the frame's own sprite table (the game's link order), tiles and per-line palettes: nothing else is
+ * ever drawn, and an entry that does not decode to a position the builder can produce is left alone. */
+static GenesisVirtualSpriteSet g_vset;
+
+/* The authored palette line holding the 16 colours at `colours` (32 CRAM bytes), taking a free one when needed; -1 when all four hold other colours. */
+static int palette_slot(const uint8_t *colours, unsigned *used) {
+  for (unsigned s = 0U; s < *used; ++s) {
+    unsigned i = 0U;
+    while (i < 32U && g_vset.authored_cram[s * 32U + i] == colours[i]) ++i;
+    if (i == 32U) return (int)s;
+  }
+  if (*used >= 4U) return -1;
+  for (unsigned i = 0U; i < 32U; ++i) g_vset.authored_cram[*used * 32U + i] = colours[i];
+  return (int)(*used)++;
+}
+
+static void draw_beyond(const SegaGenesisFrameView *v, const SegaGenesisRenderApi *api, int left_px, int right_px) {
+  const uint16_t *reg = v->lines[0].registers;
+  const unsigned base = (unsigned)(reg[5] & 0x7EU) << 9;
+  uint8_t seen[SAT_MAX], masked[LINES];
+  unsigned link = 0U, n = 0U, count = 0U, palettes = 0U;
+  if (v->line_count < LINES || api->virtual_sprites == NULL) return;
+  for (unsigned l = 0U; l < LINES; ++l) {
+    const uint16_t *r = v->lines[l].registers;
+    if ((r[1] & 0x40U) == 0U || (r[12] & 0x8FU) != 0x81U || r[5] != reg[5]) return;
+    masked[l] = 0U;
+  }
+  for (unsigned i = 0U; i < SAT_MAX; ++i) seen[i] = 0U;
+  while (n < SAT_MAX && seen[link] == 0U) { /* the display list, first = frontmost */
+    const unsigned at = base + link * 8U, size = v->vram[(at + 2U) & 0xFFFFU], yw = u16(v->vram, at), attr = u16(v->vram, at + 4U), xw = u16(v->vram, at + 6U);
+    const int w = 8 * (int)(((size >> 2) & 3U) + 1U), h = 8 * (int)((size & 3U) + 1U);
+    seen[link] = 1U;
+    ++n;
+    link = v->vram[(at + 3U) & 0xFFFFU] & 0x7FU;
+    if (xw < 0x200U) {
+      if ((xw & 0x1FFU) == 0U) /* a masking sprite hides the later sprites of its lines */
+        for (int y = (int)(yw & 0x1FFU) - 128; y < (int)(yw & 0x1FFU) - 128 + h; ++y)
+          if (y >= 0 && y < (int)LINES) masked[y] = 1U;
+    } else {
+      const unsigned r = ((yw << 3) | (yw >> 13)) & 0xFFFFU; /* the Y word before the builder rotated it */
+      const int yf = r >= 0x8000U ? (int)r - 0x10000 : (int)r, x = (xw >= 0x8000U ? (int)xw - 0x10000 : (int)xw) - 128, y = yf - 128;
+      const unsigned tile = attr & 0x7FFU;
+      int first = y > 0 ? y : 0, end = y + h < (int)LINES ? y + h : (int)LINES, hidden = 0;
+      if (yf >= -512 && yf < 768 && x < WIDTH + right_px && x + w > -left_px && tile + (unsigned)((w / 8) * (h / 8)) <= 2048U) {
+        for (int l = first; l < end; ++l) hidden |= masked[l];
+        /* one command per run of lines with the same colours: a palette the game changes during the display (water) is followed */
+        while (!hidden && first < end && count < GENESIS_VSPRITE_MAX) {
+          const uint8_t *colours = v->lines[first].cram + ((attr >> 13) & 3U) * 32U;
+          int stop = first + 1, slot;
+          for (; stop < end; ++stop) {
+            unsigned i = 0U;
+            while (i < 32U && v->lines[stop].cram[((attr >> 13) & 3U) * 32U + i] == colours[i]) ++i;
+            if (i != 32U) break;
+          }
+          slot = palette_slot(colours, &palettes);
+          if (slot >= 0) {
+            GenesisVirtualSprite *s = &g_vset.sprites[count++];
+            s->provenance = GENESIS_VSPRITE_MOD_AUTHORED;
+            s->layer = (attr & 0x8000U) != 0U ? GENESIS_VSPRITE_LAYER_ABOVE_ALL : GENESIS_VSPRITE_LAYER_BETWEEN;
+            s->width_cells = (uint8_t)(w / 8);
+            s->height_cells = (uint8_t)(h / 8);
+            s->palette = (uint8_t)slot;
+            s->h_flip = (uint8_t)((attr >> 11) & 1U);
+            s->v_flip = (uint8_t)((attr >> 12) & 1U);
+            s->has_clip = 1U;
+            s->flags = 0U;
+            s->tile_index = (uint16_t)tile;
+            s->x = (int16_t)x;
+            s->y = (int16_t)y;
+            s->clip_x = (int16_t)-left_px;
+            s->clip_y = (int16_t)first;
+            s->clip_w = (uint16_t)(WIDTH + left_px + right_px);
+            s->clip_h = (uint16_t)(stop - first);
+          }
+          first = stop;
+        }
+      }
+    }
+    if (link == 0U || link >= SAT_MAX) break;
+  }
+  if (count == 0U) return;
+  for (unsigned i = 0U; i < GENESIS_VSPRITE_VRAM_BYTES; ++i) g_vset.authored_vram[i] = v->vram[i];
+  g_vset.count = count;
+  g_vset.budget_mode = GENESIS_VSPRITE_BUDGET_EXTENDED; /* on the console these pieces would be ordinary sprites; the patched game keeps them out of the hardware's line budget */
+  g_vset.space = GENESIS_VSPRITE_SPACE_PRESENTATION;
+  if (api->virtual_sprites(&g_vset) == SEGA_MOD_OK && API_HAS(api, view_bound) && api->view_bound != NULL) (void)api->view_bound(SEGA_GEN_COMPONENT_SPRITES);
+}
+#endif
+
 /* The chunk 0 / block 0 word the game draws for a blank chunk, and whether that block is wholly blank. */
 static void blank_block(Frame *f, const SegaGenesisFrameView *v) {
   f->blank_word = u16(f->ram, WK_BLOCKS) & ~0x1800U;
@@ -795,6 +900,9 @@ static void render(const SegaModHost *host, const SegaCdFeatures *feat) {
     reason = vdp_check(f, v, vdp);
   }
   if (reason == 0U) {
+    const int table = (int)k_camera_end[entry->zone][entry->act], live = (int)u16(f->ram, WK_CAM_RIGHT);
+    f->end = live > table ? live : table;
+    if (f->end > WORLD_W - WIDTH) f->end = WORLD_W - WIDTH;
     blank_block(f, v);
     reason = identity_check(f, v);
   }
@@ -808,6 +916,9 @@ static void render(const SegaModHost *host, const SegaCdFeatures *feat) {
         const int background = build_background(f, v, vdp, api, verified, left, 2 * side - left);
         if (background == BG_REFUSED) reason = REASON_BAD_SCROLL; /* declined below: the host drops the foreground windows submitted above */
         else unmarked = background == BG_UNMARKED;
+#if SCD_OBJECT_COLUMNS > 0
+        if (background != BG_REFUSED && (v->requested & SEGA_GEN_COMPONENT_SPRITES) != 0U) draw_beyond(v, api, left, 2 * side - left);
+#endif
       }
     }
   }
