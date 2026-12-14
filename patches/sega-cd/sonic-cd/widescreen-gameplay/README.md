@@ -1,6 +1,6 @@
 # Sonic CD (Sega CD, USA): widescreen stages with objects in the margins (experimental, gameplay-changing, SEG-148-T018)
 
-> The presentation of [the presentation-only widescreen package](../widescreen/README.md) (level scenery in the 16:9 margins, HUD at the left edge, a view that never passes a level's ends) plus in-place code patches of the game's stage programs, so that sprites, rings and other objects are drawn, and count as on screen, anywhere the view can reach. **This changes gameplay.** Internal: it has no package pin, is not selected by any release and is not eligible for publication. It needs a product that builds more than 64 patched files (see Product).
+> The presentation of [the presentation-only widescreen package](../widescreen/README.md) (level scenery in the 16:9 margins, HUD at the left edge, a view that does not pass a level's ends on the frames it serves) plus in-place code patches of the game's stage programs, so that sprites, rings and other objects are drawn, and count as on screen, anywhere the view can reach. **This changes gameplay.** Internal: it has no package pin, is not selected by any release and is not eligible for publication. It needs a product that builds more than 64 patched files (see Product).
 
 | | |
 |---|---|
@@ -25,8 +25,8 @@ The patches are applied by `segarecomp mod disc-build` to a patched **copy** of 
 
 ## Margin and its limits
 
-* **View.** Placed as in the presentation package: never past a level's end, the picture at one edge there and centred mid-level. At 16:9 a side shows 0 to 106 columns, and the patched draw test covers 106 on each side. A margin wider than 53 per side refuses the frame's scenery.
-* **Pieces beyond the sprite X field** (screen 384..425 on the right, -137..-129 reaching the far left) are drawn by the provider, only on a frame whose scenery it serves, and at most 64 pieces (the rest are left out). Where virtual and hardware sprites overlap near x 384, a virtual low-priority piece is drawn above a hardware low-priority sprite whatever their list order. A piece under a masking sprite's lines is left out whole.
+* **View.** Placed as in the presentation package: on served frames never past a level's end, the picture at one edge there and centred mid-level. A declined frame is centred with the generic fill, so next to an aligned neighbour it jumps by up to 53 px and shows past the end. At 16:9 a side shows 0 to 106 columns, and the patched draw test covers 106 on each side. A margin wider than 53 per side refuses the frame's scenery.
+* **Pieces beyond the sprite X field** (screen 384..425 on the right, -137..-129 reaching the far left) are drawn by the provider, only on a frame whose scenery it serves, and at most 64 pieces (the rest are left out). Where virtual and hardware sprites overlap near x 384, a virtual piece can be drawn out of list order: a low-priority one above a hardware low-priority sprite, and a high-priority one above an earlier sprite of either kind. The virtual set holds four 16-colour palettes; a piece or line run that would need a fifth (possible on water frames) is skipped without notice. A piece under a masking sprite's lines is left out whole.
 * **No wrapped sprite pieces**, on any frame: a piece that does not fit the field is never shown at another place, only drawn where it belongs or not at all (for example on a declined frame).
 * **Sprite collection order, spawning.** The game's object loader already loads objects well beyond the widened test (it was not changed).
 
