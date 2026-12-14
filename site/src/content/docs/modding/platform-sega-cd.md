@@ -3,7 +3,7 @@ title: "Sega CD modding (experimental)"
 description: What an experimental Sega CD mod can do, its disc and BIOS requirements, the SDK files, the product examples and the known limits.
 ---
 
-**Support level: experimental.** It is demonstrated only with a project-authored synthetic disc and **test** BIOS. No console BIOS or commercial disc has been used, and none is claimed to work. The launcher does not install or play Sega CD mods. These features are on `main` and not in the v0.9.1 source tree ([availability](/modding/availability/)).
+**Support level: experimental.** It is demonstrated only with a project-authored synthetic disc and **test** BIOS. No console BIOS or commercial disc has been used, and none is claimed to work. The launcher installs, builds and plays Sega CD mods on `main` (experimental). These features are on `main` and not in the v0.9.1 source tree ([availability](/modding/availability/)).
 
 ## What you can do
 

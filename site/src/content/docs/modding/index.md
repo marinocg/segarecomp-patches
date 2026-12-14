@@ -26,7 +26,7 @@ Read [availability](/modding/availability/) before you start: these pages descri
 | --- | --- | --- |
 | Genesis / Mega Drive | the reference platform: data mods, Luau, C11, hooks, widescreen, audio, mod sets | [Genesis](/modding/platform-genesis/) |
 | Master System | data mods, Z80 injection, Luau, C11, presentation changes, PSG sound, mod sets; command line only | [Master System](/modding/platform-master-system/) |
-| Sega CD | **experimental**: disc data edits, main-CPU patches, CD-DA replacement, Luau or C11 runtime mods; command line only | [Sega CD](/modding/platform-sega-cd/) |
+| Sega CD | **experimental**: disc data edits, main-CPU patches, CD-DA replacement, Luau or C11 runtime mods; command line, and the launcher on `main` | [Sega CD](/modding/platform-sega-cd/) |
 
 The exact level of each area on each platform is the product's [support matrix](/product/mod-support-matrix/). Game Gear has no mod adapter.
 
