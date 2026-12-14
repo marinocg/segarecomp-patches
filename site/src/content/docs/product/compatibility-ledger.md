@@ -1,14 +1,14 @@
 ---
 title: "Compatibility ledger"
-description: "Imported copy of the product document docs/product/compatibility-ledger.md at revision 6f1bc73ae665."
+description: "Imported copy of the product document docs/product/compatibility-ledger.md at revision 4a304841c73e."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/compatibility-ledger.md`](https://github.com/marinocg/segarecomp/blob/6f1bc73ae66587c4ce7def76556bdf413fd08d2b/docs/product/compatibility-ledger.md) at segarecomp revision `6f1bc73ae665`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/compatibility-ledger.md`](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/product/compatibility-ledger.md) at segarecomp revision `4a304841c73e`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
-[`compatibility-ledger.json`](https://github.com/marinocg/segarecomp/blob/6f1bc73ae66587c4ce7def76556bdf413fd08d2b/docs/product/compatibility-ledger.json) is the project's one public, versioned record of **which platforms exist, which games were actually tried, how well, and on what evidence**.
+[`compatibility-ledger.json`](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/product/compatibility-ledger.json) is the project's one public, versioned record of **which platforms exist, which games were actually tried, how well, and on what evidence**.
 It is a *reporting* document. It does not change the launcher's capability detection, the build admission rules or any runtime behavior, and it contains no ROM, BIOS, screenshot, trace or
 other commercial-derived data.
 

@@ -8,7 +8,7 @@
 | Disc | Sonic CD (USA), single-BIN image: `segarecomp.disc.v1` identity `f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92` |
 | BIOS | required, never packaged: Sega-CD Model 2 V2.00W (USA), SHA-256 `b1c2036b79467514eaaa69c76e5ba83801621e821059caa53cb921a0b21e3af4` |
 | Package schema / ABI | schema 3: the presentation provider in its gameplay variant (native ABI 2 minor 7) and 72 `disc-extent-edit` main-CPU code patches, each a BPS1 delta under `disc/` (3,232 new instruction bytes in all) |
-| Product | product ADRs 0328, 0361 (main-CPU code patches of file-first stage files), 0358 and 0360, and `sega-cd build` accepting up to 256 named stage files (SEG-148-T015, product pull request 299; earlier builds refuse more than 64 and this package patches 72) |
+| Product | product ADRs 0328, 0361 (main-CPU code patches of file-first stage files), 0358 and 0360, and `sega-cd build` accepting up to 256 named stage files (this package patches 70; product pull requests 299 and 303). The product builds File-first by default and keeps no patched copy of the disc (ADR 0363) |
 | Scope | the 70 stage program files; the three demo files are not patched; presentation scope as in the presentation-only package |
 
 The provider (`src/provider.c`) is native code: it is executable host code and is not sandboxed. It is generated from [the presentation-only package's](../widescreen/src/provider.c) by changing one line, `#define SCD_OBJECT_COLUMNS 0` to `106` (`scripts/gen_sonic_cd_widescreen_gameplay.py --provider`, no disc needed; `--provider --check` compares); edit only the original. There is no runtime switch. The package also patches the game's own stage code.

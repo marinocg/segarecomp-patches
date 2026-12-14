@@ -1,11 +1,11 @@
 ---
 title: "Mod projects and .segapatch schema 3 (developer preview)"
-description: "Imported copy of the product document docs/product/mod-projects.md at revision 6f1bc73ae665."
+description: "Imported copy of the product document docs/product/mod-projects.md at revision 4a304841c73e."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/mod-projects.md`](https://github.com/marinocg/segarecomp/blob/6f1bc73ae66587c4ce7def76556bdf413fd08d2b/docs/product/mod-projects.md) at segarecomp revision `6f1bc73ae665`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/mod-projects.md`](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/product/mod-projects.md) at segarecomp revision `4a304841c73e`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 `segarecomp mod` creates, checks and packs a **mod project**: a folder with a `mod.toml` and the source files it names. It never runs a mod, never downloads anything and never accepts a build script or compiler flag. Schema 1/2 patch packages keep working through `segarecomp patch` exactly as before.
@@ -110,7 +110,7 @@ rev-b bytes 0x00000300 aabbcc ddeeff
 * u8 0x00000010 0x00 0x01
 ```
 
-`expected` is checked against the exact original image before `value` replaces it; a mismatch, an overlap within one revision, an unverified symbol or an edit beyond the image refuses the build and writes nothing. Revisions resolve independently. Integers are `0x` plus exactly `2 x width` lower-case hex digits. Details and stable classes: ADR [0290](https://github.com/marinocg/segarecomp/blob/6f1bc73ae66587c4ce7def76556bdf413fd08d2b/docs/decisions/0290-typed-rom-edits-and-revision-symbols.md).
+`expected` is checked against the exact original image before `value` replaces it; a mismatch, an overlap within one revision, an unverified symbol or an edit beyond the image refuses the build and writes nothing. Revisions resolve independently. Integers are `0x` plus exactly `2 x width` lower-case hex digits. Details and stable classes: ADR [0290](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/decisions/0290-typed-rom-edits-and-revision-symbols.md).
 
 ```sh
 segarecomp mod check <dir>                                            # syntax, count, symbols, overlap for every revision
@@ -169,11 +169,11 @@ A data-only Master System package builds into a distinct program with its own ca
 segarecomp build --rom <original> --output <dir> --cc <compiler> --runtime-dir <platforms-dir>/master-system --data-package <package.segapatch> --data-identity <package_identity>
 ```
 
-Asset replacement (tiles, palettes, text, tables) is a mod-owned adapter that turns declared `asset` sources into typed edits; the product ships no universal decoder. See the [asset replacement example](https://github.com/marinocg/segarecomp/blob/6f1bc73ae66587c4ce7def76556bdf413fd08d2b/platforms/master-system/sdk/examples/asset-replace/README.md). The launcher does not yet install Master System mods.
+Asset replacement (tiles, palettes, text, tables) is a mod-owned adapter that turns declared `asset` sources into typed edits; the product ships no universal decoder. See the [asset replacement example](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/platforms/master-system/sdk/examples/asset-replace/README.md). The launcher does not yet install Master System mods.
 
 ## Sega CD disc mods
 
-A Sega CD mod edits **your own disc** into a new, separate image set; the originals are only read and nothing derived from them is ever packaged ([ADR 0328](https://github.com/marinocg/segarecomp/blob/6f1bc73ae66587c4ce7def76556bdf413fd08d2b/docs/decisions/0328-sega-cd-disc-extent-edits-and-main-m68k-patching.md), [source contract](/product/sega-cd-mod-sources/)). The package names the exact disc and the BIOS it needs:
+A Sega CD mod edits **your own disc** into a new, separate image set; the originals are only read and nothing derived from them is ever packaged ([ADR 0328](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/decisions/0328-sega-cd-disc-extent-edits-and-main-m68k-patching.md), [source contract](/product/sega-cd-mod-sources/)). The package names the exact disc and the BIOS it needs:
 
 ```toml
 [target]
@@ -202,9 +202,9 @@ segarecomp mod disc-build <dir|package> --cue <original.cue> --bios <image> --ou
 segarecomp mod disc-diff-run <build-dir> --cue <original.cue> --bios <image> --budget <instructions> --timeout <seconds>
 ```
 
-`disc-diff-run` first checks that the CUE, the patched disc and the BIOS are the ones the build recorded, and compares only runs that finished (`idle`) or used up their budget (`budget_exhausted`); a typed stop or a refused or failed run is an error (`E_DISC_RUN`), not a difference.
+`disc-diff-run` first checks that the CUE, the disc overlay and the BIOS are the ones the build recorded, and compares only runs that finished (`idle`) or used up their budget (`budget_exhausted`); a typed stop or a refused or failed run is an error (`E_DISC_RUN`), not a difference.
 
-`disc-build` builds the original disc, checks your writes against what that build proved, writes the patched disc under `<new-dir>/disc` and builds it as its own variant. It accepts the host and machine options of `sega-cd build` (`--jobs`, `--cache-dir`, `--viewer`, `--backup-ram`, `--file-first` with `--file-first-max-bytes` / `--file-first-max-offsets`, ...) and passes them to both builds, never `--emit-arg` or an option that turns off a proof source.
+`disc-build` builds the original disc, checks your writes against what that build proved, patches a temporary copy of the disc and builds it as its own variant. The finished folder keeps **no patched disc**: `<new-dir>/disc-overlay.bin` holds only the changed bytes, and the patched program runs with your original disc plus that file (`--disc-dir <original folder> --disc-overlay <new-dir>/disc-overlay.bin`). Use `mod apply` if you want a patched copy (data edits only). Without `--file-first` both builds are File-first where the disc's files can be listed (`--file-first off` opts out; [ADR 0363](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/decisions/0363-sega-cd-file-first-default-and-disc-overlays.md)). It accepts the host and machine options of `sega-cd build` (`--jobs`, `--cache-dir`, `--viewer`, `--backup-ram`, `--file-first` with `--file-first-max-bytes` / `--file-first-max-offsets`, ...) and passes them to both builds, never `--emit-arg` or an option that turns off a proof source.
 
 ### Patching main-CPU code
 
@@ -221,7 +221,7 @@ Everything else is refused with an exact class: `unsupported_code_class:sub_m68k
 
 ### Sega CD sound
 
-**Replace a CD-DA track** with your own recording ([ADR 0330](https://github.com/marinocg/segarecomp/blob/6f1bc73ae66587c4ce7def76556bdf413fd08d2b/docs/decisions/0330-sega-cd-cdda-track-replacement-and-sound-data.md); experimental). The replacement has exactly the track's length: `sector_count` (from `segarecomp sega-cd inspect --cue <disc.cue>`) x 588 stereo frames, 75 sectors per second. Prepare a 44.1 kHz stereo 16-bit WAV of that length, then:
+**Replace a CD-DA track** with your own recording ([ADR 0330](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/decisions/0330-sega-cd-cdda-track-replacement-and-sound-data.md); experimental). The replacement has exactly the track's length: `sector_count` (from `segarecomp sega-cd inspect --cue <disc.cue>`) x 588 stereo frames, 75 sectors per second. Prepare a 44.1 kHz stereo 16-bit WAV of that length, then:
 
 ```text
 segarecomp mod convert-audio my-song.wav --out audio/track02.cdda --format cdda   # the WAV's samples, unchanged; nothing is resampled, padded or trimmed
