@@ -297,7 +297,7 @@ class Provider(unittest.TestCase):
         else:
             left, right = placed, 2 * side - placed
             self.assertEqual([l for l in out if l.startswith("view_left")], [] if placed == side else [f"view_left {placed} {side}"])
-        self.assertEqual(scene, [token])
+        self.assertEqual(scene, [token[:3]], "the declared zone scene, exactly: the host matches scene ids as they are")
         self.assertEqual(declines, [])
         wins = [w for w in wins if w[0] == 0]
         self.assertTrue(wins and len(wins) <= 2)
@@ -474,14 +474,14 @@ class Provider(unittest.TestCase):
         """The host credits no marked line of plane B (ADR 0362): the lines of one static band, one authored band and one filled band carry the mark exactly on the filled one."""
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: (b // 3) % 3)
         out = self.run_stage(s, ["side 53"])
-        self.assertEqual((self.marked(out), self.parse(out)[2]), ([], ["ppz1-present"]))
+        self.assertEqual((self.marked(out), self.parse(out)[2]), ([], ["ppz"]))
         s = Stage(); s.background((1500, 1100, 900), 304, lambda b: None if b % 4 == 0 else 0 if b % 4 < 3 else 1)
         s.w16(s.work, WK_BGCAMS + 8, 6000)   # the rows of camera 1 follow no camera any more
         filled = [l for l in range(224) if s.band[l] == 1]
         self.assertTrue(filled and any(s.band[l] is None for l in range(224)))
         self.assert_background(s, authored=[l for l in range(224) if s.band[l] == 0])
         self.assertEqual(self.approximate, filled)
-        self.assertEqual(self.parse(self.run_stage(s, ["side 53"]))[2], ["ppz1-present"], "the host counts the marked lines itself")
+        self.assertEqual(self.parse(self.run_stage(s, ["side 53"]))[2], ["ppz"], "the host counts the marked lines itself")
 
     def test_a_frame_whose_background_cannot_be_answered_is_refused(self):
         """Plane B is shown whatever the provider answers: credited plane A beside a wrapped plane B would call the row authored, so the whole scenery is declined (the host drops what was
@@ -511,12 +511,12 @@ class Provider(unittest.TestCase):
 
     def test_a_host_without_the_mark_is_told_by_the_scene_token(self):
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
-        for params, token in ((["side 53", "oldhost 1"], "ppz1-present"), (["side 53"], "ppz1-present")):
+        for params, token in ((["side 53", "oldhost 1"], "ppz"), (["side 53"], "ppz")):
             out = self.run_stage(s, params)
             self.assertEqual((self.marked(out), self.parse(out)[2]), ([], [token]))
         for k in range(3): s.w16(s.work, WK_BGCAMS + 8 * k, 6000 + 40 * k)   # no line follows a camera: every line is a fill
         out = self.run_stage(s, ["side 53", "oldhost 1"])
-        self.assertEqual((self.marked(out), self.parse(out)[2]), ([], ["ppz1-present-approx"]))
+        self.assertEqual((self.marked(out), self.parse(out)[2]), ([], ["ppz-approx"]))
         self.assertTrue(any(l.startswith("window 1 ") for l in out))
         self.assertLessEqual(max(len(t + "-approx") for *_, t in self.scope), 32)
 
@@ -541,7 +541,7 @@ class Provider(unittest.TestCase):
         self.assertEqual(sorted(got), [l for l in range(224) if s.band[l] == 0])
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: None)
         self.assertEqual(self.answered_b(s)[0], {}, "only static bands: plane B is not submitted at all")
-        self.assertEqual(self.parse(self.run_stage(s, ["side 53"]))[2:], (["ppz1-present"], []), "the plane's own words are right: the frame is served")
+        self.assertEqual(self.parse(self.run_stage(s, ["side 53"]))[2:], (["ppz"], []), "the plane's own words are right: the frame is served")
 
     def test_lines_of_one_row_can_follow_different_scrolls(self):
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
@@ -569,7 +569,7 @@ class Provider(unittest.TestCase):
             self.assert_background(s, authored=[])
             out = self.run_stage(s, ["side 53"])
             _, _, scene, declines = self.parse(out)
-            self.assertEqual((self.marked(out), scene, declines), (list(range(224)), ["ppz1-present"], []))
+            self.assertEqual((self.marked(out), scene, declines), (list(range(224)), ["ppz"], []))
 
     def test_a_row_that_repeats_is_continued_with_its_own_period(self):
         s = Stage(); s.background((1500, 1100, 900), 300, lambda b: 0)
@@ -630,8 +630,8 @@ class Provider(unittest.TestCase):
         self.assertLessEqual(len(declared), 32)
         for *_, tok in self.scope: self.assertIn(tok[:3], declared)
 
-    def test_every_entry_is_served_with_its_own_token(self):
-        """Each entry, given the fabricated layout's fingerprint, serves a stage in exactly its own state with its own scene token; the shipped table does not serve that layout."""
+    def test_every_entry_is_served_and_names_its_zone_scene(self):
+        """Each entry, given the fabricated layout's fingerprint, serves a stage in exactly its own state, naming its zone's declared scene; the shipped table does not serve that layout."""
         for i, (z, a, p, g, _, tok) in enumerate(self.scope):
             s = Stage(); s.work[WK_ZONE], s.work[WK_ACT], s.work[WK_TZ], s.work[WK_GF] = z, a, p, g
             self.assert_served(s, exe=f"e{i}", token=tok)
@@ -776,7 +776,7 @@ class Provider(unittest.TestCase):
         s = Stage(0, 600, ram_dx=0, ram_dy=0); s.background((0, 0, 0), 300, lambda b: 0)
         out = self.run_stage(s, ["side 53"], "g")
         wins, _, scene, declines = self.parse(out)
-        self.assertEqual(({w[0] for w in wins}, scene, declines, self.marked(out)), ({0, 1}, ["ppz1-present"], [], list(range(224))))
+        self.assertEqual(({w[0] for w in wins}, scene, declines, self.marked(out)), ({0, 1}, ["ppz"], [], list(range(224))))
         self.assertFalse([l for l in out if l.startswith("view_left")])
 
     def test_the_variants_answer_alike_away_from_the_level_ends(self):
@@ -852,13 +852,43 @@ class Provider(unittest.TestCase):
             self.assertFalse([l for l in out if l.startswith(("suppress", "bitmap"))], params)
 
     def test_the_hud_does_not_depend_on_the_scenery_or_a_view(self):
+        """A frame of a verified scene whose scenery is declined (here: the vertical scroll changes within it), one without a view and one that asks for no scenery all keep the HUD."""
         entries = [(144, 8, 2, 2, 0x8568)]
-        for params, mutate in ((["side 53", "requested 3"], lambda s: s.work.__setitem__(WK_LAYOUT, s.work[WK_LAYOUT] ^ 1)), (["side 0", "requested 3"], lambda s: None),
+        for params, mutate in ((["side 53", "requested 3"], lambda s: s.vs.__setitem__(100, s.vs[100] + 1)), (["side 0", "requested 3"], lambda s: None),
                                (["side 53", "requested 1"], lambda s: None)):
             s = self.hud_stage(entries); mutate(s)
             out = self.run_stage(s, params)
             self.assertEqual(len(self.hud(out)), 256, params)
             self.assertIn("suppress 0", out, params)
+
+    def test_every_frame_that_delivers_anything_names_a_declared_scene(self):
+        """The host counts a frame's scenery or HUD as supported only when the frame's scene is EXACTLY a declared id; anything else is announced to the player as undeclared content.
+        Every state in which the provider submits something (served, scenery declined with the HUD, no view, Original, 4:3) therefore names the zone's scene once, on every entry."""
+        declared = {x["id"] for x in tomllib.loads((PROJECT / "mod.toml").read_text())["scene"]}
+        hud = [(144, 8, 2, 2, 0x8568)]
+        states = ((["side 53", "requested 3"], lambda s: None), (["side 53", "requested 3"], lambda s: s.vs.__setitem__(100, s.vs[100] + 1)),
+                  (["side 0", "requested 3"], lambda s: None), (["side 0", "requested 1"], lambda s: None), (["side 53", "requested 1"], lambda s: None),
+                  (["side 53"], lambda s: None))
+        for params, mutate in states:
+            s = self.hud_stage(hud); mutate(s)
+            out = self.run_stage(s, params)
+            self.assertTrue(any(l.startswith(("bitmap", "window")) for l in out), params)
+            scene = self.parse(out)[2]
+            self.assertEqual(len(scene), 1, params)
+            self.assertIn(scene[0], declared, params)
+        for i, (z, a, p, g, _, _) in enumerate(self.scope):
+            s = self.hud_stage(hud); s.work[WK_ZONE], s.work[WK_ACT], s.work[WK_TZ], s.work[WK_GF] = z, a, p, g
+            out = self.run_stage(s, ["side 0", "requested 1"], f"e{i}")
+            self.assertEqual(self.parse(out)[2], [ZONES[z]])
+            self.assertIsNotNone(self.hud(out))
+
+    def test_the_hud_is_replaced_only_in_a_verified_scene(self):
+        """A stage whose state or loaded layout is not a verified entry is no declared scene: the game's own HUD stays, and nothing is submitted."""
+        for off, val in ((WK_LAYOUT, None), (WK_ZONE, 7), (WK_ACT, 3), (WK_GF, 2)):
+            s = self.hud_stage([(144, 8, 2, 2, 0x8568)]); s.work[off] = s.work[off] ^ 1 if val is None else val
+            for params in (["side 53", "requested 3"], ["side 0", "requested 1"]):
+                out = self.run_stage(s, params)
+                self.assertFalse([l for l in out if l.startswith(("suppress", "bitmap", "scene", "window"))], (hex(off), params))
 
     def refused_hud(self, s, why):
         out = self.run_stage(s, ["side 53", "requested 3"])

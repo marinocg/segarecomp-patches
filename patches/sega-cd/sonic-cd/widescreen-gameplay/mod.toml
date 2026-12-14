@@ -50,7 +50,7 @@ path = "src/provider.c"
 [geometry]
 aspect_max = "16:9"
 
-# One scene claim per zone (at most 32 may be declared): every frame's token is <zone><act>-<period> (e.g. ppz1-present, mmz3-bad-future), whose first three letters are the zone's claim.
+# One scene claim per zone (at most 32 may be declared, fewer than the 70 stage files). The host matches scene ids exactly, so every frame that submits scenery or HUD names its zone's id, and nothing else.
 [[scene]]
 id = "ccz"
 components = ["scenery", "hud"]

@@ -8,7 +8,8 @@
  * beside the picture the same way where the frame proves it, and otherwise APPROXIMATELY from the row's own on-screen cells, which it tells the host line by line (scenery_approximate, ADR 0362; see
  * build_background);
  * and it draws the game's HUD sprites at the left edge of the view and asks the host not to draw the originals (see hud_sprites / draw_hud; suppress_sprites, ADR 0360). Presentation only: it writes nothing of
- * the guest, and nothing is remembered between frames. Both need the frame-start picture (SEGA_GEN_FRAME_VRAM_FRAME_START).
+ * the guest, and nothing is remembered between frames. Both need the frame-start picture (SEGA_GEN_FRAME_VRAM_FRAME_START) and a verified scene (1-3 below): the frame names that declared scene
+ * whenever it submits either, so that the host can count it, and submits neither otherwise.
  *
  * When it answers the scenery. Only when the frame provably shows a running stage of the verified scope, from the game's own state cross-checked against the frame's own VDP state:
  *   1. main Word RAM is the main processor's at the frame's end and starts with the stage-program header every ordinary stage program carries (else UNSUPPORTED_SCENE: title, special stage,
@@ -90,7 +91,7 @@
 
 /* The verified scope: every ordinary stage of the disc (7 zones x acts 1-2 x past / present / good future / bad future, and act 3 x good / bad future = 70 stage files). Per entry: zone
  * (0..6), act (0..2), period (0 past, 1 present, 2 future), good-future flag (futures only; ignored for past and present), the fingerprint of the foreground layout that stage file loads, and
- * the frame's scene token (<zone><act>-<period>; the leading three letters are the zone's declared scene). The fingerprints were computed from the user's own disc at development time
+ * the entry's token (<zone><act>-<period>; the leading three letters are the zone's declared scene, and are what the frame names, see name_scene). The fingerprints were computed from the user's own disc at development time
  * (FNV-1a 32 of the 8 x 64 foreground bytes the game's layout loader builds); a few stage files load the same foreground layout (then the period state and the identity check of the
  * picture tell them apart). No layout byte is stored here.
  * SCD_TEST_FP / SCD_TEST_ENTRY may be defined ONLY by the synthetic test: entry SCD_TEST_ENTRY then has the fingerprint of its fabricated layout. */
@@ -243,11 +244,6 @@ static int stage_program(const SegaModHost *host) {
     if (host->read(SEGA_SCD_SPACE_MAIN_WORD_RAM, WR_HEADER + i * 4U, 4U, &w) != SEGA_MOD_OK || w != header[i]) return 0;
   }
   return 1;
-}
-
-/* A stage program in its running state (not initialising, not warping, not a demo): the only frames whose sprite table holds the stage HUD. */
-static int stage_running(const SegaModHost *host, const uint8_t *ram) {
-  return stage_program(host) && ram[WK_GAME_MODE] == 0U && ram[WK_LEVEL_STARTED] == 1U && (ram[WK_TIME_ZONE] & 0x80U) == 0U && u16(ram, WK_DEMO) == 0U;
 }
 
 static unsigned scope_check(const SegaModHost *host, const uint8_t *ram, const ScopeEntry **entry) {
@@ -410,7 +406,7 @@ static unsigned build_windows(const Frame *f, const SegaGenesisRenderApi *api, u
  *   APPROXIMATE:   every other line: the cells beside the picture are filled ONLY from cells of the same plane row that are on screen: repeated with the row's own horizontal period when the
  *                  visible cells show one, else mirrored about the picture's edge cell (a mirrored cell has its horizontal flip toggled, so the picture continues seamlessly). This is NOT the
  *                  level's content: those lines, and only those, are marked approximate for plane B (scenery_approximate, ADR 0362), so the host presents them and never counts them as authored,
- *                  while the line's exact foreground keeps its credit. A host whose table has no such entry (built before ADR 0362) cannot be told: there the frame's scene token gets "-approx".
+ *                  while the line's exact foreground keeps its credit. A host whose table has no such entry (built before ADR 0362) cannot be told: there the frame's scene name gets "-approx" (name_scene).
  * A stage can draw a background row from other data than the layout beside the picture (seen in Quartz Quadrant: the layout holds a pillar the game never draws), so the layout is taken for a
  * cell the plane does not currently hold only in the zones where that was verified against the game's own later frames (BG_ZONES). The foreground answer never depends on this.
  * Lines of one plane cell row can have different origins, but the host applies ONE cell delta per line to both sides: each distinct answer of a cell row gets its own placement in a 256-column
@@ -634,7 +630,7 @@ static int build_background(const Frame *f, const SegaGenesisFrameView *v, const
  * guest is untouched: the game builds, animates, blinks and links its HUD as always. The host applies the suppression only while it shows the whole replacement, otherwise the game's own HUD is shown.
  * A HUD sprite is a high-priority sprite of the stage programs' HUD art (VRAM tiles HUD_TILE_FIRST .. HUD_TILE_END - 1) lying wholly inside one of the two HUD areas: columns 16..127 and lines 8..55
  * (score, time, rings, the time-travel Past / Future sign) or lines 192..223 (lives). Title cards, the score tally, pause and game over are other objects and are not part of it. The HUD does not depend on
- * the scenery: a frame of a running stage whose scenery is declined, and a view the host rejects, still show it (no view_bound). It is replaced only when every HUD sprite of the frame was
+ * the scenery: a frame of a verified scene (scope_check) whose scenery is declined, and a view the host rejects, still show it (no view_bound). It is replaced only when every HUD sprite of the frame was
  * shown whole and in front by the console (hud_sprites); otherwise the game's own HUD stays. */
 #define HUD_TILE_FIRST 0x568U
 #define HUD_TILE_END 0x5E8U
@@ -753,32 +749,47 @@ static void blank_block(Frame *f, const SegaGenesisFrameView *v) {
   for (unsigned i = 0U; i < 32U && f->blank_ok; ++i) f->blank_ok = v->vram[(f->blank_word & 0x7FFU) * 32U + i] == 0U;
 }
 
+/* The frame's declared scene: the zone's id, the leading three letters of the entry's token. The host matches scene ids exactly, so nothing may follow them. The one exception is a frame with approximate
+ * background lines on a host that cannot be told which (BG_UNMARKED): its name ends in "-approx", which is deliberately no declared scene, so the host does not count the frame as supported. */
+static void name_scene(const SegaGenesisRenderApi *api, const ScopeEntry *entry, int unmarked) {
+  static char scene[] = "zzz-approx";
+  for (unsigned i = 0U; i < 3U; ++i) scene[i] = entry->token[i];
+  (void)api->scene(scene, unmarked ? 10U : 3U);
+}
+
 static void render(const SegaModHost *host, const SegaCdFeatures *feat) {
   const SegaGenesisRenderApi *api = feat->render;
   const SegaGenesisFrameView *v = feat->frame;
   const SegaGenesisVdpHelpers *vdp = feat->vdp;
   Frame *f = &g_f;
   const ScopeEntry *entry = NULL;
-  unsigned reason;
+  unsigned reason, scope = REASON_BAD_STATE;
   int verified = 0; /* the loaded layout is that of a verified stage file */
+  int hud = 0;      /* the HUD replacement was submitted */
   const int frame_start = (v->flags & SEGA_GEN_FRAME_VRAM_FRAME_START) != 0U; /* without it the VRAM is the onset's: not the state this picture was drawn from */
-  if ((v->requested & SEGA_GEN_COMPONENT_HUD) != 0U && frame_start && v->work_ram != NULL && v->vram != NULL && v->lines != NULL && API_HAS(api, suppress_sprites) && api->suppress_sprites != NULL &&
-      stage_running(host, v->work_ram)) {
+  /* Which declared scene the frame is, proven or not at all: nothing of the provider is shown on a frame that cannot name one (the host would not count it). */
+  if (frame_start && v->work_ram != NULL && v->vram != NULL && v->lines != NULL) scope = scope_check(host, v->work_ram, &entry);
+  if ((v->requested & SEGA_GEN_COMPONENT_HUD) != 0U && scope == 0U && API_HAS(api, suppress_sprites) && api->suppress_sprites != NULL) {
     uint8_t entries[SAT_MAX];
     const unsigned count = draw_hud(v, vdp, entries);
     /* the originals are suppressed only together with their replacement */
     if (count != 0U && api->overlay_fallback(HUD_PAD, 0U) == SEGA_MOD_OK && /* without a view (Original, 4:3): the sprites' original columns */
-        api->overlay_bitmap(0, 0, HUD_W, HUD_H, g_hud, HUD_W * 4U) == SEGA_MOD_OK)
+        api->overlay_bitmap(0, 0, HUD_W, HUD_H, g_hud, HUD_W * 4U) == SEGA_MOD_OK) {
+      hud = 1;
       (void)api->suppress_sprites(entries, count);
+    }
   }
-  if ((v->requested & SEGA_GEN_COMPONENT_SCENERY) == 0U || v->side == 0U) return; /* nothing beside the picture is shown: nothing to answer */
+  if ((v->requested & SEGA_GEN_COMPONENT_SCENERY) == 0U || v->side == 0U) { /* nothing beside the picture is shown: nothing to answer */
+    if (hud) name_scene(api, entry, 0);
+    return;
+  }
   if (!frame_start || v->work_ram == NULL || v->vram == NULL || v->lines == NULL) {
     (void)api->decline(SEGA_GEN_COMPONENT_SCENERY, REASON_BAD_STATE);
     return;
   }
   f->host = host;
   f->ram = v->work_ram;
-  reason = scope_check(host, f->ram, &entry);
+  reason = scope;
   if (reason == 0U) {
     verified = (int)((BG_ZONES >> entry->zone) & 1U);
     reason = vdp_check(f, v, vdp);
@@ -787,28 +798,22 @@ static void render(const SegaModHost *host, const SegaCdFeatures *feat) {
     blank_block(f, v);
     reason = identity_check(f, v);
   }
+  int served = 0, unmarked = 0;
   if (reason == 0U) {
     const int side = (int)v->side, left = place_view(f, side);
-    int served = 0;
     reason = left < 0 ? REASON_BAD_STATE : build_windows(f, api, (unsigned)left, (unsigned)(2 * side - left), &served);
     if (reason == 0U && served) {
-      static char token[33];
-      static const char suffix[] = "-approx";
-      uint32_t n = 0U;
-      if (left != side && api->view_left((uint32_t)left, v->side) != SEGA_MOD_OK) return;
-      while (entry->token[n] != '\0') { token[n] = entry->token[n]; ++n; }
-      const int background = build_background(f, v, vdp, api, verified, left, 2 * side - left);
-      if (background == BG_REFUSED) {
-        reason = REASON_BAD_SCROLL; /* declined below: the host drops the foreground windows submitted above */
-      } else {
-        if (background == BG_UNMARKED)
-          for (uint32_t i = 0U; suffix[i] != '\0'; ++i) token[n++] = suffix[i];
-        (void)api->scene(token, n);
+      if (left != side && api->view_left((uint32_t)left, v->side) != SEGA_MOD_OK) served = 0;
+      else {
+        const int background = build_background(f, v, vdp, api, verified, left, 2 * side - left);
+        if (background == BG_REFUSED) reason = REASON_BAD_SCROLL; /* declined below: the host drops the foreground windows submitted above */
+        else unmarked = background == BG_UNMARKED;
       }
     }
   }
-  /* A refused frame presents nothing of the provider: the host shows both planes generically and claims nothing authored (its default side style then fills the sides itself, showing no never-written or stale cell). */
+  /* A refused frame presents no scenery of the provider: the host shows both planes generically and claims nothing authored (its default side style then fills the sides itself, showing no never-written or stale cell). */
   if (reason != 0U) (void)api->decline(SEGA_GEN_COMPONENT_SCENERY, reason);
+  if (hud || (reason == 0U && served)) name_scene(api, entry, unmarked);
 }
 
 static void phase(void *state, const SegaModHost *host) {
