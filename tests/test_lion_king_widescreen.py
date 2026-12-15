@@ -400,7 +400,7 @@ class Provider(unittest.TestCase):
         blob = (PROJECT / "assets/art.lkart").read_bytes()
         n = int.from_bytes(blob[4:8], "big")
         self.assertEqual(blob[:4], b"LKA1")
-        self.assertEqual(n, 18, "five still screens, three Stampede images and level 1's panorama: two strips each")
+        self.assertEqual(n, 20, "six still screens (the title in two palettes), three Stampede images and level 1's panorama: two strips each")
         spans = sorted((int.from_bytes(blob[8 + 8 * i:12 + 8 * i], "big"), int.from_bytes(blob[12 + 8 * i:16 + 8 * i], "big")) for i in range(n))
         self.assertEqual(spans[0][0], 8 + 8 * n)
         self.assertTrue(all(a[0] + a[1] == b[0] for a, b in zip(spans, spans[1:])) and spans[-1][0] + spans[-1][1] == len(blob), "the chunks tile the file to its end")
@@ -557,9 +557,9 @@ class Provider(unittest.TestCase):
     def still_sigs():
         """the recognition words of each still screen, from the generated table (fabricated into the mock VRAM below: numbers only)"""
         text = (PROJECT / "src/art.h").read_text()
-        rows = re.findall(r"^  \{(\d+)U, (\d+)U, (\d+)U, 224U, (-?\d+), (-?\d+), \{(.*?)\}, \d+U, \d+U\},", text, re.M)
+        rows = re.findall(r"^  \{(\d+)U, (\d+)U, (\d+)U, 224U, (-?\d+), (-?\d+), \{(.*?)\}, \d+U, \d+U, \{(.*)\}\},", text, re.M)
         out = []
-        for level, width, side, hs, vs, sig in rows:
+        for level, width, side, hs, vs, sig, _pal in rows:
             cells = [tuple(int(v.rstrip("U"), 0) for v in c.split(", ")) for c in re.findall(r"\{([^{}]*)\}", sig)]
             out.append((int(level), int(width), int(side), int(hs), int(vs), cells))
         return out

@@ -5,15 +5,19 @@
  * from the outer edge inward, right strip columns from the picture outward. No game data: indices into the frame's own palette. */
 
 typedef struct LkArtSig { uint8_t plane, col, row; uint16_t word; } LkArtSig;
-typedef struct LkStill { uint8_t level; uint16_t width, side, rows; int16_t hscroll_a, vscroll_a; LkArtSig sig[16]; uint8_t left, right; } LkStill;   /* left / right: chunk numbers */
+typedef struct LkPalRef { uint8_t row, idx, r, g, b; } LkPalRef;   /* a palette line and index of the strip, and the colour the reference frame shows there */
+#define LK_PAL_REFS 8U
+/* left / right: chunk numbers. Stills that share a backdrop and differ in palette (the title and the cutscene after level 1) are told apart by pal: the one whose reference colours fit the frame's palette best is used. */
+typedef struct LkStill { uint8_t level; uint16_t width, side, rows; int16_t hscroll_a, vscroll_a; LkArtSig sig[16]; uint8_t left, right; LkPalRef pal[LK_PAL_REFS]; } LkStill;
 
-#define LK_STILLS 5U
+#define LK_STILLS 6U
 static const LkStill k_stills[LK_STILLS] = {
-  {0U, 320U, 64U, 224U, 0, 0, {{0U, 35U, 9U, 0x2023U}, {0U, 35U, 12U, 0x2036U}, {0U, 35U, 15U, 0x204BU}, {0U, 8U, 18U, 0x2060U}, {0U, 11U, 18U, 0x2063U}, {0U, 14U, 18U, 0x2066U}, {0U, 17U, 18U, 0x2069U}, {0U, 32U, 18U, 0x206AU}, {0U, 35U, 18U, 0x206DU}, {0U, 11U, 21U, 0x20A3U}, {0U, 14U, 21U, 0x20A6U}, {0U, 17U, 21U, 0x20A9U}, {1U, 2U, 3U, 0x0131U}, {1U, 5U, 3U, 0x018DU}, {1U, 8U, 3U, 0x0190U}, {1U, 11U, 3U, 0x0193U}}, 0U, 1U},   /* title */
-  {11U, 320U, 64U, 224U, 0, 0, {{0U, 2U, 3U, 0x2077U}, {0U, 35U, 3U, 0x2886U}, {0U, 5U, 6U, 0x2099U}, {0U, 11U, 6U, 0x40B6U}, {0U, 14U, 6U, 0x40B9U}, {0U, 5U, 9U, 0x40FAU}, {0U, 8U, 9U, 0x40FDU}, {0U, 11U, 9U, 0x4100U}, {0U, 14U, 9U, 0x4103U}, {0U, 17U, 9U, 0x4106U}, {0U, 20U, 9U, 0x4109U}, {0U, 23U, 9U, 0x410CU}, {1U, 2U, 3U, 0x2807U}, {1U, 5U, 3U, 0x2006U}, {1U, 8U, 3U, 0x209DU}, {1U, 11U, 3U, 0x20A0U}}, 2U, 3U},   /* bug_toss */
-  {12U, 320U, 64U, 224U, 0, 320, {{0U, 2U, 11U, 0x43C8U}, {0U, 5U, 11U, 0x4B63U}, {0U, 8U, 11U, 0x4B5AU}, {0U, 17U, 11U, 0x42EDU}, {0U, 20U, 11U, 0x48F6U}, {0U, 23U, 11U, 0x433EU}, {0U, 32U, 11U, 0x52D7U}, {0U, 35U, 11U, 0x40D6U}, {0U, 2U, 14U, 0x4367U}, {0U, 5U, 14U, 0x436AU}, {0U, 14U, 14U, 0x4B57U}, {0U, 17U, 14U, 0x425DU}, {1U, 2U, 3U, 0x2801U}, {1U, 5U, 3U, 0x2857U}, {1U, 8U, 3U, 0x28A0U}, {1U, 11U, 3U, 0x289DU}}, 4U, 5U},   /* bug_hunt_1 */
-  {13U, 320U, 64U, 224U, 0, 208, {{0U, 2U, 29U, 0x425DU}, {0U, 5U, 29U, 0x4B83U}, {0U, 8U, 29U, 0x4309U}, {0U, 11U, 29U, 0x4BC9U}, {0U, 14U, 29U, 0x425DU}, {0U, 17U, 29U, 0x430CU}, {0U, 20U, 29U, 0x4BA2U}, {0U, 23U, 29U, 0x4B9FU}, {0U, 35U, 29U, 0x43B2U}, {0U, 8U, 0U, 0x4B68U}, {0U, 11U, 0U, 0x425DU}, {0U, 14U, 0U, 0x43DDU}, {1U, 2U, 3U, 0x2801U}, {1U, 5U, 3U, 0x2857U}, {1U, 8U, 3U, 0x28A0U}, {1U, 11U, 3U, 0x289DU}}, 6U, 7U},   /* bug_hunt_2 */
-  {14U, 320U, 64U, 224U, 0, 16, {{0U, 2U, 5U, 0x5B94U}, {0U, 5U, 5U, 0x415FU}, {0U, 20U, 5U, 0x4B56U}, {0U, 26U, 5U, 0x4B72U}, {0U, 29U, 5U, 0x4B4EU}, {0U, 32U, 5U, 0x43C8U}, {0U, 35U, 5U, 0x425DU}, {0U, 2U, 8U, 0x5B58U}, {0U, 8U, 8U, 0x4B56U}, {0U, 11U, 8U, 0x418BU}, {0U, 14U, 8U, 0x418EU}, {0U, 20U, 8U, 0x4380U}, {1U, 2U, 3U, 0x2801U}, {1U, 5U, 3U, 0x2857U}, {1U, 8U, 3U, 0x28A0U}, {1U, 11U, 3U, 0x289DU}}, 8U, 9U},   /* bug_hunt_3 */
+  {0U, 320U, 64U, 224U, 0, 0, {{0U, 35U, 9U, 0x2023U}, {0U, 35U, 12U, 0x2036U}, {0U, 35U, 15U, 0x204BU}, {0U, 8U, 18U, 0x2060U}, {0U, 11U, 18U, 0x2063U}, {0U, 14U, 18U, 0x2066U}, {0U, 17U, 18U, 0x2069U}, {0U, 32U, 18U, 0x206AU}, {0U, 35U, 18U, 0x206DU}, {0U, 11U, 21U, 0x20A3U}, {0U, 14U, 21U, 0x20A6U}, {0U, 17U, 21U, 0x20A9U}, {1U, 2U, 3U, 0x0131U}, {1U, 5U, 3U, 0x018DU}, {1U, 8U, 3U, 0x0190U}, {1U, 11U, 3U, 0x0193U}}, 0U, 1U, {{12U, 2U, 36U, 36U, 218U}, {36U, 1U, 36U, 36U, 182U}, {60U, 1U, 36U, 36U, 182U}, {84U, 2U, 36U, 36U, 218U}, {108U, 51U, 36U, 36U, 109U}, {132U, 9U, 182U, 145U, 182U}, {156U, 11U, 255U, 218U, 182U}, {180U, 12U, 255U, 255U, 182U}}},   /* title */
+  {11U, 320U, 64U, 224U, 0, 0, {{0U, 2U, 3U, 0x2077U}, {0U, 35U, 3U, 0x2886U}, {0U, 5U, 6U, 0x2099U}, {0U, 11U, 6U, 0x40B6U}, {0U, 14U, 6U, 0x40B9U}, {0U, 5U, 9U, 0x40FAU}, {0U, 8U, 9U, 0x40FDU}, {0U, 11U, 9U, 0x4100U}, {0U, 14U, 9U, 0x4103U}, {0U, 17U, 9U, 0x4106U}, {0U, 20U, 9U, 0x4109U}, {0U, 23U, 9U, 0x410CU}, {1U, 2U, 3U, 0x2807U}, {1U, 5U, 3U, 0x2006U}, {1U, 8U, 3U, 0x209DU}, {1U, 11U, 3U, 0x20A0U}}, 2U, 3U, {{12U, 30U, 0U, 109U, 72U}, {36U, 46U, 0U, 72U, 72U}, {60U, 33U, 0U, 36U, 72U}, {84U, 33U, 0U, 36U, 72U}, {108U, 33U, 0U, 36U, 72U}, {132U, 33U, 0U, 36U, 72U}, {156U, 46U, 0U, 72U, 72U}, {180U, 33U, 0U, 36U, 72U}}},   /* bug_toss */
+  {12U, 320U, 64U, 224U, 0, 320, {{0U, 2U, 11U, 0x43C8U}, {0U, 5U, 11U, 0x4B63U}, {0U, 8U, 11U, 0x4B5AU}, {0U, 17U, 11U, 0x42EDU}, {0U, 20U, 11U, 0x48F6U}, {0U, 23U, 11U, 0x433EU}, {0U, 32U, 11U, 0x52D7U}, {0U, 35U, 11U, 0x40D6U}, {0U, 2U, 14U, 0x4367U}, {0U, 5U, 14U, 0x436AU}, {0U, 14U, 14U, 0x4B57U}, {0U, 17U, 14U, 0x425DU}, {1U, 2U, 3U, 0x2801U}, {1U, 5U, 3U, 0x2857U}, {1U, 8U, 3U, 0x28A0U}, {1U, 11U, 3U, 0x289DU}}, 4U, 5U, {{12U, 43U, 0U, 36U, 36U}, {36U, 43U, 0U, 36U, 36U}, {60U, 43U, 0U, 36U, 36U}, {84U, 46U, 0U, 72U, 72U}, {108U, 43U, 0U, 36U, 36U}, {132U, 43U, 0U, 36U, 36U}, {156U, 43U, 0U, 36U, 36U}, {180U, 43U, 0U, 36U, 36U}}},   /* bug_hunt_1 */
+  {13U, 320U, 64U, 224U, 0, 208, {{0U, 2U, 29U, 0x425DU}, {0U, 5U, 29U, 0x4B83U}, {0U, 8U, 29U, 0x4309U}, {0U, 11U, 29U, 0x4BC9U}, {0U, 14U, 29U, 0x425DU}, {0U, 17U, 29U, 0x430CU}, {0U, 20U, 29U, 0x4BA2U}, {0U, 23U, 29U, 0x4B9FU}, {0U, 35U, 29U, 0x43B2U}, {0U, 8U, 0U, 0x4B68U}, {0U, 11U, 0U, 0x425DU}, {0U, 14U, 0U, 0x43DDU}, {1U, 2U, 3U, 0x2801U}, {1U, 5U, 3U, 0x2857U}, {1U, 8U, 3U, 0x28A0U}, {1U, 11U, 3U, 0x289DU}}, 6U, 7U, {{12U, 43U, 0U, 36U, 36U}, {36U, 23U, 0U, 182U, 145U}, {60U, 46U, 0U, 72U, 72U}, {84U, 21U, 36U, 218U, 182U}, {108U, 34U, 36U, 36U, 72U}, {132U, 43U, 0U, 36U, 36U}, {156U, 21U, 36U, 218U, 182U}, {180U, 30U, 0U, 109U, 72U}}},   /* bug_hunt_2 */
+  {14U, 320U, 64U, 224U, 0, 16, {{0U, 2U, 5U, 0x5B94U}, {0U, 5U, 5U, 0x415FU}, {0U, 20U, 5U, 0x4B56U}, {0U, 26U, 5U, 0x4B72U}, {0U, 29U, 5U, 0x4B4EU}, {0U, 32U, 5U, 0x43C8U}, {0U, 35U, 5U, 0x425DU}, {0U, 2U, 8U, 0x5B58U}, {0U, 8U, 8U, 0x4B56U}, {0U, 11U, 8U, 0x418BU}, {0U, 14U, 8U, 0x418EU}, {0U, 20U, 8U, 0x4380U}, {1U, 2U, 3U, 0x2801U}, {1U, 5U, 3U, 0x2857U}, {1U, 8U, 3U, 0x28A0U}, {1U, 11U, 3U, 0x289DU}}, 8U, 9U, {{12U, 46U, 0U, 72U, 72U}, {36U, 43U, 0U, 36U, 36U}, {60U, 34U, 36U, 36U, 72U}, {84U, 34U, 36U, 36U, 72U}, {108U, 38U, 109U, 72U, 109U}, {132U, 34U, 36U, 36U, 72U}, {156U, 34U, 36U, 36U, 72U}, {180U, 34U, 36U, 36U, 72U}}},   /* bug_hunt_3 */
+  {0U, 320U, 64U, 224U, 0, 0, {{0U, 35U, 9U, 0x2023U}, {0U, 35U, 12U, 0x2036U}, {0U, 35U, 15U, 0x204BU}, {0U, 8U, 18U, 0x2060U}, {0U, 11U, 18U, 0x2063U}, {0U, 14U, 18U, 0x2066U}, {0U, 17U, 18U, 0x2069U}, {0U, 32U, 18U, 0x206AU}, {0U, 35U, 18U, 0x206DU}, {0U, 11U, 21U, 0x20A3U}, {0U, 14U, 21U, 0x20A6U}, {0U, 17U, 21U, 0x20A9U}, {1U, 2U, 3U, 0x0131U}, {1U, 5U, 3U, 0x018DU}, {1U, 8U, 3U, 0x0190U}, {1U, 11U, 3U, 0x0193U}}, 10U, 11U, {{12U, 2U, 36U, 36U, 218U}, {36U, 1U, 36U, 36U, 182U}, {60U, 1U, 36U, 36U, 182U}, {84U, 2U, 36U, 36U, 218U}, {108U, 6U, 36U, 36U, 72U}, {132U, 9U, 182U, 145U, 182U}, {156U, 11U, 255U, 218U, 182U}, {180U, 12U, 255U, 255U, 182U}}},   /* title_cutscene */
 };
 
 #define LK_STAMP_SIDE 96U  /* the Stampede's panels: 96 px beside its 256-pixel picture */
@@ -21,17 +25,17 @@ typedef struct LkStrip { uint8_t left, right; } LkStrip;   /* chunk numbers */
 /* The Stampede loops three canyon images, kept side by side in plane A and shown by its horizontal scroll; phase k of the panels belongs to the image
  * shown at scroll k_stampede_scroll[k] (the walls slide toward the vanishing point by one third of the looping texture per image). */
 static const LkStrip k_stampede[3] = {
-  {10U, 11U},
   {12U, 13U},
   {14U, 15U},
+  {16U, 17U},
 };
 static const int32_t k_stampede_scroll[3] = {-256, -512, 0};
 
-#define LK_PANO1_L 16U  /* chunk numbers of level 1's panorama strips */
-#define LK_PANO1_R 17U
+#define LK_PANO1_L 18U  /* chunk numbers of level 1's panorama strips */
+#define LK_PANO1_R 19U
 #define LK_PANO_W 512  /* the panorama's width in pixels (plane B x 0 .. W - 1) */
 #define LK_PANO_EXT 128  /* the strips' width: plane x -EXT .. -1 (left) and W .. W + EXT - 1 (right) */
 #define LK_PANO_ROWS 304  /* plane B rows 0 .. ROWS - 1 (line + vertical scroll) */
-#define LK_ART_CHUNKS 18U
+#define LK_ART_CHUNKS 20U
 #define LK_ART_PATH "assets/art.lkart"
 

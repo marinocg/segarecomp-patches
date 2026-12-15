@@ -17,6 +17,7 @@ LEAD_CELLS = 11        # the window starts 11 cells (at least 88 px) left of the
 LOOP_FLAG = 0xFFCCFE   # non-zero in a horizontally looping level (the camera wraps every 512 px): no extension
 MAP_STRIDE = 0xFFCD1E  # the level map's row stride in bytes (2 per 16-px block of 2 cells): the level is stride cells (8 x stride px) wide
 HUD_FIRST, HUD_END = 0x680, 0x6D0
+CREDITS_FIRST, CREDITS_END, CREDITS_DY = 0x490, 0x512, 6   # the title screen's credit text pieces (patterns 0x490..0x511, VDP y 0x130 / 0x148 at level word 0) and how far they move down
 PIECE_HOOK = 0x002B6400   # hook_piece's fixed address (edits/lion-king.edits jumps here)   # the HUD's pattern range (palette line 0, screen-fixed objects)
 
 REGS = ["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7", "a0", "a1", "a2", "a3", "a4", "a5", "a6"]
@@ -36,6 +37,7 @@ HEADER = f"""; The Lion King (Genesis, USA/Europe/Japan) widescreen (guest-asm, 
 ; hook_piece runs where the sprite builder stores a piece's pattern word: a piece outside VDP x 1..511 (never visible in a view up to 2:1) is
 ; parked at y 0, x 1 (off every line, so it can neither wrap to the other side nor act as an x = 0 line mask), and a piece of the HUD (a
 ; screen-fixed object drawing patterns 0x{HUD_FIRST:03x}..0x{HUD_END - 1:03x}) is moved below the visible lines (y + 0x100); the provider redraws the HUD at the screen's corners.
+; A piece of the title screen's credit text (level word 0, patterns 0x{CREDITS_FIRST:03x}..0x{CREDITS_END - 1:03x}, VDP y 0x130..0x14f) is moved {CREDITS_DY} lines down, so that the sun cursor on the LEVEL SELECT row does not overlap it.
 free {REV} 0x{FREE_START:08x} 0x{FREE_LEN:08x} 0x00
 org {REV} 0x{FREE_START:08x}
 """
@@ -200,6 +202,21 @@ def body():
     w("  ble hp_park")
     w("  cmpi.w #0x200,d1")
     w("  bge hp_park")
+    w("  move.w (a3),d1")
+    w("  cmpi.w #0x130,d1")
+    w("  blt hp_hud")
+    w("  cmpi.w #0x150,d1")
+    w("  bge hp_hud")
+    w("  tst.w 0xffccce")
+    w("  bne hp_hud")
+    w("  move.w d0,d1")
+    w("  andi.w #0x7ff,d1")
+    w(f"  subi.w #0x{CREDITS_FIRST:x},d1")
+    w(f"  cmpi.w #0x{CREDITS_END - CREDITS_FIRST:x},d1")
+    w("  bhs hp_hud")
+    w(f"  addi.w #{CREDITS_DY},(a3)")
+    w("  bra hp_out")
+    w("hp_hud:")
     w("  move.b 9(a2),d1")
     w("  andi.b #0x40,d1")
     w("  beq hp_out")

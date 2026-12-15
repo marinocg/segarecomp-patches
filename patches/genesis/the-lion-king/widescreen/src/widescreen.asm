@@ -13,6 +13,7 @@
 ; hook_piece runs where the sprite builder stores a piece's pattern word: a piece outside VDP x 1..511 (never visible in a view up to 2:1) is
 ; parked at y 0, x 1 (off every line, so it can neither wrap to the other side nor act as an x = 0 line mask), and a piece of the HUD (a
 ; screen-fixed object drawing patterns 0x680..0x6cf) is moved below the visible lines (y + 0x100); the provider redraws the HUD at the screen's corners.
+; A piece of the title screen's credit text (level word 0, patterns 0x490..0x511, VDP y 0x130..0x14f) is moved 6 lines down, so that the sun cursor on the LEVEL SELECT row does not overlap it.
 free uej 0x002b6000 0x00002000 0x00
 org uej 0x002b6000
 hook_dispatch:
@@ -184,6 +185,21 @@ hook_piece:
   ble hp_park
   cmpi.w #0x200,d1
   bge hp_park
+  move.w (a3),d1
+  cmpi.w #0x130,d1
+  blt hp_hud
+  cmpi.w #0x150,d1
+  bge hp_hud
+  tst.w 0xffccce
+  bne hp_hud
+  move.w d0,d1
+  andi.w #0x7ff,d1
+  subi.w #0x490,d1
+  cmpi.w #0x82,d1
+  bhs hp_hud
+  addi.w #6,(a3)
+  bra hp_out
+hp_hud:
   move.b 9(a2),d1
   andi.b #0x40,d1
   beq hp_out
