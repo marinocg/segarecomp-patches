@@ -1,11 +1,11 @@
 ---
 title: "Which mod paths CI runs on Linux, macOS and Windows (SEG-144-T001)"
-description: "Imported copy of the product document docs/product/mod-ci-platforms.md at revision 073138ad04a2."
+description: "Imported copy of the product document docs/product/mod-ci-platforms.md at revision 4a304841c73e."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/mod-ci-platforms.md`](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/docs/product/mod-ci-platforms.md) at segarecomp revision `073138ad04a2`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/mod-ci-platforms.md`](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/product/mod-ci-platforms.md) at segarecomp revision `4a304841c73e`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 This page states what the public CI **runs** for the modding paths on each host. It is a statement about tests with synthetic inputs, not about any game. A cell is "runs" only when a CI job executes the named suites on that host and fails if they fail. A suite that cannot run on a host exits 77, which CTest reports as **Skipped**, never as passed.

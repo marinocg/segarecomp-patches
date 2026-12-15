@@ -1,18 +1,18 @@
 ---
 title: "Mod platform support matrix"
-description: "Imported copy of the product document docs/product/mod-support-matrix.md at revision 073138ad04a2."
+description: "Imported copy of the product document docs/product/mod-support-matrix.md at revision 4a304841c73e."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/mod-support-matrix.md`](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/docs/product/mod-support-matrix.md) at segarecomp revision `073138ad04a2`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/mod-support-matrix.md`](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/product/mod-support-matrix.md) at segarecomp revision `4a304841c73e`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
-[`mod-support-matrix.json`](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/docs/product/mod-support-matrix.json) is the machine-readable record of **what modding support exists, per platform and capability, and on what test evidence**. It lives next to the
+[`mod-support-matrix.json`](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/product/mod-support-matrix.json) is the machine-readable record of **what modding support exists, per platform and capability, and on what test evidence**. It lives next to the
 [compatibility ledger](/product/compatibility-ledger/) and is checked by the same gate (`python3 tools/check_product_truth.py`, run by the `product_truth_test` CTest case); there is no separate gate.
 It is a *reporting* document: it never changes the launcher, the build admission rules or any runtime behavior, and contains no commercial-derived data.
 
-The plan behind it is the Modding Platform contract set: [gap inventory](https://github.com/marinocg/segarecomp/blob/073138ad04a28c0508c631dcd1a3fc053d8e6497/docs/architecture/modding-platform-gap-inventory.md), [adapters](/product/mod-platform-adapters/),
+The plan behind it is the Modding Platform contract set: [gap inventory](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/architecture/modding-platform-gap-inventory.md), [adapters](/product/mod-platform-adapters/),
 [schema 3](/product/segapatch-schema-3/), [phases](/product/mod-execution-phases/), [ABI 2](/product/native-sdk-abi-2/), [Luau policy](/product/luau-trust-policy/) and
 [audio](/product/modding-audio-architecture/). **This page implements nothing**: a row's level and its cited tests state what exists.
 
@@ -37,7 +37,7 @@ The plan behind it is the Modding Platform contract set: [gap inventory](https:/
 
 ## Limits of the published synthetic examples
 
-The *Public docs and patch distribution* rows rest on the patches repository's hosted validation of 2026-12-01 ([run 46665338110](https://github.com/marinocg/segarecomp-patches/actions/runs/46665338110), product CLI at `3daa429`, hosted Linux): download through the hosted catalog, digest checks, install, `mod test`, build and a bounded run, from the **command line**, on synthetic fixtures. **The launcher installs Genesis mods only**: Master System and Sega CD packages are command line only. Sega CD stays experimental.
+The *Public docs and patch distribution* rows rest on the patches repository's hosted validation of 2026-12-01 ([run 46665338110](https://github.com/marinocg/segarecomp-patches/actions/runs/46665338110), product CLI at `3daa429`, hosted Linux): download through the hosted catalog, digest checks, install, `mod test`, build and a bounded run, from the **command line**, on synthetic fixtures. The launcher installs Genesis mods and, experimentally, Sega CD mods (synthetic evidence: `launcher_sega_cd_mods_gui_test`); Master System packages are command line only. Sega CD stays experimental.
 
 ## Public-beta test matrix
 
@@ -70,10 +70,10 @@ The *Public docs and patch distribution* rows rest on the patches repository's h
 | Asset authoring | Sega CD | experimental | supported-with-limitations | `tests/mod_disc_edit_test.py` |
 | Graphics and HUD | Genesis / Mega Drive | supported-with-limitations | supported-and-tested | `tests/genesis_native_compat_viewer_sdl_test.c`, `tests/mod_vsprite_viewer_test.py`, `tests/mod_vsprite_wide_test.py`, `tests/mod_vsprite_abi2_test.py` |
 | Graphics and HUD | Master System | supported-with-limitations | supported-with-limitations | `tests/mod_sms_lifecycle_test.py`, `tests/sms_mod_scheduler_test.cpp` |
-| Graphics and HUD | Sega CD | unsupported | experimental | planned: SEG-148-T009 |
+| Graphics and HUD | Sega CD | experimental | experimental | `tests/mod_scd_widescreen_test.py`, `tests/mod_render_parity_test.cpp` |
 | Widescreen presentation (4:3 to 32:9 geometry; coverage is per package and per scene) | Genesis / Mega Drive | supported-with-limitations | supported-with-limitations | `tests/genesis_extension_test.cpp`, `tests/mod_vsprite_wide_test.py` |
 | Widescreen presentation (4:3 to 32:9 geometry; coverage is per package and per scene) | Master System | experimental | unsupported | `tests/sms_widescreen_test.cpp` |
-| Widescreen presentation (4:3 to 32:9 geometry; coverage is per package and per scene) | Sega CD | experimental | unsupported | planned: SEG-148-T010 |
+| Widescreen presentation (4:3 to 32:9 geometry; coverage is per package and per scene) | Sega CD | experimental | unsupported | `tests/mod_scd_widescreen_test.py`, `tests/mod_render_parity_test.cpp` |
 | Guest-native audio | Genesis / Mega Drive | supported-with-limitations | supported-and-tested | `tests/mod_sound_workflow_test.py`, `tests/mod_audio_api_test.py`, `tests/genesis_mod_audio_test.cpp` |
 | Guest-native audio | Master System | supported-with-limitations | supported-with-limitations | `tests/mod_audio_platforms_test.py`, `tests/sms_mod_scheduler_test.cpp`, `tests/mod_sms_sound_test.py` |
 | Guest-native audio | Sega CD | experimental | experimental | `tests/mod_audio_platforms_test.py`, `tests/sega_cd_mod_scheduler_test.cpp`, `tests/mod_disc_cdda_test.py`, `tests/mod_disc_sound_test.py` |

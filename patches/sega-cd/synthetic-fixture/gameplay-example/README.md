@@ -46,7 +46,7 @@ The digest must equal the one above. Once the package is published you can downl
 ```sh
 segarecomp mod install synthetic-gameplay-sega-cd.segapatch --cue fx/disc/disc.cue --library ./mods --approve 46cbd45ffc466b44d245a202743d94ea6a782775a0d84f17db55f0794d70f673
 segarecomp mod disc-build ./mods/mods/46cbd45ffc466b44d245a202743d94ea6a782775a0d84f17db55f0794d70f673.segapatch --cue fx/disc/disc.cue --bios fx/bios.bin --out out --runtime-dir "$PRODUCT" --cc cc --budget 3000000
-out/modded/program --disc-dir out/disc --bios fx/bios.bin --instruction-budget 20000000 --report report.json --mod-frames 45 --mod-pad 30:1:0x20,35:1:0x10
+out/modded/program --disc-dir fx/disc --disc-overlay out/disc-overlay.bin --bios fx/bios.bin --instruction-budget 20000000 --report report.json --mod-frames 45 --mod-pad 30:1:0x20,35:1:0x10
 ```
 
 The program ends at its instruction budget (`"result":"deadline"`, exit status 11), which is the expected end of this bounded run.

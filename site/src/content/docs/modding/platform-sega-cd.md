@@ -3,7 +3,7 @@ title: "Sega CD modding (experimental)"
 description: What an experimental Sega CD mod can do, its disc and BIOS requirements, the SDK files, the product examples and the known limits.
 ---
 
-**Support level: experimental.** It is demonstrated only with a project-authored synthetic disc and **test** BIOS. No console BIOS or commercial disc has been used, and none is claimed to work. The launcher does not install or play Sega CD mods. These features are on `main` and not in the v0.9.1 source tree ([availability](/modding/availability/)).
+**Support level: experimental.** It is demonstrated only with a project-authored synthetic disc and **test** BIOS. No console BIOS or commercial disc has been used, and none is claimed to work. The launcher installs, builds and plays Sega CD mods on `main` (experimental). These features are on `main` and not in the v0.9.1 source tree ([availability](/modding/availability/)).
 
 ## What you can do
 
@@ -28,7 +28,7 @@ segarecomp mod test <dir> --cue disc.cue --bios bios.bin --cc cc --sdk-dir <plat
 segarecomp mod disc-build <dir> --cue disc.cue --bios bios.bin --out build --runtime-dir <product> --cc cc --budget <instructions>
 ```
 
-`build/modded/program` runs only with the patched disc in `build/disc`. Always give it `--instruction-budget`.
+`build/modded/program` runs from your original disc plus the change overlay in `build/disc-overlay.bin` (`--disc-dir <original> --disc-overlay build/disc-overlay.bin`); no patched disc copy is kept. Always give it `--instruction-budget`.
 
 ## Support level by area
 

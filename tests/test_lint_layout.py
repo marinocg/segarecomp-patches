@@ -1,5 +1,5 @@
 """Positive and negative fixtures for scripts/lint_layout.py: the platform/game/patch layout (no commercial data)."""
-import copy, json, pathlib, shutil, sys, tempfile, unittest
+import copy, json, pathlib, shutil, sys, tempfile, unittest, zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -79,6 +79,95 @@ class Layout(unittest.TestCase):
         root = self.tree(); self.mod(root, game="g1", patch="a", mid="same-id"); self.mod(root, game="g2", patch="b", mid="same-id"); self.expect(root, "declared by both")
     def test_duplicate_identity_between_a_mod_and_a_legacy_package(self):
         root = self.tree(); self.legacy(root, patch="demo"); self.mod(root, game="synthetic", patch="other", mid="synthetic-demo"); self.expect(root, "declared by both")
+
+    # --- Sega CD disc code patches (disc-extent-edit): fabricated payload bytes -----------------------------------------------
+    def disc(self, payload=b"\x4e\x71" * 3, platform="sega-cd", path="disc/a.code", edits=1, **over):
+        root = self.tree(); d = self.mod(root, platform=platform)
+        f = {"kind": "disc-extent-edit", "path": path, "target": 0, "iso_file": "/STAGE.MMD;1", "start": 16, "original_sha256": "0" * 64,
+             "code_cpu": "main", "load_address": "0x200010"}
+        f.update(over)
+        toml = (MOD % "synthetic-mod-a").replace('platform = "genesis"', f'platform = "{platform}"')
+        for _ in range(edits): toml += "\n[[source]]\n" + "".join(f"{k} = {json.dumps(v)}\n" for k, v in f.items() if v is not None)
+        (d / "mod.toml").write_text(toml); (d / path).parent.mkdir(exist_ok=True); (d / path).write_bytes(payload)
+        return root
+
+    def test_disc_extent_edit_accepted_for_sega_cd(self): self.assertEqual(self.errs(self.disc()), [])
+    def test_disc_extent_edit_shared_payload_and_exact_length(self): self.assertEqual(self.errs(self.disc(edits=3, length=6)), [])
+    def test_disc_extent_edit_other_platform(self): self.expect(self.disc(platform="genesis"), "only Sega CD projects")
+    def test_disc_extent_edit_sub_cpu(self): self.expect(self.disc(code_cpu="sub"), "only main-M68K code patches")
+    def test_disc_extent_edit_z80(self): self.expect(self.disc(code_cpu="z80"), "only main-M68K code patches")
+    def test_disc_extent_edit_plain_data(self): self.expect(self.disc(code_cpu=None, load_address=None), "only main-M68K code patches")
+    def test_disc_extent_edit_needs_iso_file(self): self.expect(self.disc(iso_file=None), "iso_file names")
+    def test_disc_extent_edit_needs_load_address(self): self.expect(self.disc(load_address=None), "load_address is an even address")
+    def test_disc_extent_edit_load_address_outside_ram(self): self.expect(self.disc(load_address="0x000200"), "load_address is an even address")
+    def test_disc_extent_edit_other_length(self): self.expect(self.disc(length=8), "exactly the length")
+    def test_disc_extent_edit_bps_needs_a_bps_payload(self): self.expect(self.disc(replacement="bps"), "bps (a .bps delta)")
+
+    @staticmethod
+    def bps(length, actions, source=None, target=None, meta=0, crc=None):
+        def num(v):
+            out = bytearray()
+            while True:
+                x, v = v & 0x7F, v >> 7
+                if v == 0: out.append(0x80 | x); return bytes(out)
+                out.append(x); v -= 1
+        body = b"BPS1" + num(length if source is None else source) + num(length if target is None else target) + num(meta) + bytes(meta)
+        for mode, n, data in actions: body += num(((n - 1) << 2) | mode) + data
+        body += bytes(8)
+        return body + (zlib.crc32(body) if crc is None else crc).to_bytes(4, "little")
+
+    def disc_bps(self, delta, length=64, **over): return self.disc(payload=delta, path="disc/a.bps", replacement="bps", length=length, **over)
+    def good(self): return self.bps(64, [(0, 2, b""), (1, 4, b"\x4e\x71" * 2), (0, 58, b"")])
+
+    def test_disc_bps_accepted(self): self.assertEqual(self.errs(self.disc_bps(self.good())), [])
+    def test_disc_bps_bad_crc(self): self.expect(self.disc_bps(self.bps(64, [(1, 64, bytes(64))], crc=0)), "CRC")
+    def test_disc_bps_copy_actions_refused(self):
+        for mode in (2, 3): self.expect(self.disc_bps(self.bps(64, [(mode, 2, b"\x80"), (0, 62, b"")])), "only SourceRead and TargetRead")
+    def test_disc_bps_sizes_and_coverage(self):
+        self.expect(self.disc_bps(self.bps(64, [(0, 64, b"")], target=66)), "same size")
+        self.expect(self.disc_bps(self.bps(64, [(1, 2, b"\x4e\x71")])), "do not cover")
+        self.expect(self.disc_bps(self.good(), length=None), "states its length")
+    def test_disc_bps_literals_are_words(self):
+        self.expect(self.disc_bps(self.bps(64, [(0, 1, b""), (1, 2, b"ab"), (0, 61, b"")])), "instruction words")
+    def test_disc_bps_literal_bound(self):
+        self.expect(self.disc_bps(self.bps(80, [(1, 66, bytes(66)), (0, 14, b"")]), length=80), "new bytes")
+        self.expect(self.disc_bps(self.bps(64, [(0, 64, b"")])), "new bytes")
+    def test_disc_bps_malformed_deltas(self):
+        good = self.good()
+        def sealed(body): return body + zlib.crc32(body).to_bytes(4, "little")
+        self.expect(self.disc_bps(sealed(b"BPS2" + good[4:-4])), "a BPS1 delta")
+        self.expect(self.disc_bps(self.bps(600, [(1, 300, bytes(300)), (0, 300, b"")]), length=600), "at most 256 bytes")
+        self.expect(self.disc_bps(self.bps(64, [(1, 4, b"\x4e\x71" * 2), (0, 60, b"")], meta=2)), "no metadata")
+        self.expect(self.disc_bps(self.bps(64, [(1, 4, b"\x4e\x71")])), "instruction words")          # a literal run longer than the bytes left
+        self.expect(self.disc_bps(self.bps(64, [(0, 66, b"")])), "inside the range")                  # an action past the range
+        self.expect(self.disc_bps(sealed(good[:-16] + b"\x01" * 9 + bytes(8))), "malformed number")   # a number that never ends
+    def test_disc_bps_length_bounds(self):
+        for length in (63, 4098, 0): self.expect(self.disc_bps(self.good(), length=length), "states its length")
+    def test_disc_bps_payload_only_under_disc(self):
+        root = self.disc_bps(self.good()); [p] = root.rglob("mod.toml")
+        p.write_text(p.read_text().replace('kind = "disc-extent-edit"', 'kind = "bps-image"')); self.expect(root, "bps/ holds the bps-image source and nothing else")
+    def test_disc_bps_replacement_must_match_the_file(self):
+        self.expect(self.disc(payload=self.good(), path="disc/a.bps", length=64), "replacement is inline")
+        self.expect(self.disc(replacement="copy"), "replacement is inline")
+    def test_disc_bps_project_cap_counts_literals(self):
+        delta = self.bps(64, [(1, 64, bytes(64))])
+        self.assertEqual(self.errs(self.disc_bps(delta, edits=64)), [])
+        self.expect(self.disc_bps(delta, edits=65), "more than 4096")
+    def test_disc_extent_edit_original_bytes_field(self): self.expect(self.disc(original="4e714e71"), "original are not accepted")
+    def test_disc_extent_edit_needs_digest(self): self.expect(self.disc(original_sha256=None), "original_sha256")
+    def test_disc_extent_edit_odd_payload(self): self.expect(self.disc(payload=b"\x4e\x71\x4e"), "whole number of instruction words")
+    def test_disc_extent_edit_per_edit_cap(self):
+        self.assertEqual(self.errs(self.disc(payload=b"\x4e\x71" * 32)), [])
+        self.expect(self.disc(payload=b"\x4e\x71" * 33), "2 to 64 bytes")
+    def test_disc_extent_edit_project_cap(self):
+        self.assertEqual(self.errs(self.disc(payload=b"\x4e\x71" * 32, edits=64)), [])
+        self.expect(self.disc(payload=b"\x4e\x71" * 32, edits=65), "more than 4096")
+    def test_disc_extent_edit_one_directory(self):
+        self.expect(self.disc(path="src/a.code"), "disc/ holds the disc-extent-edit sources")
+        self.expect(self.disc(path="disc/a.bin"), "disallowed file type")
+    def test_disc_directory_holds_nothing_else(self):
+        root = self.disc(); d = root / "patches/sega-cd/synthetic/mod-a"; (d / "disc/extra.code").write_bytes(b"\x4e\x71"); self.expect(root, "not a declared source file")
+    def test_disc_track_replace_stays_rejected(self): self.expect(self.disc(kind="disc-track-replace"), "is not accepted in a repository project")
 
     # --- negative: package.json -------------------------------------------------------------------------------------------------
     def test_stray_project_file(self):
