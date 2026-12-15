@@ -483,6 +483,40 @@ static void text_fx(int32_t x, int32_t y, const char *s, int32_t scale, uint32_t
   }
 }
 
+/* The title menu's own bold 7 x 7 font (this package's own drawing, one byte per row, bit 6 = the left column; pitch 8): the game's menu words are heavy white letters with a
+ * dark outline and a one-pixel shadow, so the LEVEL SELECT row is drawn in the same weight (the thin 5 x 7 font above is the pause menu's). */
+
+static const uint8_t k_bold[][7] = {
+  {62, 99, 99, 127, 99, 99, 99}, {126, 99, 99, 126, 99, 99, 126}, {63, 96, 96, 96, 96, 96, 63}, {124, 102, 99, 99, 99, 102, 124}, {127, 96, 96, 124, 96, 96, 127}, {127, 96, 96, 124, 96, 96, 96},
+  {63, 96, 96, 111, 99, 99, 63}, {99, 99, 99, 127, 99, 99, 99}, {62, 28, 28, 28, 28, 28, 62}, {31, 14, 14, 14, 110, 110, 62}, {99, 102, 108, 120, 108, 102, 99}, {96, 96, 96, 96, 96, 96, 127},
+  {99, 119, 127, 107, 99, 99, 99}, {99, 115, 123, 111, 103, 99, 99}, {62, 99, 99, 99, 99, 99, 62}, {126, 99, 99, 126, 96, 96, 96}, {62, 99, 99, 99, 107, 102, 61}, {126, 99, 99, 126, 108, 102, 99},
+  {63, 96, 96, 62, 3, 3, 126}, {127, 28, 28, 28, 28, 28, 28}, {99, 99, 99, 99, 99, 99, 62}, {99, 99, 99, 99, 54, 54, 28}, {99, 99, 99, 107, 127, 119, 99}, {99, 54, 28, 28, 28, 54, 99},
+  {99, 99, 54, 28, 28, 28, 28}, {127, 3, 6, 12, 24, 96, 127}, {62, 99, 103, 107, 115, 99, 62}, {24, 56, 24, 24, 24, 24, 63}, {62, 99, 3, 14, 24, 48, 127}, {126, 3, 3, 62, 3, 3, 126},
+  {14, 30, 54, 102, 127, 6, 6}, {127, 96, 126, 3, 3, 99, 62}, {62, 96, 126, 99, 99, 99, 62}, {127, 3, 6, 12, 24, 24, 24}, {62, 99, 99, 62, 99, 99, 62}, {62, 99, 99, 63, 3, 3, 62},
+  {6, 12, 24, 48, 24, 12, 6}, {48, 24, 12, 6, 12, 24, 48}, {3, 6, 12, 24, 48, 96, 64}, {0, 0, 0, 127, 127, 0, 0}, {0, 24, 24, 0, 24, 24, 0}, {0, 0, 0, 0, 0, 24, 24},
+  {0, 12, 12, 127, 12, 12, 0}, {24, 24, 48, 0, 0, 0, 0}};
+
+/* Draws `s` in the bold font at pitch 8: the dark outline (every neighbour of a glyph pixel) and the shadow (one pixel down-right) first, then the fill. */
+static void text_bold(int32_t x, int32_t y, const char *s, uint32_t ink, uint32_t dark) {
+  int32_t pass;
+  for (pass = 0; pass < 2; ++pass) {
+    int32_t cx = x;
+    const char *t;
+    for (t = s; *t != 0; ++t, cx += 8) {
+      uint32_t gi = 0U;
+      int32_t r, c;
+      while (k_glyph_chars[gi] != 0 && k_glyph_chars[gi] != *t) ++gi;
+      if (k_glyph_chars[gi] == 0) continue;   /* space and anything else: blank */
+      for (r = 0; r < 7; ++r)
+        for (c = 0; c < 7; ++c)
+          if ((k_bold[gi][r] >> (6 - c)) & 1U) {
+            if (pass == 0) { fill(cx + c - 1, y + r - 1, 3, 3, dark); fill(cx + c + 1, y + r + 1, 1, 1, dark); }
+            else fill(cx + c, y + r, 1, 1, ink);
+          }
+    }
+  }
+}
+
 static void text(int32_t x, int32_t y, const char *s, int32_t scale, uint32_t rgba, uint32_t shadow) { text_fx(x, y, s, scale, rgba, shadow, 0U); }
 
 static void text_center(int32_t y, const char *s, int32_t scale, uint32_t rgba, uint32_t shadow) { text((g_bw - text_w(s, scale)) / 2, y, s, scale, rgba, shadow); }
@@ -536,30 +570,32 @@ static void draw_menu(const SegaModHost *h, const SegaGenesisRenderApi *r) {
 }
 
 /* ------------------------------------------------------------------------------------------------------------ the title menu's LEVEL SELECT */
-/* The game's menu words are pre-drawn sprites (START at picture (144, 128), OPTIONS 16 lines below), so the third row is drawn in this package's own font, white with a dark
- * outline like the game's words, 16 lines below OPTIONS where the sun cursor rests for cursor word 0xA0. While the cursor is on it the row shows the chosen level instead. */
+/* The game's menu words are pre-drawn sprites (START at picture (144, 128), OPTIONS 16 lines below) in heavy white letters with a dark outline and shadow, so the third row is
+ * drawn in the same weight (the package's own bold font), 16 lines below OPTIONS where the sun cursor rests for cursor word 0xA0. While the cursor is on it the row shows the
+ * chosen level instead (short names, so that the row stays inside the picture). */
 #define TITLE_X 128
 #define TITLE_Y 156
 #define TITLE_W 192
 #define TITLE_H 16
 static uint8_t g_title[TITLE_W * TITLE_H * 4];
+static const char *const k_title_name[LEVELS] = {"PRIDE ROCK", "JUST CAN'T WAIT", "GRAVEYARD", "STAMPEDE", "CANYON EXILE", "WILLOW CASCADE", "SIMBA'S DESTINY", "BE PREPARED", "SIMBA'S RETURN", "TO PRIDE ROCK"};
 
 static void draw_title(const SegaModHost *h, const SegaGenesisRenderApi *r) {
   uint32_t cur = 0U, k, n = 0U;
   char value[32];
-  const uint32_t white = 0xFFFFFFFFU, outline = 0x202020FFU, gold = 0xFFD050FFU;
+  const uint32_t white = 0xF8F8F8FFU, outline = 0x101010FFU;
   if (rd(h, T_CURSOR, 2U, &cur) != 0) return;
   g_buf = g_title; g_bw = TITLE_W; g_bh = TITLE_H;
   for (k = 0U; k < (uint32_t)(TITLE_W * TITLE_H * 4); ++k) g_title[k] = 0U;
-  if (cur != T_LSEL) text_fx(144 - TITLE_X, 160 - TITLE_Y, "LEVEL SELECT", 1, white, 0U, outline);
-  else {   /* on the row: the chosen level in its place, "< 3 ELEPHANT GRAVEYARD >" */
-    const char *t = k_level_name[st.lsel];
+  if (cur != T_LSEL) text_bold(144 - TITLE_X, 160 - TITLE_Y, "LEVEL SELECT", white, outline);
+  else {   /* on the row: the chosen level in its place, "< 3 GRAVEYARD >" */
+    const char *t = k_title_name[st.lsel];
     value[n++] = '<'; value[n++] = ' ';
     if (st.lsel + 1U >= 10U) value[n++] = (char)('0' + (st.lsel + 1U) / 10U);
     value[n++] = (char)('0' + (st.lsel + 1U) % 10U); value[n++] = ' ';
     while (*t != 0 && n < sizeof value - 3U) value[n++] = *t++;
     value[n++] = ' '; value[n++] = '>'; value[n] = 0;
-    text_fx(144 - TITLE_X, 160 - TITLE_Y, value, 1, gold, 0U, outline);
+    text_bold(144 - TITLE_X, 160 - TITLE_Y, value, white, outline);
   }
   if (layer_open(r, 0U, 0U, TITLE_X, TITLE_Y, TITLE_W, TITLE_H, 1U) == 0U) return;
   (void)r->overlay_bitmap(0, 0, TITLE_W, TITLE_H, g_title, TITLE_W * 4U);
