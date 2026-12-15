@@ -24,7 +24,10 @@ import argparse, json, os, pathlib, struct, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "patches/genesis/the-lion-king/widescreen"
 SEAM = 12
-STILLS = [("title", "title", 0), ("bug_toss", "bug-toss", 11), ("bug_hunt_1", "bug-hunt-1", 12), ("bug_hunt_2", "bug-hunt-2", 13), ("bug_hunt_3", "bug-hunt-3", 14)]   # C name, task, level (0 = any)
+STILLS = [("title", "title", 0, "title"), ("bug_toss", "bug-toss", 11, "bug-toss"), ("bug_hunt_1", "bug-hunt-1", 12, "bug-hunt-1"), ("bug_hunt_2", "bug-hunt-2", 13, "bug-hunt-2"),
+          ("bug_hunt_3", "bug-hunt-3", 14, "bug-hunt-3"),
+          ("title_cutscene", "title-cutscene", 0, "title")]   # C name, task (the references), level (0 = any), artwork name; the last is the title backdrop under the palette of the cutscene after level 1
+PAL_ROWS = [12 + 24 * i for i in range(8)]   # the rows whose reference colours tell the stills that share a backdrop (and differ in palette) apart
 STAMPEDE_SCROLL = [-256, -512, 0]   # plane A's horizontal scroll of canyon image k (the game keeps the three side by side in its 1024-pixel plane)
 VX, VY, DS, STAMP_SIDE, STAMP_W, BLEND = 128.0, 140.0, 0.0018, 96, 256, 0.0006
 PANO_W, PANO_EXT = 512, 128
@@ -49,11 +52,11 @@ def quantize(np, rgb, pal):
     return ((((rgb[:, None, :] - pal[None, :, :]) ** 2) * w).sum(-1)).argmin(1)
 
 
-def still(np, Image, art, refs, task):
+def still(np, Image, art, refs, task, art_name):
     meta = json.load(open(refs / f"{task}.json"))
     w = meta["width"]; side = (448 - w) // 2
     bg = load(np, Image, refs / f"{task}.png")
-    a = canvas(np, Image, art, task, w, side)
+    a = canvas(np, Image, art, art_name, w, side)
     pals = [np.array(p, float) for p in meta["palettes"]]
     back_idx = meta["back_index"]; back = pals[100][back_idx]
     left = np.zeros((224, side), np.uint8); right = np.zeros((224, side), np.uint8)
@@ -72,7 +75,8 @@ def still(np, Image, art, refs, task):
                 row[k] = v
             idx = quantize(np, row, pals[y])
             strip[y, :] = idx[::-1] if sgn < 0 else idx
-    return {"side": side, "width": w, "left": left, "right": right, "signature": meta["signature"]}
+    ref = [(r, int(left[r, 0]), *(int(v) for v in pals[r][int(left[r, 0])])) for r in PAL_ROWS]   # row, index, the reference colour that index shows on that line
+    return {"side": side, "width": w, "left": left, "right": right, "signature": meta["signature"], "pal": ref}
 
 
 def stampede(np, Image, art, refs):
@@ -175,16 +179,20 @@ def build(refs, art):
              " * from the outer edge inward, right strip columns from the picture outward. No game data: indices into the frame's own palette. */",
              "",
              "typedef struct LkArtSig { uint8_t plane, col, row; uint16_t word; } LkArtSig;",
-             "typedef struct LkStill { uint8_t level; uint16_t width, side, rows; int16_t hscroll_a, vscroll_a; LkArtSig sig[16]; uint8_t left, right; } LkStill;   /* left / right: chunk numbers */",
+             "typedef struct LkPalRef { uint8_t row, idx, r, g, b; } LkPalRef;   /* a palette line and index of the strip, and the colour the reference frame shows there */",
+             "#define LK_PAL_REFS 8U",
+             "/* left / right: chunk numbers. Stills that share a backdrop and differ in palette (the title and the cutscene after level 1) are told apart by pal: the one whose reference colours fit the frame's palette best is used. */",
+             "typedef struct LkStill { uint8_t level; uint16_t width, side, rows; int16_t hscroll_a, vscroll_a; LkArtSig sig[16]; uint8_t left, right; LkPalRef pal[LK_PAL_REFS]; } LkStill;",
              ""]
     table = []
-    for cname, task, level in STILLS:
-        s = still(np, Image, art, refs, task)
+    for cname, task, level, art_name in STILLS:
+        s = still(np, Image, art, refs, task, art_name)
         L, R = chunk(s["left"]), chunk(s["right"])
         sig = s["signature"]
         assert len(sig["cells"]) == 16, task
         cells = ", ".join(f"{{{p}U, {c}U, {r}U, 0x{w:04X}U}}" for p, c, r, w in sig["cells"])
-        table.append(f"  {{{level}U, {s['width']}U, {s['side']}U, 224U, {sig['hscroll_a']}, {sig['vscroll_a']}, {{{cells}}}, {L}U, {R}U}},   /* {cname} */")
+        pal = ", ".join(f"{{{r}U, {i}U, {cr}U, {cg}U, {cb}U}}" for r, i, cr, cg, cb in s["pal"])
+        table.append(f"  {{{level}U, {s['width']}U, {s['side']}U, 224U, {sig['hscroll_a']}, {sig['vscroll_a']}, {{{cells}}}, {L}U, {R}U, {{{pal}}}}},   /* {cname} */")
     parts += [f"#define LK_STILLS {len(table)}U", "static const LkStill k_stills[LK_STILLS] = {"] + table + ["};", ""]
     rows = [f"  {{{chunk(l)}U, {chunk(r)}U}}," for l, r in stampede(np, Image, art, refs)]
     parts += [f"#define LK_STAMP_SIDE {STAMP_SIDE}U  /* the Stampede's panels: 96 px beside its 256-pixel picture */",

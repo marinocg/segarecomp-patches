@@ -795,6 +795,27 @@ static int still_match(const SegaGenesisFrameView *v, const SegaGenesisVdpHelper
 /* Two layers at the presentation's left and right edges, each as wide as the margin (at most the strip): the strip columns nearest the picture. */
 static uint32_t g_budget_noted;
 
+/* How far the frame's palette is from the one `t` was painted for: the reference colours of its sample indices against what the frame's lines show for them, after the best brightness
+ * factor (the game fades its palettes in and out). 0 for a frame in the still's own palette. */
+static uint64_t still_pal_error(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const LkStill *t) {
+  int32_t f[LK_PAL_REFS][3];
+  int64_t fr = 0, rr = 0, e = 0;
+  uint32_t i, c;
+  for (i = 0U; i < LK_PAL_REFS; ++i) {
+    uint8_t px[4] = {0U, 0U, 0U, 0U};
+    if (t->pal[i].row < v->line_count && vdp->cram_rgb(v->lines[t->pal[i].row].cram, t->pal[i].idx, px) != 0) px[0] = px[1] = px[2] = 0U;
+    f[i][0] = px[0]; f[i][1] = px[1]; f[i][2] = px[2];
+    for (c = 0U; c < 3U; ++c) { const int32_t r = c == 0U ? t->pal[i].r : c == 1U ? t->pal[i].g : t->pal[i].b; fr += (int64_t)f[i][c] * r; rr += (int64_t)r * r; }
+  }
+  for (i = 0U; i < LK_PAL_REFS; ++i)
+    for (c = 0U; c < 3U; ++c) {
+      const int32_t r = c == 0U ? t->pal[i].r : c == 1U ? t->pal[i].g : t->pal[i].b;
+      const int64_t d = (int64_t)f[i][c] * 256 - (rr != 0 ? (int64_t)r * fr * 256 / rr : 0);
+      e += (d * d) >> 8;
+    }
+  return (uint64_t)e;
+}
+
 static void draw_still(const SegaModHost *h, const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const uint8_t *ldata, const uint8_t *rdata, uint32_t side, uint32_t m) {
   uint32_t y, x, top = 0U, rows = 224U;
   if (m > side) m = side;
@@ -933,8 +954,14 @@ static void provider_render(const SegaModHost *h) {
           for (k = 0U; k < 3U; ++k) if (hs == k_stampede_scroll[k]) ph = k;   /* an unknown scroll keeps ph = 3: no panel (explicit fallback) */
         rumble_stampede(h, ph, ph != g_stamp_phase ? 1U : 0U);   /* the herd rumbles whatever happens to the art */
         g_stamp_phase = ph;
-      } else if (m != 0U)
-        for (k = 0U; k < LK_STILLS; ++k) if (still_match(v, features->vdp, &k_stills[k]) != 0) { still = k; break; }
+      } else if (m != 0U) {
+        uint64_t best = 0U;
+        for (k = 0U; k < LK_STILLS; ++k)
+          if (still_match(v, features->vdp, &k_stills[k]) != 0) {   /* stills that share a backdrop are told apart by the palette they were painted for */
+            const uint64_t e = still_pal_error(v, features->vdp, &k_stills[k]);
+            if (still == LK_STILLS || e < best) { still = k; best = e; }
+          }
+      }
     }
     if (scene_idx == 1U && g_view_margin != 0 && st.hud != HUD_CLASSIC && st.menu == 0U)
       pano = (uint32_t)draw_pano(h, render, v, features->vdp, g_view_left, 2 * g_view_margin - g_view_left);

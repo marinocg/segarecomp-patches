@@ -258,8 +258,8 @@
  "assets": [
   {
    "path": "assets/art.lkart",
-   "sha256": "aa81439c42b1b9370944db205ca867530c3dc9bad0ecb433dcde70477cc95d80",
-   "size": 129109,
+   "sha256": "064e83261c41f76b5ecd5f102c20e09b332daf4b54b2c8b2e4f108d8e4e26cd4",
+   "size": 140383,
    "format": "lion-king-art-v1 (LKA1, see scripts/gen_lion_king_art.py)",
    "category": "runtime-ready representation of adapted artwork",
    "packaged": true,
@@ -299,7 +299,37 @@
      ]
     },
     {
-     "chunks": "10-15",
+     "chunks": "10-11",
+     "content": "the title backdrop's panels again, quantized to the palette of the cutscene after level 1 (the same backdrop under another palette; the frame's palette decides which of the two sets is shown), 64 x 224 each",
+     "category": "adapted",
+     "derived_from": [
+      "title"
+     ],
+     "transformations": [
+      {
+       "step": "resize",
+       "what": "the generator side delivered the images nearest-neighbour resized to the exact canvas size (448 x 224; 768 x 304 for the panorama)",
+       "original_game_pixels": false
+      },
+      {
+       "step": "crop",
+       "what": "only the extension regions outside the original picture are used and retained; the generated canvases' centres (the model's repaint of the original screen) are discarded",
+       "original_game_pixels": false
+      },
+      {
+       "step": "seam",
+       "what": "within 12 px of the picture edge each row is crossfaded from the picture's own edge pixels, mirrored, into the artwork",
+       "original_game_pixels": true
+      },
+      {
+       "step": "palette",
+       "what": "every pixel is replaced by the index (palette line x 16 + colour) of the nearest colour of the game's own palette on that line (weighted RGB distance); the strip is stored as indices and coloured at run time with the frame's palette (fades and pause dimming apply)",
+       "original_game_pixels": false
+      }
+     ]
+    },
+    {
+     "chunks": "12-17",
      "content": "the Stampede's animated panels: three phases (one per canyon image) of left and right panels, 96 x 224 each",
      "category": "adapted",
      "derived_from": [
@@ -334,7 +364,7 @@
      ]
     },
     {
-     "chunks": "16-17",
+     "chunks": "18-19",
      "content": "level 1's painted panorama beyond the original 512-pixel backdrop, 128 x 304 each side",
      "category": "adapted",
      "derived_from": [
