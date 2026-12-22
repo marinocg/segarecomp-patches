@@ -7,8 +7,8 @@
   "status": "experimental",
   "limitations": [
     "Experimental: it has not been played from start to finish.",
-    "Tested with scripted input: stage 1, Continue, Game Over, ranking and a second game. Stages 2 to 7 run when started directly. Clearing a stage, the ending, versus modes and saving are untested.",
-    "Music, voices and effects play, but the sound was checked by measurement and not compared with a console. CD audio tracks are not played.",
+    "Tested with automatic input: stage 1 with its boss, on into stage 2, Continue, Game Over and ranking. Stages 2 to 7 run when started directly. Finishing later stages, the ending and versus modes are untested.",
+    "The sound matches an emulator reference but was not compared with a console.",
     "Needs Saturn BIOS 1.00 (Japan) and an NTSC-J machine profile, which the map states."
   ]
 }
