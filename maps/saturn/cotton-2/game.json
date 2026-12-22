@@ -7,7 +7,7 @@
   "status": "experimental",
   "limitations": [
     "Experimental: it has not been played from start to finish.",
-    "Tested with scripted input: stage 1, Continue, Game Over, ranking and a second game. Later stages, versus modes and saving are untested.",
+    "Tested with scripted input: stage 1, Continue, Game Over, ranking and a second game. Stages 2 to 7 run when started directly. Clearing a stage, the ending, versus modes and saving are untested.",
     "Silent: segarecomp does not synthesise the Saturn's sound chip yet.",
     "Runs below console speed (about a fifth on a recent desktop CPU).",
     "Needs Saturn BIOS 1.00 (Japan) and an NTSC-J machine profile, which the map states."

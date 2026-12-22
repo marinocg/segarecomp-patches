@@ -24,7 +24,9 @@ It builds from the disc, the firmware and the map alone, in about 90 seconds on 
 
 **Stage 1 is playable.** With scripted controller input it goes through the opening, the title screen and menu, the story scene, play in stage 1 (movement, shots, magic, enemies, damage, score and levels), the Continue screen with its countdown, Game Over, the ranking and back to the title, and then a second game. Two sessions of about five minutes of console time ran this loop without a stop, and the pictures show no visible defects.
 
-Not reached or checked: finishing the game, the two-player and versus modes, saving and loading. Every overlay on the disc is in the map, so these are untested rather than missing.
+**Stages 2 to 7 load and play** when they are started directly for a test, the last one up to its boss, each for at least 3,000 fields without a stop.
+
+Not checked: clearing a stage and going on to the next, the ending, the two-player and versus modes, saving and loading. One effect in the last boss's entrance looks odd for under a second, and may or may not be meant that way.
 
 ## Limits
 
