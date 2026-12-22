@@ -21,6 +21,8 @@ LEVEL_H, CAMY, STREAM_COL, STREAM_B, MAP_ROWS, MAP = 0x7DBC, 0x7DF8, 0x7E06, 0xF
 NT_A, NT_B = 0xC000, 0xA000
 VDP = ["reg 1 64", "reg 2 30", "reg 4 5", "reg 5 7a", "reg 11 0", "reg 12 81", "reg 13 3c", "reg 16 1", "reg 17 0", "reg 18 9c"]   # H40, 64 x 32 planes at 0xC000 / 0xA000, no window
 UNSUPPORTED, BAD_STATE, BAD_SCROLL, MISMATCH = 2, 3, 4, 6
+STRIPES = ["vram %x 4 10000000" % (4 * i) for i in range(8)]   # tile 0 (every cell of the test planes) is not one plain colour: a declined frame is not a plain screen
+STREAM_ROW, START_PALETTE = 0x7E08, 0x128ED2
 LIVES, APPLES, NO_DAMAGE, SCRIPT = 0x7E3C, 0xEFE0, 0x7E20, 0xF572
 T_CURSOR, T_COUNT, T_SCREEN, T_SWORD_X, T_SWORD_Y = 0xF13C, 0xF13E, 0xF157, 0x7EC6, 0x7EC8
 MENU_LAYER = "lbitmap 4 4 1 0 0 208 150 3"
@@ -114,7 +116,7 @@ class Provider(unittest.TestCase):
                "ram %x 2 %x" % (CAMY, 0xFFF0), "ram %x 2 100" % LEVEL_H, "ram %x 2 %x" % (STREAM_COL, (b << 4) & 0xFFFF), "ram %x 1 %x" % (STREAM_B, stream_b)] + VDP
         out += ["ram %x 4 %x" % (MAP_ROWS + 64 * by, 0xFF0000 + MAP) for by in range(16)]
         hs = (-(cam + 16 + offset) + 512) % 1024 - 512   # the VDP's signed 10-bit scroll
-        out += ["hscroll %d" % (hs & 0xFFFF)]
+        out += ["hscroll %d" % (hs & 0xFFFF)] + STRIPES
         return out
 
     @staticmethod
@@ -128,7 +130,7 @@ class Provider(unittest.TestCase):
 
     @staticmethod
     def declared(out):
-        return [l for l in out if l.startswith(("scene", "generic", "view_left", "window"))]
+        return [l for l in out if l.startswith(("scene", "generic", "view_left", "window")) and l != "scene screen"]   # "screen": a frame without provider scenery
 
     def test_every_stage_is_declared_while_its_level_loop_runs(self):
         for stage, code in enumerate(ORDER, 1):
@@ -165,7 +167,7 @@ class Provider(unittest.TestCase):
         saved = self.tmp / "t"
         try:
             os.rename(saved, self.tmp / "t_main"); os.rename(self.tmp / "t_ride", saved)
-            base = ["init"] + self.world(8, cam=5000, width_blocks=15000) + cmds
+            base = ["init"] + self.world(8, cam=5000, width_blocks=15000) + cmds + ["vram %x 4 10000000" % (0x2000 + 4 * i) for i in range(37 * 8)]   # not a plain screen
             for margin in (39, 64):
                 out = self.run_script(base + ["margin %d" % margin] + self.frame(1))
                 self.assertIn("scene stage-07", out)
@@ -177,9 +179,6 @@ class Provider(unittest.TestCase):
             for nt in (NT_A, NT_B):
                 out = self.run_script(base + ["vram %x 2 7" % (nt + 2 * (5 * 64 + 40)), "margin 39"] + self.frame(1))
                 self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH)
-            # a camera jump (a restart): declined
-            out = self.run_script(base + ["margin 39"] + self.frame(1) + ["ram %x 2 %x" % (CAMX, 336)] + self.frame(2))
-            self.assertEqual(self.served(out)[-1], "decline 2 %d" % BAD_SCROLL)
         finally:
             os.rename(saved, self.tmp / "t_ride"); os.rename(self.tmp / "t_main", saved)
 
@@ -258,7 +257,7 @@ class Provider(unittest.TestCase):
         for blocks in (20, 24, 26):   # 320, 384, 416 px: narrower than 398 (16:9) or 448 (2:1)
             out = self.run_script(self.frames(self.world(12, cam=-16, width_blocks=blocks, b=0), margin=39 if blocks * 16 < 398 else 64))
             self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH, blocks)
-            self.assertFalse([l for l in out if l.startswith(("scene", "generic", "window"))], blocks)
+            self.assertFalse([l for l in out if l.startswith(("scene stage", "scene plain", "generic", "window"))], blocks)
 
     def test_the_placement_follows_the_streamed_planes_scroll_within_32_pixels(self):
         # 800 px level, camera 435, 16:9: the picture's world x is camera + 16 + offset; the right end (800) bounds the right margin
@@ -266,25 +265,52 @@ class Provider(unittest.TestCase):
             out = self.run_script(["init"] + self.world(12, cam=435, width_blocks=50, b=27, offset=offset) + ["margin 39"] + self.frame(1) + self.frame(2))
             self.assertEqual(self.served(out)[-1], want, offset)
 
-    def test_a_camera_jump_declines_until_the_plane_has_settled(self):
-        # ordinary play moves the camera at most 11 px a frame; a larger move (a respawn, a room wrap) leaves old scenery beside the picture until the game has streamed the new position
-        script = ["init"] + self.world(1, cam=1000) + ["margin 39"] + self.frame(1) + self.frame(2)
-        script += self.world(1, cam=1011) + self.frame(3)                     # 11 px: ordinary
-        script += self.world(1, cam=1200) + self.frame(4)                     # a jump
-        for k in range(5, 14): script += self.frame(k)                        # the camera stays
-        out = self.served(self.run_script(script))
-        self.assertEqual(out[:3], ["view_left 39 39"] * 3)
-        self.assertEqual(out[3:11], ["decline 2 %d" % BAD_SCROLL] * 8, "the jump frame and the 7 after it")
-        self.assertEqual(out[11:], ["view_left 39 39"] * 2)
-        out = self.served(self.run_script(["init"] + self.world(1, cam=1000) + ["margin 39"] + self.frame(1) + self.world(1, cam=1000 - 13) + self.frame(2)))
-        self.assertEqual(out[-1], "decline 2 %d" % BAD_SCROLL, "13 px back is a jump too")
+    def test_a_position_the_game_has_not_streamed_is_declined(self):
+        # the game streams one column and one row per step: in play the camera is within 32 px of both; a restart moves them at once
+        def world(cam, col, row=0xFFF0): return self.world(1, cam=cam) + ["ram %x 2 %x" % (STREAM_COL, col & 0xFFFF), "ram %x 2 %x" % (STREAM_ROW, row & 0xFFFF)]
+        for d, ok in ((0, 1), (32, 1), (-32, 1), (40, 1), (41, 0), (-41, 0)):
+            for w in (world(1000, 1000 - d), world(1000, 1000, 0xFFF0 - d)):
+                out = self.served(self.run_script(["init"] + w + ["margin 39"] + self.frame(1)))
+                self.assertEqual(out[-1], "view_left 39 39" if ok else "decline 2 %d" % BAD_SCROLL, d)
+        # a fast move inside the streamed area is served in the same frame: no settling pause
+        out = self.served(self.run_script(["init"] + self.world(1, cam=1000) + ["margin 39"] + self.frame(1) + self.world(1, cam=1200) + self.frame(2) + self.frame(3)))
+        self.assertEqual(out, ["view_left 39 39"] * 3)
+
+    def test_the_fade_in_of_a_level_keeps_the_view(self):
+        # the start-up scrolls the level in on the black palette set, then fades the level's own set in while its loop does not run
+        black, own = self.world(1, palette=START_PALETTE), ["ram %x 4 %x" % (PALETTE, PLAY_PALETTE)]
+        out = self.run_script(["init"] + black + ["margin 39"] + self.frame(1) + own + self.frame(2, hooked=False) + self.frame(3, hooked=False))
+        self.assertEqual(self.served(out), ["view_left 39 39"] * 3)
+        # after play and a restart only the level's own set continues it: another set is another screen
+        base = ["init"] + self.world(1) + ["margin 39"] + self.frame(1) + ["ram %x 4 %x" % (PALETTE, START_PALETTE)] + self.frame(2)
+        for palette, n in ((PLAY_PALETTE, 3), (OTHER_PALETTE, 2)):
+            out = self.run_script(base + ["ram %x 4 %x" % (PALETTE, palette)] + self.frame(3, hooked=False))
+            self.assertEqual(len([l for l in out if l.startswith("view_left")]), n)
+
+    def test_a_plain_screen_is_shown_whole(self):
+        # no level: planes of one colour on every line at the picture's edges and beside it are served as they are, so the sprites walk on into the margins
+        for blank, extra, want in ((1, [], True), (0, [], False), (1, ["vram 20 4 11111111", "vram %x 2 1" % (NT_A + 2 * (5 * 64 + 41))], False), (1, ["vram 20 4 11111111", "vram %x 2 1" % (NT_A + 2 * (5 * 64 + 20))], True)):
+            out = self.run_script(["init"] + VDP + ([] if blank else STRIPES) + ["hscroll 0", "margin 39"] + extra + self.frame(1))
+            self.assertEqual("scene plain-screen" in out, want, (blank, extra))
+            self.assertEqual("view_left 39 39" in out, want)
+            self.assertEqual(len([l for l in out if l == "generic 0 224 " + " ".join(["ff"] * 28) or l == "generic 1 224 " + " ".join(["ff"] * 28)]), 2 if want else 0)
+            self.assertEqual("scene screen" in out, not want)
+
+    def test_a_filler_first_column_is_left_out(self):
+        # map column 0 one repeated block beside real columns: the view starts at world x 16
+        base = ["init"] + self.world(1, cam=20, b=1) + ["margin 39"]
+        self.assertEqual(self.served(self.run_script(base + self.frame(1)))[-1], "view_left 36 39")
+        out = self.run_script(base + ["ram %x 2 8" % (MAP + 2)] + self.frame(1))   # the rows share one map row here, so column 1 repeats too: not filler
+        self.assertEqual(self.served(out)[-1], "view_left 36 39")
+        rows = ["ram %x 4 %x" % (MAP_ROWS + 64 * by, 0xFF0000 + MAP + 0x800 * (by & 1)) for by in range(16)] + ["ram %x 2 8" % (MAP + 0x802)]
+        self.assertEqual(self.served(self.run_script(base + rows + self.frame(1)))[-1], "view_left 20 39")
 
     def test_the_streamed_window_bounds_the_view(self):
         # the plane holds the 32 block columns from b - 4: a game column far behind the picture leaves the right margin unstreamed
         out = self.run_script(self.frames(self.world(1, cam=1000, b=(1000 >> 4) - 14), margin=39))
-        self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH)
+        self.assertEqual(self.served(out)[-1], "decline 2 %d" % BAD_SCROLL)
         out = self.run_script(self.frames(self.world(1, cam=1000, b=(1000 >> 4) + 6), margin=39))   # far ahead: the left margin is not resident
-        self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH)
+        self.assertEqual(self.served(out)[-1], "decline 2 %d" % BAD_SCROLL)
 
     def test_no_placement_and_no_scene_without_a_margin(self):
         out = self.run_script(self.frames(self.world(1), margin=0))
@@ -298,12 +324,16 @@ class Provider(unittest.TestCase):
             self.assertEqual(self.served(out)[-1], "decline 2 %d" % reason, extra)
             self.assertEqual(len([l for l in out if l.startswith("generic 0")]), 1, extra)   # frame 1 only
 
-    def test_the_self_check_declines_a_margin_cell_that_contradicts_the_picture(self):
-        # every map block holds word 0 and the picture shows name word 0 for it: one margin cell holding another word contradicts it
+    def test_a_margin_cell_that_contradicts_the_picture_shows_the_pictures_word(self):
+        # every map block holds word 0 and the picture shows name word 0 for it: one margin cell holding another word contradicts it (the newest row of a fast fall). Its lines come from a window with the picture's word
         base = ["init"] + self.world(1, cam=1000) + ["margin 39"]
         col = ((-39 + 4 - (-(1000 + 16))) % 512) >> 3   # the plane column of the left margin's first sampled cell
         out = self.run_script(base + ["vram %x 2 1234" % (NT_A + 2 * (5 * 64 + col))] + self.frame(1) + self.frame(2))
-        self.assertEqual(self.served(out)[-1], "decline 2 %d" % MISMATCH)
+        self.assertEqual(self.served(out)[-1], "view_left 39 39")
+        self.assertIn("generic 0 224 " + " ".join(["ff"] * 5 + ["00"] + ["ff"] * 22), out)
+        win = [l.split() for l in out if l.startswith("window 0")]
+        self.assertTrue(win)
+        self.assertNotIn("1234", win[-1])
         out = self.run_script(base + ["vram %x 2 1234" % (NT_A + 2 * (5 * 64 + ((40 - (-(1000 + 16))) % 512 >> 3)))] + self.frame(1) + self.frame(2))   # a changed cell inside the picture: a conflict, not a contradiction
         self.assertEqual(self.served(out)[-1], "view_left 39 39")
         out = self.run_script(["init"] + self.world(1, cam=1000) + ["ram %x 4 0" % (MAP_ROWS + 64 * 3), "margin 39"] + self.frame(1) + self.frame(2))   # a map row missing: the view leaves the map
@@ -540,16 +570,12 @@ class Provider(unittest.TestCase):
     def test_state_roundtrip_and_refused_loads(self):
         out = self.run_script(self.open_menu() + self.press(DOWN, 4) + self.press(RIGHT, 6) + ["save"])
         blob = [l for l in out if l.startswith("state")][-1].split()[1:]
-        self.assertEqual(len(blob), 112)
-        self.assertEqual(blob[108:], ["00", "00", "00", "01"], "RUMBLE is on by default (the last word)")
-        out = self.run_script(["init", "load " + " ".join(blob), "save", "load 00", "load " + " ".join(["ff"] * 112)])
+        self.assertEqual(len(blob), 108)
+        self.assertEqual(blob[100:104], ["00", "00", "00", "01"], "RUMBLE is on by default")
+        out = self.run_script(["init", "load " + " ".join(blob), "save", "load 00", "load " + " ".join(["ff"] * 108)])
         self.assertEqual([l for l in out if l.startswith("state")][-1].split()[1:], blob)
         self.assertEqual([l for l in out if l.startswith("load")], ["load 0", "load 1", "load 1"])
-        words = [blob[4 * i:4 * i + 4] for i in range(28)]
-        self.assertNotEqual(words[25], ["00"] * 4, "saved in a level: the camera of the latest frame end is kept")
-        bad = [list(w) for w in words]; bad[26] = ["00", "00", "00", "09"]   # more than SETTLE_FRAMES
-        out = self.run_script(["init", "load " + " ".join(sum(bad, []))])
-        self.assertEqual([l for l in out if l.startswith("load")], ["load 1"])
+        words = [blob[4 * i:4 * i + 4] for i in range(27)]
         self.assertEqual(words[18], ["00"] * 4, "saved in a level: not on the title")
         words[20] = ["00", "00", "00", "02"]   # a pending LEVEL SELECT start
         out = self.run_script(["init", "load " + " ".join(sum(words, []))])
@@ -706,6 +732,8 @@ static int serve(const char *path, const uint8_t **d, uint32_t *n) { ++requests;
 static void mlog(const char *s, uint32_t n) { printf("log %.*s\n", (int)n, s); }
 static int cram(const uint8_t c[128], unsigned i, uint8_t rgb[3]) { (void)c; rgb[0] = (uint8_t)i; rgb[1] = (uint8_t)(i * 2U); rgb[2] = (uint8_t)(i * 3U); return 0; }
 static SegaGenesisFrameLine lines[224]; static uint8_t vram[65536]; static uint8_t buf[96 * 224 * 4];
+static int hs(const uint8_t m[65536], const uint16_t r[24], unsigned p, unsigned l, int32_t *o) { (void)m; (void)r; (void)p; (void)l; *o = 0; return 0; }
+static int vsc(const uint8_t m[80], const uint16_t r[24], unsigned p, unsigned l, int32_t *o) { (void)m; (void)r; (void)p; (void)l; *o = 0; return 0; }
 int main(int argc, char **argv) {
   SegaGenesisFeatures f; SegaModHost h; SegaGenesisVdpHelpers vdp; SegaGenesisFrameView v; int32_t s; uint32_t ok = 1U, k;
   memset(&f, 0, sizeof f); memset(&h, 0, sizeof h); memset(&vdp, 0, sizeof vdp); memset(&v, 0, sizeof v);
@@ -716,6 +744,14 @@ int main(int argc, char **argv) {
   for (k = 0U; k < 3U; ++k) printf("load %u\n", aladdin_panels_load(&h));
   for (s = 0; s < (int32_t)PANEL_SCENES; ++s) ok &= aladdin_panels_left(&v, &vdp, s, buf, 96U);
   printf("left %u requests %d\n", ok, requests);
+  if (ok != 0U) {   /* a plain screen of the panel's own top-left colour: exactly that colour is left out, on every line of the panel */
+    const uint8_t c = blob[((uint32_t)blob[12] << 24) + ((uint32_t)blob[13] << 16) + ((uint32_t)blob[14] << 8) + blob[15] + 1U]; uint32_t n[3], same = 0U;
+    memset(vram, 0, sizeof vram); for (k = 0U; k < 224U; ++k) lines[k].registers[7] = c;
+    vdp.read_hscroll = hs; vdp.read_vscroll = vsc;
+    for (k = 0U; k < 3U; ++k) { uint32_t i; memset(buf, 0, sizeof buf); aladdin_panels_plain(&v, &vdp, k == 1U ? 1U : 0U); (void)aladdin_panels_left(&v, &vdp, 0, buf, 96U);
+      for (n[k] = 0U, i = 0U; i < 96U * 224U; ++i) { n[k] += buf[4U * i + 3U] != 0U ? 1U : 0U; if (k == 0U) same += buf[4U * i + 3U] != 0U && buf[4U * i] == c ? 1U : 0U; } }
+    printf("plain %d %d %d\n", n[0] == 39U * 224U, same > 0U && n[1] == n[0] - same, n[2] == n[0]);
+  }
   printf("out-of-range %u %u\n", aladdin_panels_left(&v, &vdp, -1, buf, 96U), aladdin_panels_left(&v, &vdp, (int32_t)PANEL_SCENES, buf, 96U));
   return 0;
 }
@@ -744,9 +780,9 @@ int main(int argc, char **argv) {
     def test_the_asset_is_alp1_with_two_chunks_per_scene_tiling_the_file(self):
         blob = (PROJECT / "assets/panels.aldart").read_bytes()
         self.assertEqual(blob[:4], b"ALP1")
-        self.assertEqual((int.from_bytes(blob[4:6], "big"), int.from_bytes(blob[6:8], "big"), int.from_bytes(blob[8:12], "big")), (64, 224, 7))
-        spans = [(int.from_bytes(blob[12 + 8 * i:16 + 8 * i], "big"), int.from_bytes(blob[16 + 8 * i:20 + 8 * i], "big")) for i in range(14)]
-        self.assertEqual(spans[0][0], 12 + 8 * 14)
+        self.assertEqual((int.from_bytes(blob[4:6], "big"), int.from_bytes(blob[6:8], "big"), int.from_bytes(blob[8:12], "big")), (64, 224, 10))
+        spans = [(int.from_bytes(blob[12 + 8 * i:16 + 8 * i], "big"), int.from_bytes(blob[16 + 8 * i:20 + 8 * i], "big")) for i in range(20)]
+        self.assertEqual(spans[0][0], 12 + 8 * 20)
         self.assertTrue(all(a[0] + a[1] == b[0] for a, b in zip(spans, spans[1:])) and spans[-1][0] + spans[-1][1] == len(blob), "the chunks tile the file to its end")
         for off, n in spans:
             self.assertEqual(n % 2, 0)
@@ -758,6 +794,7 @@ int main(int argc, char **argv) {
         self.assertEqual(out[:4], ["before 0", "load 1", "load 1", "load 1"], "nothing is drawn before the asset is loaded")
         self.assertIn("left 1 requests 1", out)
         self.assertIn("out-of-range 0 0", out)
+        self.assertIn("plain 1 1 1", out, "on a plain screen the line's colour is left to the frame, whose sprites walk there")
         self.assertFalse([l for l in out if l.startswith("log")])
 
     def test_a_missing_or_damaged_asset_draws_no_panel_and_is_reported_once(self):
@@ -778,10 +815,10 @@ class Manifest(unittest.TestCase):
     def test_scene_table_matches_the_provider(self):
         m = tomllib.loads((PROJECT / "mod.toml").read_text())
         ids = [s["id"] for s in m["scene"]]
-        self.assertEqual(ids, ["stage-%02d" % i for i in range(1, 12)])
-        for s in m["scene"]: self.assertEqual(s["components"], ["scenery", "hud", "actors"])
+        self.assertEqual(ids, ["stage-%02d" % i for i in range(1, 12)] + ["plain-screen", "screen"])
+        for s in m["scene"]: self.assertEqual(s["components"], ["hud"] if s["id"] == "screen" else ["scenery", "hud", "actors"])
         src = (PROJECT / "src/provider.c").read_text()
-        self.assertEqual(re.findall(r'"(stage-\d\d)"', src), ids)
+        self.assertEqual(re.findall(r'"(stage-\d\d)"', src), ids[:11])
         table = re.search(r"stage_of_code\[LEVEL_CODES\] = \{([^}]*)\}", src).group(1)
         stage_of_code = [int(x.strip().rstrip("U")) for x in table.split(",")]
         self.assertEqual([stage_of_code[c] for c in ORDER], list(range(1, 12)))
@@ -796,7 +833,7 @@ class Manifest(unittest.TestCase):
                                                            "overlay.rgba", "scenery.words", "state.mod"])
         self.assertEqual(sorted(m["capabilities"]["optional"]), ["host.log", "output.rumble"], "rumble and the panel diagnostics are optional")
         self.assertEqual(m["abi"], {"native": 2, "minor": 7})
-        self.assertEqual(m["state"]["schema"], 2)
+        self.assertEqual(m["state"]["schema"], 3)
         self.assertEqual([(s["kind"], s["path"]) for s in m["source"] if s["kind"] == "asset"], [("asset", "assets/panels.aldart")])
         self.assertEqual([(x["offset"], x["length"], x["access"]) for x in m["memory"]],
                          [(0x7DB0, 0x70, "read"), (NO_DAMAGE, 1, "read-write"), (LEVEL, 1, "read-write"), (LIVES, 1, "read-write"), (T_SWORD_X, 2, "read"), (T_SWORD_Y, 2, "read-write"),
