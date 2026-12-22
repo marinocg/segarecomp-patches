@@ -14,7 +14,7 @@
 | Guest memory | reads: 0xFF7DB0..0xFF7E1F (level width and height, palette set, camera x and y, streamed column), the level code, the pause flag, the maximum health and the title menu's screen flag and sword x. **Writes only for what the player chooses**: the game's own no-damage flag (INVINCIBLE), the lives digit (INFINITE LIVES), the apple count (INFINITE APPLES), the health byte (REFILL HEALTH), and the title menu's cursor, sword y and countdown, the level script position and the level code (LEVEL SELECT). Each is a declared read-write range of 1 to 4 bytes; nothing else is written |
 | Function hooks | `before` the game's per-frame plane-streaming dispatcher (`stream_dispatch`), observe only: it marks that a level frame ran. `before` the injected sound-start note (`sfx_note`), observe only: it reads the sound number in `d0` (rumble) |
 | Geometry claim | `aspect_max = 2:1`. Eleven scenes `stage-01` .. `stage-11`, each `scenery` + `hud` + `actors`. A scene is declared only in a served frame |
-| Launcher defaults | `[presentation]`: Enhanced Widescreen with the **Comfort** side style (what a declined frame shows beside the picture). No aspect is stated, so a player's own aspect choice is never overwritten |
+| Launcher defaults | `[presentation]`: Enhanced Widescreen with the **Comfort** side style (what a declined frame shows beside the picture) and Dither Blending `lines`. No aspect is stated, so a player's own aspect choice is never overwritten |
 | Product dependencies | builds with the schema 3 / ABI 2 platform, guest-asm (ADR 0292/0293), function hooks, ADR 0315 (`view_margin` / `view_left`), the ABI 2 exact-frame view and bitmap layers (ADR 0320, minor 1) and `scenery_generic_rows` (minor 2). The SDK headers are the product's at `scripts/PRODUCT_REF` |
 | Package identity | `db82ea07f2dd4ec573214f0fbfd72192d06029c895dad518f8eae2df70ac155b` (this directory, built with the SDK at `scripts/PRODUCT_REF`); effective image `f900414c386675d688057251d07120aa585029ccd444260ab79eeb09c206ea71` |
 
@@ -245,11 +245,11 @@ The sound numbers were identified by recording every sound the game started (thr
 
 ## Suggested enhancements
 
-The segarecomp viewer has an **Enhancements** section in Video & Display (every one is off by default, belongs to the player and needs a build that has them). With this game:
+The segarecomp viewer has an **Enhancements** section in Video & Display (they belong to the player and need a build that has them). The package turns on **Dither Blending** (Checkerboard + lines) by itself through `[presentation]`; the others start off. A change in the menu wins and is saved for this package. With this game:
 
 | Enhancement | Suggested | What it does here |
 |---|---|---|
-| Dither Blending | Checkerboard + lines | the striped ghosts of Iago's level, the curtains and slide edges inside the lamp and the shadows behind windows become translucent; plain *Checkerboard* leaves these stripes and blends only dotted shading |
+| Dither Blending | Checkerboard + lines (on by default) | the striped ghosts of Iago's level, the curtains and slide edges inside the lamp and the shadows behind windows become translucent; plain *Checkerboard* leaves these stripes and blends only dotted shading |
 | Smooth Motion (FPS) | your display's rate | scrolling and sprites between two game frames, in the picture and the wide sides alike |
 | 3D Volume | Strong | scenery and characters get sides, rounded light and shadows, in the wide sides too |
 

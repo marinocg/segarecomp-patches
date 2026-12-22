@@ -643,7 +643,7 @@ class Manifest(unittest.TestCase):
         self.assertEqual(m["mod"]["id"], "lion-king-widescreen")
         self.assertEqual(m["target"]["revision"], [{"label": "uej", "sha256": "e112d181189304b2d2900bdc0d6d615211d547a544121921878c199e412170f5"}])
         self.assertEqual(m["geometry"]["aspect_max"], "2:1")
-        self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "comfort"})
+        self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "comfort", "dither_blending": "lines"})
         self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram",
                                                            "overlay.rgba", "scenery.words", "state.mod"])
         self.assertEqual(sorted(m["capabilities"]["optional"]), ["host.log", "output.rumble"], "rumble and the art diagnostics are optional extras")

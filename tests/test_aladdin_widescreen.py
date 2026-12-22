@@ -828,7 +828,7 @@ class Manifest(unittest.TestCase):
     def test_declarations(self):
         m = tomllib.loads((PROJECT / "mod.toml").read_text())
         self.assertEqual(m["geometry"]["aspect_max"], "2:1")
-        self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "comfort"})
+        self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "comfort", "dither_blending": "lines"})
         self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.vdp", "frame.work_ram", "hook.function", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram",
                                                            "overlay.rgba", "scenery.words", "state.mod"])
         self.assertEqual(sorted(m["capabilities"]["optional"]), ["host.log", "output.rumble"], "rumble and the panel diagnostics are optional")

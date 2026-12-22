@@ -168,6 +168,7 @@ aspect_max = "2:1"
 [presentation]
 widescreen = "enhanced_gameplay"
 side_style = "comfort"
+dither_blending = "lines"
 
 [[scene]]
 id = "stage-01"

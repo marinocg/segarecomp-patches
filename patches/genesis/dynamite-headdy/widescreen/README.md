@@ -13,7 +13,7 @@
 | Capabilities | required: `frame.vdp`, `frame.work_ram`, `input.intercept`, `input.read`, `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram` (the options only), `overlay.rgba`, `scenery.words`, `state.mod`. Optional: `output.rumble` |
 | Guest memory | reads: the game mode, the pause flag, the room, the camera, the lives, the head, Headdy's health and position. **Writes only for what the player chooses**: the health (INVINCIBLE, REFILL HEALTH), the lives (INFINITE LIVES) and one free object slot (HEAD BOX) |
 | Geometry claim | `aspect_max = 2:1`; 27 scenes (`stage-1-1` .. `stage-9-2`, `opening`, `ending`, `credits`), each `scenery` + `hud` + `actors` |
-| Launcher defaults | `[presentation]`: Enhanced Widescreen, side style Comfort |
+| Launcher defaults | `[presentation]`: Enhanced Widescreen, side style Comfort, Dither Blending `checkerboard` |
 | Product dependencies | native ABI 2 minor 7. **The three SEG-153-T051 corrections, with or without this package: a product without them stops with `c4_lowering_gap` in stage 1-1 (a multiply by a word in memory), may stop with `unsupported_device_region_vdp` while a stage loads (a data-port write under a read command), and plays no sound (`degraded`, `structural_code_mismatch`; ADR 0376).** On a host without `suppress_sprites` the spotlights stay where the game draws them and one-frame ghosts are not left out |
 
 | Original image | SHA-256 |
@@ -67,19 +67,19 @@ The options and the curtain are mod state: save states, rewind and replay carry 
 
 ## Suggested enhancements
 
-The segarecomp viewer has an **Enhancements** section in Video & Display (every one is off by default, belongs to the player and needs a build that has them). With this game:
+The segarecomp viewer has an **Enhancements** section in Video & Display (they belong to the player and need a build that has them). The package turns on **Dither Blending** (Checkerboard) by itself through `[presentation]`; the others start off. A change in the menu wins and is saved for this package. With this game:
 
 | Enhancement | Suggested | What it does here |
 |---|---|---|
 | 3D Volume | Strong | the theatre becomes a stage: bridges, puppets and bosses get sides and rounded light and throw shadows on the painted backdrops, in the widescreen columns too |
 | Smooth Motion (FPS) | your display's rate | scrolling and sprites between two game frames, up to and including the stage ends and the curtains |
 | Processor Speed | 140 % | the slowdown of the busiest stages is gone: 46 late frames in 1,623 became none |
-| Dither Blending | Checkerboard | the dotted clouds of the tower become translucent |
+| Dither Blending | Checkerboard (on by default) | the dotted clouds of the tower become translucent and the dotted skies smooth; *lines* would also smear the striped scenery of some stages |
 | Stereo 3D | off | needs coloured glasses |
 
 ## Measured results
 
-Compatibility mode, the real SDL3 viewer. Rows 1 to 3 were measured with identity `14d1d8b387dade533ff070ad7005aa3148b1a5f10f9e2780bc06a5f537d24497`; the current identity `a0499210614661a25598b6dba2041ca762d13f26d12d8e83ea2282821260c06b` differs from it only in stage 4-1 (the towers, below), was measured again in all 30 entries (row 4), and in stage 4-1 also at 2:1. A private explorer opened each of the game's 30 stage-select entries three times, moved Headdy through it and compared **every presented frame** with the frame before and after it. A *flash* is a pixel that differs from both neighbours in time while those agree with each other, after the camera's movement is taken out. The flash rate of the picture strips next to the margins is the baseline: it is the game's own animation and backdrop scrolling.
+Compatibility mode, the real SDL3 viewer. Rows 1 to 3 were measured with identity `14d1d8b387dade533ff070ad7005aa3148b1a5f10f9e2780bc06a5f537d24497`; the later identity `a0499210614661a25598b6dba2041ca762d13f26d12d8e83ea2282821260c06b` differs from it only in stage 4-1 (the towers, below), was measured again in all 30 entries (row 4), and in stage 4-1 also at 2:1. The package now also states Dither Blending, which gives it a new identity; its code is unchanged and the numbers were not taken again. A private explorer opened each of the game's 30 stage-select entries three times, moved Headdy through it and compared **every presented frame** with the frame before and after it. A *flash* is a pixel that differs from both neighbours in time while those agree with each other, after the camera's movement is taken out. The flash rate of the picture strips next to the margins is the baseline: it is the game's own animation and backdrop scrolling.
 
 | Run | Frames in play | Measured | Flash rate in the margins | Flash rate in the picture beside them | Typed stops, provider faults |
 |---|---|---|---|---|---|
