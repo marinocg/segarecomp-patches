@@ -35,7 +35,7 @@ The learned model's build is not a working alternative for this game: from power
 ## Limits
 
 * Nobody has played the game from start to finish with it. Code that only a rare situation reaches may be missing: the program then stops with a named reason, and the launcher starts the game again in Compatibility.
-* For this exact image only. A patch that rewrites the cartridge makes another image, and this map is refused for it.
+* For this exact image only. An image that another tool has already patched is another cartridge, and this map is refused for it.
 
 ## Use it
 

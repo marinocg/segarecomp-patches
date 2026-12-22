@@ -15,7 +15,7 @@ The format is specified by the product: [cartridge recompilation map](https://gi
 | a patch | the patched game |
 | both | the patched game, from a smaller program that is prepared faster |
 
-One map serves the original game and every patch that leaves the cartridge data unchanged. A patch that rewrites the cartridge makes another image, so the map of the original does not apply to it and is not used.
+One map serves the original game and every package of this repository for it. When a package changes the cartridge (ROM edits, guest code), segarecomp compares the original with the changed image and compiles what the package wrote besides the code the map names.
 
 ## For players
 
