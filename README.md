@@ -49,6 +49,14 @@ Patches are distributed separately so the core stays free of game-specific code 
 
 Screenshots are real captures of generated-native gameplay, linked from [segarecomp's showcase](https://github.com/marinocg/segarecomp/tree/main/docs/assets/showcase) rather than copied here. Packages are attached to the [v0.1.0 release](https://github.com/marinocg/segarecomp-patches/releases); later releases are listed in the [catalog](https://marinocg.github.io/segarecomp-patches/catalog/); each game page lists the exact file names and SHA-256 digests. The supported target is **16:9** (Widescreen Width 100) and the suggested starting presentation is **Enhanced Widescreen · 16:9 · Raw Extension**; it is a starting point, not a forced setting, and your own choice is kept per installed variant. Other widths and aspect ratios are not validated by these packages. Nothing here promises universal widescreen support, complete coverage of every game, or unchanged gameplay.
 
+## Recompilation maps (Saturn)
+
+Saturn discs need a [recompilation map](docs/recompilation-maps.md) before segarecomp can build them: a list of where the title's code lies on your own disc, with no bytes of the game in it. The launcher finds the right one by itself from the disc's digest.
+
+| Game | Disc | State |
+|---|---|---|
+| [**Magical Night Dreams: Cotton 2**](maps/saturn/cotton-2/README.md) | Japan, T-9904G | experimental |
+
 ## Install in short
 
 1. Download the `.segapatch` for your exact game image and check it against `SHA256SUMS`.
@@ -69,6 +77,7 @@ The site has the [modding guides](https://marinocg.github.io/segarecomp-patches/
 ```text
 maps/genesis/<game>/         recompilation maps, separate from the patches (docs/genesis-recompilation-maps.md; checked and indexed by scripts/recomp_maps.py)
 patches/<platform>/<game>/<patch>/   one project: README.md and mod.toml + src/ (schema 3), or package.json + source/ (schema 1/2)
+maps/<platform>/<game>/       recompilation maps: where a disc title's code lies, by offset and digest (docs/recompilation-maps.md)
 publication.json             which patches may be selected for a release (internal by default)
 releases/<tag>.json          one collection release: its explicit list of exact package versions and its lifecycle
 catalog/index.json           static catalog of the PUBLISHED packages (catalog_format 2, for every released launcher), generated from the records above (also served on the site)

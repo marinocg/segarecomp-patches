@@ -1,0 +1,15 @@
+{
+  "title": "Magical Night Dreams: Cotton 2",
+  "product_code": "T-9904G",
+  "region": "Japan",
+  "firmware_label": "Saturn BIOS 1.00 (Japan)",
+  "evidence_tier": "maintainer-attested",
+  "status": "experimental",
+  "limitations": [
+    "Experimental: it has not been played from start to finish.",
+    "Tested with scripted input: stage 1, Continue, Game Over, ranking and a second game. Later stages, versus modes and saving are untested.",
+    "Silent: segarecomp does not synthesise the Saturn's sound chip yet.",
+    "Runs below console speed (about a fifth on a recent desktop CPU).",
+    "Needs Saturn BIOS 1.00 (Japan) and an NTSC-J machine profile, which the map states."
+  ]
+}
