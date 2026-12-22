@@ -98,4 +98,4 @@ Compatibility mode, the real SDL3 viewer. Rows 1 to 3 were measured with identit
 
 - Objects are still activated by the game's own rules. Most appear at or outside the edge of a 16:9 view; in stages 3-1 and 8-3 some appear up to about 31 pixels inside the right margin, mostly while the picture is at the stage's left end.
 - One-screen rooms have curtains, not scenery: the game has no scenery there.
-- Compatibility mode only: the Optimized build of this game stops during the opening on the current product (`unresolved_indirect_target`, recorded in SEG-153-T051), with or without this package.
+- Measured in Compatibility mode. A build from the game's [recompilation map](../../../../maps/genesis/dynamite-headdy/README.md) draws the same pictures in all 30 stage starts and is about six times smaller and faster to prepare. Optimized without the map stops during the opening (`unresolved_indirect_target`).

@@ -10,13 +10,27 @@ An **experimental** [recompilation map](../../../docs/genesis-recompilation-maps
 
 It is independent of the [widescreen patch](../../../patches/genesis/dynamite-headdy/widescreen/README.md): use the map, the patch, both or neither.
 
-Pending: the clean measurements and the picture comparison over all stage starts are still running.
+## What it saves
+
+Dynamite Headdy (2 MiB), one uninterrupted session on an otherwise idle 4-core machine, Clang 18, four compiler jobs, no compiler cache, everything built from nothing:
+
+| Build | Generated C | Program | Wall time | Processor time |
+|---|---|---|---|---|
+| Compatibility | 528.7 MB | 102.0 MB | 814 s | 2,926 s |
+| Optimized, the launcher's learned model (`gen2`) | 227.5 MB | 43.7 MB | 352 s | 1,176 s |
+| **Map** | **90.6 MB** | **17.2 MB** | **115, 135, 140 s** | 359, 422, 441 s |
+| Compatibility with the widescreen patch | 528.7 MB | 103.0 MB | 848 s | 3,010 s |
+| **Map with the widescreen patch** | **90.6 MB** | **18.1 MB** | **144 s** | 448 s |
+
+The three map builds were made at the start, in the middle and at the end of the session, and their spread is the machine's own. Against Compatibility the map gives 5.8 times less C, a 5.9 times smaller program and, at the median, a 6.0 times shorter build.
+
+The learned model's build is not a working alternative for this game: from power-on it draws the same pictures as Compatibility up to frame 1,743 and then stops with `unresolved_indirect_target`, during the opening.
 
 ## How it was made and checked
 
 * The code starts were found by analysis of the image: every table, pointer and register the game jumps through. Routines nothing seems to call are listed too when they follow known code.
 * Recorded play names every address the running game jumps to: 60 runs over all 30 stage starts, with two input patterns, 30 runs with random input and three of the title, menus and demos. **All 31,919 recorded addresses are covered**, and none of them had to be added by hand.
-* Pending: the clean measurements and the picture comparison over all stage starts are still running.
+* The map build draws what the Compatibility build draws. All 30 stage starts, two input patterns each, 1,500 frames a run, with the patch: 60 of 60 runs identical in every picture (without its top 34 lines, where a start-up notice of the viewer fades by the clock), every recorded state line and the final report. From power-on, 4,500 frames, with and without the patch: identical as well. No run stopped.
 
 ## Limits
 
