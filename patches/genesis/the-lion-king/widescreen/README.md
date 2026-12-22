@@ -173,8 +173,19 @@ Measured on the final package with `segarecomp mod diff-run` and the two program
 
 Level 2 has two sections that loop while Simba rides: the camera runs 512 pixels and starts again at the section's left end. An earlier revision showed those rides at the original width with soft sides, about a third of the level. The injected column step now follows the loop: while the section loops, the column that enters the extended window is taken from the same part of the map the game's own row step uses. Both rides are presented wide from start to end, and the borders do not change when a ride starts, wraps or ends.
 
+## Suggested enhancements
+
+The segarecomp viewer has an **Enhancements** section in Video & Display (every one is off by default, belongs to the player and needs a build that has them). With this game:
+
+| Enhancement | Suggested | What it does here |
+|---|---|---|
+| Dither Blending | Checkerboard + lines | the dotted and striped shading of the skies, the grass and the animals becomes smooth |
+| Smooth Motion (FPS) | your display's rate | scrolling and sprites between two game frames, in the picture and the wide sides alike |
+| 3D Volume | Strong | scenery and characters get sides, rounded light and shadows, in the wide sides too |
+
 ## Limitations
 
+- Measured in Compatibility mode. A build from the game's [recompilation map](../../../../maps/genesis/the-lion-king/README.md) draws the same pictures in every compared run and is several times smaller and faster to prepare. The map is a separate download: use it, the patch, both or neither.
 - **Coverage is exploration, not natural play.** Every level was reached with the game's own new-game level byte and shown with a private camera sweep: no enemy was fought, no scripted sequence (the Stampede, the boss fights) was played, and the player died only when the explorer emptied the health. The streaming code paths are the game's own, so natural play exercises the same hooks, but natural routes, speeds and transitions were not measured.
 - **Lower coverage in levels 2, 7 and 10.** The sweep moves the camera only where the game's own camera follow goes: level 2 restricts the camera's height by section (and its two rides were not presented wide in this measurement; they are now, see Looping sections), the camera of level 7 starts 424 pixels into the level, and level 10's camera lock forbids the level's left part once it is set. These parts were not shown; the parts that were shown are verified.
 - **The Stampede and the bonus games are not presented wide by the game's own planes.** The Stampede is a pseudo-3D 256-pixel picture with no streamed map; the bonus games are single screens. Their sides are painted panels (animated in the Stampede, still in the bonus games), not game scenery; none is declared as a scene.

@@ -243,8 +243,19 @@ The private verifier (the same edits and guest assembly as this package) recorde
 
 The sound numbers were identified by recording every sound the game started (through the `sfx_note` hook) during the natural-play runs of section 2 and looking at the frames at each start; Aladdin's hurt sound matched every recorded hit. With the package's set (the private verifier with these sources) the same routes of seven levels (stages 1, 2, 4, 5, 6, 7 and 11, 7,000 frames each, 16:9) ran without a fault and made 3 to 152 rumble requests per run (152 in the rug ride, 51 in the cave escape, 3 in the market). Each run loaded the panel asset once (the title), and the tests cover a missing, cut, mislabelled or out-of-bounds asset (no panel, one diagnostic, nothing else changed), every rumble event, the RUMBLE option, the game's pause and the menu.
 
+## Suggested enhancements
+
+The segarecomp viewer has an **Enhancements** section in Video & Display (every one is off by default, belongs to the player and needs a build that has them). With this game:
+
+| Enhancement | Suggested | What it does here |
+|---|---|---|
+| Dither Blending | Checkerboard + lines | the striped ghosts of Iago's level, the curtains and slide edges inside the lamp and the shadows behind windows become translucent; plain *Checkerboard* leaves these stripes and blends only dotted shading |
+| Smooth Motion (FPS) | your display's rate | scrolling and sprites between two game frames, in the picture and the wide sides alike |
+| 3D Volume | Strong | scenery and characters get sides, rounded light and shadows, in the wide sides too |
+
 ## Limitations
 
+- Measured in Compatibility mode. A build from the game's [recompilation map](../../../../maps/genesis/aladdin/README.md) draws the same pictures in every compared run and is several times smaller and faster to prepare. The map is a separate download: use it, the patch, both or neither.
 - **The rug ride and the palace rely on narrower rules.** Stage 7 has no block map, so its rule is exact texture identity (fingerprints of both complete name tables), not a map comparison; a ride texture that differed from the measured one (another region or revision of the game) would be declined, never served. The lava wave guard relies on the fingerprinted layout: it checks the wave's rows only (plane B rows 3 to 19); the wave's drawn right side may enter a margin. Stage 9's ceiling rule accepts any margin word that the strip's own picture contains, so it proves the margin is drawn from the ceiling texture, not that each cell is the one the game would place there; the strip is a repeating texture and the game fills all 64 columns with it.
 - **Declined frames.** Boot logos, story-screen fades, transitions, the pause in an unproven scene and, at 2:1, positions without a legal placement show the Original picture with Comfort sides. Natural play served 62–92 % of recorded level frames at 16:9 (stage 7: 83 %, stage 9: 89 %), 43 % in stage 6. That figure is not gameplay: 139 of its 359 recorded frames are the screen before the level loads (no level map) and about 60 belong to the game-over sequence after the seeded input lost every life; of the frames in the loaded level, 137 of 160 (86 %) were served.
 - **16:9 is the qualified aspect.** 2:1 serves fewer frames (the left-margin constraint) and is offered only where a placement is legal; wider views need sprite x beyond the VDP's 9-bit reach and are refused by the host.

@@ -25,7 +25,9 @@ A [recompilation map](docs/genesis-recompilation-maps.md) is not a patch: it cha
 
 | Game | Cartridge | State |
 |---|---|---|
+| [**Aladdin**](maps/genesis/aladdin/README.md) | USA | experimental |
 | [**Dynamite Headdy**](maps/genesis/dynamite-headdy/README.md) | USA, Europe | experimental |
+| [**The Lion King**](maps/genesis/the-lion-king/README.md) | USA, Europe, Japan | experimental |
 
 ## Generic widescreen versus game-specific patches
 
