@@ -8,8 +8,9 @@
 ; A column step also draws the column that enters the extended window (by calling the game's own step with a copy of the camera whose x puts
 ; that column where the game would draw its own), a row step also draws the row from the window's first cell. The game's routines write the
 ; VDP and read the map and block table exactly as for their own steps. Every register is restored and the final condition codes are the
-; game's own, so the caller sees exactly the original dispatcher's results. A looping level (the camera wraps every 512 px) is never
-; extended: the plane already holds its whole period.
+; game's own, so the caller sees exactly the original dispatcher's results. While a section loops (0xFFCCFE holds
+; its start L, the camera runs L..L+511 and wraps), the plane is one 512-px period: the game's row steps already draw all of it, with the map's columns
+; L+320..L+831 (a column before L+320 is the one 512 px further on). The column that enters the extended window is brought into that range the same way.
 ; hook_piece runs where the sprite builder stores a piece's pattern word: a piece outside VDP x 1..511 (never visible in a view up to 2:1) is
 ; parked at y 0, x 1 (off every line, so it can neither wrap to the other side nor act as an x = 0 line mask), and a piece of the HUD (a
 ; screen-fixed object drawing patterns 0x680..0x6cf) is moved below the visible lines (y + 0x100); the provider redraws the HUD at the screen's corners.
@@ -65,11 +66,29 @@ extra_step:
   move.l a4,-(sp)
   move.l a5,-(sp)
   move.l a6,-(sp)
-  move.w 0xffccfe,d0
-  bne es_done
   move.w 8(a0),d0
   asr.w #3,d0
   subi.w #11,d0
+  move.w 0xffccfe,d3
+  beq es_level
+  cmpi.w #1,d1
+  bgt es_done
+  asr.w #3,d3
+  move.w d0,d2
+  tst.w d1
+  beq es_ll
+  subi.w #42,d2
+  cmp.w d3,d2
+  blt es_x
+  subi.w #64,d0
+  bra es_x
+es_ll:
+  subi.w #40,d2
+  cmp.w d3,d2
+  bge es_x
+  addi.w #64,d0
+  bra es_x
+es_level:
   move.w 0xffcd1e,d2
   subi.w #63,d2
   cmp.w d2,d0

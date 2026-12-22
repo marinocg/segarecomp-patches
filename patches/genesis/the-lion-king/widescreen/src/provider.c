@@ -17,7 +17,7 @@
  * game at that level through the game's own level-select byte (the one its options-screen cheat menu sets).
  *
  * Work-RAM facts of this one image: the word at 0xFFCD36 points at the camera object (its handler long at +4 is 0x0008B7EE while it runs; its x at +8, the picture's
- * left world column); the word at 0xFFCCCE is the level (1..10, 11..14 the bonus games); 0xFFCCFE is non-zero in a horizontally looping level; 0xFFCD1E is the level
+ * left world column); the word at 0xFFCCCE is the level (1..10, 11..14 the bonus games); 0xFFCCFE is non-zero while a section loops (only the injected assembly reads it); 0xFFCD1E is the level
  * map's row stride in bytes (the level is 8 x stride pixels wide); the byte at 0xFF000C is 0xFF while the game's pause loop runs (it pauses the sound driver); the word
  * at 0xFFCCEE is the lives (the HUD shows one less), 0xFFCCF6 the health and 0xFFCCF8 its maximum. Title menu: the word at 0xFFFE12 is the sun cursor's y (0x80
  * START, 0x90 OPTIONS), 0xFFFE16 is non-zero while the cursor moves, 0xFFFE9C counts down to the attract demo, and the byte at 0xFFF289 is the level a new game
@@ -30,7 +30,6 @@
 #define PAUSE_FLAG 0x000CU
 #define CAM_OBJ 0xCD36U
 #define LEVEL 0xCCCEU
-#define LOOP 0xCCFEU
 #define STRIDE 0xCD1EU
 #define LIVES 0xCCEEU
 #define HEALTH 0xCCF6U
@@ -118,12 +117,12 @@ static int wr(const SegaModHost *h, uint32_t offset, uint32_t size, uint32_t val
 static uint32_t paused(const SegaModHost *h) { uint32_t v = 0U; return rd(h, PAUSE_FLAG, 1U, &v) == 0 && v == 0xFFU ? 1U : 0U; }
 
 /* A level is in play while the camera object is alive (its handler is the camera's) and the level is 1..14; it is presented wide when it is one of the levels
- * presented, not looping, and its map is at least as wide as the picture. A paused level keeps its latch. */
+ * presented and its map is at least as wide as the picture. A paused level keeps its latch. */
 static uint32_t classify(const SegaModHost *h) {
-  uint32_t obj = 0U, handler = 0U, level = 0U, x = 0U, loop = 0U, stride = 0U;
+  uint32_t obj = 0U, handler = 0U, level = 0U, x = 0U, stride = 0U;
   const uint32_t p = paused(h);
   level_idx = 0U;
-  if (rd(h, CAM_OBJ, 2U, &obj) || rd(h, LEVEL, 2U, &level) || rd(h, LOOP, 2U, &loop) || rd(h, STRIDE, 2U, &stride)) { st.in_level = 0U; return 0U; }
+  if (rd(h, CAM_OBJ, 2U, &obj) || rd(h, LEVEL, 2U, &level) || rd(h, STRIDE, 2U, &stride)) { st.in_level = 0U; return 0U; }
   if (obj < 0x8000U || obj > 0xBF70U || rd(h, obj + 4U, 4U, &handler) || rd(h, obj + 8U, 2U, &x) || handler != CAM_HANDLER || level < 1U || level > 14U) {
     last_cam = 0xFFFFFFFFUL;
     /* the Stampede (guest state only): level 4 and the object 0xFFCD36 points at runs the Stampede's handler; its title card, the life-lost screen and the title do not */
@@ -136,7 +135,7 @@ static uint32_t classify(const SegaModHost *h) {
   cam_x = (int32_t)(int16_t)x;
   last_cam = x;
   level_w = (int32_t)stride * 8;
-  if (level > LEVELS || k_wide[level] == 0U || loop != 0U || level_w < PICTURE_W) return 0U;
+  if (level > LEVELS || k_wide[level] == 0U || level_w < PICTURE_W) return 0U;
   return level;
 }
 

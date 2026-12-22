@@ -98,14 +98,6 @@ offset = 52472
 length = 2
 access = "read"
 
-# 0xFFCCFE: non-zero in a horizontally looping level.
-[[memory]]
-revision = "uej"
-space = "m68k.work_ram"
-offset = 52478
-length = 2
-access = "read"
-
 # 0xFFCD1E: the level map's row stride (the level width); 0xFFCD36: the camera object.
 [[memory]]
 revision = "uej"
