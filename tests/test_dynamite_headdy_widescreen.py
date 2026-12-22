@@ -27,14 +27,21 @@ SAT = 0xF800
 HARNESS = L.HARNESS.replace(
     "static uint8_t *asset_data;",
     "static int a_suppress(const uint8_t *e, uint32_t n) { uint32_t i; if (e == NULL || n == 0U || n > 80U) { printf(\"BAD-SUPPRESS\\n\"); return SEGA_MOD_E_RANGE; }\n"
-    "  printf(\"suppress\"); for (i = 0; i < n; ++i) printf(\" %u\", e[i]); printf(\"\\n\"); return 0; }\nstatic uint8_t *asset_data;", 1).replace(
-    "api.overlay_bitmap = a_bitmap;", "api.overlay_bitmap = a_bitmap; api.suppress_sprites = a_suppress;", 1).replace(
+    "  printf(\"suppress\"); for (i = 0; i < n; ++i) printf(\" %u\", e[i]); printf(\"\\n\"); return 0; }\n"
+    "static int columns_on; static int32_t column[2][20];\n"
+    "static int a_columns(uint32_t p, int32_t first, const int16_t *v, uint32_t n) { uint32_t i; if (p > 1U || v == NULL || first < -10 || first + (int32_t)n > 30) { printf(\"BAD-COLUMNS\\n\"); return SEGA_MOD_E_RANGE; }\n"
+    "  printf(\"columns %u %d\", p, first); for (i = 0; i < n; ++i) printf(\" %d\", v[i]); printf(\"\\n\"); return 0; }\n"
+    "static int h_columns(const uint16_t r[24]) { (void)r; return columns_on; }\n"
+    "static int h_vscroll2(const uint8_t v[80], const uint16_t r[24], unsigned p, unsigned c, int32_t *out) { (void)v; (void)r; *out = column[p & 1U][c / 2U % 20U]; return 0; }\nstatic uint8_t *asset_data;", 1).replace(
+    "api.overlay_bitmap = a_bitmap;", "api.overlay_bitmap = a_bitmap; api.suppress_sprites = a_suppress; api.scenery_column_scroll = a_columns;", 1).replace(
     "  printf(\"bitmap %d %d %u %u %u %u\\n\", x, y, w, h, n, sum); return 0; }",
     "  printf(\"bitmap %d %d %u %u %u %u\\n\", x, y, w, h, n, sum);\n"
     "  if (h == 224U) { uint32_t first = w, last = 0U, count = 0U; for (i = 0; i < w; ++i) if (px[100U * stride + i * 4U + 3U] != 0U) { if (first == w) first = i; last = i; ++count; } printf(\"line100 %u %u %u\\n\", count, first, last); }\n"
     "  return 0; }", 1).replace(
     "    else if (strncmp(line, \"noasset\", 7) == 0)",
     "    else if (sscanf(line, \"side %u\", &a) == 1) { view.side = a; frame_on = 1; }\n"
+    "    else if (sscanf(line, \"column %u %u %d\", &a, &b, (int *)&c) == 3) { column[a & 1U][b % 20U] = (int32_t)(int)c; columns_on = 1; vdph.read_vscroll = h_vscroll2; vdph.vscroll_is_per_column = h_columns; }\n"
+    "    else if (strncmp(line, \"nocolumns\", 9) == 0) api.scenery_column_scroll = NULL;\n"
     "    else if (strncmp(line, \"nosuppress\", 10) == 0) api.suppress_sprites = NULL;\n    else if (strncmp(line, \"noasset\", 7) == 0)", 1)
 assert "a_suppress;" in HARNESS and "line100" in HARNESS and "nosuppress" in HARNESS
 
@@ -210,6 +217,46 @@ class Provider(unittest.TestCase):
         self.assertTrue(all(l.split()[5] == "0" for l in self.pick(out, "bitmap")), "OFF: left out, nothing drawn")
         out = self.after(self.run_script(["nosuppress"] + base + ["echo MARK"] + self.frame(40)))
         self.assertFalse(self.pick(out, "suppress", "lbitmap"), "a host without suppress_sprites keeps the original spotlights, never two")
+
+    # ---- the towers of stage 4-1 ----
+    TOWER_Y = 0xD530
+
+    @staticmethod
+    def height(tower, step=0): return 0x180 + 8 * ((tower * 5) % 9) - step * (tower % 3)
+
+    def tower_ram(self, step=0): return ["ram %x 2 %x" % (self.TOWER_Y + 4 * t, self.height(t, step)) for t in range(16)]
+
+    def wanted(self, cam, n, step=0):
+        """The scroll of column n of the picture, from the stage: 32-pixel towers that repeat every 512 pixels, flat ground from 0x3A0 on."""
+        if cam + 16 * (n + 1) > 0x3A0: return 0
+        world = -(-cam // 16) * 16 + 16 * n
+        return 0x1E0 - self.height(world % 512 // 32, step)
+
+    def tower_frame(self, cam, shown=0, ram=0):
+        return self.world(0x04, cam) + self.tower_ram(ram) + ["column 0 %d %d" % (n, self.wanted(cam, n, shown)) for n in range(20)] + ["column 1 %d 256" % n for n in range(20)]
+
+    STRIP = [(0, 32 * i, 2, 4, 0xC490) for i in range(7)]
+
+    def test_the_towers_beside_the_picture_stand_at_their_own_height_and_the_strip_is_gone(self):
+        for cam in (0x100, 0x102, 0x10F, 0x1F7, 0x260, 0x333):
+            script = ["init"] + self.tower_frame(cam) + self.sat([self.HERO] + self.STRIP) + ["margin 64"] + self.frames(30) + ["echo MARK"] + self.frame(40)
+            out = self.after(self.run_script(script))
+            self.assertEqual(self.pick(out, "columns"), ["columns 0 -10 " + " ".join(str(self.wanted(cam, n)) for n in range(-10, 30)), "columns 1 -10 " + " ".join(["256"] * 40)], hex(cam))
+            self.assertEqual(self.pick(out, "suppress"), ["suppress 1 2 3 4 5 6 7"], "all seven sprites of the strip, and nothing else")
+            self.assertTrue(self.pick(out, "lbitmap"), "the host leaves sprites out only with a drawn layer")
+            self.assertFalse(self.pick(self.after(self.run_script(["nocolumns"] + script)), "suppress", "columns"), "a host that cannot be told the columns keeps the strip")
+
+    def test_moving_towers_use_the_heights_the_picture_was_drawn_with(self):
+        script = ["init"] + self.tower_frame(0x200) + ["margin 39"] + self.frames(30)
+        out = self.run_script(script + self.tower_frame(0x200, shown=0, ram=1) + ["echo MARK"] + self.frame(40) + self.tower_frame(0x200, shown=1, ram=2) + self.frame(41) + self.tower_frame(0x200, shown=3, ram=3) + self.frame(42))
+        got = [l for l in self.pick(self.after(out), "columns 0")]
+        self.assertEqual(got, ["columns 0 -10 " + " ".join(str(self.wanted(0x200, n, step)) for n in range(-10, 30)) for step in (0, 1, 3)])
+
+    def test_the_strip_stays_at_the_original_aspect_and_other_stages_have_none(self):
+        out = self.run_script(["init"] + self.tower_frame(0x200) + self.sat([self.HERO] + self.STRIP) + ["margin 0"] + self.frames(30))
+        self.assertFalse(self.pick(out, "suppress", "columns"))
+        out = self.run_script(self.opened() + self.sat([self.HERO] + self.STRIP) + ["echo MARK"] + self.frame(40))
+        self.assertFalse(self.pick(self.after(out), "suppress", "columns"))
 
     # ---- one-frame ghosts ----
     def ghosts(self, shows, before=(), k0=40, step=1):

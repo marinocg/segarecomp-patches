@@ -8,7 +8,7 @@
 |---|---|
 | Platform | Sega Genesis / Mega Drive |
 | Revision | the one image below (USA, Europe). A title, region or file name is never an identity |
-| Package schema / ABI | schema 3, native ABI 2 (minor 7), an exact-frame provider (`frame.vdp`). Trusted native C11 source: executable, **not sandboxed**. The user approves this exact package identity |
+| Package schema / ABI | schema 3, native ABI 2 (minor 7), an exact-frame provider (`frame.vdp`) that uses `scenery_column_scroll`: it builds with a product that has it, not with v0.12.0 or older. Trusted native C11 source: executable, **not sandboxed**. The user approves this exact package identity |
 | Sources | `src/provider.c` (native-c11), nothing else |
 | Capabilities | required: `frame.vdp`, `frame.work_ram`, `input.intercept`, `input.read`, `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram` (the options only), `overlay.rgba`, `scenery.words`, `state.mod`. Optional: `output.rumble` |
 | Guest memory | reads: the game mode, the pause flag, the room, the camera, the lives, the head, Headdy's health and position. **Writes only for what the player chooses**: the health (INVINCIBLE, REFILL HEALTH), the lives (INFINITE LIVES) and one free object slot (HEAD BOX) |
@@ -42,6 +42,8 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **No one-frame ghosts.** The game creates some objects just outside its own picture and shows them there for a single frame before it puts them in their place: invisible on a television, a flash in a wide border. A sprite that lies wholly beside the picture is left out until some sprite was near that spot in one of the last three frames, so a real arrival starts one frame (1/60 s) later and a ghost is never seen. Nothing inside the original picture is touched.
 
+**The towers of stage 4-1.** The ground of this stage is a row of towers that rise and sink on their own. The console keeps the height of the columns of the original picture only, and the game hides the broken column at the left edge of the screen behind a black strip. In a wide view that strip would stand inside the picture. The package leaves it out, shows the scenery behind it and gives every column beside the picture the height of its own tower.
+
 **Curtains.** Screens with nothing beside the picture (one-screen boss rooms, the title, logos and stage cards) have red theatre curtains with a gold trim over the whole margin. They open when a scrolling stage appears and close again in the five frames before the game starts to load the next one, so no half-loaded name table, left-over cell or parked actor is ever shown. The curtain is drawn by the package from constant colours: it does not change with the game's palette, fades or flashes.
 
 **Spotlights.** Headdy's health and a boss's health are spotlights hanging into the picture. The package finds their sprites in the frame's sprite table, draws them with the frame's own tiles and palette in the corners of the whole view and asks the host to leave the originals out. At 4:3 and in one-screen rooms they stay where the game draws them.
@@ -63,15 +65,28 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 The options and the curtain are mod state: save states, rewind and replay carry them, and a reset restores the defaults.
 
+## Suggested enhancements
+
+The segarecomp viewer has an **Enhancements** section in Video & Display (every one is off by default, belongs to the player and needs a build that has them). With this game:
+
+| Enhancement | Suggested | What it does here |
+|---|---|---|
+| 3D Volume | Strong | the theatre becomes a stage: bridges, puppets and bosses get sides and rounded light and throw shadows on the painted backdrops, in the widescreen columns too |
+| Smooth Motion (FPS) | your display's rate | scrolling and sprites between two game frames, up to and including the stage ends and the curtains |
+| Processor Speed | 140 % | the slowdown of the busiest stages is gone: 46 late frames in 1,623 became none |
+| Dither Blending | Checkerboard | the dotted clouds of the tower become translucent |
+| Stereo 3D | off | needs coloured glasses |
+
 ## Measured results
 
-Package identity `14d1d8b387dade533ff070ad7005aa3148b1a5f10f9e2780bc06a5f537d24497`, Compatibility mode, the real SDL3 viewer. A private explorer opened each of the game's 30 stage-select entries three times, moved Headdy through it and compared **every presented frame** with the frame before and after it. A *flash* is a pixel that differs from both neighbours in time while those agree with each other, after the camera's movement is taken out. The flash rate of the picture strips next to the margins is the baseline: it is the game's own animation and backdrop scrolling.
+Compatibility mode, the real SDL3 viewer. Rows 1 to 3 were measured with identity `14d1d8b387dade533ff070ad7005aa3148b1a5f10f9e2780bc06a5f537d24497`; the current identity `a0499210614661a25598b6dba2041ca762d13f26d12d8e83ea2282821260c06b` differs from it only in stage 4-1 (the towers, below), was measured again in all 30 entries (row 4), and in stage 4-1 also at 2:1. A private explorer opened each of the game's 30 stage-select entries three times, moved Headdy through it and compared **every presented frame** with the frame before and after it. A *flash* is a pixel that differs from both neighbours in time while those agree with each other, after the camera's movement is taken out. The flash rate of the picture strips next to the margins is the baseline: it is the game's own animation and backdrop scrolling.
 
 | Run | Frames in play | Measured | Flash rate in the margins | Flash rate in the picture beside them | Typed stops, provider faults |
 |---|---|---|---|---|---|
 | 16:9, random walk | 85,019 | 83,485 | 1.98 % | 3.22 % | 0 |
 | 16:9, camera led to both sides | 85,712 | 84,400 | 1.73 % | 2.58 % | 0 |
 | 2:1, camera led to both sides | 67,712 | 66,400 | 1.67 % | 2.69 % | 0 |
+| 16:9, camera led to both sides, shorter runs | 49,840 | 48,591 | 1.70 % | 2.41 % | 0 |
 
 - **The margins are steadier than the picture they frame.** Where one room's margin measured higher than its strip (stages 5-1 and 5-4, by up to 1.2 points), the pictures show the game's distant backdrop scrolling by one pixel beside a foreground object that covers the strip.
 - **A shut curtain never changed**: no differing pixel in any frame of any run.

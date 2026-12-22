@@ -558,6 +558,59 @@ static void draw_piece(const Piece *p, const SegaGenesisFrameView *v, const Sega
     }
 }
 
+/* ------------------------------------------------------------------------------------------------------------ the towers of stage 4-1 */
+/* The ground of this stage is a row of towers, 32 pixels wide, that rise and sink on their own: each 16-pixel column of plane A has its own vertical scroll. The VDP holds the scroll of the 20 columns of the original
+ * picture only, and it cannot show the partly visible column at the left edge right, so the game covers it with a black strip of seven sprites. A wide view shows more columns and has the strip in its middle.
+ * The package therefore names the scroll of the other columns, from the towers' own heights, and leaves the strip out. */
+#define TOWER_ROOM 0x04U
+#define TOWER_Y 0xD530U        /* 16 towers, four bytes each; they repeat every 512 pixels */
+#define TOWERS 16U
+#define TOWER_END 0x3A0        /* from here on the ground stands still */
+#define COLUMN_FIRST SEGA_GEN_COLUMN_SCROLL_FIRST
+#define COLUMNS SEGA_GEN_COLUMN_SCROLL_COUNT
+#define PICTURE_COLUMNS 20
+static uint8_t g_mask[SPRITES];      /* the strip's sprites, when it is left out */
+static uint32_t g_masks;
+static uint16_t g_tower[TOWERS];     /* the heights at the last frame drawn: the scroll of a frame can be one step behind the work RAM */
+static uint32_t g_tower_known;
+
+/* The scroll of column `n` (0 = the picture's first whole one) for a picture whose left edge is at world pixel `cam`: the game's own rule. */
+static int32_t tower_scroll(const uint16_t *y, int32_t cam, int32_t n) {
+  if (cam + 16 * (n + 1) > TOWER_END) return 0;
+  return 0x1E0 - (int32_t)(int16_t)y[(uint32_t)((((cam + 15) >> 4) + n) >> 1) & (TOWERS - 1U)];
+}
+static uint32_t tower_matches(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const uint16_t *y, int32_t cam) {
+  uint32_t n, same = 0U;
+  for (n = 0U; n < PICTURE_COLUMNS; ++n) {
+    int32_t shown = 0;
+    if (vdp->read_vscroll(v->lines[0].vsram, v->lines[0].registers, 0U, n * 2U, &shown) == 0 && ((shown ^ tower_scroll(y, cam, (int32_t)n)) & 0x3FF) == 0) ++same;
+  }
+  return same;
+}
+static void towers(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t cam) {
+  const uint32_t sat = ((uint32_t)v->lines[0].registers[5] & 0x7EU) << 9U;
+  uint16_t now[TOWERS];
+  const uint16_t *use = now;
+  int16_t a[COLUMNS], b[COLUMNS];
+  int32_t behind = 0;
+  uint32_t i, idx = 0U;
+  for (i = 0U; i < TOWERS; ++i) now[i] = (uint16_t)rd16(v->work_ram + TOWER_Y + i * 4U);
+  if (r->size >= offsetof(SegaGenesisRenderApi, scenery_column_scroll) + sizeof r->scenery_column_scroll && r->scenery_column_scroll != NULL && vdp->vscroll_is_per_column(v->lines[0].registers) != 0 &&
+      vdp->read_vscroll(v->lines[0].vsram, v->lines[0].registers, 1U, 0U, &behind) == 0) {
+    if (g_tower_known != 0U && tower_matches(v, vdp, g_tower, cam) > tower_matches(v, vdp, now, cam)) use = g_tower;
+    for (i = 0U; i < (uint32_t)COLUMNS; ++i) { a[i] = (int16_t)tower_scroll(use, cam, (int32_t)i + COLUMN_FIRST); b[i] = (int16_t)behind; }
+    if (r->scenery_column_scroll(0U, COLUMN_FIRST, a, COLUMNS) == 0 && r->scenery_column_scroll(1U, COLUMN_FIRST, b, COLUMNS) == 0)
+      for (i = 0U; i < SPRITES; ++i) {
+        const uint8_t *e = v->vram + sat + idx * 8U;
+        if (rd16(e + 4) == 0xC490U && (rd16(e + 6) & 0x1FFU) == 128U && (e[2] & 15U) == 7U) g_mask[g_masks++] = (uint8_t)idx;   /* 16 x 32 pixels at x = 0 */
+        idx = e[3] & 0x7FU;
+        if (idx == 0U || idx >= SPRITES) break;
+      }
+  }
+  for (i = 0U; i < TOWERS; ++i) g_tower[i] = now[i];
+  g_tower_known = 1U;
+}
+
 /* ------------------------------------------------------------------------------------------------------------ the curtain */
 /* The curtain's colour `u` pixels from its inner edge, `x` pixels from the edge of the view, on line `y`: a gold cord, red folds that sway a little, a gold hem with a fringe and a scalloped
  * valance above. A pure function (no palette, no time): the curtain never changes colour or flickers whatever the game shows. */
@@ -587,7 +640,7 @@ static uint8_t g_side[2][SIDE_W_MAX * PICTURE_H * 4];
 static void draw_side(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t right, int32_t w, int32_t cover, uint32_t hud) {
   uint8_t *buf = g_side[right];
   int32_t x, y;
-  uint32_t i, any = cover > 0 || g_ghosts != 0U ? 1U : 0U;   /* the host leaves sprites out only with a drawn layer */
+  uint32_t i, any = cover > 0 || g_ghosts != 0U || g_masks != 0U ? 1U : 0U;   /* the host leaves sprites out only with a drawn layer */
   for (i = 0U; i < (uint32_t)(w * PICTURE_H) * 4U; ++i) buf[i] = 0U;
   if (hud != 0U)
     for (i = 0U; i < g_piece_count; ++i)
@@ -642,7 +695,7 @@ static void provider_render(const SegaModHost *h) {
   if (f == NULL || f->size < sizeof(SegaGenesisFeatures) || f->render == NULL || f->vdp == NULL || (v = f->frame) == NULL) return;
   if (v->work_ram == NULL || v->vram == NULL || v->lines == NULL || v->line_count == 0U) return;
   r = f->render;
-  g_layers = 0U; g_layer_px = 0U; g_piece_count = 0U;
+  g_layers = 0U; g_layer_px = 0U; g_piece_count = 0U; g_masks = 0U;
   can_hide = r->size >= offsetof(SegaGenesisRenderApi, suppress_sprites) + sizeof r->suppress_sprites && r->suppress_sprites != NULL ? 1U : 0U;
   layout = can_hide != 0U ? st.hud : HUD_CLASSIC;   /* a host that cannot leave the originals out keeps them */
   mode = rd16(v->work_ram + MODE); step = rd16(v->work_ram + STEP);
@@ -673,11 +726,14 @@ static void provider_render(const SegaModHost *h) {
         for (i = 0U; i < g_piece_count; ++i) entries[i] = g_pieces[i].entry;
         (void)r->suppress_sprites(entries, g_piece_count);
       }
+      if (can_hide != 0U && s->room == TOWER_ROOM) towers(r, v, f->vdp, cam);
+      if (g_masks != 0U) (void)r->suppress_sprites(g_mask, g_masks);
       if (can_hide != 0U) find_ghosts(v, h->frame);
       if (g_ghosts != 0U) (void)r->suppress_sprites(g_ghost, g_ghosts);
     }
   }
   if (shown == 0U || m == 0 || can_hide == 0U) g_ghosts = 0U;
+  if (shown == 0U || m == 0 || k_stage[shown - 1U].room != TOWER_ROOM) g_tower_known = 0U;
   if (m != 0) {
     const uint32_t hud = shown != 0U && layout != HUD_CLASSIC ? 1U : 0U;
     w = m > SIDE_W ? SIDE_W_MAX : SIDE_W;
