@@ -31,7 +31,7 @@ Not checked: clearing a stage and going on to the next, the ending, the two-play
 ## Limits
 
 * Tested with scripted input only, not by a person playing through.
-* Silent: segarecomp does not synthesise the Saturn's sound chip yet.
+* Music, voices and effects play, but the sound was checked by measurement and not compared with a console. CD audio tracks are not played.
 * Needs Saturn BIOS 1.00 (Japan) and an NTSC-J machine profile, which the map states.
 
 ## Use it
