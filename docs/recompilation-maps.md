@@ -1,4 +1,6 @@
-# Recompilation maps
+# Recompilation maps for Saturn discs
+
+Genesis cartridges have their own page: [genesis-recompilation-maps.md](genesis-recompilation-maps.md). Checks, index and layout are the same.
 
 A **recompilation map** tells segarecomp where a title's executable code lies on the player's own disc and in their own firmware, so that the title can be built ahead of time. Saturn titles need one: their code is spread over files that are loaded, moved and unpacked while the game runs, and nothing on the disc says which bytes are code.
 
@@ -39,6 +41,6 @@ Published at `https://marinocg.github.io/segarecomp-patches/maps/<platform>/inde
 1. Produce the map and prove it: `segarecomp saturn build` must succeed from the disc, the firmware and the map alone. A map that needs a memory dump of a running game is not accepted.
 2. Write it in canonical form (compact JSON with one trailing newline).
 3. State both digests, the coverage and what is known not to work in the game's `README.md` and `game.json`.
-4. Run `python3 scripts/build_maps.py` and commit the regenerated index.
+4. Run `python3 scripts/recomp_maps.py` and commit the regenerated index.
 
-`scripts/build_maps.py --check` runs in CI. It refuses anything in a map that is not a number, a name or a digest, more than 64 literal words, a duplicate disc and firmware pair, and a stale index.
+`scripts/recomp_maps.py --check` runs in CI. It refuses anything in a map that is not a number, a name or a digest, more than 64 literal words, a duplicate disc and firmware pair, and a stale index.

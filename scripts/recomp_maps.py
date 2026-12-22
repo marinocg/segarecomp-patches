@@ -8,9 +8,7 @@ A map tells segarecomp where a title's executable code lies in the player's own 
 identity, canonical form and that property; the product's own strict parser and build are the authority on everything else. A map is independent of the patches of the
 same game (patches/<platform>/<game>/): neither needs the other.
 
-RECOMP-MAP-SHARED(#45): this module serves every console; a console is one row of PLATFORMS. It already accepts the Saturn maps and writes the same maps/saturn/index.json.
-When the Saturn maps are rebased onto this: delete scripts/build_maps.py and its hook in scripts/check_repo.py (which would refuse maps/genesis as an unknown platform),
-and point tests/test_build_maps.py and docs/recompilation-maps.md here. The site route and the pages workflow line are already identical.
+This module serves every console; a console is one row of PLATFORMS.
 """
 import argparse, hashlib, json, pathlib, re, sys
 from typing import NamedTuple
