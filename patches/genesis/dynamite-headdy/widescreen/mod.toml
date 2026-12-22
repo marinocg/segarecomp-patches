@@ -1,0 +1,191 @@
+[mod]
+id = "dynamite-headdy-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Dynamite Headdy Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "ue"
+sha256 = "697af64f489935f9d2ca5f1b89b2467c042a0113edfbe913e354f4765ce221e0"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+# 0xFFD000..0xFFE6FF: the objects (positions, flags, health, head boxes). Written only by INVINCIBLE, REFILL HEALTH and HEAD BOX.
+[[memory]]
+revision = "ue"
+space = "m68k.work_ram"
+offset = 53248
+length = 5888
+access = "read-write"
+
+# 0xFFE802..0xFFE807: the game mode, its step and the pause flag.
+[[memory]]
+revision = "ue"
+space = "m68k.work_ram"
+offset = 59394
+length = 6
+access = "read"
+
+# 0xFFE8AA: the room.
+[[memory]]
+revision = "ue"
+space = "m68k.work_ram"
+offset = 59562
+length = 2
+access = "read"
+
+# 0xFFE8EC: the lives. Written only while the player has INFINITE LIVES on.
+[[memory]]
+revision = "ue"
+space = "m68k.work_ram"
+offset = 59628
+length = 2
+access = "read-write"
+
+# 0xFFE8FE: how far the game's own stage-select sequence got.
+[[memory]]
+revision = "ue"
+space = "m68k.work_ram"
+offset = 59646
+length = 2
+access = "read"
+
+# 0xFFEE0A: the head Headdy wears.
+[[memory]]
+revision = "ue"
+space = "m68k.work_ram"
+offset = 60938
+length = 2
+access = "read"
+
+[geometry]
+aspect_max = "2:1"
+
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "comfort"
+
+[[scene]]
+id = "credits"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "ending"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "opening"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-1-1"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-2-1"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-2-2"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-3-1"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-3-2"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-3-3"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-4-1"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-4-2"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-4-3"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-4-4"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-5-1"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-5-2"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-5-4"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-6-1"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-6-2"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-6-3"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-6-4"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-7-1"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-8-1"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-8-2"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-8-3"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-8-4"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-8-5"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "stage-9-2"
+components = ["scenery", "hud", "actors"]
