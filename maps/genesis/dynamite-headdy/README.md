@@ -6,7 +6,7 @@ An **experimental** [recompilation map](../../../docs/genesis-recompilation-maps
 |---|---|
 | Cartridge | Genesis / Mega Drive, USA, Europe, product MK-1543-00, 2 MiB |
 | Cartridge SHA-256 | `697af64f489935f9d2ca5f1b89b2467c042a0113edfbe913e354f4765ce221e0` |
-| Map | [`usa-europe.map.json`](usa-europe.map.json): 7,184 code starts |
+| Map | [`usa-europe.map.json`](usa-europe.map.json): 7,194 code starts |
 
 It is independent of the [widescreen patch](../../../patches/genesis/dynamite-headdy/widescreen/README.md): use the map, the patch, both or neither.
 

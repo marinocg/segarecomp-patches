@@ -6,8 +6,8 @@
       "game": "dynamite-headdy",
       "title": "Dynamite Headdy",
       "cartridge_sha256": "697af64f489935f9d2ca5f1b89b2467c042a0113edfbe913e354f4765ce221e0",
-      "map_sha256": "654241a588d999b2199f6467ba983e7562c27a69ab686e5abba291eb9162e025",
-      "size": 71555,
+      "map_sha256": "c674ed18f710bf6c9e15b72383c07aab75ee9b1e0a9eefd57de023ab4e16b43e",
+      "size": 71639,
       "path": "maps/genesis/dynamite-headdy/usa-europe.map.json"
     }
   ]
