@@ -6,7 +6,7 @@ An **experimental** [recompilation map](../../../docs/genesis-recompilation-maps
 |---|---|
 | Cartridge | Genesis / Mega Drive, World (REV00), product GM 00001051-00, 1 MiB |
 | Cartridge SHA-256 | `07329f4561044a504923eb0742894485c61fc42ebb0891eebff247ca2e086d61` |
-| Map | [`world-rev00.map.json`](world-rev00.map.json): 2,423 code starts |
+| Map | [`world-rev00.map.json`](world-rev00.map.json): 2,428 code starts |
 
 It is independent of the [widescreen patch](../../../patches/genesis/sonic-2/native-widescreen-abi2-rev00/README.md): use the map, the patch, both or neither.
 
@@ -26,6 +26,7 @@ With the patch the map gives 6.2 times less C, a 4.6 times smaller program and a
 
 * The code starts were found by analysis of the image: every table, pointer and register the game jumps through, and every pointer in its data that leads to a plausible routine.
 * Recorded play of the Compatibility program names every address the running game jumps to: 68 runs over every act with random play, running and jumping and the game's own debug flight, the special stages, the split screen, the title, the menus, the demos and the ending. The analysis alone found all but 114 of the 33,917 recorded addresses; those were added from the recordings, so all are covered.
+* 2026-12-23: every jump table of the listed code was read again to its end. Five leftover routines were added; nothing in the image was found to call them. The sizes, times and comparisons on this page were made before, with 2,423 code starts.
 * The map build draws what the Compatibility build draws, both with the patch: all acts, two input patterns each, 1,700 frames a run; the special stage; and 7,000 untouched frames from power-on. All 44 pairs gave the same picture on every one of 80,900 frames, and no run stopped. The pictures were compared at the original width.
 
 ## Limits
