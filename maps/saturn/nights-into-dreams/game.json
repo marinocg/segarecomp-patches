@@ -1,0 +1,16 @@
+{
+  "title": "NiGHTS into Dreams...",
+  "product_code": "MK-81020",
+  "region": "USA, Brazil",
+  "firmware_label": "Saturn BIOS 1.01a (USA)",
+  "evidence_tier": "maintainer-attested",
+  "status": "experimental",
+  "limitations": [
+    "Needs a segarecomp newer than v0.13.0.",
+    "Experimental: nobody has played it from start to finish.",
+    "Tested with automatic input: all seven dreams and their bosses, the ending, the credits, the rankings and Night Over run without a stop. All but the first dream were reached by starting them directly; no stage was won by playing.",
+    "The two-player mode is untested.",
+    "The pictures match an emulator reference but were not compared with a console.",
+    "Needs Saturn BIOS 1.01a (USA) and a North American machine profile, which the map states."
+  ]
+}
