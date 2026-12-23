@@ -29,17 +29,9 @@
       "state": "internal",
       "note": "Temporary developer tool. Public source, never a catalog entry or release asset."
     },
-    "genesis/castle-of-illusion/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Castle of Illusion. Internal until a maintainer selects it for publication."
-    },
     "genesis/castle-of-illusion/widescreen-practice": {
       "state": "candidate",
       "note": "v0.2.0 was withdrawn by the maintainer; superseded for publication by the activation variants in v0.3.0."
-    },
-    "genesis/castlevania-bloodlines/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Castlevania: Bloodlines. Internal until a maintainer selects it for publication."
     },
     "genesis/comix-zone/scheduler-compat": {
       "state": "eligible",
@@ -59,7 +51,7 @@
     },
     "genesis/sonic-1/native-widescreen-abi2": {
       "state": "internal",
-      "note": "SEG-152-T009: the ABI 2 port is blocked on the origin-multiple scenery class (see its README); public source for the reproducible evidence, never a catalog entry or release asset."
+      "note": "Version 0.3.0: widescreen for every act, the special stage, the title, the demos, the ending and the credits, a pause menu (HUD layout, rumble, spin dash, monitors, infinite lives, invincibility, warp) and the game's level select from the title; native ABI 2 minor 7. Internal until a maintainer selects it for publication."
     },
     "genesis/sonic-2/native-widescreen": {
       "state": "eligible",
@@ -67,31 +59,31 @@
     },
     "genesis/sonic-2/native-widescreen-abi2-rev00": {
       "state": "eligible",
-      "review": "Approved for release selection by the maintainer's instruction of 2026-12-02, after the per-file source review (docs/source-review.md): one original C11 provider shared by both Sonic 2 revisions (work-RAM offsets, VDP helper calls and a ten-entry table of HUD tile coordinates), an 85-byte BPS delta byte-identical to the published ABI 1 package's, and a mod.toml. No cartridge data, asset or disassembly. The evidence tier is synthetic-only: the real-image parity results in the package README are local, aggregate and not independent; gameplay changes slightly, as the package metadata discloses."
+      "review": "Version 0.1.1 (v0.5.0): approved for release selection by the maintainer's instruction of 2026-12-02, after the per-file source review (docs/source-review.md): one original C11 provider shared by both Sonic 2 revisions (work-RAM offsets, VDP helper calls and a ten-entry table of HUD tile coordinates), an 85-byte BPS delta byte-identical to the published ABI 1 package's, and a mod.toml. No cartridge data, asset or disassembly. The evidence tier is synthetic-only: the real-image parity results in the package README are local, aggregate and not independent; gameplay changes slightly, as the package metadata discloses. The source has since moved to version 0.2.0 (widescreen for every act and screen, a pause menu, rumble, warp), which no release selects and which that approval does not cover: selecting it is the maintainer's decision."
     },
     "genesis/sonic-2/native-widescreen-abi2-rev01": {
       "state": "eligible",
-      "review": "Approved for release selection by the maintainer's instruction of 2026-12-02, after the per-file source review (docs/source-review.md): one original C11 provider shared by both Sonic 2 revisions (work-RAM offsets, VDP helper calls and a ten-entry table of HUD tile coordinates), an 85-byte BPS delta byte-identical to the published ABI 1 package's, and a mod.toml. No cartridge data, asset or disassembly. The evidence tier is synthetic-only: the real-image parity results in the package README are local, aggregate and not independent; gameplay changes slightly, as the package metadata discloses."
+      "review": "Version 0.1.1 (v0.5.0): approved for release selection by the maintainer's instruction of 2026-12-02, after the per-file source review (docs/source-review.md): one original C11 provider shared by both Sonic 2 revisions (work-RAM offsets, VDP helper calls and a ten-entry table of HUD tile coordinates), an 85-byte BPS delta byte-identical to the published ABI 1 package's, and a mod.toml. No cartridge data, asset or disassembly. The evidence tier is synthetic-only: the real-image parity results in the package README are local, aggregate and not independent; gameplay changes slightly, as the package metadata discloses. The source has since moved to version 0.2.0 (widescreen for every act and screen, a pause menu, rumble, warp), which no release selects and which that approval does not cover: selecting it is the maintainer's decision. This revision's image was not available for a run of 0.2.0."
+    },
+    "genesis/sonic-3-and-knuckles/native-widescreen-abi2": {
+      "state": "candidate",
+      "note": "ABI 2 successor of the Sonic 3 & Knuckles lock-on widescreen provider. Version 0.3.0: widescreen for every act, the Blue Spheres, the bonus stages, competition, the title, the cutscenes and the ending, a pause menu (HUD layout, rumble, every shield, Super and Hyper, infinite lives, invincibility, warp) and the game's level select from the title; native ABI 2 minor 7. Not approved for release selection; the ABI 1 package stays published."
     },
     "genesis/sonic-3-and-knuckles/native-widescreen": {
       "state": "eligible",
       "review": "Published in v0.1.0 after the per-file source review (docs/source-review.md)."
     },
-    "genesis/sonic-3-and-knuckles/native-widescreen-abi2": {
-      "state": "candidate",
-      "note": "SEG-152-T011: ABI 2 successor of the Sonic 3 & Knuckles lock-on widescreen provider. Not approved for release selection; the ABI 1 package stays published."
-    },
     "genesis/streets-of-rage-2/native-widescreen": {
       "state": "internal",
       "note": "Unpublished source project: native widescreen (streaming edits, sprite clip, ABI 2 placement provider)."
     },
-    "genesis/streets-of-rage-2/widescreen": {
-      "state": "eligible",
-      "review": "Published in v0.1.0 after the per-file source review (docs/source-review.md)."
-    },
     "genesis/streets-of-rage/widescreen": {
       "state": "eligible",
       "review": "Approved for release selection by the maintainer's instruction of 2026-12-23 (patches release v0.8.0, version 0.1.0), after the per-file source review (docs/source-review.md): one original C11 provider that reads four values of work RAM and writes none, and a typed edit set of three 16-bit values; no asset. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
+    },
+    "genesis/streets-of-rage-2/widescreen": {
+      "state": "eligible",
+      "review": "Published in v0.1.0 after the per-file source review (docs/source-review.md)."
     },
     "genesis/synthetic-fixture/gameplay-example": {
       "state": "eligible",
@@ -109,13 +101,21 @@
       "state": "eligible",
       "review": "Approved for release selection after the per-file source review (docs/source-review.md): original example provider and manifest derived from the product's CC0 SDK example, published under MIT; it targets only a project-generated fixture and carries no cartridge, disc, BIOS or asset data."
     },
+    "sega-cd/synthetic-fixture/gameplay-example": {
+      "state": "eligible",
+      "review": "Approved for release selection after the per-file source review (docs/source-review.md): original example provider and manifest derived from the product's CC0 SDK example, published under MIT; it targets only a project-generated fixture and carries no cartridge, disc, BIOS or asset data."
+    },
     "sega-cd/sonic-cd/widescreen-gameplay": {
       "state": "eligible",
       "review": "Approved for release selection by the maintainer's instruction of 2026-12-23 (patches release v0.8.0, version 0.1.0), after the per-file source review (docs/source-review.md): one original C11 provider and 72 bounded BPS1 deltas that carry only new instruction bytes (3,232 in all), each checked by lint_layout.py; no disc content. The maintainer installed this variant by hand and reports that it worked well; every other measurement in its README is local and aggregate. Its gameplay effects are disclosed in the package metadata."
     },
-    "sega-cd/synthetic-fixture/gameplay-example": {
-      "state": "eligible",
-      "review": "Approved for release selection after the per-file source review (docs/source-review.md): original example provider and manifest derived from the product's CC0 SDK example, published under MIT; it targets only a project-generated fixture and carries no cartridge, disc, BIOS or asset data."
+    "genesis/castle-of-illusion/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Castle of Illusion. Internal until a maintainer selects it for publication."
+    },
+    "genesis/castlevania-bloodlines/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Castlevania: Bloodlines. Internal until a maintainer selects it for publication."
     }
   }
 }
