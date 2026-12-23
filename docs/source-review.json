@@ -3,6 +3,87 @@
   "scope": "source files of every patch that publication.json marks eligible (v0.1.0: patches/genesis/<game>/source/, moved to patches/<platform>/<game>/<patch>/source/ with identical bytes)",
   "files": [
     {
+      "path": "patches/genesis/aladdin/widescreen/mod.toml",
+      "sha256": "8bd538eafc0a50fd684ccff0591142d33981da77e36d9479b4b65e2b9574968b",
+      "size": 7115,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/aladdin/widescreen/artwork/provenance.json",
+      "sha256": "7c20e6f2d86a2d69bd8b6c045cc2e36312b4cb702ae6c078006a622008209ac7",
+      "size": 6035,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/aladdin/widescreen/assets/panels.aldart",
+      "sha256": "efa81e52b654c939b2e0a2bcf3bfdcb5833988b51a7e4248da811ec8f92c372d",
+      "size": 125570,
+      "longest_byte_literal_run": 0,
+      "class": "runtime-asset",
+      "decision": "published",
+      "rationale": "A data asset the provider reads at run time: a runtime-ready representation of the project's artwork, documented file by file in artwork/provenance.json (generation, original-game elements, transformations, rights); never original game images or bulk extracted assets."
+    },
+    {
+      "path": "patches/genesis/aladdin/widescreen/edits/aladdin.edits",
+      "sha256": "a9f035192e6adc0c248f360ae99d45f17ecc262c74f17e31c81c7b7d71f96483",
+      "size": 3289,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/aladdin/widescreen/src/panels.c",
+      "sha256": "356f04be4f79bc73f5897a2e740196375a8201d451e46db6e7fe1636f4afb5b2",
+      "size": 9617,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/aladdin/widescreen/src/panels.h",
+      "sha256": "75e017eae98ca6c794ce2e4e938760566d354692d87818dbacc098303c7ee709",
+      "size": 2023,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/aladdin/widescreen/src/panels_data.h",
+      "sha256": "1be4ffbf1410a5a1eecf9627efe00ddf450e2636a6b682b781a4e903ca4cff73",
+      "size": 1026,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/aladdin/widescreen/src/provider.c",
+      "sha256": "4a3ded4aae226685d97c076f7c724695ea12f2d37b86572feb0c158b72bece6a",
+      "size": 77199,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/aladdin/widescreen/src/streaming.asm",
+      "sha256": "63346b184199f5f1a7b67f0dbe5d20d9da85cb1c5f4bf91db8d2d4c401f58be9",
+      "size": 14131,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
       "path": "patches/genesis/beyond-oasis/enhanced/mod.toml",
       "sha256": "7d9f031fda42cb448ce31fc1a6dcbfc133ea83277ac2f660e4667eadfad1869b",
       "size": 3134,
@@ -154,6 +235,24 @@
       "class": "rom-edit-set",
       "decision": "published",
       "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/dynamite-headdy/widescreen/mod.toml",
+      "sha256": "26137e6a77cde5b287add472e68e68d56cdc5c51f4bd3df35dde78b7b4737822",
+      "size": 3675,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/dynamite-headdy/widescreen/src/provider.c",
+      "sha256": "f0ad7a64945ae25fb9bbd95f7849e5bf7585a002a40fc9a8e5b5e3b4072eb000",
+      "size": 50961,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
     },
     {
       "path": "patches/genesis/shinobi-iii/enhanced/mod.toml",
@@ -327,6 +426,33 @@
       "rationale": "The exact manifest shipped inside the package: identifiers, digests and declared presentation defaults; no image content."
     },
     {
+      "path": "patches/genesis/streets-of-rage/widescreen/mod.toml",
+      "sha256": "5abc3d4e0715e97577cdfdfc7a17a68a44c9faf8965fde0798fc55ea8a09389f",
+      "size": 2240,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/streets-of-rage/widescreen/edits/sprites.edits",
+      "sha256": "a29890d6a2467e8940877c4214fec98049f35a0432f672b9ae1f1ef33bd9a9fc",
+      "size": 1526,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/streets-of-rage/widescreen/src/provider.c",
+      "sha256": "028cb070c9b35a2ed51b53171bd1c02c118f1e47493bade220c0bbfe45e7c332",
+      "size": 7164,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
       "path": "patches/genesis/streets-of-rage-2/widescreen/source/sor2-widescreen.bps",
       "sha256": "79786e7c19d938e87b7378d349261f8976e10937b56f1fc2859a9fb67dcc95ca",
       "size": 50,
@@ -363,6 +489,213 @@
       "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
     },
     {
+      "path": "patches/genesis/the-lion-king/widescreen/mod.toml",
+      "sha256": "469e42058d15855bd3aeb2180645eecf70ca3d4f9f61823ee2521e5ae361f820",
+      "size": 4228,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/optional/level5-sunset.left.png",
+      "sha256": "d8e1e5d531f42198bdb9ddcf340341023abad94b43857bb09c7301ac74a37e3f",
+      "size": 32943,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/optional/level5-sunset.right.png",
+      "sha256": "75dd1e9491351cc373fd5c306a00e99885f1bfd0ab483bd1d479d92d6e68130a",
+      "size": 32988,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/provenance.json",
+      "sha256": "42f8944ee9a105f489b26969caf277d10ebab99f190402d6f40561c080da71a1",
+      "size": 16081,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/bug-hunt-1.left.png",
+      "sha256": "49f08caa6ea6452dade430e795fbbfe80fb7330ba7148afa3c4ee1c77717a8dd",
+      "size": 29043,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/bug-hunt-1.right.png",
+      "sha256": "a72fc10d0b2cc21eb71f77074839acc32693c6e06e0a26eead6793c3771d1263",
+      "size": 25234,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/bug-hunt-2.left.png",
+      "sha256": "3c2c3a328dff2f1f5967d372170a46ae0b119d9bba1105b5ad2ff2bd99f9fda4",
+      "size": 30932,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/bug-hunt-2.right.png",
+      "sha256": "990ab1bfd445c2d001757b991a96ae68d864d7acf6631f37c51fcc8c84dc91c9",
+      "size": 30520,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/bug-hunt-3.left.png",
+      "sha256": "5b280811ba5a114cebf3c3a62466b4b7b4bb5a754c71830b0ffa35504dc67a50",
+      "size": 28638,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/bug-hunt-3.right.png",
+      "sha256": "dc7cb72a13f3035cdc4549f72900fd98a4fcc571381e283163a4fedc7c576e05",
+      "size": 29347,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/bug-toss.left.png",
+      "sha256": "f2bc51ba01c6da2eb13ccf2eef9ea6147edf0ada909bacdaf9ac4399bf0081bf",
+      "size": 29154,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/bug-toss.right.png",
+      "sha256": "a31dbb575fb380b49867d81c7a67dd606beb971b86f48ed7a41006e38b5dd530",
+      "size": 29107,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/level1-backdrop.left.png",
+      "sha256": "6f9d8a5a71b9d4ef94812bdf9e330cc498776396f61f661ed40140b2c3ccb27c",
+      "size": 52702,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/level1-backdrop.right.png",
+      "sha256": "5a4a746f86e69c384fd26d3cbfe04193ffa1fdd4e23363ada2f2d8fef9f1e116",
+      "size": 53782,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/stampede.left.png",
+      "sha256": "5a26b877539e3fa6e6b777dec09152982f48c666401ec0c96a2a00f19ec403e8",
+      "size": 25388,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/stampede.right.png",
+      "sha256": "aad5c23b22820eb39b0efe63eeff7d1e1294899e089cc3e9a9b2ed3443f01acc",
+      "size": 25277,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/title.left.png",
+      "sha256": "af9e1a9fed1fe82aa96b44267143b566963e942c0d1fdf0e76b9698d716a0c54",
+      "size": 23134,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/artwork/source/title.right.png",
+      "sha256": "376412906e540e2bbc697c66ab4349e6eba8e1882108fbed40e9a78cec2b82ce",
+      "size": 18974,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/assets/art.lkart",
+      "sha256": "064e83261c41f76b5ecd5f102c20e09b332daf4b54b2c8b2e4f108d8e4e26cd4",
+      "size": 140383,
+      "longest_byte_literal_run": 0,
+      "class": "runtime-asset",
+      "decision": "published",
+      "rationale": "A data asset the provider reads at run time: a runtime-ready representation of the project's artwork, documented file by file in artwork/provenance.json (generation, original-game elements, transformations, rights); never original game images or bulk extracted assets."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/edits/lion-king.edits",
+      "sha256": "9266e34a49640017728f30cafc8edb813859033b13674d3403bb319f792bbf0b",
+      "size": 1311,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/src/art.h",
+      "sha256": "edff3edef947c76ae66b3225c9c7b25a425cd7eb53d587458055e0a1ddbe6f06",
+      "size": 6508,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/src/provider.c",
+      "sha256": "57f6c19474f961bf839472a3778bc64f00505811af3b48bff4ec75ae13d212ca",
+      "size": 68028,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/the-lion-king/widescreen/src/widescreen.asm",
+      "sha256": "060b622d2726ca0423be2c6189785e5721c6a17cc62c951bc6555bef03b61e6b",
+      "size": 5787,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
       "path": "patches/master-system/synthetic-fixture/gameplay-example/mod.toml",
       "sha256": "a6ccc064cdc33538f646d9ed2575273a27f34b168555f49c5d9e83beb0b7665b",
       "size": 1135,
@@ -375,6 +708,672 @@
       "path": "patches/master-system/synthetic-fixture/gameplay-example/src/main.c",
       "sha256": "31e45b87b4eb62d92901280fa866b2158f77b1b5ac07f1fe6a256b0b2be6c56c",
       "size": 4951,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/mod.toml",
+      "sha256": "7454b2585bdef760ba77db575ac90eef2b93c1ffff4e147fcec7fe9975e5da29",
+      "size": 23055,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r11a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r11b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r11c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r11d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r12a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r12b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r12c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r12d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r13c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r13d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r31a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r31b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r31c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r31d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r32a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r32b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r32c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r32d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r33c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r33d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r41a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r41b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r41c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r41d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r42a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r42b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r42c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r42d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r43c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r43d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r51a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r51b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r51c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r51d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r52a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r52b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r52c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r52d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r53c-onscreen.bps",
+      "sha256": "3225709c58c1b218e46e595e446f9df2bfddd6110d87c19e3d3180c15eb21062",
+      "size": 30,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r53c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r53d-onscreen.bps",
+      "sha256": "3225709c58c1b218e46e595e446f9df2bfddd6110d87c19e3d3180c15eb21062",
+      "size": 30,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r53d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r61a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r61b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r61c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r61d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r62a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r62b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r62c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r62d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r63c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r63d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r71a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r71b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r71c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r71d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r72a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r72b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r72c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r72d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r73c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r73d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r81a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r81b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r81c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r81d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r82a.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r82b.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r82c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r82d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r83c.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/disc/r83d.bps",
+      "sha256": "9543268c8113867b5e385852f900076855b4cfa820ba0e268b8ee3a82b1b162b",
+      "size": 88,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/src/provider.c",
+      "sha256": "e48e86fa1efd322e516899d75257143bbc5dd8c9c21970dec58aca610951fe22",
+      "size": 61251,
       "longest_byte_literal_run": 0,
       "class": "native-provider-source",
       "decision": "published",

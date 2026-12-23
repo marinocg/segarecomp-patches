@@ -419,7 +419,7 @@ class Manifest(unittest.TestCase):
         self.assertEqual(m["geometry"]["aspect_max"], "2:1")
 
     def test_no_game_data_and_only_the_package_files(self):
-        self.assertEqual(sorted(str(p.relative_to(PROJECT)) for p in PROJECT.rglob("*") if p.is_file()), ["README.md", "mod.toml", "src/provider.c"])
+        self.assertEqual(sorted(str(p.relative_to(PROJECT)) for p in PROJECT.rglob("*") if p.is_file()), ["README.md", "mod.toml", "package.json", "src/provider.c"])
 
 
 if __name__ == "__main__": unittest.main()

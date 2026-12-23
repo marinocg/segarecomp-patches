@@ -1,0 +1,51 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Streets of Rage",
+  "packages": [
+    {
+      "id": "streets-of-rage-widescreen",
+      "version": "0.1.0",
+      "name": "Streets of Rage Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "memory.read.m68k.work_ram",
+        "scenery.words"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "dc860293da59c3d4c4ffba25920b92296265fe9c5a3c4e62c22c60b9608d86ed",
+      "package_size": 10537,
+      "package_identity": "88d36bec280d712186e992f0a238dcde61da47a6a97188f32838e7c42d91059f",
+      "images": [
+        {
+          "label": "world",
+          "sha256": "dd44f120446654bb91c448762f3e0cd0d9b034f35d0e3266a4dc34402ada95c0"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged. The package reads four values of the game's memory and writes none; enemies, collision and progression are the game's own. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
+      "supported_scope": "Widescreen at 16:9 in all eight rounds: the game's own planes and sprites beside the picture. Round 7 has sprites over black sides, and Round 8 places the picture so that the view stays inside the level.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "16:9 only.",
+        "Round 6 is verified up to camera position 3407; the rest of the round is experimental coverage. No full play-through was made.",
+        "Round 7 has black sides: the game keeps nothing beside the picture there.",
+        "Beside a crowded fight a sprite in the margin can make part of a sprite inside the picture disappear on a few lines for one frame.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

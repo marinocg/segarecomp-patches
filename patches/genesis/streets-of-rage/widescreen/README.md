@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen 16:9.** While a round is in play, the host presents the real VDP plane columns beside the 320-pixel picture. The game's own sprites are drawn there too: two typed ROM edits widen the game's sprite window exactly to what a 16:9 view can show. All 8 rounds are declared. Round 7 is a fixed-camera round with empty planes beside the picture, so it is declared for sprites only. Round 8 starts at its right end and runs leftward, so the picture is placed at the right of the view there. Game logic is unchanged: the provider writes no guest memory and reads or changes no input, and enemy creation, collision and progression are the game's own. Guest execution is not cycle-identical: the game's sprite builder now also processes and emits the margin pieces (see "Equivalence with the original game").
 
-**Status: internal source project (version 0.1.0), not published.** [`publication.json`](../../../../publication.json) lists it as `internal`. The package stays internal until a maintainer accepts it. The measured coverage below is bounded by the routes that were played. **It is not a full-game claim.**
+**Status: version 0.1.0, selected for patches release v0.8.0; it needs segarecomp v0.13.0 or later.** The measured coverage below is bounded by the routes that were played. **It is not a full-game claim.**
 
 | | |
 |---|---|

@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Aladdin",
+  "packages": [
+    {
+      "id": "aladdin-widescreen",
+      "version": "0.1.0",
+      "name": "Aladdin Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "hook.function",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "7cf86eb38ca42335a480b42c3bd7f54f28b94e63e01dbe97fd371ab29e863d96",
+      "package_size": 239120,
+      "package_identity": "22b2cf9d5b47355ff4142eb16f76b28a3923890a442735795fcd1b4aa48dc93c",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "a3779fc77994780e80d05bb557f800110d0398d34b951baa8c0a14910014ded3"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Objects are activated four block columns earlier so that they do not appear inside the wider view; this changes their timing. A pause menu offers options that change gameplay and are off until the player chooses them: infinite lives, infinite apples, invincibility, apple turbo and health refill. The title menu has a level select. Optional rumble.",
+      "supported_scope": "Widescreen at 16:9 in all eleven levels, and at 2:1 where the level allows it: injected guest code streams the real level into the columns beside the picture; objects are drawn there too, the HUD moves to the corners of the screen, and seven fixed screens have authored side panels.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "16:9 is the qualified aspect; 2:1 shows fewer frames wide.",
+        "A frame that fails the check against the produced picture, a transition or a story-screen fade shows the original picture with decorative sides. In measured natural play 62 to 92 % of recorded level frames were shown wide at 16:9.",
+        "Boss encounters were not fought to their end, and no full play-through was made.",
+        "After loading a state or a rewind, one frame shows no HUD.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "release_format": 2,
+  "release": "v0.8.0",
+  "status": "prepared",
+  "source_layout": "patch-dir",
+  "source_revision": {
+    "repository": "https://github.com/marinocg/segarecomp-patches"
+  },
+  "packages": [
+    "aladdin-widescreen@0.1.0",
+    "dynamite-headdy-widescreen@0.1.0",
+    "lion-king-widescreen@0.1.0",
+    "sonic-cd-widescreen-gameplay@0.1.0",
+    "streets-of-rage-widescreen@0.1.0"
+  ]
+}

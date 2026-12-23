@@ -37,6 +37,8 @@ The newest tagged release is **v0.13.0** (its tag points at product revision `9a
 
 **Mods that need v0.12.0 to be found.** `comix-zone-scheduler-compat` (patches release v0.7.0) needs v0.11.0 or later to build and run, but it declares that minimum in the catalog, so it is listed only in the format-3 catalog: the launcher offers it from **v0.12.0**. In v0.11.0 it can only be installed by hand, which does not check the minimum.
 
+**Mods that need v0.13.0.** The five widescreen mods of patches release v0.8.0 (Dynamite Headdy, Aladdin, The Lion King, Streets of Rage and Sonic CD) declare v0.13.0 as their minimum.
+
 A feature added after v0.13.0 will appear in the table only once a tag contains it. Check the release notes of the build you use. Some imported product pages carry their own availability notes written for older releases; where they differ from this table, this table reflects the comparison above.
 
 ## Build the tool from source

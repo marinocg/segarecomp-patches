@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Dynamite Headdy",
+  "packages": [
+    {
+      "id": "dynamite-headdy-widescreen",
+      "version": "0.1.0",
+      "name": "Dynamite Headdy Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "e55c539571a7edf83ff1120c0183a39938d773b7675021e0e29a3243487eb524",
+      "package_size": 54268,
+      "package_identity": "60f523e6322ac91efe20ecf14f6d690658ab4c2f7c330ce1c0886ee11baef7f7",
+      "images": [
+        {
+          "label": "ue",
+          "sha256": "697af64f489935f9d2ca5f1b89b2467c042a0113edfbe913e354f4765ce221e0"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: HEAD BOX (puts a head box beside Headdy), INFINITE LIVES, INVINCIBLE and REFILL HEALTH. Only these write guest memory. Also a HUD position, rumble, repeated attack while B is held, and the game's own hidden stage select on one button.",
+      "supported_scope": "Widescreen up to 2:1 in every scrolling stage, from the game's own planes and sprites, with the view placed inside the stage; theatre curtains beside one-screen rooms, the title, logos and stage cards; the health spotlights in the corners of the screen.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from every stage start with scripted input, not a full play-through.",
+        "One-screen rooms have curtains beside the picture, not scenery: the game has none there.",
+        "Objects appear by the game's own rules; in stages 3-1 and 8-3 some appear up to about 31 pixels inside the right margin.",
+        "Part of the demo that runs from the title screen shows curtains instead of the wider stage.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself; without it a build can stop during the opening. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}
