@@ -20,7 +20,7 @@ import json
 import re
 
 SUPPORTED_LAUNCHER_REF = "3daa429d9b8abb8336df382ab677917e8a48dec0"   # the first product revision with the online catalog
-PARSER_VERIFIED_AT_REF = "4a304841c73e8f87da9c9b09220489a7dd9727f3"   # re-read at 4a304841 (product PR #303 merge): catalog_client.cpp/.hpp and json_lite.cpp/.hpp are byte-identical to 6f1bc73a
+PARSER_VERIFIED_AT_REF = "9a85494528932ce86f94e46e1a959512214db1e1"   # re-read at the v0.13.0 tag (product PR #337 merge): json_lite.cpp/.hpp are byte-identical to 4a304841, and catalog_client.cpp/.hpp changed only in match_entry (which local game an entry fits), not in what a document may contain
 READABLE_FORMATS = (1, 2)
 # The product revision whose launcher parser the format-3 rules mirror (catalog_client.cpp/.hpp of ADR 0351; json_lite.cpp unchanged): the merge commit of product PR #289
 # (SEG-153-T065), whose parser files are identical to its reviewed implementation commit 48dbc3e. Moving it means re-reading the parser files first.

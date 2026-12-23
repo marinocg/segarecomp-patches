@@ -1,11 +1,11 @@
 ---
 title: "Mod projects and .segapatch schema 3 (developer preview)"
-description: "Imported copy of the product document docs/product/mod-projects.md at revision 4a304841c73e."
+description: "Imported copy of the product document docs/product/mod-projects.md at revision 9a8549452893."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/mod-projects.md`](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/product/mod-projects.md) at segarecomp revision `4a304841c73e`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/mod-projects.md`](https://github.com/marinocg/segarecomp/blob/9a85494528932ce86f94e46e1a959512214db1e1/docs/product/mod-projects.md) at segarecomp revision `9a8549452893`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 `segarecomp mod` creates, checks and packs a **mod project**: a folder with a `mod.toml` and the source files it names. It never runs a mod, never downloads anything and never accepts a build script or compiler flag. Schema 1/2 patch packages keep working through `segarecomp patch` exactly as before.
@@ -84,7 +84,7 @@ A closed TOML subset: tables, arrays of tables, strings, non-negative integers a
 | `[[target.revision]]` | `label`, `sha256` (the exact original image), `mapper` (Master System: `sega` or `rom_only`, declared never inferred); repeat per supported revision (1 to 16) |
 | `[capabilities]` | `required`, `optional` (names from `mod inspect --json`) |
 | `[abi]` | `native = 2` (required with native sources) |
-| `[state]`, `[limits]`, `[presentation]` | `schema`; `luau_memory_bytes`, `luau_budget_units`; `widescreen`, `side_style` |
+| `[state]`, `[limits]`, `[presentation]` | `schema`; `luau_memory_bytes`, `luau_budget_units`; `widescreen`, `side_style`, and the viewer options below |
 | `[build]` | `header_repair` = `genesis-checksum` (Genesis) \| `sms-checksum` (Master System) \| `none` (ADR 0293, 0324; absent = repair only a verifying original that the build changed) |
 | `[geometry]`, `[[scene]]` | `aspect_max` (and optional `aspect_min`, default `"4:3"`): the aspect range the package claims, `N:M` inside 4:3 to 32:9; one `[[scene]]` per named scene with `id` (token) and `components` (`actors`, `hud`, `scenery`). A scene needs `aspect_max`. A claim the viewer checks per frame, never a grant; part of the package identity (ADR 0302). `scenes = []` alone stays accepted and claims nothing |
 | `[[source]]` | `kind` (`native-c11`, `luau-source`, `asset`, `bps-image`, `rom-edit-set`, `guest-code`, `guest-asm`), `path` (project-relative: lower-case, at most 3 segments, no `..`), plus kind fields (`target_sha256`, `cpu`, `asset_class`, audio fields, ...) |
@@ -92,6 +92,26 @@ A closed TOML subset: tables, arrays of tables, strings, non-negative integers a
 | `[[memory]]` | `revision` (a declared label; absent = every revision), `space` (`m68k.work_ram`; Master System: `z80.work_ram`, or read-only `z80.cart_ram` on a `sega`-mapper revision, or `z80.rom` (native, `render` only, ADR 0357), [guide](/product/master-system-mods/)), `offset`, `length` (decimal), `access` (`read`, `write` or `read-write`, backed by the matching `memory.*` capability). The ONLY guest memory a scheduled mod may touch; part of the package identity ([gameplay example](/product/gameplay-example/), ADR 0300) |
 | `[[symbol]]` | `name` (token), `revision` (a declared label), `address` (string `"0x..."`, below `0x01000000`), `provenance` (`manual`, `verified`, `imported-hint`); one per (name, revision). Only `verified` entries may be an edit site |
 | `[[audio.mapping]]`, `[[audio.mapping.value]]` | declared audio mappings: [audio architecture](/product/modding-audio-architecture/) sections 5, 9 and 10 (the audio API on every platform: [audio mods](/product/audio-mods/); the Genesis sound-mod workflow: [Genesis sound mods](/product/genesis-sound-mods/)) |
+
+### Viewer options
+
+`[presentation]` can also choose the viewer options the game starts with, so nobody has to find them in the menu (ADR 0381). All are optional:
+
+| Key | Values |
+| --- | --- |
+| `dither_blending` | `off`, `checkerboard`, `lines` (checkerboard and stripes) |
+| `processor_speed` | `original`, `117`, `140`, `175`, `233` (percent) |
+| `smooth_motion` | `off`, `display`, `90`, `120`, `144`, `165`, `240`, `360`, `480` (pictures per second) |
+| `stereo_3d` | `off`, `red_cyan`, `green_magenta` (needs coloured glasses) |
+| `volume_3d` | `off`, `subtle`, `strong`, `extreme` |
+
+```toml
+[presentation]
+widescreen = "enhanced_gameplay"
+dither_blending = "lines"
+```
+
+An option the package does not state stays the player's own setting. The player can change every option in the menu; the change is saved for this package and wins from then on. The launcher hands the options over, so a program started without it uses the player's settings. A CLI or launcher older than this refuses a package that states one.
 
 The manifest is derived only from these fields and the bytes of the named files, so two loads of the same project on different machines, folders or working directories produce byte-identical packages.
 
@@ -110,7 +130,7 @@ rev-b bytes 0x00000300 aabbcc ddeeff
 * u8 0x00000010 0x00 0x01
 ```
 
-`expected` is checked against the exact original image before `value` replaces it; a mismatch, an overlap within one revision, an unverified symbol or an edit beyond the image refuses the build and writes nothing. Revisions resolve independently. Integers are `0x` plus exactly `2 x width` lower-case hex digits. Details and stable classes: ADR [0290](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/decisions/0290-typed-rom-edits-and-revision-symbols.md).
+`expected` is checked against the exact original image before `value` replaces it; a mismatch, an overlap within one revision, an unverified symbol or an edit beyond the image refuses the build and writes nothing. Revisions resolve independently. Integers are `0x` plus exactly `2 x width` lower-case hex digits. Details and stable classes: ADR [0290](https://github.com/marinocg/segarecomp/blob/9a85494528932ce86f94e46e1a959512214db1e1/docs/decisions/0290-typed-rom-edits-and-revision-symbols.md).
 
 ```sh
 segarecomp mod check <dir>                                            # syntax, count, symbols, overlap for every revision
@@ -169,11 +189,11 @@ A data-only Master System package builds into a distinct program with its own ca
 segarecomp build --rom <original> --output <dir> --cc <compiler> --runtime-dir <platforms-dir>/master-system --data-package <package.segapatch> --data-identity <package_identity>
 ```
 
-Asset replacement (tiles, palettes, text, tables) is a mod-owned adapter that turns declared `asset` sources into typed edits; the product ships no universal decoder. See the [asset replacement example](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/platforms/master-system/sdk/examples/asset-replace/README.md). The launcher does not yet install Master System mods.
+Asset replacement (tiles, palettes, text, tables) is a mod-owned adapter that turns declared `asset` sources into typed edits; the product ships no universal decoder. See the [asset replacement example](https://github.com/marinocg/segarecomp/blob/9a85494528932ce86f94e46e1a959512214db1e1/platforms/master-system/sdk/examples/asset-replace/README.md). The launcher installs Master System schema 3 packages (ADR 0364).
 
 ## Sega CD disc mods
 
-A Sega CD mod edits **your own disc** into a new, separate image set; the originals are only read and nothing derived from them is ever packaged ([ADR 0328](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/decisions/0328-sega-cd-disc-extent-edits-and-main-m68k-patching.md), [source contract](/product/sega-cd-mod-sources/)). The package names the exact disc and the BIOS it needs:
+A Sega CD mod edits **your own disc** into a new, separate image set; the originals are only read and nothing derived from them is ever packaged ([ADR 0328](https://github.com/marinocg/segarecomp/blob/9a85494528932ce86f94e46e1a959512214db1e1/docs/decisions/0328-sega-cd-disc-extent-edits-and-main-m68k-patching.md), [source contract](/product/sega-cd-mod-sources/)). The package names the exact disc and the BIOS it needs:
 
 ```toml
 [target]
@@ -183,6 +203,7 @@ disc_identity = "<the identity `segarecomp sega-cd inspect --cue <disc.cue>` rep
 [bios]                      # declared, never packaged
 requirement = "digest"      # or: requirement = "class", class = "<a BIOS profile the runtime knows>"
 sha256s = ["<sha256 of your BIOS image>"]
+native_firmware = "supported"   # optional: the mod was also tested with the Segarecomp firmware (no BIOS image)
 
 [[source]]
 kind = "disc-extent-edit"
@@ -196,15 +217,15 @@ original_sha256 = "<sha256 of the original bytes of that range>"
 Edits never change a file size, a track or the layout. Layout metadata cannot be edited (`E_DISC_METADATA`: the boot header identifier and IP/SP descriptors, ISO9660 volume descriptors, path tables and directories; a disc with a supplementary/Joliet volume cannot be edited yet); raw sector headers cannot be edited, and EDC/ECC bytes are not recomputed. Every digest is checked before anything is written.
 
 ```text
-segarecomp mod apply <dir|package> --cue <original.cue> --out <new-dir> [--bios <image>]        # data edits only
+segarecomp mod apply <dir|package> --cue <original.cue> --out <new-dir> [--bios <image> | --firmware native]        # data edits only
 segarecomp mod verify-disc <dir|package> --cue <original.cue> --patched <patched.cue>
-segarecomp mod disc-build <dir|package> --cue <original.cue> --bios <image> --out <new-dir> --runtime-dir <source-root> --cc <compiler> --budget <instructions>
-segarecomp mod disc-diff-run <build-dir> --cue <original.cue> --bios <image> --budget <instructions> --timeout <seconds>
+segarecomp mod disc-build <dir|package> --cue <original.cue> (--bios <image> | --firmware native) --out <new-dir> --runtime-dir <source-root> --cc <compiler> --budget <instructions>
+segarecomp mod disc-diff-run <build-dir> --cue <original.cue> (--bios <image> | --firmware native) --budget <instructions> --timeout <seconds>
 ```
 
 `disc-diff-run` first checks that the CUE, the disc overlay and the BIOS are the ones the build recorded, and compares only runs that finished (`idle`) or used up their budget (`budget_exhausted`); a typed stop or a refused or failed run is an error (`E_DISC_RUN`), not a difference.
 
-`disc-build` builds the original disc, checks your writes against what that build proved, patches a temporary copy of the disc and builds it as its own variant. The finished folder keeps **no patched disc**: `<new-dir>/disc-overlay.bin` holds only the changed bytes, and the patched program runs with your original disc plus that file (`--disc-dir <original folder> --disc-overlay <new-dir>/disc-overlay.bin`). Use `mod apply` if you want a patched copy (data edits only). Without `--file-first` both builds are File-first where the disc's files can be listed (`--file-first off` opts out; [ADR 0363](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/decisions/0363-sega-cd-file-first-default-and-disc-overlays.md)). It accepts the host and machine options of `sega-cd build` (`--jobs`, `--cache-dir`, `--viewer`, `--backup-ram`, `--file-first` with `--file-first-max-bytes` / `--file-first-max-offsets`, ...) and passes them to both builds, never `--emit-arg` or an option that turns off a proof source.
+`disc-build` builds the original disc, checks your writes against what that build proved, patches a temporary copy of the disc and builds it as its own variant. The finished folder keeps **no patched disc**: `<new-dir>/disc-overlay.bin` holds only the changed bytes, and the patched program runs with your original disc plus that file (`--disc-dir <original folder> --disc-overlay <new-dir>/disc-overlay.bin`). Use `mod apply` if you want a patched copy (data edits only). Without `--file-first` both builds are File-first where the disc's files can be listed (`--file-first off` opts out; [ADR 0363](https://github.com/marinocg/segarecomp/blob/9a85494528932ce86f94e46e1a959512214db1e1/docs/decisions/0363-sega-cd-file-first-default-and-disc-overlays.md)). It accepts the host and machine options of `sega-cd build` (`--jobs`, `--cache-dir`, `--viewer`, `--backup-ram`, `--file-first` with `--file-first-max-bytes` / `--file-first-max-offsets`, ...) and passes them to both builds, never `--emit-arg` or an option that turns off a proof source.
 
 ### Patching main-CPU code
 
@@ -221,7 +242,7 @@ Everything else is refused with an exact class: `unsupported_code_class:sub_m68k
 
 ### Sega CD sound
 
-**Replace a CD-DA track** with your own recording ([ADR 0330](https://github.com/marinocg/segarecomp/blob/4a304841c73e8f87da9c9b09220489a7dd9727f3/docs/decisions/0330-sega-cd-cdda-track-replacement-and-sound-data.md); experimental). The replacement has exactly the track's length: `sector_count` (from `segarecomp sega-cd inspect --cue <disc.cue>`) x 588 stereo frames, 75 sectors per second. Prepare a 44.1 kHz stereo 16-bit WAV of that length, then:
+**Replace a CD-DA track** with your own recording ([ADR 0330](https://github.com/marinocg/segarecomp/blob/9a85494528932ce86f94e46e1a959512214db1e1/docs/decisions/0330-sega-cd-cdda-track-replacement-and-sound-data.md); experimental). The replacement has exactly the track's length: `sector_count` (from `segarecomp sega-cd inspect --cue <disc.cue>`) x 588 stereo frames, 75 sectors per second. Prepare a 44.1 kHz stereo 16-bit WAV of that length, then:
 
 ```text
 segarecomp mod convert-audio my-song.wav --out audio/track02.cdda --format cdda   # the WAV's samples, unchanged; nothing is resampled, padded or trimmed
