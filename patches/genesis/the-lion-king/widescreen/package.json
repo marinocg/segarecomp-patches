@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "The Lion King",
+  "packages": [
+    {
+      "id": "lion-king-widescreen",
+      "version": "0.1.0",
+      "name": "The Lion King Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "4d488a5892e06c821cb3cb84377362bf918e7d18d7b88f02db08c594abbac8b5",
+      "package_size": 226202,
+      "package_identity": "a3978d7a171da271d6d7ceb214462f38d00f0715a8885fddad38d1cf69d1b1eb",
+      "images": [
+        {
+          "label": "uej",
+          "sha256": "e112d181189304b2d2900bdc0d6d615211d547a544121921878c199e412170f5"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu offers options that change gameplay and are off until the player chooses them: infinite lives, invincibility and health refill. The title menu has a level select. Also a HUD layout and optional rumble.",
+      "supported_scope": "Widescreen up to 2:1 in nine of the ten levels: injected guest code keeps the real level streamed beside the picture, objects are drawn there too, and the HUD moves to the corners of the screen. The title, the Stampede and the bonus games have painted side panels.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "The painted side art is AI-generated for this package, adapted to the game and blended with some of its own pixels. It is decoration, not content the game has. Its record is artwork/provenance.json in the source folder.",
+        "Coverage was measured by a private exploration of every level: no boss fight, crowded combat or natural play-through was run.",
+        "The Stampede and the bonus games have painted sides, not level scenery.",
+        "Objects are activated by the game's own rules, so one can appear inside a margin rather than at its edge.",
+        "INVINCIBLE is not absolute: a hit that empties the health at once, a fall and a crush still cost a life.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

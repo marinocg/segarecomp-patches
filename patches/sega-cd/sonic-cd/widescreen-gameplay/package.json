@@ -1,0 +1,55 @@
+{
+  "package_format": 1,
+  "platform": "sega-cd",
+  "source_identity_kind": "disc-image-identity",
+  "bios_requirement": "required",
+  "game": "Sonic CD",
+  "packages": [
+    {
+      "id": "sonic-cd-widescreen-gameplay",
+      "version": "0.1.0",
+      "name": "Sonic CD Widescreen + margin objects (USA, experimental)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.word_ram",
+        "frame.work_ram",
+        "memory.read.main.word_ram",
+        "overlay.rgba",
+        "scenery.words"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "41e2c828f35c50c977963851b767c316cc3546c80a01f3bb18736b3050dbde5d",
+      "package_size": 102736,
+      "package_identity": "ce36fe18b422c5984c43a028339633c5e5e870fe8ab346b6728a217646744245",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92"
+        }
+      ],
+      "license": "MPL-2.0",
+      "author": "segarecomp SEG-148",
+      "evidence_tier": "maintainer-attested",
+      "gameplay": "Changes gameplay: objects up to 106 pixels beside the original picture animate, collide and start their behaviour earlier than in the original. More sprites per line can make sprites drop out, and the game can lag where the original does not. Time attack uses the changed stage programs too.",
+      "supported_scope": "Experimental 16:9 widescreen in the ordinary stages of all seven zones: level scenery, sprites and rings beside the picture, and the HUD at the left edge. The stage programs are patched when the variant is built from the user's own disc.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Experimental. The maintainer installed it by hand and reports that it worked well; the levels, boss fights, time travel and special stages were not checked systematically with this variant.",
+        "Needs the one disc image this entry lists (USA, single BIN) and the Sega CD Model 2 BIOS V2.00W (USA). It does not run on the Segarecomp firmware.",
+        "A frame that cannot be matched with the level data shows no level scenery beside the picture. Some background lines beside the picture are approximate.",
+        "16:9 at most.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

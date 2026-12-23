@@ -2,8 +2,8 @@
   "publication_format": 1,
   "patches": {
     "genesis/aladdin/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Aladdin (USA), version 0.1.0: native exact-frame provider, guest-asm scenery streaming, the HUD relocated to the screen corners, a pause menu (rumble, infinite lives, infinite apples, invincibility, apple turbo, health refill), gamepad rumble, authored side panels for seven fixed screens (a declared data asset), a title-menu level select, and typed edits. Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-23 (patches release v0.8.0, version 0.1.0), after the per-file source review (docs/source-review.md): original C11 providers, original guest assembly, a typed edit set (offsets and asserted values) and one data asset of authored side panels documented in artwork/provenance.json; no level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/beyond-oasis/enhanced": {
       "state": "eligible",
@@ -38,8 +38,8 @@
       "review": "Proposed for release selection on the maintainer's instruction of 2026-12-08 (SEG-153-T067). The maintainer's merge of this pull request is the approval. Per-file source review (docs/source-review.md): a mod.toml (identifiers, the exact image digest, two declared sources, the header repair and one verified symbol address), a typed edit set of five longword lines (sites, asserted original values and replacements: four task-frame pointer constants and one two-instruction site), and an eight-line original guest-assembly routine (stack adjust, clear, load and call of the task entry pointer, jump to the game's task exit). No cartridge data, asset, table or disassembly. Data-only: no native code, no Luau, no capability. Compatibility package for the modified image only; it does not qualify the original image."
     },
     "genesis/dynamite-headdy/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Dynamite Headdy (USA, Europe), version 0.1.0: one native exact-frame provider (no ROM edit, no guest code): every scrolling stage up to 2:1 inside its own ends, theatre curtains over margins with nothing to show, the spotlight HUD in the corners of the view, a pause menu (head box, HUD layout, rumble, infinite lives, invincibility, health refill, auto attack) and the game's stage select from the title menu; needs native ABI 2 minor 7 and a product with the three SEG-153-T051 corrections. Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-23 (patches release v0.8.0, version 0.1.0), after the per-file source review (docs/source-review.md): one original C11 provider (state, camera and object offsets, view limits, curtain and menu drawing) and a mod.toml; no ROM edit, guest code or asset. The spotlights are drawn at run time from the frame's own tiles. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/shinobi-iii/enhanced": {
       "state": "eligible",
@@ -78,8 +78,8 @@
       "note": "Unpublished source project: native widescreen (streaming edits, sprite clip, ABI 2 placement provider)."
     },
     "genesis/streets-of-rage/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Streets of Rage (World), version 0.1.0. Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-23 (patches release v0.8.0, version 0.1.0), after the per-file source review (docs/source-review.md): one original C11 provider that reads four values of work RAM and writes none, and a typed edit set of three 16-bit values; no asset. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/streets-of-rage-2/widescreen": {
       "state": "eligible",
@@ -90,8 +90,8 @@
       "review": "Approved for release selection after the per-file source review (docs/source-review.md): original example provider and manifest derived from the product's CC0 SDK example, published under MIT; it targets only a project-generated fixture and carries no cartridge, disc, BIOS or asset data."
     },
     "genesis/the-lion-king/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for The Lion King (USA, Europe, Japan), version 0.1.0: native exact-frame provider, guest-asm plane streaming, the HUD relocated to the screen corners, a pause menu (HUD layout, rumble, infinite lives, invincibility, health refill), a title-menu level select, painted side art loaded from a data asset (AI-generated and adapted, provenance in artwork/provenance.json), optional gamepad rumble, and typed edits; needs native ABI 2 minor 7. Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-23 (patches release v0.8.0, version 0.1.0), after the per-file source review (docs/source-review.md): one original C11 provider with the art's tables, original guest assembly, a typed edit set and one data asset of painted side art. artwork/provenance.json records that the art is AI-generated, adapted to the game and blended with some original-game pixels. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "master-system/sonic-the-hedgehog/widescreen": {
       "state": "internal",
@@ -104,6 +104,10 @@
     "sega-cd/synthetic-fixture/gameplay-example": {
       "state": "eligible",
       "review": "Approved for release selection after the per-file source review (docs/source-review.md): original example provider and manifest derived from the product's CC0 SDK example, published under MIT; it targets only a project-generated fixture and carries no cartridge, disc, BIOS or asset data."
+    },
+    "sega-cd/sonic-cd/widescreen-gameplay": {
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-23 (patches release v0.8.0, version 0.1.0), after the per-file source review (docs/source-review.md): one original C11 provider and 72 bounded BPS1 deltas that carry only new instruction bytes (3,232 in all), each checked by lint_layout.py; no disc content. The maintainer installed this variant by hand and reports that it worked well; every other measurement in its README is local and aggregate. Its gameplay effects are disclosed in the package metadata."
     }
   }
 }

@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in every scrolling stage**, theatre curtains where there is nothing to see beside the picture, the spotlights in the corners of the screen, a pause menu that hands out heads, and the game's own stage select one button away. One native provider: no ROM edit and no guest code, and with the default options no guest memory is written.
 
-**Status: internal source project (version 0.1.0), not published.** [`publication.json`](../../../../publication.json) lists it as `internal` until a maintainer accepts it.
+**Status: version 0.1.0, selected for patches release v0.8.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|
