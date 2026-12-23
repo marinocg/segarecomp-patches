@@ -1,0 +1,12 @@
+{
+  "title": "Castlevania: Bloodlines",
+  "product_code": "T-95076-00",
+  "region": "USA",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Not played from start to finish by a person: checked with scripted input.",
+    "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "For the 1 MiB USA image only; other releases of the game need their own map."
+  ]
+}

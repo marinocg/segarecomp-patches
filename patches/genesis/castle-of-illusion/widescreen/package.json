@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Castle of Illusion Starring Mickey Mouse",
+  "packages": [
+    {
+      "id": "castle-of-illusion-widescreen",
+      "version": "0.1.0",
+      "name": "Castle of Illusion Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "hook.function",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "faaa1f5701f47fc333ebbe039fcb46389e4204670422c0f74f0df139b484fc9f",
+      "package_size": 76365,
+      "package_identity": "89c29a4decaa5af31230182044a187e118a7f9dfdaa4bc66270f991287b61dac",
+      "images": [
+        {
+          "label": "usa-europe",
+          "sha256": "2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Changed a little in every view: objects beside the picture are created earlier than in the original game, so an enemy may start to move while it is still in a margin. A pause menu opens over the game's own pause; GO TO STAGE, INFINITE TRIES, INVINCIBLE and REFILL POWER change more and are off until the player chooses them. Also a status bar position, rumble and a stage chooser on the options screen.",
+      "supported_scope": "Widescreen up to 21:9 in all stages and in the castle's hall: the columns beside the picture are rebuilt from the level data the running game keeps in work RAM, with the view placed inside the stage and the actors beside the picture drawn; castle walls beside the title, the options and the story; the status bar over the whole view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from every stage's start with scripted input, not a full play-through.",
+        "Enhancements that work on the picture, Dither Blending included, have no effect in the wide view of a stage: the viewer leaves them out of a frame that carries a package's extra sprites.",
+        "Use one widescreen package for this game at a time; this one replaces the 16:9 and 21:9 activation packages for a player.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Castle of Illusion starring Mickey Mouse",
+  "product_code": "00001015-00",
+  "region": "USA, Europe",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Not played from start to finish by a person: checked with scripted input.",
+    "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "For the 512 KiB USA, Europe image only; other releases of the game need their own map."
+  ]
+}

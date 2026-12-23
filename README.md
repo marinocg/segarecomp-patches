@@ -31,6 +31,9 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Dynamite Headdy**](maps/genesis/dynamite-headdy/README.md) (Genesis) | USA, Europe | experimental |
 | [**Aladdin**](maps/genesis/aladdin/README.md) (Genesis) | USA | experimental |
 | [**The Lion King**](maps/genesis/the-lion-king/README.md) (Genesis) | USA, Europe, Japan | experimental |
+| [**Castle of Illusion starring Mickey Mouse**](maps/genesis/castle-of-illusion/README.md) (Genesis) | USA, Europe | experimental |
+| [**Castlevania: Bloodlines**](maps/genesis/castlevania-bloodlines/README.md) (Genesis) | USA | experimental |
+| [**Beyond Oasis**](maps/genesis/beyond-oasis/README.md) (Genesis) | USA | experimental |
 | [**Magical Night Dreams: Cotton 2**](maps/saturn/cotton-2/README.md) (Saturn) | Japan, T-9904G | experimental |
 
 ## Generic widescreen versus game-specific patches

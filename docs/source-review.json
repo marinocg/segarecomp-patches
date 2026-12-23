@@ -85,8 +85,8 @@
     },
     {
       "path": "patches/genesis/beyond-oasis/enhanced/mod.toml",
-      "sha256": "7d9f031fda42cb448ce31fc1a6dcbfc133ea83277ac2f660e4667eadfad1869b",
-      "size": 3134,
+      "sha256": "11fc70618a9effcaaad0b11e9444414ddce2a5fc8ec40c30b82349f23b265b14",
+      "size": 3519,
       "longest_byte_literal_run": 0,
       "class": "mod-manifest-source",
       "decision": "published",
@@ -94,8 +94,8 @@
     },
     {
       "path": "patches/genesis/beyond-oasis/enhanced/src/provider.c",
-      "sha256": "e9e7d338f5185af6055a6bdb457c0580f0bba10887f1526ec5fe81a93824914d",
-      "size": 25836,
+      "sha256": "b8b2aec6732b36baa77cc12dd258a247d6f67e7ec9dfba80b236373b0df155c9",
+      "size": 56295,
       "longest_byte_literal_run": 0,
       "class": "native-provider-source",
       "decision": "published",

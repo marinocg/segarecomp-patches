@@ -1,0 +1,124 @@
+[mod]
+id = "castlevania-bloodlines-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Castlevania: Bloodlines Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "5bfe171f5c251600972c412d30a7a2e751c8ab4098163920e51a280298818ebd"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "comfort"
+dither_blending = "checkerboard"
+
+# 0xFF9002: the game mode. Written only to leave for a stage (GO TO STAGE, the chooser).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 36866
+length = 2
+access = "read-write"
+
+# 0xFF9004: the steps inside the mode. Written only with the mode.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 36868
+length = 4
+access = "read-write"
+
+# 0xFF9008: the demo flag.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 36872
+length = 2
+access = "read"
+
+# 0xFF900E: the title screen's timer. Written only while the chooser is open.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 36878
+length = 2
+access = "read-write"
+
+# 0xFF9014: the pause flag.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 36884
+length = 2
+access = "read"
+
+# 0xFF90D0: the state inside the mode: a room in play, a cutscene.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 37072
+length = 2
+access = "read"
+
+# 0xFF9C10: the energy. Written only by INVINCIBLE and REFILL ENERGY.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 39952
+length = 2
+access = "read-write"
+
+# 0xFFFB2A: the room, the block and the lives. Written only to leave for a stage and while INFINITE LIVES is on.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 64298
+length = 6
+access = "read-write"
+
+[[scene]]
+id = "stage-1"
+components = ["scenery", "hud"]
+
+[[scene]]
+id = "stage-2"
+components = ["scenery", "hud"]
+
+[[scene]]
+id = "stage-3"
+components = ["scenery", "hud"]
+
+[[scene]]
+id = "stage-4"
+components = ["scenery", "hud"]
+
+[[scene]]
+id = "stage-5"
+components = ["scenery", "hud"]
+
+[[scene]]
+id = "stage-6"
+components = ["scenery", "hud"]
