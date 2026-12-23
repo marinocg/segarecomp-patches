@@ -1,10 +1,12 @@
 {
   "release_format": 2,
   "release": "v0.8.0",
-  "status": "prepared",
+  "status": "published",
   "source_layout": "patch-dir",
   "source_revision": {
-    "repository": "https://github.com/marinocg/segarecomp-patches"
+    "repository": "https://github.com/marinocg/segarecomp-patches",
+    "commit": "fcf762802e150168ebcdea532a256f78c97ed563",
+    "tag": "v0.8.0"
   },
   "packages": [
     "aladdin-widescreen@0.1.0",

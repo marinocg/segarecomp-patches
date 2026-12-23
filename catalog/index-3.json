@@ -3,6 +3,71 @@
   "packages": [
     {
       "platform": "genesis",
+      "game": "Aladdin",
+      "game_path": "patches/genesis/aladdin",
+      "source_path": "patches/genesis/aladdin/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.8.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "fcf762802e150168ebcdea532a256f78c97ed563",
+        "tag": "v0.8.0"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "id": "aladdin-widescreen",
+      "version": "0.1.0",
+      "name": "Aladdin Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "hook.function",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "7cf86eb38ca42335a480b42c3bd7f54f28b94e63e01dbe97fd371ab29e863d96",
+      "package_size": 239120,
+      "package_identity": "22b2cf9d5b47355ff4142eb16f76b28a3923890a442735795fcd1b4aa48dc93c",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "a3779fc77994780e80d05bb557f800110d0398d34b951baa8c0a14910014ded3"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Objects are activated four block columns earlier so that they do not appear inside the wider view; this changes their timing. A pause menu offers options that change gameplay and are off until the player chooses them: infinite lives, infinite apples, invincibility, apple turbo and health refill. The title menu has a level select. Optional rumble.",
+      "license": "MIT",
+      "supported_scope": "Widescreen at 16:9 in all eleven levels, and at 2:1 where the level allows it: injected guest code streams the real level into the columns beside the picture; objects are drawn there too, the HUD moves to the corners of the screen, and seven fixed screens have authored side panels.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "16:9 is the qualified aspect; 2:1 shows fewer frames wide.",
+        "A frame that fails the check against the produced picture, a transition or a story-screen fade shows the original picture with decorative sides. In measured natural play 62 to 92 % of recorded level frames were shown wide at 16:9.",
+        "Boss encounters were not fought to their end, and no full play-through was made.",
+        "After loading a state or a rewind, one frame shows no HUD.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "aladdin-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.8.0/aladdin-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
       "game": "Beyond Oasis",
       "game_path": "patches/genesis/beyond-oasis",
       "source_path": "patches/genesis/beyond-oasis/enhanced",
@@ -299,6 +364,71 @@
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.7.0/comix-zone-scheduler-compat.segapatch"
       },
       "minimum_product_version": "0.11.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Dynamite Headdy",
+      "game_path": "patches/genesis/dynamite-headdy",
+      "source_path": "patches/genesis/dynamite-headdy/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.8.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "fcf762802e150168ebcdea532a256f78c97ed563",
+        "tag": "v0.8.0"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "id": "dynamite-headdy-widescreen",
+      "version": "0.1.0",
+      "name": "Dynamite Headdy Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "e55c539571a7edf83ff1120c0183a39938d773b7675021e0e29a3243487eb524",
+      "package_size": 54268,
+      "package_identity": "60f523e6322ac91efe20ecf14f6d690658ab4c2f7c330ce1c0886ee11baef7f7",
+      "images": [
+        {
+          "label": "ue",
+          "sha256": "697af64f489935f9d2ca5f1b89b2467c042a0113edfbe913e354f4765ce221e0"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: HEAD BOX (puts a head box beside Headdy), INFINITE LIVES, INVINCIBLE and REFILL HEALTH. Only these write guest memory. Also a HUD position, rumble, repeated attack while B is held, and the game's own hidden stage select on one button.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every scrolling stage, from the game's own planes and sprites, with the view placed inside the stage; theatre curtains beside one-screen rooms, the title, logos and stage cards; the health spotlights in the corners of the screen.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from every stage start with scripted input, not a full play-through.",
+        "One-screen rooms have curtains beside the picture, not scenery: the game has none there.",
+        "Objects appear by the game's own rules; in stages 3-1 and 8-3 some appear up to about 31 pixels inside the right margin.",
+        "Part of the demo that runs from the title screen shows curtains instead of the wider stage.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself; without it a build can stop during the opening. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "dynamite-headdy-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.8.0/dynamite-headdy-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
     },
     {
       "platform": "genesis",
@@ -720,6 +850,63 @@
     },
     {
       "platform": "genesis",
+      "game": "Streets of Rage",
+      "game_path": "patches/genesis/streets-of-rage",
+      "source_path": "patches/genesis/streets-of-rage/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.8.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "fcf762802e150168ebcdea532a256f78c97ed563",
+        "tag": "v0.8.0"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "id": "streets-of-rage-widescreen",
+      "version": "0.1.0",
+      "name": "Streets of Rage Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "memory.read.m68k.work_ram",
+        "scenery.words"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "dc860293da59c3d4c4ffba25920b92296265fe9c5a3c4e62c22c60b9608d86ed",
+      "package_size": 10537,
+      "package_identity": "88d36bec280d712186e992f0a238dcde61da47a6a97188f32838e7c42d91059f",
+      "images": [
+        {
+          "label": "world",
+          "sha256": "dd44f120446654bb91c448762f3e0cd0d9b034f35d0e3266a4dc34402ada95c0"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged. The package reads four values of the game's memory and writes none; enemies, collision and progression are the game's own. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
+      "license": "MIT",
+      "supported_scope": "Widescreen at 16:9 in all eight rounds: the game's own planes and sprites beside the picture. Round 7 has sprites over black sides, and Round 8 places the picture so that the view stays inside the level.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "16:9 only.",
+        "Round 6 is verified up to camera position 3407; the rest of the round is experimental coverage. No full play-through was made.",
+        "Round 7 has black sides: the game keeps nothing beside the picture there.",
+        "Beside a crowded fight a sprite in the margin can make part of a sprite inside the picture disappear on a few lines for one frame.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "streets-of-rage-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.8.0/streets-of-rage-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
       "game": "Streets of Rage 2",
       "game_path": "patches/genesis/streets-of-rage-2",
       "source_identity_kind": "cartridge-image-sha256",
@@ -829,6 +1016,71 @@
       }
     },
     {
+      "platform": "genesis",
+      "game": "The Lion King",
+      "game_path": "patches/genesis/the-lion-king",
+      "source_path": "patches/genesis/the-lion-king/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.8.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "fcf762802e150168ebcdea532a256f78c97ed563",
+        "tag": "v0.8.0"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "id": "lion-king-widescreen",
+      "version": "0.1.0",
+      "name": "The Lion King Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "4d488a5892e06c821cb3cb84377362bf918e7d18d7b88f02db08c594abbac8b5",
+      "package_size": 226202,
+      "package_identity": "a3978d7a171da271d6d7ceb214462f38d00f0715a8885fddad38d1cf69d1b1eb",
+      "images": [
+        {
+          "label": "uej",
+          "sha256": "e112d181189304b2d2900bdc0d6d615211d547a544121921878c199e412170f5"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu offers options that change gameplay and are off until the player chooses them: infinite lives, invincibility and health refill. The title menu has a level select. Also a HUD layout and optional rumble.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in nine of the ten levels: injected guest code keeps the real level streamed beside the picture, objects are drawn there too, and the HUD moves to the corners of the screen. The title, the Stampede and the bonus games have painted side panels.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "The painted side art is AI-generated for this package, adapted to the game and blended with some of its own pixels. It is decoration, not content the game has. Its record is artwork/provenance.json in the source folder.",
+        "Coverage was measured by a private exploration of every level: no boss fight, crowded combat or natural play-through was run.",
+        "The Stampede and the bonus games have painted sides, not level scenery.",
+        "Objects are activated by the game's own rules, so one can appear inside a margin rather than at its edge.",
+        "INVINCIBLE is not absolute: a hit that empties the health at once, a fall and a crush still cost a life.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "lion-king-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.8.0/lion-king-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
       "platform": "master-system",
       "game": "Synthetic Master System fixture (not a game)",
       "game_path": "patches/master-system/synthetic-fixture",
@@ -886,6 +1138,67 @@
         "name": "synthetic-gameplay-master-system.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.4.0/synthetic-gameplay-master-system.segapatch"
       }
+    },
+    {
+      "platform": "sega-cd",
+      "game": "Sonic CD",
+      "game_path": "patches/sega-cd/sonic-cd",
+      "source_path": "patches/sega-cd/sonic-cd/widescreen-gameplay",
+      "source_identity_kind": "disc-image-identity",
+      "bios_requirement": "required",
+      "release": "v0.8.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "fcf762802e150168ebcdea532a256f78c97ed563",
+        "tag": "v0.8.0"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "id": "sonic-cd-widescreen-gameplay",
+      "version": "0.1.0",
+      "name": "Sonic CD Widescreen + margin objects (USA, experimental)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.word_ram",
+        "frame.work_ram",
+        "memory.read.main.word_ram",
+        "overlay.rgba",
+        "scenery.words"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "41e2c828f35c50c977963851b767c316cc3546c80a01f3bb18736b3050dbde5d",
+      "package_size": 102736,
+      "package_identity": "ce36fe18b422c5984c43a028339633c5e5e870fe8ab346b6728a217646744245",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92"
+        }
+      ],
+      "evidence_tier": "maintainer-attested",
+      "gameplay": "Changes gameplay: objects up to 106 pixels beside the original picture animate, collide and start their behaviour earlier than in the original. More sprites per line can make sprites drop out, and the game can lag where the original does not. Time attack uses the changed stage programs too.",
+      "license": "MPL-2.0",
+      "supported_scope": "Experimental 16:9 widescreen in the ordinary stages of all seven zones: level scenery, sprites and rings beside the picture, and the HUD at the left edge. The stage programs are patched when the variant is built from the user's own disc.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Experimental. The maintainer installed it by hand and reports that it worked well; the levels, boss fights, time travel and special stages were not checked systematically with this variant.",
+        "Needs the one disc image this entry lists (USA, single BIN) and the Sega CD Model 2 BIOS V2.00W (USA). It does not run on the Segarecomp firmware.",
+        "A frame that cannot be matched with the level data shows no level scenery beside the picture. Some background lines beside the picture are approximate.",
+        "16:9 at most.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "sonic-cd-widescreen-gameplay.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.8.0/sonic-cd-widescreen-gameplay.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
     },
     {
       "platform": "sega-cd",
