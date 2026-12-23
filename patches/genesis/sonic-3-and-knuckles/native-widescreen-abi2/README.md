@@ -12,7 +12,7 @@
 | Sources | `bps/game.bps` (the image delta of the published ABI 1 package, unchanged: the game starts and draws its objects beside the old picture too), `src/provider.c`, `src/deluxe.h` (shared by the Sonic packages, byte for byte), `src/canvas.h` (the drawn margins of the special stage, shared by Sonic 2 and Sonic 3 & Knuckles) |
 | Guest memory | reads: the game mode, the level, the scroll, the player, the counters, the Blue Spheres board, and 1,016 bytes of the cartridge (how what lies on that board is put together). **Writes only what the player chooses in the menu or on the title** |
 | Geometry claim | `aspect_max = 32:9`; scenes `level`, `demo`, `bonus-stage`, `special-stage`, `competition`, `title`, `screen` |
-| Launcher defaults | `[presentation]`: Enhanced Widescreen, side style Comfort, Dither Blending `checkerboard` |
+| Launcher defaults | `[presentation]`: Enhanced Widescreen, side style Comfort, Dither Blending `lines` (checkerboard and stripes) |
 | Recompilation map | [`maps/genesis/sonic-3-and-knuckles`](../../../../maps/genesis/sonic-3-and-knuckles/README.md): recommended, the build is several times smaller and faster |
 
 | Original image | SHA-256 | After the image delta |
@@ -61,11 +61,11 @@ The options are mod state: save states, rewind and replay carry them, and a rese
 
 ## Suggested enhancements
 
-They belong to the player (viewer, Video & Display, **Enhancements**) and need a build that has them. The package turns on **Dither Blending** (Checkerboard) through `[presentation]`; the others start off.
+They belong to the player (viewer, Video & Display, **Enhancements**) and need a build that has them. The package turns on **Dither Blending** (Checkerboard + Lines) through `[presentation]`; the others start off.
 
 | Enhancement | Suggested | What it does here |
 |---|---|---|
-| Dither Blending | Checkerboard (on by default) | dotted shadows, water and waterfalls become translucent |
+| Dither Blending | Checkerboard + Lines (on by default) | the striped waterfalls of Hydrocity, the water of Launch Base, the striped shadows of Sandopolis and the dotted skies and clouds become smooth or translucent; the waterfalls of Angel Island only in part |
 | Smooth Motion (FPS) | your display's rate | scrolling and sprites between two game frames |
 | 3D Volume | Light | the ground stands out from the parallax background |
 | Stereo 3D | off | needs coloured glasses |
@@ -76,12 +76,14 @@ They belong to the player (viewer, Video & Display, **Enhancements**) and need a
 * **Every option** was used in the running game and its result looked at.
 * 16:9 was looked at everywhere; 2:1, 21:9 and 32:9 in a sample (the first act, the Blue Spheres, the title, the last boss, the ending).
 * The Blue Spheres ran in all eight stages with random play, two of them watched to the emerald (their end was set off early).
+* **Dither Blending**: the viewer's own filter was run on frames of every act; the frames it changes most were looked at with and without it. A few solid striped surfaces (grilles, shutters) are smoothed too.
 * **On a fabricated level** (`tests/test_sonic_widescreen.py`, no game data): every word beside the picture at four ratios, the drawn margins of the special stage against plain geometry, the scenes, every row and value of the menu, the warp, the saved state, rumble and the manifest.
 
 **This is not a natural-play claim.** Not tested: a play-through from start to end, a physical display, gamepad or rumble motor, Windows and macOS.
 
 ## Limitations
 
+- With Dither Blending the viewer leaves the outermost column of the original picture unblended: in front of a wide striped waterfall a one-pixel line can show where the original picture begins or ends.
 - Objects appear by the game's own rules. The image delta widens them for 16:9; at 21:9 and 32:9 some still appear or vanish inside the wide margins.
 - Screens the game draws once and never scrolls (logos, results, the continue screen) have their plain border colour or wallpaper beside them, not new scenery.
 - The spheres, bumpers and rings beside the picture are drawn from the board, without the sparkle of a ring being taken.

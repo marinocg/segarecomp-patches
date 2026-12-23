@@ -269,7 +269,7 @@ class Game:
 
     def test_the_manifest(self):
         m = tomllib.loads((self.PROJECT / "mod.toml").read_text())
-        self.assertEqual((m["abi"]["native"], m["abi"]["minor"], m["geometry"]["aspect_max"], m["presentation"]["widescreen"]), (2, 7, "32:9", "enhanced_gameplay"))
+        self.assertEqual((m["abi"]["native"], m["abi"]["minor"], m["geometry"]["aspect_max"], m["presentation"]["widescreen"], m["presentation"]["dither_blending"]), (2, 7, "32:9", "enhanced_gameplay", "lines"))
         self.assertEqual([s["path"] for s in m["source"]], ["bps/game.bps", "src/provider.c", "src/deluxe.h"] + ([] if self.PROJECT == S1 else ["src/canvas.h"]))
         self.assertEqual("memory.read.m68k.rom" in m["capabilities"]["required"], self.PROJECT in (S1, S3K))
         self.assertFalse([x for x in m["memory"] if x["space"] == "m68k.rom" and x["access"] != "read"])

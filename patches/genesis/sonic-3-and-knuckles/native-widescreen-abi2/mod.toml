@@ -179,7 +179,7 @@ aspect_max = "32:9"
 [presentation]
 widescreen = "enhanced_gameplay"
 side_style = "comfort"
-dither_blending = "checkerboard"
+dither_blending = "lines"
 
 [[scene]]
 id = "level"

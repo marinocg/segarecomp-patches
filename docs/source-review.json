@@ -346,8 +346,8 @@
     },
     {
       "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev00/mod.toml",
-      "sha256": "5d9bd7783b4e3f6c8fce9184ff9f55cc6d77aa1443f342c4b7daf603a5302791",
-      "size": 4027,
+      "sha256": "3424a9b123891e47bd4c9529b54041eaed245ea577758ad29385e847e5a107bb",
+      "size": 4020,
       "longest_byte_literal_run": 0,
       "class": "mod-manifest-source",
       "decision": "published",
@@ -391,8 +391,8 @@
     },
     {
       "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev01/mod.toml",
-      "sha256": "58bd27eb1f8a27be006c9706b2fe136269ddbebf94ccce4397c61c15221c26f5",
-      "size": 3995,
+      "sha256": "aaaaee07b922c751842d25d525ecd66739251a25607f1e040d617b2f8e6b51b9",
+      "size": 3988,
       "longest_byte_literal_run": 0,
       "class": "mod-manifest-source",
       "decision": "published",
