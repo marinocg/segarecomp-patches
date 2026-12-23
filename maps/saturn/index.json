@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "platform": "saturn",
+  "maps": [
+    {
+      "game": "cotton-2",
+      "title": "Magical Night Dreams: Cotton 2",
+      "disc_sha256": "95607e2e2572af7bb62480f017f52be9623e39a2a33f26d14d3fa0e242d0bf7a",
+      "firmware_sha256": "ae4058627bb5db9be6d8d83c6be95a4aa981acc8a89042e517e73317886c8bc2",
+      "map_sha256": "55523946d35864f6ad762d9dfd777d68bdc3d1085f7df6e3fa56d145428444e5",
+      "size": 289369,
+      "path": "maps/saturn/cotton-2/bios-1.00-j.map.json"
+    }
+  ]
+}

@@ -154,7 +154,7 @@ def check_mod_facts(root, pt, errs):
             if any(want.get(k) not in (None, p.get(k)) for k in ("package_identity", "package_sha256")): errs.append(f"{n}: package.json disagrees with tests/package.json (one source of the pin must win: update both from `prepare_release.py pin`)")
 
 
-def check_recompilation_maps(root, errs):   # RECOMP-MAP-SHARED(#45): every console; scripts/build_maps.py and its hook go when the Saturn maps are rebased
+def check_recompilation_maps(root, errs):   # every console
     import recomp_maps
     errs.extend(recomp_maps.problems(root))
 
