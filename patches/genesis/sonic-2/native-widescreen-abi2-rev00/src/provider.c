@@ -1,472 +1,421 @@
-/*
- * Sonic the Hedgehog 2 (Genesis) native widescreen provider for the schema 3 / native ABI 2 SDK (segarecomp_mod_genesis.h, minor 2): the port of the ABI 1 provider of
- * patches/genesis/sonic-2/native-widescreen with the SAME game knowledge, constants and verification logic (SEG-152-T010, ADR 0320). One source serves both supported images (World REV00 and JUE REV01;
- * the identity is enforced by the package: each revision is its own project and package, as in ABI 1).
- *
- * What changes is only how the answers are delivered: the per-cell scenery callback becomes bounded scenery WINDOWS built from the exact-frame view plus the per-row generic mask for the lines the ABI 1 provider
- * answered from the VDP's own plane, the HUD overlay becomes one RGBA bitmap, and a frame the provider does not serve is refused with the ABI 1 diagnostic reason (a refusal, never a fault).
- * The state map was derived independently for this image (it is NOT the Sonic 1 map).
- */
-#include <segarecomp_mod_genesis.h>
+/* Sonic the Hedgehog 2 (Genesis, World), widescreen: every act, the split screen, the special stage, the title, the demos, the menus and the ending beside the picture, the relocated HUD, a pause menu, rumble and a
+ * stage select. The exact image is in mod.toml. The scenery is rebuilt every frame from the level the running game holds in work RAM: no map, tile or table is stored here. */
+#include "src/deluxe.h"
+#include "src/canvas.h"
 
-/* Work-RAM map (offsets into the 64 KiB work RAM) */
-#define S2_CHUNKS 0x0000U      /* chunk table: 256 chunks of 0x80 bytes = 8x8 block words (16x16 px blocks), a chunk covers 128x128 px; chunk 0 is an ordinary chunk (NOT empty, unlike Sonic 1) */
-#define S2_CHUNK_BYTES 0x80U
-#define S2_LAYOUT 0x8000U      /* level layout: 16 interleaved row pairs of 0x100 bytes: foreground row r at +r*0x100, background row r at +r*0x100+0x80; one byte = chunk index (all 8 bits) */
-#define S2_LAYOUT_ROWS 16U
-#define S2_LAYOUT_COLS 128U
-#define S2_BLOCKS 0x9000U      /* block table: 8 bytes (4 name-table words: TL TR BL BR) per 16x16 block, indexed by the low 10 bits of a chunk word */
-#define S2_BLOCK_MASK 0x3FFU
-#define S2_GAMEMODE 0xF600U    /* byte: 0x0C = running level */
-#define S2_ZONE 0xFE10U        /* bytes: zone, act (zone 0 = Emerald Hill) */
-#define S2_CAMX 0xEE00U        /* words: foreground camera x, y (world pixels) */
-#define S2_CAMY 0xEE04U
-#define S2_VSCROLL_FG 0xF616U  /* words: the vertical scroll the game hands to the VDP at VBlank (foreground, background), unwrapped: the camera plus any screen shake. The background's x scroll is the unwrapped per-line value in the scroll buffer */
-#define S2_VSCROLL_BG 0xF618U
-#define S2_HSCROLL 0xE000U     /* per-line scroll buffer copied to the VDP at VBlank: 224 x (foreground word, background word), signed, NOT wrapped */
-#define S2_HSCROLL_LINES 224U
-#define S2_LEVEL_STARTED 0xF711U /* byte: non-zero once the title card is over; the game builds its HUD sprites only then */
-#define S2_TWO_PLAYER 0xFFD8U  /* word: split-screen mode (its own HUD builders, which the BPS does not touch) */
-#define S2_RINGS 0xFE20U       /* word: ring count */
-#define S2_MINUTES 0xFE23U     /* byte: timer minutes */
-#define S2_FLASH 0xFE05U       /* byte: bit 3 is the HUD flash phase */
-#define S2_EDGE 48U            /* width in pixels of the picture's left and right edge bands whose cells are judged apart from the centre (the original leaves them stale while it streams) */
-#define S2_OWN_MAX 32U         /* most lines per plane that may be answered from the VDP's own plane in one frame */
-#define S2_WORLD_W (S2_LAYOUT_COLS * 128)
-#define S2_WORLD_H (S2_LAYOUT_ROWS * 128)
+/* Work RAM. */
+#define R_CHUNKS 0x0000U      /* 256 chunks of 8 x 8 block words */
+#define R_LAYOUT 0x8000U      /* 16 rows of 0x100 bytes: 0x80 foreground chunks, 0x80 background chunks */
+#define R_BLOCKS 0x9000U      /* four name words each */
+#define R_PLAYER 0xB000U
+#define R_SHIELD_OBJECT 0xD180U
+#define R_STARS 0xD200U
+#define R_HSCROLL 0xE000U     /* the unwrapped scroll of each line: foreground, background */
+#define R_CAMX 0xEE00U
+#define R_CAMY 0xEE04U
+#define R_CAM2X 0xEE20U       /* the second player's */
+#define R_CAM2Y 0xEE24U
+#define R_MODE 0xF600U
+#define R_VSCROLL_BG 0xF618U
+#define R_PAUSE 0xF63AU
+#define R_STARTED 0xF711U     /* the title card is over */
+#define R_SPEEDS 0xF760U
+#define R_BOSS_MUSIC 0xF7AAU
+#define R_RESTART 0xFE02U
+#define R_FLASH 0xFE05U
+#define R_ZONE 0xFE10U
+#define R_ACT 0xFE11U
+#define R_LIVES 0xFE12U
+#define R_SUPER 0xFE19U
+#define R_LIVES_DIRTY 0xFE1CU
+#define R_RINGS_DIRTY 0xFE1DU
+#define R_RINGS 0xFE20U
+#define R_TIME 0xFE22U
+#define R_LAMP 0xFE30U
+#define R_SPEEDS_TAILS 0xFEC0U
+#define R_WHO 0xFF70U         /* 2: Tails alone */
+#define R_TITLE_ROW 0xFF86U
+#define R_EMERALDS 0xFFB1U
+#define R_SELECT_ON 0xFFD0U
+#define R_TWO_PLAYERS 0xFFD8U
+#define R_SOUND 0xFFE0U
+#define R_SOUND2 0xFFE4U
+#define R_TITLE_SETTLED 0xB06FU
+#define R_TITLE_OBJECT 0xB040U   /* 0x0E once the title's own picture is up */
 
-#define HUD_X0 16U
-#define HUD_W 96U     /* picture columns 16..111 */
-#define HUD_H 216U    /* picture rows 0..215 (the lives row ends at 215) */
-#define HUD_PAD 8U    /* transparent left margin of the overlay (one letter): keeps the HUD off the very edge of the screen when it is drawn beside the picture; the in-picture position is unchanged */
-#define HUD_OW (HUD_W + HUD_PAD)
+#define P_YVEL 0x12U          /* of the player's object */
+#define P_STATUS 0x22U
+#define P_ROUTINE 0x24U
+#define P_POWERS 0x2BU        /* bit 0 shield, 1 invincible, 2 speed shoes */
+#define P_SPIN 0x39U
+#define P_CHARGE 0x3AU
 
+enum { MODE_SEGA = 0x00, MODE_TITLE = 0x04, MODE_DEMO = 0x08, MODE_LEVEL = 0x0C, MODE_SPECIAL = 0x10, MODE_CONTINUE = 0x14, MODE_ENDING = 0x20 };
 
-#define REASON_OK 0U
-#define REASON_UNSUPPORTED_SCENE SEGA_GEN_REASON_UNSUPPORTED_SCENE
-#define REASON_BAD_STATE SEGA_GEN_REASON_BAD_STATE
-#define REASON_BAD_SCROLL SEGA_GEN_REASON_BAD_SCROLL
-#define REASON_MISMATCH SEGA_GEN_REASON_MISMATCH
-#define MAX_COLS 128U
-#define MAX_WIN_ROWS 32U
-#define SPAN_MAX 256
-#define RENDER_LAG 1U   /* the exact-frame render of produced frame N receives the RAM of the end of guest frame N - 1 */
+/* ============================================================================================================ the menu */
+enum { M_RESUME, M_HUD, M_RUMBLE, M_MONITOR, M_LIVES, M_INVINCIBLE, M_WARP, ROWS };
+static const char *const k_hud_names[] = {"WIDE", "CLASSIC", "OFF"};
+enum { G_SHIELD, G_SHOES, G_STARS, G_RINGS, G_LIFE, G_EMERALDS, G_SUPER };
+static const char *const k_monitor_names[] = {"SHIELD", "SPEED SHOES", "STARS", "50 RINGS", "1 UP", "7 EMERALDS", "SUPER SONIC"};
+/* The acts in the order they are played, then the special stage. */
+#define WARPS 21U
+static const char *const k_warp_names[WARPS] = {"EMERALD HILL 1", "EMERALD HILL 2", "CHEMICAL PLANT 1", "CHEMICAL PLANT 2", "AQUATIC RUIN 1", "AQUATIC RUIN 2", "CASINO NIGHT 1", "CASINO NIGHT 2", "HILL TOP 1", "HILL TOP 2", "MYSTIC CAVE 1",
+                                                "MYSTIC CAVE 2", "OIL OCEAN 1", "OIL OCEAN 2", "METROPOLIS 1", "METROPOLIS 2", "METROPOLIS 3", "SKY CHASE", "WING FORTRESS", "DEATH EGG", "SPECIAL STAGE"};
+static const uint16_t k_warp_act[WARPS] = {0x000U, 0x001U, 0xD00U, 0xD01U, 0xF00U, 0xF01U, 0xC00U, 0xC01U, 0x700U, 0x701U, 0xB00U, 0xB01U, 0xA00U, 0xA01U, 0x400U, 0x401U, 0x500U, 0x1000U, 0x600U, 0xE00U, 0xFFFFU};
+static const Row k_rows[ROWS] = {{"RESUME", ROW_RESUME, 0U, 0U, NULL},          {"HUD", ROW_CHOICE, 3U, 0U, k_hud_names},   {"RUMBLE", ROW_TOGGLE, 0U, 1U, NULL},         {"MONITOR", ROW_ACTION, 7U, 0U, k_monitor_names},
+                                 {"INFINITE LIVES", ROW_TOGGLE, 0U, 0U, NULL},  {"INVINCIBLE", ROW_TOGGLE, 0U, 0U, NULL},   {"WARP TO", ROW_LEAVE, WARPS, 0U, k_warp_names}};
+static const Theme k_theme = {"SONIC 2", 0x182878FFU, 0x3878D8FFU, 0xF8C020FFU, 0x301860FFU, 0xE87820FFU, 0xA04010FFU, 0xFFE040FFU, 0xA01828FFU, 0xFFFFFFFFU, 0xFFF060FFU, 0xD8E8FFFFU};
 
-/* The background layout is toroidal (positions outside it wrap); the foreground outside the level is blank. How many pixels the background repeats is zone-specific: Emerald Hill, Hill Top, Oil Ocean and
- * Death Egg draw their background from the first four chunk columns only (verified against the VDP in every sampled frame: any wider period disagrees), every other zone from the whole 128-column layout. */
-static int wrap_to(int v, int size) { const int m = v % size; return m < 0 ? m + size : m; }
+enum { S_INVINCIBLE_ON };   /* st.game: the invincible bit was written */
+static const uint32_t k_game_max[GAME_WORDS] = {1U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 
-/* Metropolis (zone ids 4 and 5) is a vertically wrapping level: the camera runs above the top and below the bottom of the layout and the foreground wraps too (verified against the VDP). Every other zone is blank outside the level. */
-static int fg_wraps_vertically(unsigned zone) { return zone == 4U || zone == 5U; }
+static uint32_t mode_of(const SegaModHost *h) { return get(h, R_MODE, 1U); }
+static uint32_t in_play(const SegaModHost *h) { return mode_of(h) == MODE_LEVEL && get(h, R_TWO_PLAYERS, 2U) == 0U ? 1U : 0U; }
+static uint32_t paused(const SegaModHost *h) { return get(h, R_PAUSE, 2U) != 0U ? 1U : 0U; }
+static uint32_t title_waits(const SegaModHost *h) { return mode_of(h) == MODE_TITLE && get(h, R_TITLE_SETTLED, 1U) != 0U ? 1U : 0U; }
 
-/* Hill Top is the one zone whose background wraps per layout row: its first two chunk rows (the sky and mountains, world y < 256) repeat every four chunks, the lower rows (the lava / cave band the camera reaches
- * near the bottom of the act) use the whole layout (verified row by row against the VDP in sampled frames of both acts). */
-static int bg_period_at(unsigned zone, int wy) {
-  if (zone == 7U) return wy < 256 ? 512 : (int)S2_WORLD_W;
-  return (zone == 0U || zone == 10U || zone == 14U) ? 512 : (int)S2_WORLD_W;
+static void give(const SegaModHost *h, uint32_t what) {
+  const uint32_t powers = get(h, R_PLAYER + P_POWERS, 1U), super = get(h, R_SUPER, 1U);
+  uint32_t v;
+  if (get(h, R_PLAYER + P_ROUTINE, 1U) >= 6U) return;   /* too late */
+  if ((what == G_SHIELD || what == G_STARS) && super != 0U) return;
+  if (what == G_SHIELD) { (void)wr(h, R_PLAYER + P_POWERS, 1U, powers | 1U); (void)wr(h, R_SHIELD_OBJECT, 1U, 0x38U); (void)wr(h, R_SHIELD_OBJECT + 0x3EU, 2U, R_PLAYER); (void)wr(h, R_SOUND, 1U, 0xAFU); }
+  else if (what == G_SHOES) {
+    const uint32_t at = get(h, R_WHO, 2U) == 2U ? R_SPEEDS_TAILS : R_SPEEDS;
+    if ((get(h, R_PLAYER + P_STATUS, 1U) & 0x40U) != 0U || super != 0U) return;   /* not under water */
+    (void)wr(h, R_PLAYER + P_POWERS, 1U, powers | 4U); (void)wr(h, R_PLAYER + 0x34U, 2U, 0x4B0U); (void)wr(h, at, 2U, 0xC00U); (void)wr(h, at + 2U, 2U, 0x18U); (void)wr(h, at + 4U, 2U, 0x80U); (void)wr(h, R_SOUND, 1U, 0xFBU);
+  } else if (what == G_STARS) {
+    (void)wr(h, R_PLAYER + P_POWERS, 1U, powers | 2U); (void)wr(h, R_PLAYER + 0x32U, 2U, 0x4B0U); (void)wr(h, R_STARS, 1U, 0x35U); (void)wr(h, R_STARS + 0x3EU, 2U, R_PLAYER);
+    if (get(h, R_BOSS_MUSIC, 1U) == 0U) (void)wr(h, R_SOUND, 1U, 0x97U);
+  } else if (what == G_RINGS) { v = get(h, R_RINGS, 2U) + 50U; (void)wr(h, R_RINGS, 2U, v > 999U ? 999U : v); (void)wr(h, R_RINGS_DIRTY, 1U, 1U); (void)wr(h, R_SOUND, 1U, 0xB5U); }
+  else if (what == G_LIFE) { v = get(h, R_LIVES, 1U); if (v < 99U) { (void)wr(h, R_LIVES, 1U, v + 1U); (void)wr(h, R_LIVES_DIRTY, 1U, 1U); (void)wr(h, R_SOUND, 1U, 0x98U); } }
+  else { for (v = 0U; v < 7U; ++v) (void)wr(h, R_EMERALDS + 1U + v, 1U, 1U); (void)wr(h, R_EMERALDS, 1U, 7U); (void)wr(h, R_SOUND, 1U, 0x9DU);
+    if (what == G_SUPER && get(h, R_RINGS, 2U) < 50U) { (void)wr(h, R_RINGS, 2U, 50U); (void)wr(h, R_RINGS_DIRTY, 1U, 1U); }   /* the next jump, held to its top, does the rest */
+  }
+  st.done |= 1U << M_MONITOR;
 }
 
-static unsigned u16(const uint8_t *r, unsigned a) { return ((unsigned)r[a & 0xFFFFU] << 8) | r[(a + 1U) & 0xFFFFU]; }
-
-/* Name-table word of the 8x8 cell containing world pixel (wx, wy) of layout `plane` (0 foreground, 1 background). Every address is bounded by construction (< 0x10000). */
-static unsigned world_cell(const uint8_t *ram, unsigned plane, unsigned wx, unsigned wy) {
-  const unsigned chunk = ram[S2_LAYOUT + (wy >> 7) * 0x100U + plane * 0x80U + (wx >> 7)];
-  unsigned bw, block, fx, fy, col, row, word;
-  bw = u16(ram, S2_CHUNKS + chunk * S2_CHUNK_BYTES + ((((wy & 127U) >> 4) * 8U) + ((wx & 127U) >> 4)) * 2U);
-  block = bw & S2_BLOCK_MASK;
-  fx = (bw >> 10) & 1U;
-  fy = (bw >> 11) & 1U;
-  col = ((wx & 15U) >> 3) ^ fx;
-  row = ((wy & 15U) >> 3) ^ fy;
-  word = u16(ram, S2_BLOCKS + block * 8U + (row * 2U + col) * 2U);
-  return word ^ (fx ? 0x0800U : 0U) ^ (fy ? 0x1000U : 0U);
+static void warp(const SegaModHost *h, uint32_t to) {
+  (void)wr(h, R_LAMP, 1U, 0U);
+  if (k_warp_act[to] == 0xFFFFU) { (void)wr(h, R_MODE, 1U, MODE_SPECIAL); return; }   /* the act's own loop sees another mode and leaves */
+  (void)wr(h, R_ZONE, 2U, k_warp_act[to]); (void)wr(h, R_RESTART, 2U, 1U);
 }
 
-
-#define HUD_X0 16U
-#define HUD_W 96U     /* picture columns 16..111 */
-#define HUD_H 216U    /* picture rows 0..215 (the lives row ends at 215) */
-#define HUD_PAD 8U    /* transparent left margin of the overlay (one letter): keeps the HUD off the very edge of the screen when it is drawn beside the picture; the in-picture position is unchanged */
-#define HUD_OW (HUD_W + HUD_PAD)
-
-typedef struct Sonic2Frame {
-  unsigned accepted;
-  int camy;
-  int bgy;
-  int fg_wrap_y;                  /* 1: the foreground layout wraps vertically (Metropolis) */
-  unsigned zone;                  /* the zone id the frame was verified for */
-  int off_fg[S2_HSCROLL_LINES];   /* world x of screen column 0 per output line (the game's own unwrapped foreground scroll) */
-  int off_bg[S2_HSCROLL_LINES];   /* the same for the background (its own parallax per line) */
-  int hs[2][S2_HSCROLL_LINES];    /* the horizontal scroll the VDP applies to each line of each plane, as the host reads it */
-  int vs[2][S2_HSCROLL_LINES];    /* the vertical scroll of each plane, as the host reads it */
-  unsigned height;                /* valid output lines */
-  uint8_t own_plane[S2_HSCROLL_LINES][2];   /* 1: this line of this plane is answered by the VDP's own plane (identity check, see scenery_check) */
-  uint8_t own[S2_HSCROLL_LINES];  /* 1: the game scrolls this line differently from the camera (the last two lines carry scroll 0): answered by the VDP's own plane, not the world */
-  unsigned hud_frame;             /* HUD: the game's label-frame selection (bit 0: RINGS label red, bit 1: TIME label red) */
-} Sonic2Frame;
-
-static Sonic2Frame g_frame;
-static uint16_t g_words[2][2][MAX_COLS * MAX_WIN_ROWS];   /* [plane][window] */
-static int32_t g_cell[MAX_WIN_ROWS][SPAN_MAX];            /* the answer of a plane cell as the lines that ask it want it, or -1 while no line asked */
-static uint8_t g_hud_rgba[HUD_OW * HUD_H * 4U];
-
-static int floor_div(int a, int b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
-
-/* Zone ids (the game's internal numbering) and acts the provider is verified for: the single-player campaign. Every frame is additionally identity-checked against the VDP, so membership alone never
- * accepts anything. 0 Emerald Hill, 4 Metropolis (acts 1-2), 5 Metropolis act 3, 6 Wing Fortress, 7 Hill Top, 10 Oil Ocean, 11 Mystic Cave, 12 Casino Night, 13 Chemical Plant, 14 Death Egg, 15 Aquatic
- * Ruin, 16 Sky Chase. */
-static int scenery_scope(unsigned zone, unsigned act) {
-  switch (zone) {
-    case 0U: case 4U: case 7U: case 10U: case 11U: case 12U: case 13U: case 15U: return act <= 1U;
-    case 5U: case 6U: case 14U: case 16U: return act == 0U;
-    default: return 0;
-  }
-}
-
-static unsigned scenery_check(Sonic2Frame *f, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const uint8_t *ram) {
-  unsigned fg_total = 0U, fg_bad = 0U, bg_total = 0U, bg_bad = 0U, own_lines[2] = {0U, 0U}, edge_total = 0U, edge_bad = 0U;
-  if (!scenery_scope(ram[S2_ZONE], ram[S2_ZONE + 1U])) return REASON_UNSUPPORTED_SCENE;
-  f->camy = (int16_t)u16(ram, S2_VSCROLL_FG);
-  if (v->height > S2_HSCROLL_LINES || u16(ram, S2_CAMX) >= S2_WORLD_W || (f->camy >= (int)S2_WORLD_H && !fg_wraps_vertically(ram[S2_ZONE]))) return REASON_BAD_STATE;
-  if (v->width != 320U) return REASON_BAD_STATE;
-  f->bgy = (int16_t)u16(ram, S2_VSCROLL_BG);
-  f->zone = ram[S2_ZONE];
-  f->fg_wrap_y = fg_wraps_vertically(ram[S2_ZONE]);
-  /* The display must be the verified configuration (64x32 planes, per-line horizontal scroll, full-screen vertical scroll, 320 wide, no interlace) and the scroll the VDP applies (copied from the
-   * game's buffer at the previous VBlank) must equal the game's own unwrapped values line by line: then RAM and VDP describe the same frame. */
-  for (unsigned l = 0U; l < v->height; ++l) {
-    const SegaGenesisFrameLine *line = &v->lines[l];
-    int32_t ha = 0, hb = 0, va = 0, vb = 0;
-    const int ram_a = (int16_t)u16(ram, S2_HSCROLL + l * 4U), ram_b = (int16_t)u16(ram, S2_HSCROLL + l * 4U + 2U);
-    if ((line->registers[16] & 0x33U) != 0x01U || (line->registers[11] & 7U) != 3U || (line->registers[12] & 0x87U) != 0x81U || line->registers[17] != 0U || line->registers[18] != 0U ||
-        vdp->vscroll_is_per_column(line->registers))
-      return REASON_BAD_SCROLL;
-    if (vdp->read_hscroll(v->vram, line->registers, 0U, l, &ha) != 0 || vdp->read_hscroll(v->vram, line->registers, 1U, l, &hb) != 0 ||
-        vdp->read_vscroll(line->vsram, line->registers, 0U, 0U, &va) != 0 || vdp->read_vscroll(line->vsram, line->registers, 1U, 0U, &vb) != 0)
-      return REASON_BAD_SCROLL;
-    if ((((int)ha - ram_a) & 0x3FF) != 0 || (((int)hb - ram_b) & 0x3FF) != 0 || (((int)va - f->camy) & 0x3FF) != 0 || (((int)vb - f->bgy) & 0x3FF) != 0) return REASON_BAD_SCROLL;
-    f->off_fg[l] = -ram_a;
-    f->off_bg[l] = -ram_b;
-    f->hs[0][l] = (int)ha;
-    f->hs[1][l] = (int)hb;
-    f->vs[0][l] = (int)va;
-    f->vs[1][l] = (int)vb;
-  }
-  /* The game's buffer holds the camera scroll on every line except the last two, which carry 0 (verified in the live game). Those lines are not world-scrolled: they are answered by the VDP's own
-   * plane (never claimed as reconstruction beyond what the VDP shows). Any other disagreement between lines is not the verified configuration. */
-  for (unsigned l = 0U; l < v->height; ++l) {
-    if (f->off_fg[l] == f->off_fg[0]) continue;
-    if (l + 2U >= v->height && f->off_fg[l] == 0) { f->own[l] = 1U; continue; }
-    return REASON_BAD_SCROLL;
-  }
-  f->height = v->height;
-  /* Frame identity: the provider's own cells for the part of the world the picture shows must agree with what the VDP name tables hold there. A gross disagreement (a fade, a transition, another
-   * level than the state claims) declines the frame; it is never half-served. A single line of one plane that the game itself leaves unlike the world (the VDP shows blanks above a background the layout
-   * says is there, for instance) is answered by the VDP's own plane for that line and plane - what the unextended game shows - and never claimed as reconstruction; at most OWN_MAX such lines
-   * per plane are tolerated in one frame. */
-  for (unsigned l = 0U; l < v->height; ++l) {
-    const SegaGenesisFrameLine *line = &v->lines[l];
-    int32_t hs[2] = {0, 0}, vs[2] = {0, 0};
-    (void)vdp->read_hscroll(v->vram, line->registers, 0U, l, &hs[0]);
-    (void)vdp->read_hscroll(v->vram, line->registers, 1U, l, &hs[1]);
-    (void)vdp->read_vscroll(line->vsram, line->registers, 0U, 0U, &vs[0]);
-    (void)vdp->read_vscroll(line->vsram, line->registers, 1U, 0U, &vs[1]);
-    if (f->own[l] != 0U) continue;
-    for (unsigned plane = 0U; plane < 2U; ++plane) {
-      const unsigned base = plane == 0U ? (unsigned)(line->registers[2] & 0x38U) << 10 : (unsigned)(line->registers[4] & 7U) << 13;
-      unsigned total = 0U, bad = 0U;
-      for (int x = 0; x < (int)v->width; x += 8) {
-        const int edge = x < (int)S2_EDGE || x >= (int)v->width - (int)S2_EDGE;
-        int wx = x + (plane == 0U ? f->off_fg[l] : f->off_bg[l]);
-        int wy = (int)l + (plane == 0U ? f->camy : f->bgy);
-        const unsigned px = (unsigned)(x - (int)hs[plane]) & 511U, py = (unsigned)((int)l + (int)vs[plane]) & 255U;
-        const unsigned a = base + ((py >> 3) * 64U + (px >> 3)) * 2U;
-        const unsigned vw = ((unsigned)v->vram[a & 0xFFFFU] << 8) | v->vram[(a + 1U) & 0xFFFFU];
-        unsigned w = 0U;
-        if (plane == 1U) { wy = wrap_to(wy, (int)S2_WORLD_H); wx = wrap_to(wx, bg_period_at(f->zone, wy)); }
-        else if (f->fg_wrap_y) wy = wrap_to(wy, (int)S2_WORLD_H);
-        if (wx >= 0 && wy >= 0 && wx < (int)S2_WORLD_W && wy < (int)S2_WORLD_H) w = world_cell(ram, plane, (unsigned)wx, (unsigned)wy);
-        if (edge) {   /* the outermost cells of the picture are the ones the game's streaming leaves stale: accounted separately */
-          ++edge_total;
-          if (w != vw && !((vw & 0x7FFU) == 0U && (w & 0x7FFU) == 0U)) ++edge_bad;
-          continue;
-        }
-        ++total;
-        if (w != vw && !((vw & 0x7FFU) == 0U && (w & 0x7FFU) == 0U)) ++bad;
-      }
-      if (bad * 10U > total) {   /* this line of this plane is not the world the layout describes: the VDP's own plane answers it */
-        f->own_plane[l][plane] = 1U;
-        if (++own_lines[plane] > S2_OWN_MAX) return REASON_MISMATCH;
-      } else if (plane == 0U) { fg_total += total; fg_bad += bad; }
-      else { bg_total += total; bg_bad += bad; }
-    }
-  }
-  if (fg_total == 0U || fg_bad * 50U > fg_total || bg_bad * 50U > bg_total || edge_bad * 2U > edge_total) return REASON_MISMATCH;
-  return REASON_OK;
-}
-
-/* The answer of the ABI 1 `scenery_word` for world pixel column `wx` (already in world coordinates, unwrapped) and plane row `wy`: the world cell the layout describes, wrapped as the zone wraps. */
-static unsigned world_answer(const uint8_t *ram, const Sonic2Frame *f, unsigned plane, int wx, int wy) {
-  if (plane == 1U) { wy = wrap_to(wy, (int)S2_WORLD_H); wx = wrap_to(wx, bg_period_at(f->zone, wy)); }
-  else if (f->fg_wrap_y) wy = wrap_to(wy, (int)S2_WORLD_H);
-  if (wx < 0 || wy < 0 || wx >= (int)S2_WORLD_W || wy >= (int)S2_WORLD_H) return 0U;   /* outside the level: no world, a blank cell */
-  return world_cell(ram, plane, (unsigned)wx, (unsigned)wy);
-}
-
-/* The scenery of one plane as bounded windows plus the per-row generic mask (the lines the ABI 1 provider answered from the VDP's own plane). The host looks a column outside the picture up at plane x = screen x - hscroll,
- * plane y = line + vscroll; the ABI 1 provider answered the same lookup with the world cell at world x = screen x + off(line). Plane cell (c, r) of line l holds the world cell at world pixel x = 8c + hscroll(l) + off(l).
- * Two lines that need DIFFERENT words for one plane cell cannot be expressed by one window word: reported (return 2) and the frame's scenery is refused honestly instead of serving wrong cells. Returns 0 on success.
- * `left_px` / `margin_px`: the planned per-side margin and the number of planned columns left of the picture (the centred baseline: left_px == margin_px). */
-static int build_plane_windows(const SegaGenesisRenderApi *r, const Sonic2Frame *f, const uint8_t *ram, unsigned plane, unsigned left_px, unsigned margin_px, uint8_t mask[28], unsigned *any_mask) {
-  const unsigned right_px = 2U * margin_px - left_px, height = f->height;
-  const int *off = plane == 0U ? f->off_fg : f->off_bg;
-  const int camy = plane == 0U ? f->camy : f->bgy;
-  int cmin = 0, cmax = 0, rmin = 0, rmax = 0, rows, span, c, rr, have = 0;
-  unsigned l, windows;
-  int al_[S2_HSCROLL_LINES], bl_[S2_HSCROLL_LINES], ar_[S2_HSCROLL_LINES], br_[S2_HSCROLL_LINES];
-  for (l = 0U; l < 28U; ++l) mask[l] = 0U;
-  for (l = 0U; l < height; ++l) {
-    const int a = floor_div(-(int)left_px - f->hs[plane][l], 8), b = floor_div(319 + (int)right_px - f->hs[plane][l], 8), row = floor_div((int)l + f->vs[plane][l], 8);
-    if (f->own[l] != 0U || f->own_plane[l][plane] != 0U) {   /* answered by the VDP's own plane: marks the screen row, asks the windows nothing */
-      mask[l >> 3] = (uint8_t)(mask[l >> 3] | (1U << (l & 7U)));
-      *any_mask = 1U;
-      al_[l] = 1; bl_[l] = 0; ar_[l] = 1; br_[l] = 0;
-      continue;
-    }
-    al_[l] = a;   /* the host asks ONLY the off-picture pixels of a line: x = -left_px .. -1 and x = 320 .. 319 + right_px */
-    bl_[l] = floor_div(-1 - f->hs[plane][l], 8);
-    ar_[l] = floor_div(320 - f->hs[plane][l], 8);
-    br_[l] = b;
-    if (!have || a < cmin) cmin = a;
-    if (!have || b > cmax) cmax = b;
-    if (!have || row < rmin) rmin = row;
-    if (!have || row > rmax) rmax = row;
-    have = 1;
-  }
-  if (!have) return 0;   /* every line of this plane is answered by the VDP: no window */
-  rows = rmax - rmin + 1;
-  span = cmax - cmin + 1;
-  if (rows < 1 || rows > (int)MAX_WIN_ROWS || span > SPAN_MAX) return 1;
-  for (rr = 0; rr < rows; ++rr)
-    for (c = 0; c < span; ++c) g_cell[rr][c] = -1;
-  for (l = 0U; l < height; ++l) {
-    const int row = floor_div((int)l + f->vs[plane][l], 8) - rmin;
-    const int wrow = rmin + row + (camy - f->vs[plane][0]) / 8;
-    if (al_[l] > bl_[l] && ar_[l] > br_[l]) continue;
-    for (unsigned side = 0U; side < 2U; ++side)
-      for (c = side == 0U ? al_[l] : ar_[l]; c <= (side == 0U ? bl_[l] : br_[l]); ++c) {
-        int32_t *o = &g_cell[row][c - cmin];
-        const int word = (int)world_answer(ram, f, plane, c * 8 + f->hs[plane][l] + off[l], wrow * 8);
-        if (*o < 0) *o = word;
-        else if (*o != word) return 2;   /* one plane cell asked by two lines that need different words */
-      }
-  }
-  windows = span > (int)MAX_COLS ? 2U : 1U;
-  for (unsigned w = 0U; w < windows; ++w) {
-    const int c0 = (w == 0U) ? cmin : cmax - (int)MAX_COLS + 1;
-    const unsigned cols = windows == 1U ? (unsigned)span : MAX_COLS;
-    for (rr = 0; rr < rows; ++rr)
-      for (unsigned i = 0U; i < cols; ++i) {
-        const int32_t word = g_cell[rr][c0 - cmin + (int)i];
-        g_words[plane][w][(unsigned)rr * cols + i] = (uint16_t)(word < 0 ? 0 : word);   /* a cell no line asks is never read */
-      }
-    if (r->scenery_window(plane, c0, rmin, cols, (uint32_t)rows, g_words[plane][w]) != 0) return 4;
-  }
-  return 0;
-}
-
-/* ---------------------------------------------------------------------------------------------------------------- HUD */
-/* The game's own one-player HUD, relocated. The package's BPS removes the single call that queues the HUD's ten sprite pieces (counters, timers and the HUD art updates are untouched); this draws the same
- * pieces (same tiles, same palette lines, same rows) from the frame's own VRAM and CRAM, so the font, the layout (SCORE / TIME / RINGS on top, the character icon and the lives at the bottom) and the digits are
- * the original's and there is no panel behind them. Only the horizontal position differs: the host anchors the overlay at the left edge of the visible surface (or at the original place when there is no side).
- * The overlay covers the picture rows 1:1 and the picture columns from HUD_X0. Layout and palette selection were read from the game's HUD mapping frames and checked frame by frame against the unmodified game. */
-
-/* group: 1 = TIME label (red in the frame's bit 1), 2 = RINGS label and its extra cell (red in bit 0). The normal palette line is 1, the red one 0; the character icon always uses line 0. */
-typedef struct HudPiece { uint8_t x, y; uint8_t cells_w, cells_h; uint16_t tile; uint8_t group, line; } HudPiece;
-static const HudPiece k_hud_pieces[] = {
-    {16, 8, 4, 2, 0x6CAU, 0, 1}, {48, 8, 4, 2, 0x6E2U, 0, 1}, {80, 8, 4, 2, 0x6EAU, 0, 1},   /* SCORE and its digits */
-    {16, 24, 4, 2, 0x6DAU, 1, 1}, {56, 24, 4, 2, 0x6F2U, 0, 1},                              /* TIME and its digits */
-    {16, 40, 4, 2, 0x6D2U, 2, 1}, {48, 40, 1, 2, 0x6CAU, 2, 1}, {64, 40, 3, 2, 0x6FAU, 0, 1}, /* RINGS and its digits */
-    {16, 200, 2, 2, 0x7D4U, 0, 0}, {32, 200, 4, 2, 0x7D8U, 0, 1},                           /* the character icon, and the name and lives */
-};
-
-
-static void draw_hud(const Sonic2Frame *f, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
-  for (unsigned i = 0U; i < (unsigned)sizeof(g_hud_rgba); ++i) g_hud_rgba[i] = 0U;   /* fully transparent: no background */
-  for (unsigned n = 0U; n < sizeof(k_hud_pieces) / sizeof(k_hud_pieces[0]); ++n) {
-    const HudPiece *pc = &k_hud_pieces[n];
-    const unsigned pal = (pc->group == 1U && (f->hud_frame & 2U) != 0U) || (pc->group == 2U && (f->hud_frame & 1U) != 0U) ? 0U : pc->line;
-    for (unsigned cx = 0U; cx < pc->cells_w; ++cx)
-      for (unsigned cy = 0U; cy < pc->cells_h; ++cy) {
-        const unsigned tile = pc->tile + cx * pc->cells_h + cy;   /* a sprite's cells are numbered down each column */
-        for (unsigned row = 0U; row < 8U; ++row) {
-          const unsigned py = pc->y + cy * 8U + row;
-          const SegaGenesisFrameLine *line;
-          if (py >= HUD_H) continue;
-          line = &v->lines[py];
-          for (unsigned col = 0U; col < 8U; ++col) {
-            const unsigned px_ = pc->x + cx * 8U + col;
-            const uint8_t byte = v->vram[(tile * 32U + row * 4U + col / 2U) & 0xFFFFU];
-            const unsigned index = (col & 1U) == 0U ? (unsigned)(byte >> 4) : (unsigned)(byte & 0x0FU);
-            uint8_t c[3];
-            uint8_t *d;
-            if (index == 0U || px_ < HUD_X0 || px_ - HUD_X0 >= HUD_W) continue;
-            if (vdp->cram_rgb(line->cram, pal * 16U + index, c) != 0) continue;
-            d = g_hud_rgba + ((size_t)py * HUD_OW + (px_ - HUD_X0 + HUD_PAD)) * 4U;
-            d[0] = c[0]; d[1] = c[1]; d[2] = c[2]; d[3] = 255U;
-          }
-        }
-      }
-  }
-}
-
-/* ---------------------------------------------------------------------------------------------------------------- the exact-frame render */
-
-/* game modes in which the level engine runs: 0x0C a level, 0x08 an attract-mode demo (the same engine, replaying recorded input) */
-static int level_mode(const uint8_t *ram) { return ram[S2_GAMEMODE] == 0x0CU || ram[S2_GAMEMODE] == 0x08U; }
-
-/* Whether the game builds its one-player HUD this frame: a running level or demo (game mode 0x0C or 0x08; 0x8C is the level-restart fade after a death, during which the HUD is still built) after the title card, not split-screen. */
-static int hud_state(const uint8_t *ram) { return (level_mode(ram) || ram[S2_GAMEMODE] == 0x8CU) && ram[S2_LEVEL_STARTED] != 0U && u16(ram, S2_TWO_PLAYER) == 0U; }
-
-/* ---------------------------------------------------------------------------------------------------------------- cross-frame state (ADR 0320 decision 3)
- * The ABI 1 provider kept two values across frames, both written at presentation time: `g_prev_level` (the HUD is accepted only when the previous produced frame was also a level frame: the work-RAM snapshot is
- * one frame AHEAD of the sprite table on the first level frame) and `g_hud_frame` (the label-frame selection of the last frame the game really built, shown unchanged during the level-restart fade after a death).
- * Classification, with the test of the decision: clearing either before every presented frame would decline the HUD on every frame (`g_prev_level`) or lose the held label frame (`g_hud_frame`), so BOTH are ESSENTIAL
- * state, not caches. They are therefore maintained in the `frame-end` phase, which runs for every guest frame whether or not it is presented, and serialized through `state.mod`: after save/load, rewind and any
- * skipped presentation the provider accepts exactly the frames an uninterrupted run accepts. `frame-end(K)` sees the live RAM of the end of frame K, which is the work-RAM copy the exact-frame `render` of the frame
- * produced one guest frame later receives, so the record of guest frame K describes that copy exactly and the one before it (K - 1) is the "previous produced frame" of the ABI 1 rule. */
-#define RING 4U
-typedef struct Rec { uint32_t frame; uint32_t valid, hud, label; } Rec;   /* hud: the game builds its HUD in this frame; label: g_hud_frame as of this frame */
-static Rec g_ring[RING];
-
-static int rd8(const SegaModHost *h, unsigned off, unsigned *v) { uint32_t x = 0U; if (h->read == NULL || h->read(SEGA_GEN_SPACE_M68K_WORK_RAM, off, 1U, &x) != 0) return 0; *v = x; return 1; }
-static int rd16(const SegaModHost *h, unsigned off, unsigned *v) { uint32_t x = 0U; if (h->read == NULL || h->read(SEGA_GEN_SPACE_M68K_WORK_RAM, off, 2U, &x) != 0) return 0; *v = x; return 1; }
-
-static const Rec *rec_at(uint64_t frame) {
-  const Rec *r = &g_ring[(unsigned)(frame & (RING - 1U))];
-  return r->valid != 0U && r->frame == (uint32_t)frame ? r : NULL;
-}
-
-static void frame_end(const SegaModHost *h) {
-  unsigned mode, started, two, flash, rings, minutes;
-  const uint32_t k = (uint32_t)h->frame;
-  Rec *r = &g_ring[k & (RING - 1U)];
-  const Rec *prev = h->frame > 0U ? rec_at(h->frame - 1U) : NULL;
-  int cur, lvl;
-  if (!rd8(h, S2_GAMEMODE, &mode) || !rd8(h, S2_LEVEL_STARTED, &started) || !rd16(h, S2_TWO_PLAYER, &two) || !rd8(h, S2_FLASH, &flash) || !rd16(h, S2_RINGS, &rings) || !rd8(h, S2_MINUTES, &minutes)) {
-    r->valid = 0U;
+static void on_input(const SegaModHost *h) {
+  uint32_t pad = 0U, edge, out;
+  if (h->input_get(1U, &pad) != 0) return;
+  edge = pad & ~st.prev; st.prev = pad;
+  if (st.seq != 0U) {   /* A held, then Start: the game's own way in */
+    out = ++st.seq < 4U ? BTN_A : BTN_A | BTN_START;
+    if (st.seq > 7U || mode_of(h) != MODE_TITLE) { st.seq = 0U; out = 0U; }
+    st.suppress = pad;
+    (void)h->input_set(1U, out);
     return;
   }
-  lvl = mode == 0x0CU || mode == 0x08U;
-  cur = (lvl || mode == 0x8CU) && started != 0U && two == 0U;
-  r->frame = k;
-  r->valid = 1U;
-  r->hud = (uint32_t)cur;
-  r->label = prev != NULL ? prev->label : 0U;
-  if (cur && prev != NULL && prev->hud != 0U && lvl) r->label = ((flash >> 3) & 1U) != 0U ? 0U : ((rings == 0U ? 1U : 0U) | (minutes == 9U ? 2U : 0U));
+  out = menu_pad(k_rows, ROWS, M_RUMBLE, pad, edge, in_play(h));
+  if ((edge & BTN_A) != 0U && title_waits(h) != 0U) { st.seq = 1U; st.suppress = pad; out = BTN_A; }
+  if (out != pad) (void)h->input_set(1U, out);
 }
 
-static int provider_save(void *state, uint8_t *out, uint32_t cap, uint32_t *len) {
-  uint32_t i;
-  (void)state;
-  if (cap < RING * 16U) return 1;
-  for (i = 0U; i < RING; ++i) {
-    const uint32_t v[4] = {g_ring[i].frame, g_ring[i].valid, g_ring[i].hud, g_ring[i].label};
-    for (unsigned j = 0U; j < 16U; ++j) out[i * 16U + j] = (uint8_t)(v[j / 4U] >> (24U - 8U * (j % 4U)));
-  }
-  *len = RING * 16U;
-  return 0;
+static void on_post_input(const SegaModHost *h) {
+  uint32_t powers;
+  if (st.seq != 0U) { (void)wr(h, R_SELECT_ON, 1U, 1U); (void)wr(h, R_TITLE_ROW, 1U, 0U); }
+  if (in_play(h) == 0U) { st.fire = 0U; return; }
+  if (st.fire == M_MONITOR + 1U) give(h, st.opt[M_MONITOR]);
+  if (st.fire == M_WARP + 1U) warp(h, st.opt[M_WARP]);
+  st.fire = 0U;
+  powers = get(h, R_PLAYER + P_POWERS, 1U);
+  if (st.opt[M_INVINCIBLE] != 0U) { if ((powers & 2U) == 0U) (void)wr(h, R_PLAYER + P_POWERS, 1U, powers | 2U); st.game[S_INVINCIBLE_ON] = 1U; }
+  else if (st.game[S_INVINCIBLE_ON] != 0U) { if (get(h, R_PLAYER + 0x32U, 2U) == 0U && get(h, R_SUPER, 1U) == 0U) (void)wr(h, R_PLAYER + P_POWERS, 1U, powers & ~2U); st.game[S_INVINCIBLE_ON] = 0U; }
+  hold_lives(h, st.opt[M_LIVES], R_LIVES);
 }
 
-static int provider_load(void *state, const uint8_t *in, uint32_t len) {
-  Rec tmp[RING];
-  (void)state;
-  if (len != RING * 16U) return 1;
-  for (unsigned i = 0U; i < RING; ++i) {
-    uint32_t v[4];
-    for (unsigned q = 0U; q < 4U; ++q) v[q] = ((uint32_t)in[i * 16U + 4U * q] << 24U) | ((uint32_t)in[i * 16U + 4U * q + 1U] << 16U) | ((uint32_t)in[i * 16U + 4U * q + 2U] << 8U) | (uint32_t)in[i * 16U + 4U * q + 3U];
-    if (v[1] > 1U || v[2] > 1U || v[3] > 3U) return 1;
-    tmp[i].frame = v[0]; tmp[i].valid = v[1]; tmp[i].hud = v[2]; tmp[i].label = v[3];
+static uint32_t g_seen, g_seen_routine, g_seen_lives, g_seen_powers, g_seen_yvel, g_seen_act, g_seen_spin, g_seen_charge, g_seen_super;
+static void on_frame_end(const SegaModHost *h) {
+  const uint32_t play = in_play(h), pause = paused(h);
+  const uint32_t routine = get(h, R_PLAYER + P_ROUTINE, 1U), lives = get(h, R_LIVES, 1U), powers = get(h, R_PLAYER + P_POWERS, 1U), yvel = get(h, R_PLAYER + P_YVEL, 2U), act = get(h, R_ZONE, 2U);
+  const uint32_t spin = get(h, R_PLAYER + P_SPIN, 1U), charge = get(h, R_PLAYER + P_CHARGE, 2U), super = get(h, R_SUPER, 1U);
+  menu_follow(play, pause);
+  if (rumble_gate(h, st.opt[M_RUMBLE], pause) != 0U && play != 0U && g_seen != 0U && act == g_seen_act) {
+    if (routine == 6U && g_seen_routine < 6U) rumble(h, 60000U, 48000U, 420U);
+    else if (routine == 4U && g_seen_routine == 2U) rumble(h, 48000U, 36000U, 220U);
+    else if (super == 1U && g_seen_super == 0U) rumble(h, 40000U, 60000U, 600U);
+    else if (lives > g_seen_lives && routine == 2U) rumble(h, 12000U, 40000U, 260U);
+    else if ((powers & 1U) != 0U && (g_seen_powers & 1U) == 0U) rumble(h, 10000U, 24000U, 120U);
+    else if (spin == 0U && g_seen_spin == 1U && routine == 2U) rumble(h, 36000U, 20000U, 160U);
+    else if (spin == 1U && (g_seen_spin != 1U || charge > g_seen_charge)) rumble(h, 9000U, 22000U, 70U);
+    else if (routine == 2U && (int16_t)yvel <= -0xA00 && (int16_t)g_seen_yvel > -0x800) rumble(h, 26000U, 14000U, 110U);   /* a spring */
   }
-  for (unsigned i = 0U; i < RING; ++i) g_ring[i] = tmp[i];
-  return 0;
+  g_seen = play; g_seen_routine = routine; g_seen_lives = lives; g_seen_powers = powers; g_seen_yvel = yvel; g_seen_act = act; g_seen_spin = spin; g_seen_charge = charge; g_seen_super = super;
 }
 
-static void refuse(const SegaGenesisRenderApi *r, uint32_t requested, uint32_t reason) {
-  const uint32_t components = requested & (SEGA_GEN_COMPONENT_HUD | SEGA_GEN_COMPONENT_SCENERY);
-  if (components != 0U) (void)r->decline(components, reason);   /* a refusal, never a fault: the host serves the frame generically */
+/* ============================================================================================================ the level */
+static const uint8_t *g_ram;
+static int g_off[2][ROWS_MAX];     /* the world column of screen column 0 */
+static int g_wrow[2][2];           /* world cell row - plane cell row, of each screen */
+static uint8_t g_ok[2][ROWS_MAX];  /* the picture shows the level on this row */
+static unsigned g_loading;         /* a title card is up: rows without the level carry its bars */
+
+static unsigned screen_of(unsigned l) { return pl.split != 0 && l >= (unsigned)pl.split ? 1U : 0U; }
+
+/* The name word of world cell (cx, cy) of the foreground (0) or background (1) layout; -1 outside it. In the split screen a cell is as high as a block and shows the block's upper words. Metropolis goes round and round;
+ * the backgrounds of Emerald Hill, Hill Top (its sky), Oil Ocean and Death Egg use the first four chunks only. */
+static int world_cell(unsigned plane, int cx, int cy) {
+  const uint8_t *ram = g_ram;
+  const unsigned zone = ram[R_ZONE];
+  int wx = cx * 8, wy = cy * pl.tall;
+  unsigned x, y, bw, row, word;
+  if (plane == 1U || zone == 4U || zone == 5U) wy = wrap_to(wy, 2048);
+  if (plane == 1U) wx = wrap_to(wx, zone == 0U || zone == 10U || zone == 14U || (zone == 7U && wy < 256) ? 512 : 16384);
+  if (wx < 0 || wy < 0 || wx >= 16384 || wy >= 2048) return -1;
+  x = (unsigned)wx; y = (unsigned)wy;
+  bw = u16(ram, R_CHUNKS + ram[R_LAYOUT + (y >> 7) * 0x100U + plane * 0x80U + (x >> 7)] * 0x80U + ((((y & 127U) >> 4) * 8U) + ((x & 127U) >> 4)) * 2U);
+  row = pl.tall == 16 ? 0U : ((y >> 3) ^ (bw >> 11)) & 1U;
+  word = u16(ram, R_BLOCKS + (bw & 0x3FFU) * 8U + (row * 2U + (((x >> 3) ^ (bw >> 10)) & 1U)) * 2U);
+  return (int)(word ^ ((bw & 0xC00U) << 1));
+}
+static int same_cell(int w, unsigned vw) { if (w < 0) w = 0; return (unsigned)w == vw || (((unsigned)w & 0x7FFU) == 0U && (vw & 0x7FFU) == 0U); }
+static int near_alias(int v, int ref, int size) { return ref + wrap_to(v - ref + size / 2, size) - size / 2; }
+
+static int g_solid;   /* matching cells that are not blank: an empty plane matches an empty level */
+static int row_matches(unsigned p, unsigned l, int off, int wrow) {
+  const int col = floor_div(-pl.hs[p][l], 8), row = cell_row(p, l);
+  int n = 0, x;
+  for (x = 1; x < 40; x += 2) {
+    const unsigned vw = plane_word(p, l, col + x, row);
+    if (same_cell(world_cell(p, floor_div(off, 8) + x, row + wrow), vw) != 0) { ++n; if ((vw & 0x7FFU) != 0U) ++g_solid; }
+  }
+  return n;   /* of 20 */
 }
 
-static void render_frame(const SegaModHost *host) {
-  const SegaGenesisFeatures *feat = (const SegaGenesisFeatures *)host->platform_features;
-  const SegaGenesisRenderApi *r;
-  const SegaGenesisFrameView *v;
-  const SegaGenesisVdpHelpers *vdp;
-  const uint8_t *ram;
-  Sonic2Frame *f = &g_frame;
-  unsigned reason = REASON_UNSUPPORTED_SCENE, accepted = 0U, margin_px, left_px;
-  uint32_t requested;
-  const Rec *cur_rec, *prev_rec;
-  int prev_level = 0, hud_now;
-  if (feat == NULL || feat->render == NULL || feat->frame == NULL || feat->vdp == NULL || feat->size < sizeof(SegaGenesisFeatures)) return;
-  r = feat->render;
-  v = feat->frame;
-  vdp = feat->vdp;
-  ram = v->work_ram;
-  requested = v->requested;
-  for (unsigned i = 0U; i < (unsigned)sizeof(*f); ++i) ((uint8_t *)f)[i] = 0U;
-  if (ram == NULL || v->lines == NULL || v->vram == NULL || v->height == 0U || v->height > 448U || v->line_count < v->height) { refuse(r, requested, REASON_BAD_STATE); return; }
-  hud_now = hud_state(ram);
-  cur_rec = host->frame >= RENDER_LAG ? rec_at(host->frame - RENDER_LAG) : NULL;       /* the record of the guest frame whose end-of-frame RAM is this view's copy */
-  prev_rec = host->frame >= RENDER_LAG + 1U ? rec_at(host->frame - RENDER_LAG - 1U) : NULL;
-  prev_level = prev_rec != NULL && prev_rec->hud != 0U;
-  /* verified scope: a running level or attract-mode demo. The title card/start sequence, menus, bonus and special stages, split-screen play and every other screen are declined (the HUD alone may still be served). */
-  if (!hud_state(ram) && !level_mode(ram)) { refuse(r, requested, REASON_UNSUPPORTED_SCENE); return; }
-  margin_px = v->side != 0U ? v->side : 64U;   /* the baseline keeps the picture centred (left_px == margin_px) and declares no placement */
-  left_px = margin_px;
-  if ((requested & SEGA_GEN_COMPONENT_HUD) != 0U && prev_level && hud_now && v->height == 224U) {
-    const unsigned flash = (ram[S2_FLASH] >> 3) & 1U;
-    f->hud_frame = cur_rec != NULL ? cur_rec->label : (level_mode(ram) ? (flash ? 0U : ((u16(ram, S2_RINGS) == 0U ? 1U : 0U) | (ram[S2_MINUTES] == 9U ? 2U : 0U))) : 0U);
-    accepted |= SEGA_GEN_COMPONENT_HUD;
-  }
-  if ((requested & SEGA_GEN_COMPONENT_SCENERY) != 0U && level_mode(ram) && u16(ram, S2_TWO_PLAYER) == 0U) {
-    reason = scenery_check(f, v, vdp, ram);
-    if (reason == REASON_OK) accepted |= SEGA_GEN_COMPONENT_SCENERY;
-  }
-  if (accepted == 0U) { refuse(r, requested, reason); return; }
-  (void)r->scene("level", 5U);
-  if ((accepted & SEGA_GEN_COMPONENT_SCENERY) != 0U) {
-    uint8_t mask[2][28];
-    unsigned any[2] = {0U, 0U};
-    int e0 = build_plane_windows(r, f, ram, 0U, left_px, margin_px, mask[0], &any[0]), e1 = build_plane_windows(r, f, ram, 1U, left_px, margin_px, mask[1], &any[1]);
-    if (e0 != 0 || e1 != 0) {
-      (void)r->decline(SEGA_GEN_COMPONENT_SCENERY, REASON_BAD_STATE);   /* the windows cannot express this frame's answers: never served half-way */
-    } else {
-      for (unsigned p = 0U; p < 2U; ++p) if (any[p] != 0U) (void)r->scenery_generic_rows(p, mask[p], 224U, 28U);
+/* Works out where in the level each row of plane `p` lies. The game's own scroll buffer says it in full (the VDP keeps it modulo the plane); rows whose cells are not the level's are marked. Returns the percentage
+ * of the picture that agrees. */
+static int world_plane(unsigned p) {
+  const int wide = (int)pl.cols * 8, high = (int)pl.rows * pl.tall;
+  int total = 0, good = 0, solid = 0, row0 = 1 << 20, col0 = 0;
+  unsigned l, s;
+  for (s = 0U; s < (pl.split != 0 ? 2U : 1U); ++s) {
+    const unsigned from = s != 0U ? (unsigned)pl.split : 0U, to = s == 0U && pl.split != 0 ? (unsigned)pl.split : (unsigned)pl.height;
+    const int ref = p == 1U ? (int)(int16_t)u16(g_ram, R_VSCROLL_BG) : s == 0U ? (int)(int16_t)u16(g_ram, R_CAMY) : (int)(int16_t)u16(g_ram, R_CAM2Y) - (int)from;
+    int k, best = -1;
+    for (k = 0; k < (p == 1U ? 9 : 1); ++k) {   /* a background's height is only known modulo the plane: the picture decides */
+      const int wrow = floor_div(near_alias(pl.vs[p][from], ref, high) + high * ((k & 1) != 0 ? (k + 1) / 2 : -(k / 2)) - pl.vs[p][from], pl.tall);
+      int n = 0, most = 0;
+      for (l = from + 4U; l < to; l += 24U, most += 20) n += row_matches(p, l, near_alias(-pl.hs[p][l], -(int)(int16_t)u16(g_ram, R_HSCROLL + (pl.tall == 16 ? l / 2U : l) * 4U + p * 2U), wide), wrow);
+      if (n > best) { best = n; g_wrow[p][s] = wrow; }
+      if (n * 10 >= most * 9) break;
     }
   }
-  if ((accepted & SEGA_GEN_COMPONENT_HUD) != 0U) {
-    draw_hud(f, v, vdp);
-    (void)r->overlay_fallback(HUD_X0 - HUD_PAD, 0U);
-    (void)r->overlay_bitmap(0, 0, HUD_OW, HUD_H, g_hud_rgba, HUD_OW * 4U);
+  for (l = 0U; l < (unsigned)pl.height; ++l) {
+    const int hs = pl.hs[p][l], row = cell_row(p, l), col = floor_div(-hs, 8), off = near_alias(-hs, -(int)(int16_t)u16(g_ram, R_HSCROLL + (pl.tall == 16 ? l / 2U : l) * 4U + p * 2U), wide);
+    int n;
+    g_off[p][l] = off;
+    if (l != 0U && row == row0 && col == col0 && floor_div(off, 8) == floor_div(g_off[p][l - 1U], 8) && (int)l != pl.split) { g_ok[p][l] = g_ok[p][l - 1U]; continue; }
+    row0 = row; col0 = col;
+    g_solid = 0;
+    n = row_matches(p, l, off, g_wrow[p][screen_of(l)]);
+    solid += g_solid;
+    g_ok[p][l] = n >= 11 ? 1U : 0U;
+    good += n; total += 20;
+  }
+  return total == 0 || solid * 10 < total ? 0 : good * 100 / total;
+}
+static int world_key(unsigned p, unsigned l) { return g_ok[p][l] != 0U ? (pl.hs[p][l] + g_off[p][l]) / 8 : 0x10000 + pl.hs[p][l]; }
+static int world_serve(unsigned p, unsigned l) { return g_ok[p][l] != 0U || g_loading != 0U ? 1 : 0; }
+static unsigned world_word(unsigned p, unsigned l, int c) {
+  int w;
+  if (g_ok[p][l] == 0U) { g_fill = FILL_EDGE; return fill_word(p, l, c); }
+  w = world_cell(p, c + world_key(p, l), cell_row(p, l) + g_wrow[p][screen_of(l)]);
+  return w >= 0 ? (unsigned)w : 0U;
+}
+static const Source k_world = {world_serve, world_key, world_word};
+
+/* The camera's last place in each act: the picture's place in the view depends on nothing else, so that a boss that locks the screen does not move it. 0 = centred (Wing Fortress and Sky Chase begin and end in the sky). */
+static const uint16_t k_range[17][2] = {{0x29A0, 0x2940}, {0, 0}, {0, 0}, {0, 0}, {0x2280, 0x1E80}, {0x2A80, 0}, {0, 0}, {0x2800, 0x3280}, {0, 0}, {0, 0}, {0x2F80, 0x2D00}, {0x2380, 0x2400}, {0x27A0, 0x2A80}, {0x2780, 0x2A80}, {0xDC0, 0},
+                                        {0x28C0, 0x2B40}, {0, 0}};
+
+/* ============================================================================================================ the half-pipe */
+/* The picture of the half-pipe continued: every colour boundary that crosses the picture's edge goes on in its own direction. g_edge holds the EDGE_IN columns next to the edge, column 0 at the edge itself. */
+#define EDGE_IN 72
+#define EDGE_MARKS 40
+#define HOOP_WIDTH 110
+enum { PIPE_SKY = 0, PIPE_WALL = 49, PIPE_RIM = 50, PIPE_POST = 52, PIPE_POST_LIT = 53, PIPE_FAR = 54, PIPE_RAIL = 55 };   /* the colours of the track's art */
+typedef struct Mark { int32_t y, slope, bend; uint8_t above, below; } Mark;   /* 1/256 pixel, per column outwards */
+static uint8_t g_edge[LINES][EDGE_IN];
+static Mark g_mark[EDGE_MARKS];
+static Mark g_outer, g_low;   /* the outer side of a near hoop (bend 0: none), the rim's lower side */
+static int g_hoop_w, g_hoop_from, g_hoop_to;   /* a hoop cut by the edge: its outer side ends that many columns outside, between these rows */
+static int edge_crossing(int x, int y, unsigned a, unsigned b) { return y > 0 && y < (int)LINES && g_edge[y - 1][x] == a && g_edge[y][x] == b ? 1 : 0; }
+static int edge_trace(Mark *m, int from) {   /* follows the boundary into the picture: the slope of the least-squares line through its first point; returns the columns followed */
+  int x, y = m->y >> 8, d, best, step = 0, n = 0, miss = 0;
+  int32_t sxx = 0, sxy = 0;
+  const int y0 = y;
+  for (x = from + 1; x < from + 25 && x < EDGE_IN; ++x) {
+    best = 1000;
+    for (d = 0; d <= 7 && best == 1000; ++d) {
+      if (edge_crossing(x, y + step + d, m->above, m->below) != 0) best = step + d;
+      else if (edge_crossing(x, y + step - d, m->above, m->below) != 0) best = step - d;
+    }
+    if (best == 1000) { if (++miss > 2) break; continue; }
+    y += best; step = (step + best) / 2; ++n;
+    sxx += (x - from) * (x - from); sxy += (x - from) * (y - y0);
+  }
+  m->slope = n >= 3 ? -(sxy * 256) / sxx : 0; m->bend = 0;
+  return n;
+}
+static unsigned edge_marks(void) {
+  unsigned n = 0U, k, y, post = 0U;
+  int x, low = -1, rows, seen[EDGE_MARKS];
+  g_hoop_w = 0; g_outer.bend = 0;
+  for (y = 1U; y < LINES && n < EDGE_MARKS; ++y) if (g_edge[y][0] != g_edge[y - 1U][0]) {
+    if (n != 0U && (int)y - (g_mark[n - 1U].y >> 8) < 4 && g_edge[y - 1U][0] == PIPE_SKY) { g_mark[n - 1U].below = g_edge[y][0]; continue; }   /* the thin gap behind the rim */
+    g_mark[n].y = (int32_t)y * 256; g_mark[n].above = n != 0U ? g_mark[n - 1U].below : g_edge[y - 1U][0]; g_mark[n].below = g_edge[y][0];
+    if (g_mark[n].below == PIPE_POST || g_mark[n].below == PIPE_POST_LIT) post = n + 1U;
+    if (g_mark[n].above != g_mark[n].below) { g_mark[n].above = g_edge[y - 1U][0]; seen[n] = edge_trace(&g_mark[n], 0); if (n != 0U) g_mark[n].above = g_mark[n - 1U].below; ++n; }
+  }
+  if (n > 1U && g_mark[0].above == PIPE_FAR) {   /* a far piece of the track rising past the edge: it ends just outside */
+    for (k = 0U; k + 1U < n && g_mark[k].below != PIPE_RIM; ++k) { }
+    if (g_mark[k].below == PIPE_RIM && k != 0U) { post = k; g_mark[0].above = PIPE_SKY; }
+  }
+  while (post != 0U && post + 1U < n && g_mark[post].below == PIPE_RAIL) ++post;
+  if (post != 0U && post < n && g_mark[0].above == PIPE_SKY && (g_mark[post].y >> 8) < 64) {   /* a post cut by the edge: the rim starts behind it */
+    for (k = post; k < n; ++k) { g_mark[k - post] = g_mark[k]; seen[k - post] = seen[k]; }
+    n -= post; g_mark[0].above = PIPE_SKY; g_mark[0].y += 512;
+  } else post = 0U;
+  for (k = 0U; k < n && low < 0; ++k) if (g_mark[k].above == PIPE_RIM && g_mark[k].below == PIPE_WALL) low = (int)k;
+  if (low >= 1) {
+    rows = (g_mark[low].y - g_mark[low - 1].y) >> 8;
+    if (rows > 64) {   /* the rim and a hoop in one: the rim's own lower side is seen behind the hoop */
+      const int top = g_mark[low - 1].y >> 8;
+      for (x = 2; x < 40 && g_hoop_w == 0; ++x) for (y = (unsigned)top + 16U; (int)y < top + 64 && y < LINES; ++y) if (edge_crossing(x, (int)y, PIPE_RIM, PIPE_WALL) != 0) {
+        Mark m; m.y = (int32_t)y * 256; m.above = PIPE_RIM; m.below = PIPE_WALL;
+        if (edge_trace(&m, x) < 6) break;
+        g_hoop_to = g_mark[low].y >> 8; m.y += m.slope * x; g_hoop_from = m.y >> 8; g_hoop_w = x < 13 ? 16 - x : 3; g_mark[low] = m; rows = (m.y - g_mark[low - 1].y) >> 8; seen[low] = 24;
+        break;
+      }
+    }
+    if (g_mark[low - 1].above == PIPE_SKY && (post != 0U || seen[low - 1] < 12 || g_mark[low - 1].slope > g_mark[low].slope) && rows < 64) g_mark[low - 1].slope = g_mark[low].slope - rows * 256 / 90;   /* the rim widens towards the eye */
+    for (k = (unsigned)low + 1U; k < n; ++k) if (g_mark[k].slope < -64) g_mark[k].bend = -1;   /* a hoop turns upwards */
+    for (k = (unsigned)low + 1U; k < n; ++k) if (g_mark[k].bend != 0 && g_mark[k].below == PIPE_RIM && (k + 1U == n || g_mark[k + 1U].below != PIPE_WALL)) { g_low = g_mark[low]; g_outer = g_mark[k]; g_outer.y += HOOP_WIDTH * 256; }   /* its outer side is still below the picture */
+  }
+  return n;
+}
+static void edge_column(unsigned n, int u, uint8_t *out, unsigned stride) {   /* column u >= 1 beyond the edge */
+  unsigned k; int y = 0, to;
+  uint8_t c = n != 0U ? g_mark[0].above : g_edge[0][0];
+  for (k = 0U; k < n; ++k) {
+    to = (g_mark[k].y + g_mark[k].slope * u + g_mark[k].bend * u * u) >> 8;
+    if (to > (int)LINES) to = (int)LINES;
+    for (; y < to; ++y) out[(unsigned)y * stride] = c;
+    c = g_mark[k].below;
+  }
+  for (; y < (int)LINES; ++y) out[(unsigned)y * stride] = c;
+  if (g_outer.bend != 0) for (y = (g_outer.y + g_outer.slope * u + g_outer.bend * u * u) >> 8; y < (int)LINES; ++y) if (y >= 0 && out[(unsigned)y * stride] == PIPE_RIM && y >= (g_low.y + g_low.slope * u) >> 8) out[(unsigned)y * stride] = PIPE_WALL;
+  if (u <= g_hoop_w) for (y = g_hoop_from; y < g_hoop_to && y < (int)LINES; ++y) {
+    const int h = g_hoop_to - g_hoop_from, t = y - g_hoop_from;
+    if (y >= 0 && out[(unsigned)y * stride] == PIPE_WALL && u * h * h <= g_hoop_w * (h * h - t * t)) out[(unsigned)y * stride] = PIPE_RIM;
   }
 }
 
-static int provider_init(void *state, const SegaModHost *host) {
-  (void)state;
-  return host->platform == SEGA_MOD_PLATFORM && host->platform_features != NULL ? 0 : 1;
+/* Continues the picture of the pipe over `margin` columns on both sides; 0 = the picture does not show the pipe. */
+static int pipe_draw(const SegaGenesisRenderApi *r, int margin) {
+  unsigned side, l, n, wrong = 0U, sky = 0U;
+  int x, u;
+  if (margin > CANVAS_SIDE) margin = CANVAS_SIDE;
+  for (side = 0U; side < 2U; ++side) for (l = 0U; l < LINES; ++l) {
+    const unsigned c = plane_pixel(0U, side == 0U ? 0 : pl.width - 1, l);
+    if (c == PIPE_SKY) ++sky;
+    else if (c < PIPE_WALL || c > PIPE_RAIL) ++wrong;
+  }
+  if (wrong > 8U || sky >= 2U * LINES - 8U) return 0;
+  for (side = 0U; side < 2U; ++side) {
+    for (l = 0U; l < LINES; ++l) for (x = 0; x < EDGE_IN; ++x) g_edge[l][x] = (uint8_t)plane_pixel(0U, side == 0U ? x : pl.width - 1 - x, l);
+    n = edge_marks();
+    for (u = 1; u <= margin; ++u) edge_column(n, u, &g_canvas[side][0][u - 1], CANVAS_SIDE);
+  }
+  canvas_show(r, margin);
+  return 1;
 }
 
-static void provider_phase(void *state, const SegaModHost *host) {
-  (void)state;
-  if (host->phase == SEGA_MOD_PHASE_RENDER) render_frame(host);
-  else if (host->phase == SEGA_MOD_PHASE_FRAME_END) frame_end(host);
+/* ============================================================================================================ the frame */
+static void hud(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
+  static const HudPiece k[] = {{0, 8, 4, 2, 0x6CA, 1}, {32, 8, 4, 2, 0x6E2, 1}, {64, 8, 4, 2, 0x6EA, 1}, {0, 24, 4, 2, 0x6DA, 1}, {40, 24, 4, 2, 0x6F2, 1}, {0, 40, 4, 2, 0x6D2, 1}, {32, 40, 1, 2, 0x6CA, 1}, {48, 40, 3, 2, 0x6FA, 1},
+                               {0, 200, 2, 2, 0x7D4, 0}, {16, 200, 4, 2, 0x7D8, 1}};
+  const unsigned warn = (g_ram[R_FLASH] & 8U) == 0U ? 1U : 0U;
+  unsigned i;
+  hud_clear();
+  for (i = 0U; i < sizeof k / sizeof k[0]; ++i) {
+    HudPiece p = k[i];
+    if (warn != 0U && (((i == 5U || i == 6U) && u16(g_ram, R_RINGS) == 0U) || (i == 3U && g_ram[R_TIME + 1U] == 9U))) p.line = 0U;   /* the labels flash red */
+    hud_piece(v, vdp, &p, 0);
+  }
+  hud_show(r, st.opt[M_HUD], 16);
 }
 
-static const SegaModProvider provider = {sizeof(SegaModProvider), SEGA_MOD_ABI_MAJOR, 2U, SEGA_MOD_PLATFORM, "sonic2.native-widescreen", 3U, provider_init, provider_phase, NULL, provider_save, provider_load,
+static const char *where_name(const SegaModHost *h) {
+  const uint32_t act = get(h, R_ZONE, 2U);
+  uint32_t i;
+  for (i = 0U; i + 1U < WARPS; ++i) if (k_warp_act[i] == act) return k_warp_names[i];
+  return "PAUSED";
+}
+
+static void on_render(const SegaModHost *h) {
+  const SegaGenesisFeatures *f = (const SegaGenesisFeatures *)h->platform_features;
+  const SegaGenesisRenderApi *r;
+  const SegaGenesisFrameView *v;
+  const char *scene;
+  unsigned mode, level, zone, act, two, n = 0U, p;
+  int margin, left, right, fg;
+  if (f == NULL || f->size < sizeof(SegaGenesisFeatures) || f->render == NULL || f->frame == NULL || f->vdp == NULL || f->frame->work_ram == NULL || f->frame->lines == NULL || f->frame->vram == NULL) return;
+  r = f->render; v = f->frame; g_ram = v->work_ram;
+  mode = g_ram[R_MODE] & 0x7FU; zone = g_ram[R_ZONE]; act = g_ram[R_ACT]; two = u16(g_ram, R_TWO_PLAYERS) != 0U ? 1U : 0U;
+  level = mode == MODE_LEVEL || mode == MODE_DEMO ? 1U : 0U;
+  scene = level != 0U ? (two != 0U ? "split-screen" : mode == MODE_DEMO ? "demo" : "level") : mode == MODE_ENDING ? "ending" : mode == MODE_SPECIAL ? "special-stage" : mode == MODE_TITLE ? "title" : "screen";
+  while (scene[n] != 0) ++n;
+  (void)r->scene(scene, n);
+  g_layer_px = 0U;
+  planes_read(v, f->vdp);
+  margin = (int)v->side; left = margin;
+  if (margin > 0 && pl.usable != 0) {
+    g_loading = level != 0U && (g_ram[R_STARTED] == 0U || (g_ram[R_MODE] & 0x80U) != 0U) ? 1U : 0U;
+    fg = pl.width == 320 && mode != MODE_SPECIAL && mode != MODE_TITLE ? world_plane(0U) : 0;
+    if ((level != 0U || fg >= 80) && two == 0U && zone < 17U && act < 2U && k_range[zone][act] != 0U && mode != MODE_ENDING) left = placement((int)u16(g_ram, R_CAMX), (int)k_range[zone][act], margin);
+    right = 2 * margin - left;
+    if (level != 0U || fg >= 80) {
+      fill_plane(r, &k_world, 0U, left, right);
+      (void)world_plane(1U);
+      fill_plane(r, &k_world, 1U, left, right);
+    } else if (mode == MODE_SPECIAL && pl.width == 256) { if (pipe_draw(r, margin) == 0) fill(r, 0U, FILL_EDGE, left, right); fill(r, 1U, FILL_OWN, left, right); }
+    else if (mode == MODE_SPECIAL) for (p = 0U; p < 2U; ++p) fill(r, p, FILL_EDGE, left, right);
+    else if (mode == MODE_SEGA || (mode == MODE_TITLE && g_ram[R_TITLE_OBJECT] != 0x0EU)) for (p = 0U; p < 2U; ++p) fill(r, p, FILL_EDGE, left, right);   /* the stripes, the text before the title */
+    else if (mode == MODE_TITLE) { fill(r, 0U, FILL_BLANK, left, right); fill(r, 1U, FILL_OWN, left, right); }   /* the island's plane is wider than the picture */
+    else { fill(r, 0U, FILL_BLANK, left, right); fill(r, 1U, FILL_REPEAT, left, right); }   /* the menus' wallpaper */
+    if (left != margin) (void)r->view_left((uint32_t)left, (uint32_t)margin);
+  }
+  if ((level != 0U) && g_ram[R_STARTED] != 0U && two == 0U) hud(r, v, f->vdp);
+  if (st.menu != 0U) menu_draw(h, r, &k_theme, k_rows, ROWS, where_name(h));
+  else if (title_waits(h) != 0U) sign_draw(r, &k_theme, "A: LEVEL SELECT", 4);
+}
+
+static int provider_init(void *state, const SegaModHost *h) {
+  (void)state;
+  state_reset(k_rows, ROWS);
+  return h->platform == SEGA_MOD_PLATFORM && h->platform_features != NULL ? 0 : 1;
+}
+static void provider_phase(void *state, const SegaModHost *h) {
+  (void)state;
+  if (h->phase == SEGA_MOD_PHASE_RESET) { state_reset(k_rows, ROWS); g_seen = 0U; g_rumbling = 0U; g_cue = 0U; }
+  else if (h->phase == SEGA_MOD_PHASE_INPUT) on_input(h);
+  else if (h->phase == SEGA_MOD_PHASE_POST_INPUT) on_post_input(h);
+  else if (h->phase == SEGA_MOD_PHASE_FRAME_END) on_frame_end(h);
+  else if (h->phase == SEGA_MOD_PHASE_RENDER) on_render(h);
+}
+static int provider_hook(void *state, const SegaModHost *h, uint32_t hook_id) { (void)state; (void)h; (void)hook_id; return 0; }
+static int provider_save(void *state, uint8_t *out, uint32_t cap, uint32_t *len) { (void)state; return state_save(out, cap, len); }
+static int provider_load(void *state, const uint8_t *in, uint32_t len) { (void)state; g_seen = 0U; return state_load(k_rows, ROWS, k_game_max, in, len); }
+static const SegaModProvider provider = {sizeof(SegaModProvider), SEGA_MOD_ABI_MAJOR, 7U, SEGA_MOD_PLATFORM, "sonic2.native-widescreen", 1U, provider_init, provider_phase, provider_hook, provider_save, provider_load,
                                          {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}};
-
 const SegaModProvider *segarecomp_mod_provider(void **state_out) {
-  if (state_out != NULL) *state_out = NULL;
+  if (state_out != NULL) *state_out = &st;
   return &provider;
 }

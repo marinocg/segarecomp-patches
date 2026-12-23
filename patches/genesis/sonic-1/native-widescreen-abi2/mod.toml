@@ -1,10 +1,8 @@
-# Sonic the Hedgehog (Genesis, USA/Europe REV00): native widescreen as a schema 3 / native ABI 2 package (SEG-152-T009), with adaptive native-picture placement (SEG-152-T014). The same game knowledge, BPS delta and verification as the ABI 1 package
-# patches/genesis/sonic-1/native-widescreen (which stays published and unchanged); only the SDK it is written against differs. Native code is host code: the user approves the exact package identity.
 [mod]
 id = "sonic1-native-widescreen-abi2"
 author = "segarecomp SEG-124"
-version = "0.2.0"
-name = "Sonic 1 Native Widescreen (REV00, ABI 2)"
+version = "0.3.0"
+name = "Sonic 1 Widescreen (REV00)"
 license = "MPL-2.0"
 
 [target]
@@ -23,12 +21,20 @@ target_sha256 = "985d25fff81cf1506072869e013e7eabb0b26572061cf6c5aa4b5383091d2b7
 kind = "native-c11"
 path = "src/provider.c"
 
+[[source]]
+kind = "native-c11"
+path = "src/deluxe.h"
+
 [abi]
 native = 2
-minor = 3
+minor = 7
 
 [capabilities]
-required = ["frame.vdp", "frame.work_ram", "memory.read.m68k.rom", "overlay.rgba", "scenery.words"]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.rom", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # without it the package runs unchanged
+
+[state]
+schema = 1
 
 [build]
 header_repair = "none"
@@ -63,13 +69,106 @@ offset = 181604
 length = 128
 access = "read"
 
+# 0xFFD000..0xFFD2FF: Sonic, the shield and the stars. Written by SPIN DASH and MONITOR only.
+[[memory]]
+revision = "usa-europe-rev00"
+space = "m68k.work_ram"
+offset = 53248
+length = 768
+access = "read-write"
+
+# 0xFFF00A: the sound requests. Written with SPIN DASH and MONITOR.
+[[memory]]
+revision = "usa-europe-rev00"
+space = "m68k.work_ram"
+offset = 61450
+length = 2
+access = "read-write"
+
+# 0xFFF600: the game mode. Written by WARP TO (SPECIAL STAGE) only.
+[[memory]]
+revision = "usa-europe-rev00"
+space = "m68k.work_ram"
+offset = 62976
+length = 1
+access = "read-write"
+
+# 0xFFF614: the title's time.
+[[memory]]
+revision = "usa-europe-rev00"
+space = "m68k.work_ram"
+offset = 62996
+length = 2
+access = "read"
+
+# 0xFFF63A: the pause flag.
+[[memory]]
+revision = "usa-europe-rev00"
+space = "m68k.work_ram"
+offset = 63034
+length = 2
+access = "read"
+
+# 0xFFF760..0xFFF765: Sonic's speeds. Written by MONITOR (SPEED SHOES) only.
+[[memory]]
+revision = "usa-europe-rev00"
+space = "m68k.work_ram"
+offset = 63328
+length = 6
+access = "read-write"
+
+# 0xFFF7AA: a boss is present.
+[[memory]]
+revision = "usa-europe-rev00"
+space = "m68k.work_ram"
+offset = 63402
+length = 1
+access = "read"
+
+# 0xFFFE02..0xFFFE5D: restart, act, lives, rings, shield, invincibility, shoes, lamppost, emeralds. Written by the options only.
+[[memory]]
+revision = "usa-europe-rev00"
+space = "m68k.work_ram"
+offset = 65026
+length = 92
+access = "read-write"
+
+# 0xFFFFE0: the game's own switch of its level select. Written when A is pressed on the title.
+[[memory]]
+revision = "usa-europe-rev00"
+space = "m68k.work_ram"
+offset = 65504
+length = 1
+access = "read-write"
+
 [geometry]
 aspect_max = "32:9"
 
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "comfort"
+dither_blending = "lines"
+
 [[scene]]
 id = "level"
-components = ["scenery", "hud"]
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "demo"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "ending"
+components = ["scenery", "hud", "actors"]
 
 [[scene]]
 id = "special-stage"
-components = ["scenery", "actors"]
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "title"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "screen"
+components = ["scenery", "hud", "actors"]

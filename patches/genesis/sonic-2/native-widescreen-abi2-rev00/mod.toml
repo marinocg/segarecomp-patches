@@ -1,8 +1,8 @@
 [mod]
 id = "sonic2-native-widescreen-abi2-rev00"
 author = "segarecomp SEG-124"
-version = "0.1.1"
-name = "Sonic 2 Native Widescreen (World REV00, ABI 2)"
+version = "0.2.0"
+name = "Sonic 2 Widescreen (World REV00)"
 license = "MPL-2.0"
 
 [target]
@@ -21,36 +21,125 @@ target_sha256 = "1dc384e493b0ac53424046bcd0acc793ef0fde6427de323f1f047550dbf8eca
 kind = "native-c11"
 path = "src/provider.c"
 
+[[source]]
+kind = "native-c11"
+path = "src/deluxe.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/canvas.h"
+
 [abi]
 native = 2
-minor = 2
+minor = 7
 
 [capabilities]
-required = ["frame.vdp", "frame.work_ram", "memory.read.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # without it the package runs unchanged
 
 [state]
-schema = 1
+schema = 2
 
 [build]
 header_repair = "none"
 
-# game mode: read at frame-end for the HUD continuity records.
+# 0xFFB000..0xFFB07F: Sonic (or Tails) and whether the title has settled. Written by MONITOR and INVINCIBLE only.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 45056
+length = 128
+access = "read-write"
+
+# 0xFFD180..0xFFD23F: the shield and the stars. Written by MONITOR only.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 53632
+length = 192
+access = "read-write"
+
+# 0xFFF600: the game mode. Written by WARP TO (SPECIAL STAGE) only.
 [[memory]]
 revision = "world-rev00"
 space = "m68k.work_ram"
 offset = 62976
 length = 1
-access = "read"
+access = "read-write"
 
-# level-started flag: read at frame-end for the HUD continuity records.
+# 0xFFF63A: the pause flag.
 [[memory]]
 revision = "world-rev00"
 space = "m68k.work_ram"
-offset = 63249
+offset = 63034
+length = 2
+access = "read"
+
+# 0xFFF760..0xFFF765: Sonic's speeds. Written by MONITOR (SPEED SHOES) only.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 63328
+length = 6
+access = "read-write"
+
+# 0xFFF7AA: a boss is present.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 63402
 length = 1
 access = "read"
 
-# split-screen flag: read at frame-end for the HUD continuity records.
+# 0xFFFE02..0xFFFE31: restart, act, lives, Super Sonic, rings, lamppost. Written by the options only.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 65026
+length = 48
+access = "read-write"
+
+# 0xFFFEC0..0xFFFEC5: Tails' speeds. Written by MONITOR (SPEED SHOES) only.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 65216
+length = 6
+access = "read-write"
+
+# 0xFFFF70: who plays.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 65392
+length = 2
+access = "read"
+
+# 0xFFFF86: the chosen row of the title's menu. Written when A is pressed on the title.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 65414
+length = 1
+access = "read-write"
+
+# 0xFFFFB1..0xFFFFB8: the emeralds. Written by MONITOR (7 EMERALDS, SUPER SONIC) only.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 65457
+length = 8
+access = "read-write"
+
+# 0xFFFFD0: the game's own switch of its level select. Written when A is pressed on the title.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 65488
+length = 1
+access = "read-write"
+
+# 0xFFFFD8: the split screen.
 [[memory]]
 revision = "world-rev00"
 space = "m68k.work_ram"
@@ -58,33 +147,46 @@ offset = 65496
 length = 2
 access = "read"
 
-# HUD flash phase: read at frame-end for the HUD continuity records.
+# 0xFFFFE0: the sound request. Written by MONITOR only.
 [[memory]]
 revision = "world-rev00"
 space = "m68k.work_ram"
-offset = 65029
+offset = 65504
 length = 1
-access = "read"
-
-# ring count: read at frame-end for the HUD continuity records.
-[[memory]]
-revision = "world-rev00"
-space = "m68k.work_ram"
-offset = 65056
-length = 2
-access = "read"
-
-# timer minutes: read at frame-end for the HUD continuity records.
-[[memory]]
-revision = "world-rev00"
-space = "m68k.work_ram"
-offset = 65059
-length = 1
-access = "read"
+access = "read-write"
 
 [geometry]
 aspect_max = "32:9"
 
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "comfort"
+dither_blending = "lines"
+
 [[scene]]
 id = "level"
-components = ["scenery", "hud"]
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "demo"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "split-screen"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "special-stage"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "ending"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "title"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "screen"
+components = ["scenery", "hud", "actors"]
