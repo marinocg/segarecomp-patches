@@ -51,7 +51,7 @@
     },
     "genesis/sonic-1/native-widescreen-abi2": {
       "state": "internal",
-      "note": "SEG-152-T009: the ABI 2 port is blocked on the origin-multiple scenery class (see its README); public source for the reproducible evidence, never a catalog entry or release asset."
+      "note": "Version 0.3.0: widescreen for every act, the special stage, the title, the demos, the ending and the credits, a pause menu (HUD layout, rumble, spin dash, monitors, infinite lives, invincibility, warp) and the game's level select from the title; native ABI 2 minor 7. Internal until a maintainer selects it for publication."
     },
     "genesis/sonic-2/native-widescreen": {
       "state": "eligible",
@@ -59,15 +59,15 @@
     },
     "genesis/sonic-2/native-widescreen-abi2-rev00": {
       "state": "eligible",
-      "review": "Approved for release selection by the maintainer's instruction of 2026-12-02, after the per-file source review (docs/source-review.md): one original C11 provider shared by both Sonic 2 revisions (work-RAM offsets, VDP helper calls and a ten-entry table of HUD tile coordinates), an 85-byte BPS delta byte-identical to the published ABI 1 package's, and a mod.toml. No cartridge data, asset or disassembly. The evidence tier is synthetic-only: the real-image parity results in the package README are local, aggregate and not independent; gameplay changes slightly, as the package metadata discloses."
+      "review": "Version 0.1.1 (v0.5.0): approved for release selection by the maintainer's instruction of 2026-12-02, after the per-file source review (docs/source-review.md): one original C11 provider shared by both Sonic 2 revisions (work-RAM offsets, VDP helper calls and a ten-entry table of HUD tile coordinates), an 85-byte BPS delta byte-identical to the published ABI 1 package's, and a mod.toml. No cartridge data, asset or disassembly. The evidence tier is synthetic-only: the real-image parity results in the package README are local, aggregate and not independent; gameplay changes slightly, as the package metadata discloses. The source has since moved to version 0.2.0 (widescreen for every act and screen, a pause menu, rumble, warp), which no release selects and which that approval does not cover: selecting it is the maintainer's decision."
     },
     "genesis/sonic-2/native-widescreen-abi2-rev01": {
       "state": "eligible",
-      "review": "Approved for release selection by the maintainer's instruction of 2026-12-02, after the per-file source review (docs/source-review.md): one original C11 provider shared by both Sonic 2 revisions (work-RAM offsets, VDP helper calls and a ten-entry table of HUD tile coordinates), an 85-byte BPS delta byte-identical to the published ABI 1 package's, and a mod.toml. No cartridge data, asset or disassembly. The evidence tier is synthetic-only: the real-image parity results in the package README are local, aggregate and not independent; gameplay changes slightly, as the package metadata discloses."
+      "review": "Version 0.1.1 (v0.5.0): approved for release selection by the maintainer's instruction of 2026-12-02, after the per-file source review (docs/source-review.md): one original C11 provider shared by both Sonic 2 revisions (work-RAM offsets, VDP helper calls and a ten-entry table of HUD tile coordinates), an 85-byte BPS delta byte-identical to the published ABI 1 package's, and a mod.toml. No cartridge data, asset or disassembly. The evidence tier is synthetic-only: the real-image parity results in the package README are local, aggregate and not independent; gameplay changes slightly, as the package metadata discloses. The source has since moved to version 0.2.0 (widescreen for every act and screen, a pause menu, rumble, warp), which no release selects and which that approval does not cover: selecting it is the maintainer's decision. This revision's image was not available for a run of 0.2.0."
     },
     "genesis/sonic-3-and-knuckles/native-widescreen-abi2": {
       "state": "candidate",
-      "note": "SEG-152-T011: ABI 2 successor of the Sonic 3 & Knuckles lock-on widescreen provider. Not approved for release selection; the ABI 1 package stays published."
+      "note": "ABI 2 successor of the Sonic 3 & Knuckles lock-on widescreen provider. Version 0.3.0: widescreen for every act, the Blue Spheres, the bonus stages, competition, the title, the cutscenes and the ending, a pause menu (HUD layout, rumble, every shield, Super and Hyper, infinite lives, invincibility, warp) and the game's level select from the title; native ABI 2 minor 7. Not approved for release selection; the ABI 1 package stays published."
     },
     "genesis/sonic-3-and-knuckles/native-widescreen": {
       "state": "eligible",

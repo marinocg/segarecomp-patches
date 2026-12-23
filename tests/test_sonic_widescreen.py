@@ -1,0 +1,369 @@
+"""The Sonic trilogy's widescreen packages (patches/genesis/sonic-1, sonic-2 REV00 and REV01, sonic-3-and-knuckles; native ABI 2): each provider's contract on a FABRICATED level in work RAM and VRAM (no ROM, no
+game data), through the mock ABI 2 host of test_lion_king_widescreen.py: the scenery beside the picture word for word, the drawn margins of the two special stages, the scenes, the pause menu and every option, the stage select, rumble, the state, and the manifests.
+Needs SEGARECOMP_SDK_DIR and a C compiler for the provider tests; skipped otherwise, and CI (SEGARECOMP_REQUIRE_EXEC=1) turns a skip into a failure."""
+import math, os, pathlib, random, re, subprocess, sys, tempfile, unittest
+try: import tomllib
+except ImportError: tomllib = None
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import test_castle_provider as P
+import test_lion_king_widescreen as L
+
+ROOT, SDK, CC = P.ROOT, P.SDK, P.CC
+G = ROOT / "patches/genesis"
+S1, S2, S2B, S3K = G / "sonic-1/native-widescreen-abi2", G / "sonic-2/native-widescreen-abi2-rev00", G / "sonic-2/native-widescreen-abi2-rev01", G / "sonic-3-and-knuckles/native-widescreen-abi2"
+if os.environ.get("SEGARECOMP_REQUIRE_EXEC") == "1" and (not SDK or tomllib is None):
+    raise RuntimeError("SEGARECOMP_REQUIRE_EXEC=1 but SEGARECOMP_SDK_DIR is not set or Python lacks tomllib: the Sonic tests would be skipped")
+
+UP, DOWN, LEFT, RIGHT, B, C, A, START = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80
+MODE, PAUSE, RESTART, ZONE, LIVES, RINGS = 0xF600, 0xF63A, 0xFE02, 0xFE10, 0xFE12, 0xFE20
+PLANE_A, PLANE_B = 0xC000, 0xE000
+
+HARNESS = L.HARNESS.replace(
+    "static uint8_t *asset_data;",
+    "static int a_suppress(const uint8_t *e, uint32_t n) { if (e == NULL || n == 0U || n > 80U) printf(\"BAD-SUPPRESS\\n\"); return 0; }\n"
+    "static int a_origin(uint32_t p, const int16_t *d, uint32_t rows, uint32_t bytes) { uint32_t i; if (p > 1U || d == NULL || bytes != rows * 2U) { printf(\"BAD-ORIGIN\\n\"); return SEGA_MOD_E_RANGE; }\n"
+    "  printf(\"origin %u\", p); for (i = 0; i < rows; ++i) printf(\" %d\", d[i]); printf(\"\\n\"); return 0; }\n"
+    "static int32_t vscroll_a; static int h_vscroll3(const uint8_t vs[80], const uint16_t r[24], unsigned p, unsigned c, int32_t *out) { (void)vs; (void)r; (void)c; *out = p == 1U ? vscroll_b : vscroll_a; return 0; }\nstatic uint8_t *asset_data;", 1).replace(
+    "api.overlay_bitmap = a_bitmap;", "api.overlay_bitmap = a_bitmap; api.suppress_sprites = a_suppress; api.scenery_row_origin = a_origin; vdph.read_vscroll = h_vscroll3;", 1).replace(
+    "vdph.read_vscroll = h_vscroll;", "vdph.read_vscroll = h_vscroll3;", 1).replace(
+    "    else if (strncmp(line, \"noasset\", 7) == 0)",
+    "    else if (sscanf(line, \"side %u\", &a) == 1) { view.side = a; margin = a; frame_on = 1; }\n"
+    "    else if (sscanf(line, \"vscrolla %d\", (int *)&a) == 1) vscroll_a = (int32_t)(int)a;\n    else if (strncmp(line, \"noasset\", 7) == 0)", 1)
+HARNESS = HARNESS.replace(   # a drawn margin, as the host shows it: the colour words of every third line, 0 where nothing is drawn
+    "static int a_window(",
+    "static uint16_t shown[224][832];\n"
+    "static void a_drawn(const GenesisVirtualSpriteSet *s) { uint32_t i; int x, y; (void)memset(shown, 0, sizeof shown);\n"
+    "  for (i = 0; i < s->count; ++i) { const GenesisVirtualSprite *c = &s->sprites[i]; const int w = c->width_cells * 8, h = c->height_cells * 8; if (c->provenance != GENESIS_VSPRITE_MOD_AUTHORED) return;\n"
+    "    for (y = 0; y < h; ++y) for (x = 0; x < w; ++x) { const uint8_t *t = s->authored_vram + (c->tile_index + (unsigned)(x / 8 * c->height_cells + y / 8)) * 32U + (y & 7) * 4 + (x & 7) / 2; const unsigned p = (x & 1) != 0 ? *t & 15U : *t >> 4;\n"
+    "      const uint8_t *k = s->authored_cram + (c->palette * 16U + p) * 2U; const int sx = c->x + x + 256, sy = c->y + y; if (p != 0U && sx >= 0 && sx < 832 && sy >= 0 && sy < 224) shown[sy][sx] = (uint16_t)(k[0] << 8 | k[1]); } }\n"
+    "  if (s->count != 0U) for (y = 0; y < 224; y += 3) { printf(\"drawn %d\", y); for (x = 0; x < 832; ++x) printf(\" %x\", shown[y][x]); printf(\"\\n\"); } }\n"
+    "static int a_window(", 1).replace("static int a_sprites(const GenesisVirtualSpriteSet *s) {", "static void a_drawn(const GenesisVirtualSpriteSet *s);\nstatic int a_sprites(const GenesisVirtualSpriteSet *s) { a_drawn(s);", 1)
+HARNESS = HARNESS.replace("space != SEGA_GEN_SPACE_M68K_WORK_RAM || !in_range(off, w, 0)", "(space != SEGA_GEN_SPACE_M68K_WORK_RAM && space != SEGA_GEN_SPACE_M68K_ROM) || !in_range(off, w, 0)", 1)   # a declared cartridge range reads the same bytes
+assert "SPACE_M68K_ROM) ||" in HARNESS and "a_drawn(s);" in HARNESS and "a_suppress;" in HARNESS and "vscroll_a = (int32_t)" in HARNESS
+
+
+class Level:
+    """A made-up level in the shape one of the games keeps it: random blocks and chunks, no game's."""
+    COLS, ROWS = 24, 4
+
+    def __init__(self, chunk, blocks_at, seed):
+        rnd = random.Random(seed)
+        self.chunk, self.blocks_at, self.n, self.ram = chunk, blocks_at, chunk // 16, {}
+        self.idx, self.fx, self.fy = (0x7FF, 11, 12) if chunk == 256 else (0x3FF, 10, 11)
+        for i in range(1, 32):
+            for k in range(4): self.put(blocks_at + i * 8 + k * 2, rnd.randrange(1, 0x500) | rnd.randrange(4) << 11 | rnd.randrange(4) << 13)
+        for c in range(1, 9):
+            for k in range(self.n * self.n): self.put(self.chunk_at(c) + k * 2, rnd.randrange(1, 32) | rnd.randrange(4) << self.fx | (3 << 14 if rnd.random() < .5 else 0))
+        self.cells = [[[rnd.randrange(1, 9) for _ in range(self.COLS)] for _ in range(self.ROWS)] for _ in range(2)]
+
+    def chunk_at(self, c): return (c - 1) * 0x200 if self.chunk == 256 else c * 0x80
+    def put(self, at, v): self.ram[at] = v >> 8 & 255; self.ram[at + 1] = v & 255
+    def get(self, at): return self.ram.get(at, 0) << 8 | self.ram.get(at + 1, 0)
+
+    def word(self, plane, cx, cy):
+        x, y = cx * 8, cy * 8 % (self.ROWS * self.chunk)
+        if not 0 <= x < self.COLS * self.chunk: return 0
+        w = self.get(self.chunk_at(self.cells[plane][y // self.chunk][x // self.chunk]) + (y % self.chunk // 16 * self.n + x % self.chunk // 16) * 2)
+        fx, fy = w >> self.fx & 1, w >> self.fy & 1
+        return self.get(self.blocks_at + (w & self.idx) * 8 + ((cy & 1 ^ fy) * 2 + (cx & 1 ^ fx)) * 2) ^ (fx << 11 | fy << 12)
+
+
+class Game:
+    """What the three packages share. A subclass names the game's own places."""
+    PROJECT = None; LAYOUT = 0x8000; CAM = (0xEE00, 0xEE04); PLAYER = 0xB000; CHUNK, BLOCKS = 128, 0x9000
+    LIVES_ROW, INV_ROW, MONITOR_ROW, WARP_ROW, ROWS = 4, 5, 3, 6, 7
+    ROUTINE = 0x24
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = pathlib.Path(tempfile.mkdtemp())
+        (cls.tmp / "harness.c").write_text(HARNESS)
+        inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk"), "-I", str(cls.PROJECT)]
+        defs = ["-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=7U"]
+        r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", *defs, *inc, "-c", "-o", str(cls.tmp / "provider.o"), str(cls.PROJECT / "src/provider.c")], capture_output=True, text=True)
+        if r.returncode != 0: raise AssertionError("the provider does not compile as strict C11:\n" + r.stderr)
+        r = subprocess.run([CC, "-std=c11", *defs[:2], *inc, "-o", str(cls.tmp / "t"), str(cls.tmp / "harness.c"), str(cls.tmp / "provider.o")], capture_output=True, text=True)
+        if r.returncode != 0: raise AssertionError("the harness does not build:\n" + r.stderr)
+        m = tomllib.loads((cls.PROJECT / "mod.toml").read_text()); seen = {}
+        for x in m["memory"]: seen[(x["offset"], x["length"])] = 1 if x["access"] == "read-write" else 0
+        cls.head = ["range %x %d %d" % (o, n, w) for (o, n), w in seen.items()] + ["init", "reg 1 64", "reg 2 30", "reg 4 7", "reg 5 7c", "reg 12 81", "reg 16 1"]
+
+    @classmethod
+    def tearDownClass(cls):
+        import shutil; shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def run_script(self, lines):
+        r = subprocess.run([str(self.tmp / "t")], input="\n".join(self.head + lines) + "\n", capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("FAULT", r.stdout); self.assertNotIn("BAD-", r.stdout)
+        return r.stdout.splitlines()
+
+    @staticmethod
+    def pick(out, *prefixes): return [l for l in out if l.startswith(prefixes)]
+    def frames(self, n=1):
+        out = []
+        for _ in range(n): self.k = getattr(self, "k", 0) + 1; out += ["frame %d" % self.k, "phase input", "phase post-input", "phase frame-end", "phase render"]
+        return out
+    def press(self, b): return ["pad %x" % b] + self.frames(1) + ["pad 0"] + self.frames(1)
+    def paused(self): return ["pad 80"] + self.frames(1) + ["ram %x 2 1" % PAUSE] + self.frames(1) + ["pad 0"] + self.frames(1)
+    def row(self, n): return sum((self.press(DOWN) for _ in range(n)), [])
+
+    def play(self, camx=0x305, camy=0x48, side=39, mode=0x0C, level=None):
+        """The game running in the first act, camera at (camx, camy); the planes' cells outside the picture hold garbage."""
+        ram = {MODE: mode, LIVES: 3, self.PLAYER + self.ROUTINE: 2}; words = {self.CAM[0]: camx, self.CAM[1]: camy}
+        out = []
+        if level is not None:
+            ram.update(level.ram); self.lay(level, ram, words)
+            for p, base in ((0, PLANE_A), (1, PLANE_B)):
+                for r in range(32):
+                    cy = r + (camy // 8 // 32) * 32; cy += 32 if cy < camy // 8 else 0
+                    for c in range(64):
+                        cx = c + (camx // 8 // 64) * 64; cx += 64 if cx < camx // 8 else 0
+                        out.append("vram %x 2 %x" % (base + (r * 64 + c) * 2, level.word(p, cx, cy) if cx <= (camx + 319) // 8 else 0x7FF))
+            for l in range(224): words[self.HS + l * 4] = words[self.HS + l * 4 + 2] = -camx & 0xFFFF
+            words[0xF616] = words[0xF618] = camy
+        for a, v in words.items(): ram[a] = v >> 8 & 255; ram[a + 1] = v & 255
+        return ["ram %x 1 %x" % x for x in sorted(ram.items())] + out + ["hscroll %d" % -camx, "hscrollb %d" % -camx, "vscrolla %d" % camy, "vscrollb %d" % camy, "side %d" % side] + self.frames(3)
+    HS = 0xE000
+
+    def layout_rows(self, level, ram, fg, bg, stride):
+        for r in range(level.ROWS):
+            for c in range(level.COLS): ram[fg + r * stride + c] = level.cells[0][r][c]; ram[bg + r * stride + c] = level.cells[1][r][c]
+
+    # ---- the scenery ----
+    def served(self, out, plane, camx, camy, side):
+        """{(line, screen column): word} of what the host shows of a plane beside the picture, None for the VDP's own."""
+        last = out[max(i for i, l in enumerate(out) if l.startswith("scene ")):]
+        windows, origin, mask, left = [], [0] * 224, [0] * 28, side
+        for l in last:
+            f = l.split()
+            if f[0] == "window" and int(f[1]) == plane: windows.append((*map(int, f[2:6]), [int(x, 16) for x in f[6:]]))
+            if f[0] == "origin" and int(f[1]) == plane: origin = list(map(int, f[2:]))
+            if f[0] == "generic" and int(f[1]) == plane: mask = [int(x, 16) for x in f[3:]]
+            if f[0] == "view_left": left = int(f[1])
+        got = {}
+        for line in range(0, 224, 5):
+            for x in list(range(-left, 0)) + list(range(320, 320 + 2 * side - left)):
+                w = None
+                if not mask[line >> 3] >> (line & 7) & 1:
+                    c, r = (x + camx) // 8 + origin[line], (line + camy) // 8
+                    for x0, y0, cols, rows, words in windows:
+                        if x0 <= c < x0 + cols and y0 <= r < y0 + rows: w = words[(r - y0) * cols + c - x0]
+                got[line, x] = w
+        return got, left
+
+    def test_the_level_goes_on_beside_the_picture_word_for_word(self):
+        level = Level(self.CHUNK, self.BLOCKS, 7)
+        for side in (39, 64, 101, 238):
+            for camx in (0x305, 0x5A0):
+                out = self.run_script(self.play(camx, 0x48, side, level=level))
+                for plane in (0, 1):
+                    got, left = self.served(out, plane, camx, 0x48, side)
+                    self.assertEqual(len({x for _, x in got}), 2 * side)
+                    bad = [(k, w) for k, w in got.items() if w != level.word(plane, (k[1] + camx) // 8, (k[0] + 0x48) // 8)]
+                    self.assertEqual(bad[:3], [], "plane %d side %d camera %x left %d: %d of %d" % (plane, side, camx, left, len(bad), len(got)))
+
+    def test_no_guest_write_and_no_input_change_by_default(self):
+        out = self.run_script(self.play(level=Level(self.CHUNK, self.BLOCKS, 3)) + ["pad 38"] + self.frames(4) + ["pad 0"] + self.frames(4))
+        self.assertFalse(self.pick(out, "write", "setpad"))
+
+    def test_nothing_wide_at_the_original_aspect(self):
+        self.assertFalse(self.pick(self.run_script(self.play(side=0)), "view_left", "window", "generic"))
+
+    def test_every_declared_scene_is_named_and_no_other(self):
+        m = tomllib.loads((self.PROJECT / "mod.toml").read_text()); names = {s["id"] for s in m["scene"]}
+        seen = {l.split()[1] for mode in range(0, 0x50, 4) for l in self.pick(self.run_script(self.play(mode=mode)), "scene ")}
+        self.assertLessEqual(seen, names); self.assertGreaterEqual(len(seen), 4)
+
+    # ---- a drawn margin ----
+    def picture(self, width, colour, extra=(), side=39, mode=0):
+        """The game showing a finished picture of its own on the foreground plane, one tile a cell: {(line, column): colour word} of what is drawn beside it."""
+        lines = ["ram %x 1 %x" % (MODE, mode), "width %d" % width, "reg 12 %x" % (0x81 if width == 320 else 0)] + ["cram %d %x" % x for x in enumerate(self.CRAM, 48)]
+        for r in range(28):
+            for c in range(width // 8):
+                t = r * (width // 8) + c; lines.append("vram %x 2 %x" % (PLANE_A + (r * 64 + c) * 2, 0x6000 | t))
+                for y in range(8): lines.append("vram %x 4 %08x" % (t * 32 + y * 4, sum(colour(c * 8 + x, r * 8 + y) << 28 - 4 * x for x in range(8))))
+        out = self.run_script(lines + ["hscroll 0", "hscrollb 0", "vscrolla 0", "vscrollb 0", "side %d" % side] + list(extra) + self.frames(1))
+        self.assertIn("scene special-stage", out)
+        return {(int(l.split()[1]), x - 256): int(w, 16) for l in self.pick(out, "drawn") for x, w in enumerate(l.split()[2:])}
+    CRAM = [0, 0x00E, 0x0E0, 0xE00, 0x0EE, 0xE0E, 0xEE0, 0xEEE, 0x888]
+
+    def same(self, got, width, side, colour, most):
+        """The drawn columns against the picture's own rule; a boundary may lie a pixel or two off."""
+        near = min(side, 128); keys = [(y, x) for y in range(0, 224, 3) for x in list(range(-near, 0)) + list(range(width, width + near))]
+        bad = [k for k in keys if got.get(k) not in {self.CRAM[colour(k[1], k[0] + d)] for d in (-2, -1, 0, 1, 2)}]
+        self.assertLessEqual(len(bad), most * len(keys), (width, side, bad[:5]))
+
+    # ---- the menu ----
+    def test_the_menu_opens_with_the_pause_and_the_game_sees_no_button(self):
+        closed = self.run_script(self.play()); out = self.run_script(self.play() + self.paused() + ["pad a"] + self.frames(1))
+        self.assertLess(len(self.pick(closed, "bitmap")), len(self.pick(out, "bitmap")))
+        self.assertEqual(self.pick(out, "setpad")[-1], "setpad 1 0")
+        self.assertFalse(self.pick(out, "write"))
+
+    def test_b_resumes_with_the_games_own_start(self):
+        out = self.run_script(self.play() + self.paused() + ["pad 10"] + self.frames(1))
+        self.assertIn("setpad 1 80", out)
+
+    def test_no_menu_outside_the_game(self):
+        self.assertFalse(self.pick(self.run_script(self.play(mode=0x08) + self.paused() + ["pad 40"] + self.frames(1)), "setpad", "write"))
+
+    def monitor(self, name, extra=()):
+        src = (self.PROJECT / "src/provider.c").read_text()
+        names = re.search(r"k_monitor_names\[\w*\] = \{([^}]*)\}", src).group(1); names = re.findall(r'"([^"]*)"', names)
+        return self.pick(self.run_script(self.play() + list(extra) + self.paused() + self.row(self.MONITOR_ROW) + sum((self.press(RIGHT) for _ in range(names.index(name))), []) + ["echo MARK"] + self.press(A)), "write")
+
+    def test_monitor_rings_and_life(self):
+        self.assertIn("write %x 2 39" % RINGS, self.monitor("50 RINGS", ["ram %x 2 7" % RINGS]))
+        self.assertIn("write %x 2 3e7" % RINGS, self.monitor("50 RINGS", ["ram %x 2 3e0" % RINGS]))
+        self.assertIn("write %x 1 4" % LIVES, self.monitor("1 UP"))
+        self.assertFalse(self.monitor("1 UP", ["ram %x 1 63" % LIVES]), "99 is the most")
+
+    def test_no_monitor_for_a_dying_player(self):
+        self.assertFalse(self.monitor("50 RINGS", ["ram %x 1 6" % (self.PLAYER + self.ROUTINE)]))
+
+    def warp(self, steps):
+        return self.pick(self.run_script(self.play() + self.paused() + self.row(self.WARP_ROW) + sum((self.press(RIGHT if steps > 0 else LEFT) for _ in range(abs(steps))), []) + self.press(A)), "write")
+
+    def test_warp(self):
+        w = self.warp(1)
+        self.assertIn("write %x 2 %x" % (ZONE, self.SECOND_ACT), w); self.assertIn("write %x 2 1" % RESTART, w)
+
+    def test_every_choice_stays_in_the_declared_memory(self):
+        src = (self.PROJECT / "src/provider.c").read_text()
+        for row, table in ((self.MONITOR_ROW, r"k_monitor_names\[\w*\] = \{([^}]*)\}"), (self.WARP_ROW, r"k_warp_names\[\w*\] = \{([^}]*)\}")):
+            n = len(re.findall(r'"([^"]*)"', re.search(table, src).group(1))); self.assertGreater(n, 5)
+            for i in range(n):
+                out = self.run_script(self.play() + self.paused() + self.row(row) + sum((self.press(RIGHT) for _ in range(i)), []) + self.press(A) + self.frames(2))
+                self.assertFalse([l for l in out if "FAULT" in l.upper()], (row, i))
+
+    def test_infinite_lives_and_invincible_are_off_until_chosen(self):
+        lost = ["ram %x 1 2" % LIVES] + self.frames(2)
+        self.assertFalse(self.pick(self.run_script(self.play() + lost), "write"))
+        on = self.play() + self.paused() + self.row(self.LIVES_ROW) + self.press(RIGHT) + self.press(B) + ["ram %x 2 0" % PAUSE] + self.frames(3)
+        self.assertIn("write %x 1 3" % LIVES, self.run_script(on + lost))
+        inv = self.pick(self.run_script(self.play() + self.paused() + self.row(self.INV_ROW) + self.press(RIGHT)), "write")
+        self.assertIn("write %x 1 %x" % self.INVINCIBLE, inv)
+
+    def test_the_state_round_trips_and_a_bad_one_is_refused(self):
+        out = self.run_script(self.play() + self.paused() + self.row(1) + self.press(RIGHT) + ["save"])
+        state = self.pick(out, "state")[0][6:]
+        out = self.run_script(["load " + state, "save", "load " + " ".join(["ff"] * len(state.split())), "save", "load 01 02"])
+        self.assertEqual(self.pick(out, "state"), ["state " + state] * 2)
+        loads = self.pick(out, "load")
+        self.assertEqual(loads[0], "load 0"); self.assertNotEqual(loads[1], "load 0"); self.assertNotEqual(loads[2], "load 0")
+
+    def test_rumble_for_a_hit_and_never_when_off(self):
+        hit = ["ram %x 1 4" % (self.PLAYER + self.ROUTINE)] + self.frames(1)
+        self.assertEqual(len(self.pick(self.run_script(self.play() + self.frames(4) + hit), "rumble")), 1)
+        off = self.play() + self.paused() + self.row(2) + self.press(RIGHT) + self.press(B) + ["ram %x 2 0" % PAUSE] + self.frames(6) + ["echo MARK"] + hit
+        out = self.run_script(off); self.assertFalse(self.pick(out[out.index("MARK"):], "rumble"))
+
+    def test_a_on_the_title_opens_the_level_select(self):
+        wait = ["ram %x 1 4" % MODE] + self.TITLE
+        self.assertFalse(self.pick(self.run_script(self.play(mode=4) + self.press(A)), "write"), "not before the title is up")
+        out = self.run_script(self.play(mode=4) + wait + self.press(A) + self.frames(4))
+        for x in self.SELECT: self.assertIn(x, out)
+        self.assertTrue([l for l in self.pick(out, "setpad") if int(l.split()[2], 16) & START])
+
+    def test_the_manifest(self):
+        m = tomllib.loads((self.PROJECT / "mod.toml").read_text())
+        self.assertEqual((m["abi"]["native"], m["abi"]["minor"], m["geometry"]["aspect_max"], m["presentation"]["widescreen"]), (2, 7, "32:9", "enhanced_gameplay"))
+        self.assertEqual([s["path"] for s in m["source"]], ["bps/game.bps", "src/provider.c", "src/deluxe.h"] + ([] if self.PROJECT == S1 else ["src/canvas.h"]))
+        self.assertEqual("memory.read.m68k.rom" in m["capabilities"]["required"], self.PROJECT in (S1, S3K))
+        self.assertFalse([x for x in m["memory"] if x["space"] == "m68k.rom" and x["access"] != "read"])
+
+
+NEEDS = unittest.skipUnless(SDK and tomllib is not None, "set SEGARECOMP_SDK_DIR to the product's platforms directory (and use Python 3.11+)")
+
+@NEEDS
+class Sonic1(Game, unittest.TestCase):
+    PROJECT = S1; LAYOUT = 0xA400; CAM = (0xF700, 0xF704); PLAYER = 0xD000; CHUNK, BLOCKS = 256, 0xB000; HS = 0xCC00
+    MONITOR_ROW, LIVES_ROW, INV_ROW, WARP_ROW = 4, 5, 6, 7
+    SECOND_ACT, INVINCIBLE, TITLE, SELECT = 1, (0xFE2D, 1), ["ram f614 2 100", "ram d040 1 e"], ["write ffe0 1 1"]
+    def lay(self, level, ram, words): self.layout_rows(level, ram, self.LAYOUT, self.LAYOUT + 0x40, 0x80); words.update({0xF708: words[0xF700], 0xF70C: words[0xF704], 0xF710: words[0xF700], 0xF714: words[0xF704]})
+    def test_special_stage_by_warp(self): self.assertIn("write f600 1 10", self.warp(-1))
+    def test_shield(self): self.assertIn("write fe2c 1 1", self.monitor("SHIELD"))
+
+@NEEDS
+class Sonic2(Game, unittest.TestCase):
+    PROJECT = S2; SECOND_ACT, INVINCIBLE, TITLE, SELECT = 1, (0xB02B, 2), ["ram b06f 1 1"], ["write ffd0 1 1"]
+    def lay(self, level, ram, words): self.layout_rows(level, ram, 0x8000, 0x8080, 0x100); words[ZONE] = 0x0D00   # an act whose background uses its whole layout
+    def test_special_stage_by_warp(self): self.assertIn("write f600 1 10", self.warp(-1))
+    def test_shield(self): self.assertIn("write b02b 1 1", self.monitor("SHIELD"))
+    def test_the_half_pipe_goes_on_in_its_own_lines(self):
+        def pipe(x, y):   # sky, the rim, the wall, a stripe on it: straight lines that rise or fall outwards
+            d = abs(x - 127.5); top = int(110 - d / 2); stripe = int(150 + d / 4)
+            return 0 if y < top else 2 if y < top + 24 or stripe <= y < stripe + 14 else 1
+        for side in (39, 64, 101, 238): self.same(self.picture(256, pipe, side=side, mode=0x10), 256, side, pipe, .01)
+    def test_another_picture_in_the_half_pipe_is_not_drawn_over(self): self.assertFalse(self.picture(256, lambda x, y: 8, mode=0x10))
+    def test_super_sonic(self): self.assertIn("write ffb1 1 7", self.monitor("SUPER SONIC"))
+
+@NEEDS
+class Sonic2Rev01(Sonic2):
+    PROJECT = S2B
+
+@NEEDS
+class Sonic3K(Game, unittest.TestCase):
+    PROJECT = S3K; CAM = (0xEE78, 0xEE7C); ROUTINE = 5
+    SECOND_ACT, INVINCIBLE, TITLE, SELECT = 1, (0xB02B, 2), ["ram b000 4 482c", "ram b094 4 4b54"], ["write ff86 1 2"]
+    def lay(self, level, ram, words):
+        words.update({0x8000: level.COLS, 0x8002: level.COLS, 0x8004: level.ROWS, 0x8006: level.ROWS})
+        for r in range(level.ROWS): words[0x8008 + r * 4] = 0x8100 + r * 0x40; words[0x800A + r * 4] = 0x8400 + r * 0x40
+        self.layout_rows(level, ram, 0x8100, 0x8400, 0x40)
+    def test_shields_replace_each_other(self):
+        for name, bit, routine in (("FIRE SHIELD", 0x11, 0x195A6), ("LIGHTNING", 0x21, 0x196C2), ("BUBBLE", 0x41, 0x198BE)):
+            w = self.monitor(name, ["ram b02b 1 71"]); self.assertIn("write b02b 1 %x" % bit, w); self.assertIn("write cce8 4 %x" % routine, w)
+        self.assertFalse(self.monitor("LIGHTNING", ["ram b02a 1 40"]), "water puts it out")
+    def test_hyper(self):
+        w = self.monitor("GO HYPER"); self.assertIn("write ffb0 1 7", w); self.assertIn("write ffb1 1 7", w); self.assertIn("write fe20 2 32", w)
+    def test_a_stage_in_between_leads_back(self):
+        w = self.warp(-1)
+        for x in ("write fe2c 2 0", "write fe3c 2 305", "write fe3e 2 48", "write fe10 2 1500", "write ee4e 2 1500", "write fe02 2 1", "write fe48 1 2", "write ff97 1 1"): self.assertIn(x, w)
+        w = self.warp(-4)
+        for x in ("write fe48 1 1", "write fe5a 2 305", "write f600 1 34"): self.assertIn(x, w)
+        self.assertFalse([x for x in w if x.startswith("write fe02")])
+    @staticmethod
+    def ball(turn, walked):
+        """The checkered ball by plain geometry: where the ray of a pixel meets it."""
+        def at(x, y):
+            dx, dy = (x - 159.5) / 256, (y - 112.09) / 256; up, dist, r = .74427, .92281, .99267
+            a = dx * dx + dy * dy + 1; b = dy * up + dist; q = b * b - a * (up * up + dist * dist - r * r)
+            if q < 0: return 0
+            s = (b - math.sqrt(q)) / a; X, Y, Z = s * dx / r, (s * dy - up) / r, (s - dist) / r
+            tilt = math.atan2(.708342, .705869); Y, Z = Y * math.cos(tilt) + Z * math.sin(tilt), -Y * math.sin(tilt) + Z * math.cos(tilt)
+            X, Z = X * math.cos(turn) - Z * math.sin(turn), X * math.sin(turn) + Z * math.cos(turn)
+            return 1 + (math.floor(8 + math.asin(max(-1, min(1, X))) / .08723) + math.floor(6 + math.atan2(Z, -Y) / .08723 + walked) & 1)
+        return at
+    def test_the_ball_goes_on_to_its_horizon(self):
+        for side in (39, 101, 238):
+            for step, turn, walked in ((0, 0, 0), (5, 0, 5 / 8), (18, 3 * math.pi / 16, 0)):
+                ball = self.ball(turn, walked); got = self.picture(320, ball, ["ram e420 2 %x" % step], side, 0x34)
+                self.same(got, 320, side, ball, .02)
+    def test_what_lies_on_the_ball_is_drawn_from_the_board(self):
+        ball = self.ball(0, 0); rom = ["ram %x 2 40" % (0xA464 + i * 2) for i in range(16)] + ["ram a4a4 2 1", "ram a4a6 1 f8", "ram a4a7 1 5", "ram a4a8 2 0", "ram a4aa 2 fff8"]   # one 16 x 16 piece for every size
+        kind = ["ram e488 4 a464", "ram e48c 2 64b0"] + ["vram %x 4 55555555" % (0x4B0 * 32 + i * 4) for i in range(32)]
+        got = self.picture(320, ball, rom + kind + ["ram %x 1 1" % (0xF100 + i) for i in range(1024)], 101, 0x34)
+        there = {x for (_, x), w in got.items() if w == self.CRAM[5]}
+        self.assertTrue([x for x in there if x < 0]); self.assertTrue([x for x in there if x >= 320])
+        self.assertTrue(there <= set(range(-128, 16)) | set(range(304, 448)), "only the margins and the picture's outermost columns")
+        self.assertNotIn(self.CRAM[5], self.picture(320, ball, rom + kind, 101, 0x34).values())
+    def test_another_picture_in_the_blue_spheres_is_not_drawn_over(self): self.assertFalse(self.picture(320, lambda x, y: 6 if x // 8 & 1 else 0, mode=0x34))
+    def test_competition_has_no_menu(self):
+        self.assertFalse(self.pick(self.run_script(self.play() + ["ram ffe8 2 ffff"] + self.paused() + ["pad 40"] + self.frames(1)), "setpad", "write"))
+
+
+class Sources(unittest.TestCase):
+    def test_the_shared_header_is_the_same_everywhere(self):
+        want = (S1 / "src/deluxe.h").read_bytes()
+        for d in (S2, S2B, S3K): self.assertEqual((d / "src/deluxe.h").read_bytes(), want, d.name)
+        for d in (S2B, S3K): self.assertEqual((d / "src/canvas.h").read_bytes(), (S2 / "src/canvas.h").read_bytes(), d.name)
+        self.assertEqual((S2 / "src/provider.c").read_bytes(), (S2B / "src/provider.c").read_bytes())
+
+    def test_the_image_deltas_are_the_published_ones(self):
+        for d, old in ((S1, "sonic-1/native-widescreen/source/sonic1-native-widescreen.bps"), (S3K, "sonic-3-and-knuckles/native-widescreen/source/sonic3k-native-widescreen.bps")):
+            if (G / old).is_file(): self.assertEqual((d / "bps/game.bps").read_bytes(), (G / old).read_bytes())
+
+
+if __name__ == "__main__": unittest.main()

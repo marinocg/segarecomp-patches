@@ -1,11 +1,10 @@
-# Sonic 3 & Knuckles (Genesis, lock-on composite): native widescreen as a schema 3 / native ABI 2 package (SEG-152-T011), with adaptive native-picture placement (SEG-152-T016). The same game knowledge, BPS delta and verification as the ABI 1 package
-# patches/genesis/sonic-3-and-knuckles/native-widescreen (which stays published and unchanged); only the SDK it is written against differs. Native code is host code: the user approves the exact package identity.
-# The image is the 4 MiB Sonic & Knuckles + Sonic 3 lock-on composite: the launcher builds it as a declared lock-on cartridge (a CLI build passes --mapper lock_on), exactly as for the ABI 1 package.
+# Sonic 3 & Knuckles (Genesis, lock-on composite), widescreen, as a schema 3 / native ABI 2 package. Native code is host code: the user approves the exact package identity.
+# The image is the 4 MiB Sonic & Knuckles + Sonic 3 lock-on composite: the launcher builds it as a declared lock-on cartridge (a CLI build passes --mapper lock_on).
 [mod]
 id = "sonic3k-native-widescreen-abi2"
 author = "segarecomp SEG-124"
-version = "0.2.0"
-name = "Sonic 3 & Knuckles Native Widescreen (lock-on, ABI 2)"
+version = "0.3.0"
+name = "Sonic 3 & Knuckles Widescreen (lock-on)"
 license = "MPL-2.0"
 
 [target]
@@ -24,22 +23,188 @@ target_sha256 = "8d31e8b6288f0f35304daaa33a8ea7431b514e4cf2f34993594a21b3d44e7c4
 kind = "native-c11"
 path = "src/provider.c"
 
+[[source]]
+kind = "native-c11"
+path = "src/deluxe.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/canvas.h"
+
 [abi]
 native = 2
-minor = 3
+minor = 7
 
 [capabilities]
-required = ["frame.vdp", "frame.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.rom", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # without it the package runs unchanged
 
 [state]
-schema = 1
+schema = 2
 
 [build]
 header_repair = "none"
 
+# The sprite tables of what lies on the Blue Spheres board (byte offsets into the effective image, read in `render` only). The host takes these bytes from the user's own image; none of them is stored in this repository.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.rom"
+offset = 42084
+length = 1016
+access = "read"
+
+# 0xFF8000: the width of the level's layout.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 32768
+length = 2
+access = "read"
+
+# 0xFFB000..0xFFB097: the player and whether the title is ready. Written by MONITOR and INVINCIBLE only.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 45056
+length = 152
+access = "read-write"
+
+# 0xFFCCE8..0xFFCDBF: the shield and the stars. Written by MONITOR only.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 52456
+length = 216
+access = "read-write"
+
+# 0xFFEE1A..0xFFEE7F: the act shown, the camera and its limit. The act is written by WARP TO only.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 60954
+length = 102
+access = "read-write"
+
+# 0xFFF600: the game mode. Written by WARP TO (BLUE SPHERES) only.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 62976
+length = 1
+access = "read-write"
+
+# 0xFFF63A..0xFFF667: the pause flag, the water level, Super Tails.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 63034
+length = 46
+access = "read"
+
+# 0xFFF711: the HUD's slide.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 63249
+length = 1
+access = "read"
+
+# 0xFFF760..0xFFF765: the player's speeds. Written by MONITOR (SPEED SHOES) only.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 63328
+length = 6
+access = "read-write"
+
+# 0xFFFE02..0xFFFE64: restart, act, lives, rings, star post and what it and the big ring note. Written by the options only.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 65026
+length = 99
+access = "read-write"
+
+# 0xFFFEC0..0xFFFEC5: Tails' speeds. Written by MONITOR (SPEED SHOES) only.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 65216
+length = 6
+access = "read-write"
+
+# 0xFFFF08: who plays.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 65288
+length = 2
+access = "read"
+
+# 0xFFFF86: the chosen row of the title's menu. Written when A is pressed on the title.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 65414
+length = 1
+access = "read-write"
+
+# 0xFFFF97..0xFFFF9D: whether a bonus stage gives the rings back, and the act it leads back to. Written by WARP TO only.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 65431
+length = 7
+access = "read-write"
+
+# 0xFFFFB0..0xFFFFBA: the emeralds. Written by MONITOR (GO SUPER, GO HYPER) only.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 65456
+length = 11
+access = "read-write"
+
+# 0xFFFFE8: competition.
+[[memory]]
+revision = "lock-on-composite"
+space = "m68k.work_ram"
+offset = 65512
+length = 2
+access = "read"
+
 [geometry]
 aspect_max = "32:9"
 
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "comfort"
+dither_blending = "checkerboard"
+
 [[scene]]
 id = "level"
-components = ["scenery", "hud"]
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "demo"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "bonus-stage"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "special-stage"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "competition"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "title"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "screen"
+components = ["scenery", "hud", "actors"]

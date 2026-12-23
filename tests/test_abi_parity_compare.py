@@ -1,6 +1,6 @@
 """The pure helpers of tools/abi_parity_compare.py (SEG-152-T009/T010): pad-script construction and the comparison verdict logic. The tool itself needs a legally held image, a product checkout and a compiler and is
 local-only; nothing here touches any of them (a fabricated trace stands in for a run)."""
-import importlib.util, pathlib, sys, unittest
+import importlib.util, pathlib, subprocess, sys, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("abi_parity_compare", ROOT / "tools" / "abi_parity_compare.py")
@@ -149,9 +149,15 @@ class MarginMaze(unittest.TestCase):
 
 
 class ProviderVariants(unittest.TestCase):
-    """The test-only provider variants the local comparator builds (maze-free, no per-row answer, redraw self-test and its deliberate mutant, coverage logging) are text edits of the real Sonic 1 provider: each must still apply to it, so
-    a provider change that breaks a variant fails here (no product CLI needed) instead of silently invalidating the local evidence."""
-    SRC = (ROOT / "patches/genesis/sonic-1/native-widescreen-abi2/src/provider.c").read_text()
+    """The test-only provider variants the local comparator builds (maze-free, no per-row answer, redraw self-test and its deliberate mutant, coverage logging) are text edits of the Sonic 1 provider the recorded evidence was
+    made with: each must still apply to that revision (no product CLI needed), so a change of the tool that breaks a variant fails here instead of silently invalidating the evidence."""
+    BASE = "7cb63e0"   # the last revision with the Sonic 1 provider the variants edit: version 0.3.0 replaced it
+
+    @classmethod
+    def setUpClass(cls):
+        old = subprocess.run(["git", "show", f"{cls.BASE}:patches/genesis/sonic-1/native-widescreen-abi2/src/provider.c"], cwd=ROOT, capture_output=True, text=True)
+        if old.returncode: raise unittest.SkipTest(f"{cls.BASE} is not in this checkout")
+        cls.SRC = old.stdout
 
     def test_every_variant_applies_to_the_real_provider(self):
         for name, edit in (("selfmaze", tool.selfmaze_edit), ("selfbad", tool.selfbad_edit), ("coverage", tool.coverage_edit), ("inventory", tool.inventory_edit)):

@@ -1,0 +1,12 @@
+{
+  "title": "Sonic the Hedgehog 2",
+  "product_code": "GM 00001051-00",
+  "region": "World (REV00)",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Not played from start to finish by a person: checked with scripted and random input in every act.",
+    "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "For the World REV00 image only; REV01 and other releases need their own map."
+  ]
+}

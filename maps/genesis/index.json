@@ -19,6 +19,30 @@
       "path": "maps/genesis/dynamite-headdy/usa-europe.map.json"
     },
     {
+      "game": "sonic-1",
+      "title": "Sonic the Hedgehog",
+      "cartridge_sha256": "46160baa06362c711c9f1a5017cb7371026444936c8af5e93a78996cf32ff2a6",
+      "map_sha256": "5ba9939f92a39f2c4dad0fb408f0de69a8c99bd0ada0f23045d854fffb379247",
+      "size": 10534,
+      "path": "maps/genesis/sonic-1/usa-europe-rev00.map.json"
+    },
+    {
+      "game": "sonic-2",
+      "title": "Sonic the Hedgehog 2",
+      "cartridge_sha256": "07329f4561044a504923eb0742894485c61fc42ebb0891eebff247ca2e086d61",
+      "map_sha256": "6b33f108dc4c38a1878147dacd8cbbc0b27ac407265fb5d42975948d8ad07165",
+      "size": 24056,
+      "path": "maps/genesis/sonic-2/world-rev00.map.json"
+    },
+    {
+      "game": "sonic-3-and-knuckles",
+      "title": "Sonic 3 & Knuckles",
+      "cartridge_sha256": "fba0677fde9f76df93f3e98d6310d8af68b9847bde16e253d73cd4dd8134ed23",
+      "map_sha256": "3d9d6ab8b87ef9c1fba9bad83c553a3441f09ca7033675b36e4a2f26e43ac1bc",
+      "size": 99876,
+      "path": "maps/genesis/sonic-3-and-knuckles/lock-on.map.json"
+    },
+    {
       "game": "the-lion-king",
       "title": "The Lion King",
       "cartridge_sha256": "e112d181189304b2d2900bdc0d6d615211d547a544121921878c199e412170f5",

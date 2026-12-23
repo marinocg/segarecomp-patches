@@ -1,0 +1,12 @@
+{
+  "title": "Sonic 3 & Knuckles",
+  "product_code": "GM MK-1563-00 with GM MK-1079-00",
+  "region": "lock-on composite",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Not played from start to finish by a person: checked with scripted and random input in every act.",
+    "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "For the 4 MiB lock-on composite only; Sonic 3 or Sonic & Knuckles alone needs its own map."
+  ]
+}
