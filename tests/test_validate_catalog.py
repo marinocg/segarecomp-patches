@@ -10,6 +10,7 @@ EXAMPLE_1 = json.loads((ROOT / "catalog/examples/valid-catalog-1.json").read_tex
 EXAMPLE_3 = json.loads((ROOT / "catalog/examples/valid-catalog-3.json").read_text())   # catalog_format 3: the format 2 example plus a minimum_product_version and a data-only entry
 REAL = json.loads((ROOT / "catalog/index.json").read_text())
 REAL_3 = json.loads((ROOT / "catalog/index-3.json").read_text())
+SHARED = next(i for i, p in enumerate(REAL_3["packages"]) if p in REAL["packages"])   # an entry both documents list (the first ones may need format 3)
 MOD = 2   # index of the schema 3 entry in the example
 LATE = next(i for i, p in enumerate(EXAMPLE_3["packages"]) if p.get("minimum_product_version") and p["trust"] != "data-only")
 DATA = next(i for i, p in enumerate(EXAMPLE_3["packages"]) if p["schema_version"] == 3 and p["trust"] == "data-only")
@@ -102,10 +103,10 @@ class FormatThree(unittest.TestCase):
     def test_published_document_validates(self): self.assertEqual(vc.validate_catalog(REAL_3), [])
     def test_published_documents_agree(self): self.assertEqual(vc.cross_format_errors(REAL, REAL_3), [])
     def test_today_index_3_is_index_plus_the_format_3_only_entries(self):
-        # Since patches v0.7.0 one published entry needs format 3 (data-only, minimum_product_version): index-3.json lists every index.json entry unchanged and in order, plus exactly that one.
+        # Since patches v0.7.0 some published entries need format 3 (data-only or minimum_product_version): index-3.json lists every index.json entry unchanged and in order, plus exactly those.
         self.assertEqual([p for p in REAL_3["packages"] if p in REAL["packages"]], REAL["packages"], "every format-2 entry is in index-3.json, unchanged and in the same order")
         only_3 = sorted(f"{p['id']}@{p['version']}" for p in REAL_3["packages"] if p not in REAL["packages"])
-        self.assertEqual(only_3, ["comix-zone-scheduler-compat@0.1.0"], "the format-3-only entries are exactly the published ones that need format 3")
+        self.assertEqual(only_3, ["aladdin-widescreen@0.1.0", "comix-zone-scheduler-compat@0.1.0", "dynamite-headdy-widescreen@0.1.0", "lion-king-widescreen@0.1.0", "sonic-cd-widescreen-gameplay@0.1.0", "streets-of-rage-widescreen@0.1.0"], "the format-3-only entries are exactly the published ones that need format 3")
 
     def test_valid_minimums(self):
         for v in ("0.0.0", "0.11.0", "1.2.3", "999999999.999999999.999999999"):
@@ -188,7 +189,7 @@ class Immutability(unittest.TestCase):
 
     def test_a_format_2_baseline_also_pins_the_format_3_document(self):
         """A published index.json entry stays unchanged in index-3.json too, even before index-3.json existed at the base."""
-        new3 = mutated(lambda d: d["packages"][0].update(name="renamed"), REAL_3)
+        new3 = mutated(lambda d: d["packages"][SHARED].update(name="renamed"), REAL_3)
         self.assertTrue(any("'name' changed" in x for x in vc._baseline_errors({"catalog/index.json": REAL}, "catalog/index-3.json", new3)))
         self.assertEqual(vc._baseline_errors({"catalog/index.json": REAL}, "catalog/index-3.json", REAL_3), [])
 
@@ -304,7 +305,7 @@ class BuildCatalog(unittest.TestCase):
         (d / "catalog/index-3.json").unlink(); e = []; vc.validate_repository(d, e); self.assertIn("catalog/index-3.json missing", e)
 
     def test_a_hand_edited_index_3_is_caught(self):
-        d = self.copy(); f = d / "catalog/index-3.json"; j = json.loads(f.read_text()); j["packages"][0]["name"] = "edited"; f.write_text(json.dumps(j, indent=2) + "\n")
+        d = self.copy(); f = d / "catalog/index-3.json"; j = json.loads(f.read_text()); j["packages"][SHARED]["name"] = "edited"; f.write_text(json.dumps(j, indent=2) + "\n")
         e = []; vc.validate_repository(d, e); self.assertTrue(any("differs between catalog/index.json and catalog/index-3.json" in x for x in e), e)
 
 

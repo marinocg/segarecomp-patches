@@ -1,6 +1,6 @@
 # Sonic CD (Sega CD, USA): widescreen stages with objects in the margins (experimental, gameplay-changing, SEG-148-T018)
 
-> The presentation of [the presentation-only widescreen package](../widescreen/README.md) (level scenery in the 16:9 margins, HUD at the left edge, a view that does not pass a level's ends on the frames it serves) plus in-place code patches of the game's stage programs, so that sprites, rings and other objects are drawn, and count as on screen, anywhere the view can reach. **This changes gameplay.** Version 0.1.0 is selected for patches release v0.8.0 and needs segarecomp v0.13.0 or later. The maintainer installed it by hand and reports that it worked well. It needs a product that builds more than 64 patched files (see Product).
+> The presentation of [the presentation-only widescreen package](../widescreen/README.md) (level scenery in the 16:9 margins, HUD at the left edge, a view that does not pass a level's ends on the frames it serves) plus in-place code patches of the game's stage programs, so that sprites, rings and other objects are drawn, and count as on screen, anywhere the view can reach. **This changes gameplay.** Version 0.1.0 is published in patches release v0.8.0 and needs segarecomp v0.13.0 or later. The maintainer installed it by hand and reports that it worked well. It needs a product that builds more than 64 patched files (see Product).
 
 | | |
 |---|---|
