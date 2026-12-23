@@ -154,6 +154,11 @@ def check_mod_facts(root, pt, errs):
             if any(want.get(k) not in (None, p.get(k)) for k in ("package_identity", "package_sha256")): errs.append(f"{n}: package.json disagrees with tests/package.json (one source of the pin must win: update both from `prepare_release.py pin`)")
 
 
+def check_recompilation_maps(root, errs):   # RECOMP-MAP-SHARED(#45): every console; scripts/build_maps.py and its hook go when the Saturn maps are rebased
+    import recomp_maps
+    errs.extend(recomp_maps.problems(root))
+
+
 def check_selected(root, errs):
     """Reduced-scope guards for every release that is NOT yet published: its sources must still be the pinned, reviewed ones."""
     product = (root / "scripts" / "PRODUCT_REF").read_text().strip() if (root / "scripts" / "PRODUCT_REF").is_file() else ""
@@ -199,6 +204,7 @@ def check(root, errs):
         for name in REQUIRED_CHECKS:
             if name not in settings.read_text(): errs.append(f"docs/repository-settings.md does not name required check {name!r}")
     lint_layout.lint(root, errs)
+    check_recompilation_maps(root, errs)
     for pt in release_meta.patches(root):
         if not pt.is_mod:
             check_legacy_patch(root, pt, errs)

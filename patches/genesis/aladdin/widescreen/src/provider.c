@@ -18,10 +18,12 @@
  * (5) a placement exists: the view's world columns lie inside the level and inside the extended window, the right margin is at most 64 pixels (the builder emits pieces up to screen x 383; the VDP's x is 9 bits)
  *     and the left margin at most 96 (the builder emits pieces from screen x -128 and a piece is at most 32 pixels wide). Centred when it fits, else moved as little as possible; otherwise declined. At 2:1
  *     (128 extra pixels) the left margin must be 64..96, so near the level's left end 2:1 declines;
- * (6) the self-check passes: every sampled off-picture cell of the streamed plane whose map block (the level map in work RAM) also appears in the native picture holds the same name-table word as the picture
- *     shows for that block (stale or unstreamed cells contradict it). A block the picture itself shows with two different words (an animated or changed cell) is not used.
- * (7) the camera did not jump: a move of more than 12 pixels between two frame ends (ordinary play moves at most 11; a respawn or a room wrap moves more) declines that frame and the 7 after it, because
- *     the game streams one column or row per step and the plane beside the picture can still hold the old position's scenery.
+ * (6) the game streams this position: the camera is within STREAM_SLACK pixels of the game's own streamed column and row (it streams one of each per step, so ordinary play is never further away; a restart
+ *     moves both at once). A cell of the streamed plane beside the picture whose map block (the level map in work RAM) also appears in the native picture must hold the same name-table word as the picture
+ *     shows for that block; a cell that does not yet (the newest row of a fast fall) is replaced by the picture's word in that frame (repair_streamed). A block the picture itself shows with two different
+ *     words (an animated or changed cell) is not used.
+ * A screen whose picture ends in one plain colour on every line (Level Complete, the bonus titles, the credits, the ending's night sky) is served as it is: the planes are plain beside it too, and
+ * its sprites walk on into the margins (plain_sides).
  * Served frames mark every row of the streamed plane and the admitted rows of the other plane as the VDP's own words (scenery_generic_rows), serve uniform bands from their word (scenery_window) and
  * place the picture (view_left).
  *
@@ -55,9 +57,11 @@ static uint32_t g_panel_on;   /* 1 when this callback drew the authored side pan
 #define WIDTH_BLOCKS 0x7DB6U
 #define LEVEL_H 0x7DBCU
 #define PALETTE_SET 0x7DF2U
+#define START_PALETTE 0x128ED2UL   /* the palette set of a black screen */
 #define CAM_X 0x7DF6U
 #define CAM_Y 0x7DF8U
 #define STREAM_COL 0x7E06U
+#define STREAM_ROW 0x7E08U
 #define LEVEL 0x7E26U
 #define COPY_STREAM_B 0xF165U   /* read only from the frame's work-RAM copy (frame.work_ram): no declared range */
 #define COPY_MAP_ROWS 0x9884U   /* idem */
@@ -153,18 +157,15 @@ typedef struct AladdinModState {
   uint32_t title;        /* 1 while the game's title menu runs */
   uint32_t title_count;  /* the title countdown at the latest frame end */
   uint32_t title_op;     /* title writes for the next post-input: bit 0 cursor to LEVEL SELECT, bit 1 cursor to PRESS START + the chosen level, bit 2 reload the countdown */
+  uint32_t level_palette; /* the level's own palette set since it began, 0xFFFFFFFF = not known yet */
   uint32_t dispatched;   /* 1: the streaming dispatcher ran since the latest frame end (set by the hook) */
   uint32_t play_palette; /* the palette set latched while a level is in play (0xFFFFFFFF: none) */
   uint32_t level_idx;    /* 0 = no level in play, else its stage number (1..11): the rug ride counts, although it declares no scene */
   uint32_t scene_idx;    /* 0 = no scene this frame, else the stage number (1..11) */
-  uint32_t cam_xy;       /* the camera at the latest frame end of a level in play, (x << 16 | y) ^ CAM_KNOWN; 0: none (the zero state) */
-  uint32_t settle;       /* 0..SETTLE_FRAMES: frames still declined after a camera jump (the extended window is still being streamed) */
   uint32_t rumble;       /* 0/1: rumble the gamepad (on by default) */
 } AladdinModState;
-#define STATE_WORDS 28U
-#define JUMP_PX 12             /* ordinary play moves the camera at most 11 pixels a frame; more is a jump (scroll-in, respawn, a room wrap) */
-#define SETTLE_FRAMES 8U
-#define CAM_KNOWN 0x80008000UL    /* never 0 for a real camera: x and y are never both -32768 */
+#define STATE_WORDS 27U
+#define STREAM_SLACK 40         /* the camera's largest distance from the streamed column and row (ordinary play: 32) */
 static AladdinModState st;
 
 static void state_reset(void) {
@@ -174,6 +175,7 @@ static void state_reset(void) {
   st.hud = HUD_WIDE;
   st.rumble = 1U;
   st.play_palette = 0xFFFFFFFFUL;
+  st.level_palette = 0xFFFFFFFFUL;
 }
 
 static int rd(const SegaModHost *h, uint32_t offset, uint32_t size, uint32_t *value) { return h->read(SEGA_GEN_SPACE_M68K_WORK_RAM, offset, size, value); }
@@ -274,8 +276,11 @@ static void classify(const SegaModHost *h) {
   st.level_idx = 0U;
   st.scene_idx = 0U;
   if (rd(h, PALETTE_SET, 4U, &palette) || rd(h, LEVEL, 1U, &level) || rd(h, WIDTH_BLOCKS, 2U, &width)) { st.play_palette = 0xFFFFFFFFUL; return; }
-  if (ran != 0U) st.play_palette = palette;
+  if (ran != 0U) { st.play_palette = palette; if (palette != START_PALETTE) st.level_palette = palette; }
+  else if (st.play_palette == START_PALETTE && palette != START_PALETTE && (st.level_palette == 0xFFFFFFFFUL || st.level_palette == palette)) st.play_palette = palette;   /* the level's fade-in (a new level,
+                                                                      or the same one again): the start-up scrolled in on the black set and now only fades the level's own set in. Any other set ends the level */
   else if (palette != st.play_palette) st.play_palette = 0xFFFFFFFFUL;
+  if (st.play_palette == 0xFFFFFFFFUL) st.level_palette = 0xFFFFFFFFUL;
   if (st.play_palette == 0xFFFFFFFFUL || level >= LEVEL_CODES || stage_of_code[level] == 0U) return;
   st.level_idx = stage_of_code[level];
   if ((width != 0U && width <= MAX_BLOCKS) || level == RIDE_CODE) st.scene_idx = stage_of_code[level];   /* the rug ride has no block map: its own admission (admit_ride) */
@@ -375,24 +380,9 @@ static void post_input(const SegaModHost *h) {
   }
 }
 
-/* The camera-jump guard: the game streams one column or row per step, so after a jump the plane beside the picture can still hold the old position's scenery for a few frames. */
-static uint32_t jumped(uint32_t a, uint32_t b) {
-  const int32_t dx = (int32_t)(int16_t)(a >> 16) - (int32_t)(int16_t)(b >> 16), dy = (int32_t)(int16_t)(a & 0xFFFFU) - (int32_t)(int16_t)(b & 0xFFFFU);
-  return dx > JUMP_PX || dx < -JUMP_PX || dy > JUMP_PX || dy < -JUMP_PX ? 1U : 0U;
-}
-static void track_camera(const SegaModHost *h) {
-  uint32_t x = 0U, y = 0U, xy;
-  if (st.level_idx == 0U || rd(h, CAM_X, 2U, &x) != 0 || rd(h, CAM_Y, 2U, &y) != 0) { st.cam_xy = 0U; st.settle = 0U; return; }
-  xy = ((x << 16) | (y & 0xFFFFU)) ^ CAM_KNOWN;
-  if (st.cam_xy != 0U && jumped(xy ^ CAM_KNOWN, st.cam_xy ^ CAM_KNOWN) != 0U) st.settle = SETTLE_FRAMES;   /* a level's first frame: the level start drew the whole extended window */
-  else if (st.settle != 0U) --st.settle;
-  st.cam_xy = xy;
-}
-
 static void frame_end(const SegaModHost *h) {
   uint32_t p;
   classify(h);
-  track_camera(h);
   p = paused(h);
   st.title = title_menu(h);
   rumble_events(h, p);
@@ -703,6 +693,8 @@ static int map_word(const uint8_t *ram, int32_t bx, int32_t by, int32_t width, i
   return 0;
 }
 
+static int32_t floor8(int32_t v) { return v >= 0 ? v / 8 : -((-v + 7) / 8); }
+
 /* The self-check table: (map word, cell of the block) + 1 -> the name-table word the native picture shows for it, or a conflict (the picture shows it with two words). */
 #define SC_SLOTS 2048U
 #define SC_CONFLICT 0x10000U
@@ -735,23 +727,54 @@ static int probe(const Probe *p, int32_t x, int32_t y, uint32_t *word, uint32_t 
   return 0;
 }
 
-static uint32_t self_check(const Probe *p, int32_t left, int32_t right) {
-  int32_t x, y;
-  uint32_t i, word, key;
+/* The streamed plane beside the picture: every cell whose block and cell the picture also shows, with one word, must hold that word. A row with a cell that does not is served from a window of this frame's own
+ * words with those cells corrected; every other row is the VDP's own. 1 when the view leaves the level map. */
+static uint8_t g_str_rows[FRAME_ROWS / 8U];
+static uint16_t g_fix[4096];
+static int32_t g_fix_c0, g_fix_r0;
+static uint32_t g_fix_cols, g_fix_rows, g_fixed_cells;
+static int repair_streamed(const Probe *p, int32_t left, int32_t right) {
+  const int32_t hs = p->hs, vs = p->vs;
+  int32_t x, y, c, r;
+  uint32_t i, word = 0U, key = 0U;
   for (i = 0U; i < SC_SLOTS; ++i) sc_key[i] = 0U;
+  for (i = 0U; i < FRAME_ROWS / 8U; ++i) g_str_rows[i] = 0xFFU;
+  g_fixed_cells = 0U;
   for (y = 4; y < PICTURE_H; y += 8)   /* what the native picture shows for each world cell */
     for (x = 4; x < PICTURE_W; x += 8)
       if (probe(p, x, y, &word, &key) == 0 && (i = sc_slot(key, 1U)) < SC_SLOTS) {
         if (sc_word[i] == (SC_CONFLICT << 1)) sc_word[i] = word;
         else if ((sc_word[i] & 0xFFFFU) != word) sc_word[i] |= SC_CONFLICT;
       }
-  for (y = 4; y < PICTURE_H; y += 8)   /* every sampled off-picture cell of the view */
-    for (x = 4 - left; x < PICTURE_W + right; x += 8) {
-      if (x >= 0 && x < PICTURE_W) { x = PICTURE_W - 4; continue; }
-      if (probe(p, x, y, &word, &key) != 0) return 1;   /* the placement keeps the view inside the level: a cell with no map is a defect */
-      if ((i = sc_slot(key, 0U)) < SC_SLOTS && (sc_word[i] & SC_CONFLICT) == 0U && sc_word[i] != word) return 1;
+  g_fix_c0 = floor8(-left - hs); g_fix_cols = (uint32_t)(floor8(PICTURE_W + right - 1 - hs) - g_fix_c0 + 1);
+  g_fix_r0 = floor8(vs); g_fix_rows = (uint32_t)(floor8(PICTURE_H - 1 + vs) - g_fix_r0 + 1);
+  if (g_fix_cols * g_fix_rows > 4096U) return 1;
+  for (r = 0; r < (int32_t)g_fix_rows; ++r)
+    for (c = 0; c < (int32_t)g_fix_cols; ++c) {
+      const uint32_t col = (uint32_t)(((g_fix_c0 + c) % 64 + 64) % 64), row = (uint32_t)(((g_fix_r0 + r) % 32 + 32) % 32);
+      uint16_t *out = &g_fix[(uint32_t)r * g_fix_cols + (uint32_t)c];
+      *out = (uint16_t)ru16(p->vram, p->nt + 2U * (row * 64U + col));
+      x = (g_fix_c0 + c) * 8 + hs + 4; y = (g_fix_r0 + r) * 8 - vs + 4;
+      if ((x >= 4 && x < PICTURE_W - 4) || y < 0 || y >= PICTURE_H) continue;
+      if (probe(p, x, y, &word, &key) != 0) return 1;   /* the view leaves the level map */
+      if ((i = sc_slot(key, 0U)) >= SC_SLOTS || (sc_word[i] & (SC_CONFLICT | (SC_CONFLICT << 1))) != 0U || sc_word[i] == word) continue;
+      *out = (uint16_t)sc_word[i]; ++g_fixed_cells;
+      for (y -= 4, i = 0U; i < 8U; ++i, ++y) if (y >= 0 && y < PICTURE_H) g_str_rows[y >> 3] &= (uint8_t)~(1U << (y & 7));
     }
   return 0;
+}
+
+/* Column 0 of some levels is filler the original never scrolls to (one block repeated down the whole level beside real columns): the view stops after it. */
+static int32_t first_column(const uint8_t *ram, int32_t width, int32_t height) {
+  uint32_t a = 0U, b = 0U, w = 0U;
+  int32_t y, varied = 0;
+  if (map_word(ram, 0, 0, width, height, &a) != 0 || map_word(ram, 1, 0, width, height, &b) != 0) return 0;
+  for (y = 16; y < height; y += 16) {
+    if (map_word(ram, 0, y >> 4, width, height, &w) != 0) break;
+    if (w != a) return 0;
+    if (map_word(ram, 1, y >> 4, width, height, &w) == 0 && w != b) varied = 1;
+  }
+  return varied;
 }
 
 /* The other plane (not streamed: one name table for the whole level). A screen line whose plane row is in `proven` (the level's own scrolling shows all 64 columns of that row in the native picture) is
@@ -763,8 +786,6 @@ static uint16_t g_tex_word[TEXTURE_WORDS];   /* the texture strip's words (flips
 static uint32_t g_tex_count;
 static int32_t g_win_c0, g_win_c1, g_win_r0, g_win_r1;   /* the band window's cells (inclusive); c0 > c1 = none */
 static uint16_t g_win[4096];
-
-static int32_t floor8(int32_t v) { return v >= 0 ? v / 8 : -((-v + 7) / 8); }
 
 static uint32_t tex_has(uint32_t word) {
   uint32_t i;
@@ -894,22 +915,20 @@ static uint32_t ride_edges(const SegaGenesisFrameView *v, const SegaGenesisVdpHe
   return 0U;
 }
 
-/* The rug ride: steady raster, no camera jump, no vertical scroll on either plane, and both planes exactly the ride's texture. The view is centred (the texture repeats: no level end). */
+/* The rug ride: steady raster, no vertical scroll on either plane, and both planes exactly the ride's texture. The view is centred (the texture repeats: no level end). */
 static uint32_t admit_ride(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t margin, int32_t *left) {
   const uint16_t *r0 = v->lines[0].registers;
-  const uint8_t *ram = v->work_ram;
   uint32_t y, pl, i;
-  int32_t vs, cam, camy;
+  int32_t vs;
   if (steady(v) != 0U) return SEGA_GEN_REASON_BAD_SCROLL;
   for (y = 0U; y < FRAME_ROWS; ++y)
     for (pl = 0U; pl < 2U; ++pl)
       if (vdp->read_vscroll(v->lines[y].vsram, v->lines[y].registers, pl, 0U, &vs) != 0 || (vs % 256 + 256) % 256 != 0) return SEGA_GEN_REASON_BAD_SCROLL;
-  cam = s16(ru16(ram, CAM_X)); camy = s16(ru16(ram, CAM_Y));
-  if (st.settle != 0U || (st.cam_xy != 0U && jumped(((uint32_t)(uint16_t)cam << 16) | (uint16_t)camy, st.cam_xy ^ CAM_KNOWN) != 0U)) return SEGA_GEN_REASON_BAD_SCROLL;
   if (print_rows(v->vram, (uint32_t)(r0[2] & 0x38U) << 10) != RIDE_PRINT_A || print_rows(v->vram, (uint32_t)(r0[4] & 0x07U) << 13) != RIDE_PRINT_B) return SEGA_GEN_REASON_MISMATCH;
   if (margin > SPRITE_RIGHT || margin > SPRITE_LEFT || ride_edges(v, vdp, margin) != 0U) return SEGA_GEN_REASON_MISMATCH;
-  for (i = 0U; i < FRAME_ROWS / 8U; ++i) g_other_rows[i] = 0xFFU;   /* every row of both planes: the VDP's own words */
+  for (i = 0U; i < FRAME_ROWS / 8U; ++i) { g_other_rows[i] = 0xFFU; g_str_rows[i] = 0xFFU; }   /* every row of both planes: the VDP's own words */
   g_win_c0 = 1; g_win_c1 = 0; g_win_r0 = 0; g_win_r1 = -1;           /* no band window */
+  g_fixed_cells = 0U;
   *left = margin;
   return 0U;
 }
@@ -936,17 +955,19 @@ static uint32_t admit(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers
     else if (h2 != hs || v2 != vs) return SEGA_GEN_REASON_BAD_SCROLL;   /* the streamed plane is one rigid picture */
   }
   cam = s16(ru16(ram, CAM_X)); camy = s16(ru16(ram, CAM_Y));
-  if (st.settle != 0U || (st.cam_xy != 0U && jumped(((uint32_t)(uint16_t)cam << 16) | (uint16_t)camy, st.cam_xy ^ CAM_KNOWN) != 0U)) return SEGA_GEN_REASON_BAD_SCROLL;   /* a camera jump: wait */
+  { const int32_t dx = cam - s16(ru16(ram, STREAM_COL)), dy = camy - s16(ru16(ram, STREAM_ROW));   /* the game has not streamed this position yet */
+    if (dx > STREAM_SLACK || dx < -STREAM_SLACK || dy > STREAM_SLACK || dy < -STREAM_SLACK) return SEGA_GEN_REASON_BAD_SCROLL; }
   pic = cam + 16 + wrap_diff(-hs, cam + 16, 512);
   top = camy + 16 + wrap_diff(vs, camy + 16, 256);
   if (pic - (cam + 16) > CAM_SLACK || pic - (cam + 16) < -CAM_SLACK || top - (camy + 16) > CAM_SLACK || top - (camy + 16) < -CAM_SLACK) return SEGA_GEN_REASON_BAD_SCROLL;
   b = s16(ru16(ram, STREAM_COL)) >> 4;
   stream_window(b, width, &lo, &hi);
+  if (lo < 16 && first_column(ram, width, height) != 0) lo = 16;
   if (place(margin, pic, lo, hi, left) != 0) return SEGA_GEN_REASON_MISMATCH;
   if (other_plane(v, vdp, 1U - pl, k_proven_rows[code], k_texture_rows[code], *left, 2 * margin - *left) != 0) return SEGA_GEN_REASON_UNSUPPORTED_SCENE;
   p.ram = ram; p.vram = v->vram; p.nt = pl != 0U ? ((uint32_t)(r0[4] & 0x07U) << 13) : ((uint32_t)(r0[2] & 0x38U) << 10);
   p.hs = hs; p.vs = vs; p.pic = pic; p.top = top; p.width = width; p.height = height;
-  if (self_check(&p, *left, 2 * margin - *left) != 0) return SEGA_GEN_REASON_MISMATCH;
+  if (repair_streamed(&p, *left, 2 * margin - *left) != 0) return SEGA_GEN_REASON_MISMATCH;
   return 0U;
 }
 
@@ -973,20 +994,42 @@ static void panels(const SegaModHost *h, const SegaGenesisRenderApi *r, const Se
   (void)aladdin_panels_right(r, v, vdp, s, 3U);
 }
 
+/* A screen of one steady layout whose planes show, on each line, one colour index in the picture's outermost columns and in both margins: nothing is missing beside it. */
+static uint32_t plain_sides(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
+  const int32_t side = (int32_t)v->side;
+  int32_t x;
+  uint32_t y;
+  if (v->line_count < FRAME_ROWS || v->height != FRAME_ROWS || side > SPRITE_RIGHT || steady(v) != 0U) return 0U;
+  for (y = 0U; y < FRAME_ROWS; ++y) {
+    const uint32_t c = aladdin_panels_index(v, vdp, 0, y);
+    for (x = -side; x < PICTURE_W + side; ++x) {
+      if (x == 0) x = PICTURE_W - 1;
+      if (aladdin_panels_index(v, vdp, x, y) != c) return 0U;
+    }
+  }
+  return 1U;
+}
+
 static void provider_render(const SegaModHost *h) {
-  static const uint8_t all_rows[FRAME_ROWS / 8U] = {0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU,
-                                                     0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU};
   const SegaGenesisFeatures *features = (const SegaGenesisFeatures *)h->platform_features;
   const SegaGenesisRenderApi *render;
   const SegaGenesisFrameView *v;
-  uint32_t served = 0U;
+  uint32_t served = 0U, plain = 0U;
   if (features == NULL || features->size < sizeof(SegaGenesisFeatures) || features->render == NULL || features->frame == NULL || features->vdp == NULL) return;
   render = features->render; v = features->frame;
   if (v->vram == NULL || v->lines == NULL || v->line_count == 0U) return;
   if ((v->requested & SEGA_GEN_COMPONENT_SCENERY) != 0U && v->side > 0U) {
     int32_t left = 0;
     const uint32_t reason = admit(v, features->vdp, (int32_t)v->side, &left);
-    if (reason != 0U) (void)render->decline(SEGA_GEN_COMPONENT_SCENERY, reason);
+    if (reason != 0U && plain_sides(v, features->vdp) != 0U) {
+      uint32_t i;
+      for (i = 0U; i < FRAME_ROWS / 8U; ++i) g_str_rows[i] = 0xFFU;
+      (void)render->scene("plain-screen", 12U);
+      (void)render->view_left(v->side, v->side);
+      (void)render->scenery_generic_rows(0U, g_str_rows, FRAME_ROWS, FRAME_ROWS / 8U);
+      (void)render->scenery_generic_rows(1U, g_str_rows, FRAME_ROWS, FRAME_ROWS / 8U);
+      plain = 1U;
+    } else if (reason != 0U) { (void)render->scene("screen", 6U); (void)render->decline(SEGA_GEN_COMPONENT_SCENERY, reason); }   /* its HUD, side panels and menus are declared content */
     else {
       const char *n = scene_name[st.scene_idx - 1U];
       uint32_t len = 0U;
@@ -995,8 +1038,9 @@ static void provider_render(const SegaModHost *h) {
       (void)render->view_left((uint32_t)left, v->side);
       const uint32_t streamed = v->work_ram[COPY_STREAM_B] != 0U ? 1U : 0U;
       uint32_t cols = 0U, rows = 0U;
-      (void)render->scenery_generic_rows(streamed, all_rows, FRAME_ROWS, FRAME_ROWS / 8U);
+      (void)render->scenery_generic_rows(streamed, g_str_rows, FRAME_ROWS, FRAME_ROWS / 8U);
       (void)render->scenery_generic_rows(1U - streamed, g_other_rows, FRAME_ROWS, FRAME_ROWS / 8U);
+      if (g_fixed_cells != 0U) (void)render->scenery_window(streamed, g_fix_c0, g_fix_r0, g_fix_cols, g_fix_rows, g_fix);
       if (band_window(&cols, &rows) == 0U) (void)render->scenery_window(1U - streamed, g_win_c0, g_win_r0, cols, rows, g_win);
       served = 1U;
     }
@@ -1004,7 +1048,8 @@ static void provider_render(const SegaModHost *h) {
   /* the HUD, the menu and the title's LEVEL SELECT: any frame (the HUD is wherever the game draws it) */
   find_pieces(v);
   g_panel_on = 0U;
-  if (served == 0U) panels(h, render, v, features->vdp);   /* the authored side panels of the screens without scenery */
+  if (served == 0U) { aladdin_panels_plain(v, features->vdp, plain); panels(h, render, v, features->vdp); }   /* the authored side panels of the screens without scenery (on a plain screen: its stars) */
+  served |= plain;
   if (st.title != 0U) { draw_title(render, v, features->vdp); return; }
   if (st.hud != HUD_OFF && g_piece_count != 0U) draw_hud(render, v, features->vdp, st.menu, st.hud == HUD_WIDE && served != 0U ? 1U : 0U);
   if (st.menu != 0U) draw_menu(h, render);
@@ -1039,7 +1084,7 @@ static int provider_hook(void *state, const SegaModHost *h, uint32_t hook_id) {
 static void state_words(uint32_t *w, int out) {
   uint32_t *f[STATE_WORDS] = {&st.hud, &st.turbo, &st.menu, &st.cursor, &st.prev, &st.suppress, &st.pending, &st.fire, &st.refilled, &st.resume_wait, &st.lives, &st.apples, &st.invincible,
                               &st.inv_set, &st.lives_hold, &st.apples_hold, &st.turbo_t, &st.lsel, &st.title, &st.title_count, &st.title_op, &st.dispatched, &st.play_palette, &st.level_idx, &st.scene_idx,
-                              &st.cam_xy, &st.settle, &st.rumble};
+                              &st.rumble, &st.level_palette};
   uint32_t i;
   for (i = 0U; i < STATE_WORDS; ++i) { if (out != 0) w[i] = *f[i]; else *f[i] = w[i]; }
 }
@@ -1062,7 +1107,7 @@ static int provider_load(void *state, const uint8_t *in, uint32_t len) {
   if (v[0] > HUD_OFF || v[1] > 1U || v[2] > 1U || v[3] >= MENU_ITEMS || v[4] > 0xFFU || v[5] > 0xFFU || v[6] > PENDING_FRAMES || v[7] > 1U || v[8] > 1U || v[9] > RESUME_FRAMES || v[10] > 1U ||
       v[11] > 1U || v[12] > 1U || v[13] > 1U || (v[14] != 0U && (v[14] < 0x30U || v[14] > 0x39U)) || v[15] > 100U || v[16] >= TURBO_PERIOD || v[17] >= LEVELS || v[18] > 1U || v[19] > 0xFFFFU || v[20] > 7U || (v[20] != 0U && v[18] == 0U) ||
       v[21] > 1U || (v[18] != 0U && v[23] != 0U) || v[23] > LEVELS || v[24] > LEVELS || (v[24] != 0U && v[24] != v[23]) || (v[23] != 0U && v[22] == 0xFFFFFFFFUL) ||
-      v[26] > SETTLE_FRAMES || (v[23] == 0U && (v[25] != 0U || v[26] != 0U)) || v[27] > 1U)
+      v[25] > 1U)
     return 1;
   state_words(v, 0);
   rumble_forget();   /* a restored state starts with no rumble history (nothing of it is guest state) */

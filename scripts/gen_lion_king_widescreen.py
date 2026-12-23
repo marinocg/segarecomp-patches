@@ -14,7 +14,7 @@ FREE_START = 0x002B6000
 FREE_LEN = 0x2000
 WINDOW_CELLS = 63      # the extended window: 63 of the plane's 64 cell columns (504 px)
 LEAD_CELLS = 11        # the window starts 11 cells (at least 88 px) left of the picture when the level allows
-LOOP_FLAG = 0xFFCCFE   # non-zero in a horizontally looping level (the camera wraps every 512 px): no extension
+LOOP_FLAG = 0xFFCCFE   # non-zero while a section loops: the world x the loop starts at (L). The camera runs from L to L + 511 and wraps
 MAP_STRIDE = 0xFFCD1E  # the level map's row stride in bytes (2 per 16-px block of 2 cells): the level is stride cells (8 x stride px) wide
 HUD_FIRST, HUD_END = 0x680, 0x6D0
 CREDITS_FIRST, CREDITS_END, CREDITS_DY = 0x490, 0x512, 6   # the title screen's credit text pieces (patterns 0x490..0x511, VDP y 0x130 / 0x148 at level word 0) and how far they move down
@@ -32,8 +32,9 @@ HEADER = f"""; The Lion King (Genesis, USA/Europe/Japan) widescreen (guest-asm, 
 ; A column step also draws the column that enters the extended window (by calling the game's own step with a copy of the camera whose x puts
 ; that column where the game would draw its own), a row step also draws the row from the window's first cell. The game's routines write the
 ; VDP and read the map and block table exactly as for their own steps. Every register is restored and the final condition codes are the
-; game's own, so the caller sees exactly the original dispatcher's results. A looping level (the camera wraps every 512 px) is never
-; extended: the plane already holds its whole period.
+; game's own, so the caller sees exactly the original dispatcher's results. While a section loops (0xFFCCFE holds
+; its start L, the camera runs L..L+511 and wraps), the plane is one 512-px period: the game's row steps already draw all of it, with the map's columns
+; L+320..L+831 (a column before L+320 is the one 512 px further on). The column that enters the extended window is brought into that range the same way.
 ; hook_piece runs where the sprite builder stores a piece's pattern word: a piece outside VDP x 1..511 (never visible in a view up to 2:1) is
 ; parked at y 0, x 1 (off every line, so it can neither wrap to the other side nor act as an x = 0 line mask), and a piece of the HUD (a
 ; screen-fixed object drawing patterns 0x{HUD_FIRST:03x}..0x{HUD_END - 1:03x}) is moved below the visible lines (y + 0x100); the provider redraws the HUD at the screen's corners.
@@ -91,11 +92,30 @@ def body():
     # extra_step: d1 = 0 left column, 1 right column, 2 bottom row, 3 top row. a0 = the camera object. Every register is restored.
     w("extra_step:")
     out.extend(push(REGS))
-    w(f"  move.w 0x{LOOP_FLAG:06x},d0")
-    w("  bne es_done")
     w("  move.w 8(a0),d0")
     w("  asr.w #3,d0")
     w(f"  subi.w #{LEAD_CELLS},d0")
+    w(f"  move.w 0x{LOOP_FLAG:06x},d3")
+    w("  beq es_level")
+    # a looping section: only the column steps are extended, by a column of [L + 320, L + 832)
+    w("  cmpi.w #1,d1")
+    w("  bgt es_done")
+    w("  asr.w #3,d3")
+    w("  move.w d0,d2")
+    w("  tst.w d1")
+    w("  beq es_ll")
+    w(f"  subi.w #{104 - (WINDOW_CELLS - 1)},d2")   # the right step's column c0 + WINDOW_CELLS - 1 from L / 8 + 104 on is 64 cells back
+    w("  cmp.w d3,d2")
+    w("  blt es_x")
+    w("  subi.w #64,d0")
+    w("  bra es_x")
+    w("es_ll:")
+    w("  subi.w #40,d2")                           # the left step's column c0 before L / 8 + 40 is 64 cells on
+    w("  cmp.w d3,d2")
+    w("  bge es_x")
+    w("  addi.w #64,d0")
+    w("  bra es_x")
+    w("es_level:")
     w(f"  move.w 0x{MAP_STRIDE:06x},d2")   # the level width in cells: the stride in bytes (2 per 16-px block of 2 cells)
     w(f"  subi.w #{WINDOW_CELLS},d2")
     w("  cmp.w d2,d0")

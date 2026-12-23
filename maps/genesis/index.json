@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "platform": "genesis",
+  "maps": [
+    {
+      "game": "aladdin",
+      "title": "Aladdin",
+      "cartridge_sha256": "a3779fc77994780e80d05bb557f800110d0398d34b951baa8c0a14910014ded3",
+      "map_sha256": "75e15eec78661dcc37f5eda64e9077e2e37b2e6986c9a57f4ede9586740f38f5",
+      "size": 8005,
+      "path": "maps/genesis/aladdin/usa.map.json"
+    },
+    {
+      "game": "dynamite-headdy",
+      "title": "Dynamite Headdy",
+      "cartridge_sha256": "697af64f489935f9d2ca5f1b89b2467c042a0113edfbe913e354f4765ce221e0",
+      "map_sha256": "c674ed18f710bf6c9e15b72383c07aab75ee9b1e0a9eefd57de023ab4e16b43e",
+      "size": 71639,
+      "path": "maps/genesis/dynamite-headdy/usa-europe.map.json"
+    },
+    {
+      "game": "the-lion-king",
+      "title": "The Lion King",
+      "cartridge_sha256": "e112d181189304b2d2900bdc0d6d615211d547a544121921878c199e412170f5",
+      "map_sha256": "af9e0d9fa34f36854fd42dfa40f522cae11c6e3bd1aa073895504541995ee074",
+      "size": 9118,
+      "path": "maps/genesis/the-lion-king/world.map.json"
+    }
+  ]
+}

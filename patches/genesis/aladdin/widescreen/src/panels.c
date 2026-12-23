@@ -70,7 +70,7 @@ static uint32_t plane_index(const SegaGenesisFrameView *v, const SegaGenesisVdpH
   return b == 0U ? 0U : ((w >> 13) & 3U) * 16U + b;
 }
 
-static uint32_t frame_index(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t x, uint32_t y) {
+uint32_t aladdin_panels_index(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t x, uint32_t y) {
   uint32_t pa, pb;
   const uint32_t a = plane_index(v, vdp, 0U, x, y, &pa), b = plane_index(v, vdp, 1U, x, y, &pb);
   if (a != 0U && (b == 0U || pa >= pb)) return a;   /* plane A wins a priority tie */
@@ -78,16 +78,29 @@ static uint32_t frame_index(const SegaGenesisFrameView *v, const SegaGenesisVdpH
   return (uint32_t)v->lines[y].registers[7] & 0x3FU;
 }
 
+/* As above for plane A alone (0 where it is transparent): a scene whose other plane moves behind it. */
+static uint32_t front_index(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t x, uint32_t y) { uint32_t p; return plane_index(v, vdp, 0U, x, y, &p); }
+
 static int32_t recognise(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
   static const int32_t edge[8] = {0, 1, 2, 3, 316, 317, 318, 319};
-  uint64_t h = 0xcbf29ce484222325ULL;
+  uint64_t h = 0xcbf29ce484222325ULL, f = 0xcbf29ce484222325ULL;
   uint32_t y, k;
   if (v->line_count != PANEL_H || v->height != PANEL_H || v->width != 320U) return -1;
   for (y = 0U; y < PANEL_H; ++y)
-    for (k = 0U; k < 8U; ++k) h = (h ^ (uint64_t)frame_index(v, vdp, edge[k], y)) * 0x100000001b3ULL;
+    for (k = 0U; k < 8U; ++k) {
+      h = (h ^ (uint64_t)aladdin_panels_index(v, vdp, edge[k], y)) * 0x100000001b3ULL;
+      f = (f ^ (uint64_t)front_index(v, vdp, edge[k], y)) * 0x100000001b3ULL;
+    }
   for (k = 0U; k < PANEL_SCENES; ++k)
-    if (h == k_panel_hash[k] && k_panel_name[k][0] != '\0') return (int32_t)k;
+    if ((k == PANEL_FRONT_SCENE ? f : h) == k_panel_hash[k] && k_panel_name[k][0] != '\0') return (int32_t)k;
   return -1;
+}
+
+/* On a plain screen the margins already show each line's one colour, with the game's sprites on it: the panel leaves that colour out, so only what the screen lacks there (its stars) is drawn over it. */
+static uint8_t g_plain_row[PANEL_H];
+void aladdin_panels_plain(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t on) {
+  uint32_t y;
+  for (y = 0U; y < PANEL_H; ++y) g_plain_row[y] = on != 0U && y < v->line_count ? (uint8_t)aladdin_panels_index(v, vdp, 0, y) : 0xFFU;
 }
 
 /* Expands one run-length panel into RGBA from the frame's per-line CRAM. 0 when the data is malformed. */
@@ -95,10 +108,11 @@ static uint32_t expand(const uint8_t *rle, uint32_t len, const SegaGenesisFrameV
   uint32_t i, p = 0U;
   for (i = 0U; i + 1U < len; i += 2U) {
     uint32_t n = rle[i];
-    const uint32_t idx = rle[i + 1U] & 0x3FU;
+    const uint32_t idx = rle[i + 1U] & 0x3FU, clear = rle[i + 1U] & 0x40U;   /* 0x40: a transparent run (the presentation's own picture shows there) */
     while (n-- > 0U) {
       uint8_t rgb[3] = {0U, 0U, 0U};
       if (p >= (uint32_t)(PANEL_W * PANEL_H)) return 0U;
+      if (clear != 0U || idx == g_plain_row[p / PANEL_W]) { out[p * 4U] = out[p * 4U + 1U] = out[p * 4U + 2U] = out[p * 4U + 3U] = 0U; ++p; continue; }
       (void)vdp->cram_rgb(v->lines[p / PANEL_W].cram, idx, rgb);
       out[p * 4U] = rgb[0]; out[p * 4U + 1U] = rgb[1]; out[p * 4U + 2U] = rgb[2]; out[p * 4U + 3U] = 0xFFU;
       ++p;

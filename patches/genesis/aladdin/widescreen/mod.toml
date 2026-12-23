@@ -56,7 +56,7 @@ required = ["frame.vdp", "frame.work_ram", "hook.function", "input.intercept", "
 optional = ["host.log", "output.rumble"]   # rumble and the panel diagnostics are extras: without them the package runs unchanged
 
 [state]
-schema = 2
+schema = 3
 
 # 0xFF7DB0..0xFF7E1F: level width, section descriptor, camera x.
 [[memory]]
@@ -274,6 +274,7 @@ aspect_max = "2:1"
 [presentation]
 widescreen = "enhanced_gameplay"
 side_style = "comfort"
+dither_blending = "lines"
 
 [[scene]]
 id = "stage-01"
@@ -318,3 +319,13 @@ components = ["scenery", "hud", "actors"]
 [[scene]]
 id = "stage-11"
 components = ["scenery", "hud", "actors"]
+
+# A screen the planes show plainly to both sides (Level Complete, the bonus titles, the credits, the ending's night sky).
+[[scene]]
+id = "plain-screen"
+components = ["scenery", "hud", "actors"]
+
+# Every other screen, and a level frame without provider scenery: the HUD, the authored side panels and the menus.
+[[scene]]
+id = "screen"
+components = ["hud"]

@@ -19,6 +19,16 @@ A `.segapatch` is a small ZIP archive that describes one optional modification o
 
 The format is documented in the [product's patch package guide](https://github.com/marinocg/segarecomp/blob/main/docs/product/patch-packages.md) and the [native patch SDK guide](https://github.com/marinocg/segarecomp/blob/main/docs/product/native-patch-sdk.md).
 
+## Recompilation maps (Genesis)
+
+A [recompilation map](docs/genesis-recompilation-maps.md) is not a patch: it changes nothing in a game. It lists where the game's code starts, by offset, so segarecomp compiles that code instead of everything in the cartridge that could be code. The program is the same to play, several times smaller and much faster to prepare. Maps and patches are separate: use a map, a patch, both or neither. The launcher finds the map of your exact cartridge by itself.
+
+| Game | Cartridge | State |
+|---|---|---|
+| [**Aladdin**](maps/genesis/aladdin/README.md) | USA | experimental |
+| [**Dynamite Headdy**](maps/genesis/dynamite-headdy/README.md) | USA, Europe | experimental |
+| [**The Lion King**](maps/genesis/the-lion-king/README.md) | USA, Europe, Japan | experimental |
+
 ## Generic widescreen versus game-specific patches
 
 segarecomp can widen any supported Genesis game by itself (the pause menu's *Widescreen Mode*, *Widescreen Width* and *Side Presentation* options). That generic presentation can only show what the game already draws; for scenery it repeats or wraps what is on screen. A **game-specific patch** adds knowledge the engine does not have:
@@ -57,6 +67,7 @@ The site has the [modding guides](https://marinocg.github.io/segarecomp-patches/
 ## Repository layout
 
 ```text
+maps/genesis/<game>/         recompilation maps, separate from the patches (docs/genesis-recompilation-maps.md; checked and indexed by scripts/recomp_maps.py)
 patches/<platform>/<game>/<patch>/   one project: README.md and mod.toml + src/ (schema 3), or package.json + source/ (schema 1/2)
 publication.json             which patches may be selected for a release (internal by default)
 releases/<tag>.json          one collection release: its explicit list of exact package versions and its lifecycle

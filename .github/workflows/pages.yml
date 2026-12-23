@@ -7,7 +7,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'catalog/**', 'docs/product-docs.pin.json', '.github/workflows/pages.yml']
+    paths: ['site/**', 'catalog/**', 'maps/**', 'docs/product-docs.pin.json', '.github/workflows/pages.yml']
   release:
     types: [published]
   workflow_dispatch:

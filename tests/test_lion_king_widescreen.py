@@ -134,12 +134,17 @@ class Provider(unittest.TestCase):
             out = self.run_script(self.frames(self.world(level)))
             self.assertIn("scene stage-%02d" % level, out, level)
 
+    def test_a_looping_section_keeps_the_view_centred(self):
+        # the injected column step fills the margins of a looping section too: the provider treats it like any other part of the level
+        out = self.run_script(self.frames(self.world(2, cam=1900, stride=800, loop=1888)))
+        self.assertIn("scene stage-02", out)
+        self.assertIn("view_left 39 39", out)
+
     def test_the_stampede_the_bonus_games_and_other_screens_declare_nothing(self):
         for level in (0, 4, 11, 12, 13, 14, 15):
             self.assertFalse(self.declared(self.run_script(self.frames(self.world(level)))), level)
         self.assertFalse(self.declared(self.run_script(self.frames(self.world(1, handler=0x0008B7F2)))), "another handler: not the camera")
         self.assertFalse(self.declared(self.run_script(self.frames(self.world(1, obj=0x0100)))), "a pointer outside the object pool")
-        self.assertFalse(self.declared(self.run_script(self.frames(self.world(1, loop=0x200)))), "a looping level")
         self.assertFalse(self.declared(self.run_script(self.frames(self.world(1, stride=39)))), "a map narrower than the picture")
 
     def test_plane_a_is_answered_by_its_own_words_and_plane_b_too_where_the_backdrop_tiles(self):
@@ -638,7 +643,7 @@ class Manifest(unittest.TestCase):
         self.assertEqual(m["mod"]["id"], "lion-king-widescreen")
         self.assertEqual(m["target"]["revision"], [{"label": "uej", "sha256": "e112d181189304b2d2900bdc0d6d615211d547a544121921878c199e412170f5"}])
         self.assertEqual(m["geometry"]["aspect_max"], "2:1")
-        self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "comfort"})
+        self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "comfort", "dither_blending": "lines"})
         self.assertEqual(sorted(m["capabilities"]["required"]), ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram",
                                                            "overlay.rgba", "scenery.words", "state.mod"])
         self.assertEqual(sorted(m["capabilities"]["optional"]), ["host.log", "output.rumble"], "rumble and the art diagnostics are optional extras")
@@ -646,7 +651,7 @@ class Manifest(unittest.TestCase):
         self.assertEqual(m["abi"], {"native": 2, "minor": 7}, "minor 7: SegaGenesisFeatures::asset (the side art) and ::rumble")
         self.assertEqual(m["state"]["schema"], 2, "the mod state gained the RUMBLE option")
         self.assertEqual([(x["offset"], x["length"], x["access"]) for x in m["memory"]],
-                         [(PAUSE, 1, "read"), (0x8000, 0x4000, "read"), (LEVEL, 2, "read"), (LIVES, 2, "read-write"), (HEALTH, 2, "read-write"), (HEALTH_MAX, 2, "read"), (LOOP, 2, "read"),
+                         [(PAUSE, 1, "read"), (0x8000, 0x4000, "read"), (LEVEL, 2, "read"), (LIVES, 2, "read-write"), (HEALTH, 2, "read-write"), (HEALTH_MAX, 2, "read"),
                           (STRIDE, 26, "read"), (T_LEVEL, 1, "read-write"), (T_CURSOR, 2, "read-write"), (T_ANIM, 2, "read"), (T_COUNT, 2, "read-write")])
         self.assertEqual(m["build"]["header_repair"], "genesis-checksum")
         syms = {s["name"]: int(s["address"], 16) for s in m["symbol"]}
