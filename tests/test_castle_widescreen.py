@@ -27,12 +27,12 @@ RESUME, GO, BAR, RUMBLE, TRIES_ITEM, INVINCIBLE, REFILL = range(7)
 
 @unittest.skipUnless(SDK and tomllib is not None, "set SEGARECOMP_SDK_DIR to the product's platforms directory (and use Python 3.11+)")
 class Provider(unittest.TestCase):
-    PROJECT = PROJECT
+    PROJECT, HARNESS = PROJECT, D.HARNESS
 
     @classmethod
     def setUpClass(cls):
         cls.tmp = pathlib.Path(tempfile.mkdtemp())
-        (cls.tmp / "harness.c").write_text(D.HARNESS)
+        (cls.tmp / "harness.c").write_text(cls.HARNESS)
         inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk"), "-I", str(cls.PROJECT)]
         defs = ["-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=7U"]
         r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", *defs, *inc, "-c", "-o", str(cls.tmp / "provider.o"), str(cls.PROJECT / "src/provider.c")], capture_output=True, text=True)
@@ -104,6 +104,48 @@ class Provider(unittest.TestCase):
     def test_nothing_is_drawn_at_the_original_aspect_and_nothing_written_by_default(self):
         out = self.run_script(self.opened(margin=0) + ["pad 1b"] + self.frames(3, 30))
         self.assertFalse(self.pick(out, "lbitmap", "write", "setpad"))
+
+    # ---- the words beside the picture ----
+    def windows(self, lines):
+        """{plane: [(x0, y0, rows of words)]} of the last frame"""
+        out = {}
+        for l in self.pick(self.after(self.run_script(lines + ["echo MARK"] + self.frame(90))), "window"):
+            f = l.split(); w = int(f[4])
+            out.setdefault(int(f[1]), []).append((int(f[2]), int(f[3]), [[int(x, 16) for x in f[6 + r * w:6 + r * w + w]] for r in range(int(f[5]))]))
+        return out
+
+    def test_the_sides_follow_the_scroll_of_the_picture_when_work_ram_is_a_frame_ahead_at_a_wrap(self):
+        # the 10-bit scroll wraps where the camera passes 512 and 1536: the records may already be past it while the picture was still drawn before it, and the other way round
+        for cam, shown in ((513, 511), (511, 513), (1537, 1535), (600, 598)):
+            hs = L.sx(-shown)
+            x0, _, rows = self.windows(["init"] + self.world(cam=cam) + ["hscroll %d" % hs, "margin 39"] + self.frames(2))[0][0]
+            self.assertTrue(x0 * 8 <= -hs - 39 and x0 * 8 + 1024 >= -hs + 320 + 39, (cam, shown, x0, "the window covers the view the picture was drawn with"))
+
+    TURNED = 0x9801
+
+    def toys(self, turned, mode=PLAY, window=0):
+        return ["init"] + self.world(mode=mode, rows=14, cols=320, brows=14) + ["ram %x 1 %x" % (self.TURNED, turned), "reg 18 %x" % window, "reg 16 11", "reg 4 7", "margin 39"] + self.frames(2)
+
+    def test_the_toy_room_stands_on_its_head_beside_the_picture_too(self):
+        up, down = (self.windows(self.toys(t))[0][0] for t in (0, 1))
+        self.assertEqual(up[:2], down[:2])
+        y0 = up[1]; checked = 0
+        for r, row in enumerate(down[2]):
+            other = 23 - (y0 + r) - y0   # plane row y shows row 23 - y of the room, mirrored
+            if 0 <= y0 + r < 24 and 0 <= other < len(up[2]):
+                self.assertEqual(row, [w ^ 0x1000 for w in up[2][other]], y0 + r); checked += 1
+        self.assertGreater(checked, 16)
+
+    def test_while_the_room_turns_the_plane_is_empty_outside_it_and_the_sides_are_never_left_out(self):
+        for turned in (0, 1):
+            wins = self.windows(self.toys(turned, mode=0x10))[0]
+            self.assertEqual([(w[1], len(w[2])) for w in wins], [(-8, 32), (24, 32)])
+            for _, y0, rows in wins:
+                for r, row in enumerate(rows):
+                    if not 0 <= y0 + r < 24: self.assertEqual(set(row), {0}, y0 + r)
+        # the picture edge on: a window plane over all of it, and the backdrop is drawn at both sides instead, over their full height
+        out = self.after(self.run_script(self.toys(1, mode=0x10, window=0x80) + ["echo MARK"] + self.frame(90)))
+        self.assertEqual([l.split()[2] for l in self.pick(out, "lbitmap") if l.split()[7] == "224"], ["0", "2"])
 
     # ---- the pause menu ----
     def test_the_menu_opens_over_the_games_own_pause_only(self):

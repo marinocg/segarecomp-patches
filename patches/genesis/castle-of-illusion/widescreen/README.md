@@ -37,6 +37,8 @@ This one replaces `activation-16x9`, `activation-21x9` and `widescreen-practice`
 
 **The stage beside the picture.** The game keeps the whole level in work RAM. The provider rebuilds the columns beside the picture from that map for the exact frame being drawn; a backdrop that tiles is answered with the VDP's own words. The view slides smoothly to the stage's first and last column, so nothing beyond a stage is ever shown.
 
+**The room that turns over.** In the toy stage the whole room turns upside down. The game does it with a squeezed picture and then builds its columns from the bottom of the map; the package follows both, so the columns beside the picture turn with the room and stay turned.
+
 **Everything alive.** The game drops every sprite piece that lies more than 32 pixels beside its own picture, and creates objects only near it. The guest routine (the same as in `activation-21x9`) creates them a view earlier, and the provider draws the dropped pieces with the frame's own tiles. It compares the pieces with the frame's own sprite table first, so a piece is never drawn a frame early or late. **Earlier activation changes gameplay a little**: an enemy starts to move while it is still in a margin.
 
 **The status bar.** Its ornamented borders run over the whole width, and POWER, TRIES, ITEMS and SCORE spread out to the corners. CLASSIC keeps the four together where the game has them.
@@ -76,6 +78,8 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 | All 28 stages and bonus rooms at 21:9, each entered directly and played to the right with jumps | 28 of 28 ran to the end, no typed stop, no provider fault; every one was looked at: complete scenery on both sides, no edge of a stage in view |
 | From the options screen through the story, the hall and its first door into stage 1-1, at 16:9 | complete, walls beside the story scenes, scenery in the hall and the stage |
 | The pause menu in the running game | REFILL POWER, INVINCIBLE and INFINITE TRIES write back one frame after the loss; GO TO STAGE left 1-3 for 2-1; STATUS BAR changes at once |
+| The toy stage turning over, every frame of it at 21:9 | the columns beside the picture turn with it; no gap and no upright piece afterwards |
+| The camera crossing 512 pixels, where the VDP's scroll wraps (two takes in 4-2) | the sides stay complete; before, their upper part was missing for one frame |
 | The stage chooser | a start at 1-4 |
 | 4:3 with the package against the original game | the six pictures compared are the same, pixel for pixel |
 

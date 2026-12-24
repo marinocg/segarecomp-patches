@@ -25,6 +25,8 @@
 #define HUD_SLOTS 0xF244U        /* five name-table words, one per power slot */
 #define HUD_FLAGS 0xF409U        /* bit 0: the HUD row must be uploaded again */
 #define HUD_SLOT_FILLED 0x807CU
+#define TURNED 0x9801U           /* not 0: the toy room of 2-3 stands on its head; the game's own scroller tests this byte before it adds columns to plane A */
+#define TURNED_ROW 11            /* block row n of the turned room is row 11 - n of the map */
 #define MODE_LOGO_LAST 4U
 #define MODE_OPTIONS 0x0AU
 #define MODE_LOAD 0x0CU
@@ -121,6 +123,7 @@ typedef struct Plane {
   int32_t cell_x0, cell_y0;
   int32_t band_y0;        /* first plane cell row of the second (band) window */
   uint32_t window_rows;
+  uint32_t turned;        /* 1: the map is shown upside down (plane A of the toy room) */
 } Plane;
 
 static uint16_t words_a[WCOLS * WROWS], words_b[WCOLS * WROWS], band_a[WCOLS * BROWS], band_b[WCOLS * BROWS];
@@ -136,16 +139,32 @@ static int record(const uint8_t *ram, uint32_t base, uint32_t is_b, uint32_t tab
   p->cam = (int32_t)rd16(r + 4);
   p->rows = rd16(r + 12);
   *stored_cols = rd16(r + 14);
+  p->turned = 0U;
   return 1;
 }
 
-/* The VDP applies a 10-bit scroll: -camera wraps into [-512, 511]; the host's plane coordinate is screen position minus that value. The window is in plane cells, the maps in world cells. */
-static void place(Plane *p, int32_t left) {
-  int32_t hs = -p->cam;
-  const int32_t vs = ((p->vscroll + 512) & 1023) - 512;
-  hs = ((hs + 512) & 1023) - 512;
-  p->shift_cells = (p->cam + hs) / 8;
-  p->shift_rows = (p->vscroll - vs) / 8;
+/* The VDP applies a 10-bit scroll: -camera wraps into [-512, 511]; the host's plane coordinate is screen position minus that value. The window is in plane cells, the maps in world cells.
+ * Where the camera crosses a wrap, the records in work RAM can be a frame ahead of the scroll the picture was drawn with: how often it has wrapped is read from the frame's own scroll, or the window would stand
+ * 1024 pixels beside the picture for that frame. A line that is not scrolled with the camera (a band, the status bar) tells nothing. */
+#define LAG_MAX 48
+static int32_t wrapped(int32_t v) { return ((v + 512) & 1023) - 512; }
+
+static void place(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t is_b, Plane *p, int32_t left) {
+  int32_t across = p->cam + wrapped(-p->cam), down = p->vscroll - wrapped(p->vscroll);
+  int32_t vs, y, s;
+  for (y = 0; y < PICTURE_H; y += 8)
+    if (vdp->read_hscroll(v->vram, v->lines[y].registers, is_b, (uint32_t)y, &s) == 0) {
+      const int32_t off = wrapped(p->cam + s);
+      if (off >= -LAG_MAX && off <= LAG_MAX) { across = p->cam + s - off; break; }
+    }
+  for (y = 0; y < PICTURE_H; y += 8)
+    if (vdp->read_vscroll(v->lines[y].vsram, v->lines[y].registers, is_b, 0U, &s) == 0) {
+      const int32_t off = wrapped(p->vscroll - s);
+      if (off >= -LAG_MAX && off <= LAG_MAX) { down = p->vscroll - s - off; break; }
+    }
+  vs = p->vscroll - down;
+  p->shift_cells = across / 8;
+  p->shift_rows = down / 8;
   p->cell_x0 = ((p->cam - left) >> 3) - SLACK_LEFT - p->shift_cells;
   p->cell_y0 = (vs >> 3) - 1;
   p->band_y0 = ((BAND_ROW0 + vs) >> 3) - 1;
@@ -156,7 +175,7 @@ static void place(Plane *p, int32_t left) {
 static int build_plane(const uint8_t *ram, const Plane *p, uint32_t table, uint32_t wrap, uint16_t *out) {
   uint32_t r, c;
   for (r = 0U; r < p->window_rows; ++r) {
-    const int32_t wy = p->cell_y0 + (int32_t)r + p->shift_rows, by = wy >> 1;
+    const int32_t cy = p->cell_y0 + (int32_t)r + p->shift_rows, wy = p->turned != 0U ? 2 * TURNED_ROW + 1 - cy : cy, by = wy >> 1;
     for (c = 0U; c < WCOLS; ++c) {
       const int32_t wx = p->cell_x0 + (int32_t)c + p->shift_cells;
       int32_t bx = wx >> 1;
@@ -164,7 +183,7 @@ static int build_plane(const uint8_t *ram, const Plane *p, uint32_t table, uint3
       if (wrap != 0U) bx = bx & (int32_t)(p->cols - 1U);
       else bx = clampi(bx, 0, (int32_t)p->cols - 1);
       if (by >= 0 && (uint32_t)by < p->rows) b = ram[p->map + (uint32_t)by * p->cols + (uint32_t)bx];
-      out[r * WCOLS + c] = (uint16_t)rd16(ram + table + 8U * b + 2U * ((uint32_t)(wy & 1) * 2U + (uint32_t)(wx & 1)));
+      out[r * WCOLS + c] = (uint16_t)(rd16(ram + table + 8U * b + 2U * ((uint32_t)(wy & 1) * 2U + (uint32_t)(wx & 1))) ^ (p->turned != 0U ? 0x1000U : 0U));
     }
   }
   return 1;
@@ -669,10 +688,10 @@ static void draw_cell(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers
   }
 }
 
-/* `left` = the bar's columns left of the picture, `inset` = the view's columns beside the bar on either side. */
-static void draw_bar(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t w, int32_t left, int32_t inset) {
+/* `left` = the bar's columns left of the picture, `inset` = the view's columns beside the bar on either side, `keep` = 1: the bar is left in g_bar for draw_backdrop. */
+static void draw_bar(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t w, int32_t left, int32_t inset, uint32_t keep) {
   const uint32_t reg = v->lines[PICTURE_H - 1].registers[18];
-  const uint32_t row0 = reg & 31U;
+  const uint32_t row0 = reg == 0x80U && rd16(v->work_ram + MODE) == MODE_PASSAGE ? 24U : reg & 31U;   /* the turning toy room: the window lies over the whole picture, the bar where it always is */
   const int32_t y0 = (int32_t)row0 * 8, bh = PICTURE_H - y0;
   uint32_t row, i, wide;
   int32_t x, at;
@@ -699,6 +718,7 @@ static void draw_bar(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *
       at += k_groups[i].cells * 8 + gap;
     }
   }
+  if (keep != 0U) return;
   /* at most 256 columns a layer: one at each end of the bar, a third in the middle of the widest views */
   at = w / 2 > 256 ? 256 : w / 2;
   if (layer_open(r, 6U, 1U, inset, 0, (uint32_t)at, (uint32_t)bh, 1U) != 0U) (void)r->overlay_bitmap(0, 0, (uint32_t)at, (uint32_t)bh, g_bar, (uint32_t)w * 4U);
@@ -782,11 +802,28 @@ static void draw_walls(const SegaGenesisRenderApi *r, int32_t m, uint32_t lit) {
 static const uint8_t k_all_rows[PICTURE_H / 8] = {0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU,
                                                   0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0xFFU};
 
+/* The toy room turns over in a passage: every line of plane A has its own vertical scroll, and the plane holds the room in its first 24 rows and nothing below. Both windows together have rows -8 to 55. */
+#define TURN_ROWS 24
+static void submit_turn(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, Plane *a, int32_t left) {
+  const uint8_t *const ram = v->work_ram;
+  uint16_t *const w[2] = {words_a, words_b};
+  uint32_t i, k;
+  place(v, vdp, 0U, a, left);
+  a->cell_y0 = -8;
+  for (i = 0U; i < 2U; ++i, a->cell_y0 += (int32_t)WROWS) {
+    (void)build_plane(ram, a, TABLE_A, 0U, w[i]);
+    for (k = 0U; k < WCOLS * WROWS; ++k) if (a->cell_y0 + (int32_t)(k / WCOLS) < 0 || a->cell_y0 + (int32_t)(k / WCOLS) >= TURN_ROWS) w[i][k] = 0U;
+    (void)r->scenery_window(0U, a->cell_x0, a->cell_y0, WCOLS, WROWS, w[i]);
+  }
+  (void)r->scenery_generic_rows(1U, k_all_rows, PICTURE_H, PICTURE_H / 8U);
+}
+
 /* Submits the level for the view that starts `left` pixels left of the picture. Returns 0 when a map word is out of range. */
-static void submit_scenery(const SegaGenesisRenderApi *r, const uint8_t *ram, Plane *a, Plane *b, const Scene *s, int32_t left) {
+static void submit_scenery(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, Plane *a, Plane *b, const Scene *s, int32_t left) {
+  const uint8_t *const ram = v->work_ram;
   const int32_t band_x0 = -((left + 7) / 8) - BAND_SLACK;   /* a band that is not scrolled: its cells are the screen's own */
   Plane ba, bb;
-  place(a, left); place(b, left);
+  place(v, vdp, 0U, a, left); place(v, vdp, 1U, b, left);
   ba = *a; bb = *b;
   ba.cell_x0 = bb.cell_x0 = band_x0; ba.cell_y0 = a->band_y0; bb.cell_y0 = b->band_y0; ba.window_rows = bb.window_rows = BROWS;
   (void)build_plane(ram, a, TABLE_A, 0U, words_a);
@@ -862,11 +899,44 @@ static void cover_masks(const SegaGenesisRenderApi *r, const SegaGenesisFrameVie
     (void)r->overlay_bitmap(0, 0, (uint32_t)(to - from), MASK_H, g_mask + (size_t)(from - MASK_X0) * 4U, MASK_W * 4U);
 }
 
+/* In the middle of the turn the game lays the empty window over the whole picture, and beside a window the host has nothing to show: the backdrop, plane B, is drawn there from the frame's own VRAM.
+ * Four layers have to do: each side with its part of the status bar below it, and the bar under the picture in two halves. */
+static uint8_t g_back[2][2 * SIDE_MAX * PICTURE_H * 4];
+static void draw_backdrop(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t w, int32_t left) {
+  const uint32_t base = (uint32_t)(v->lines[0].registers[4] & 7U) << 13;
+  uint32_t s;
+  if (v->lines[0].registers[16] != 0x11U) return;   /* 64 x 64 cells */
+  for (s = 0U; s < 2U; ++s) {
+    const int32_t from = s == 0U ? -left : PICTURE_W, cols = s == 0U ? left : w - left - PICTURE_W;
+    uint8_t *d = g_back[s];
+    int32_t x, y;
+    if (cols <= 0 || cols > 2 * SIDE_MAX) continue;
+    for (y = 0; y < TURN_ROWS * 8; ++y) {
+      const SegaGenesisFrameLine *l = &v->lines[y];
+      int32_t hs = 0, vs = 0;
+      if (vdp->read_hscroll(v->vram, l->registers, 1U, (uint32_t)y, &hs) != 0 || vdp->read_vscroll(l->vsram, l->registers, 1U, 0U, &vs) != 0) return;
+      for (x = from; x < from + cols; ++x, d += 4) {
+        const uint32_t bx = (uint32_t)(x - hs) & 511U, by = (uint32_t)(y + vs) & 511U;
+        uint32_t c = plane_pixel(v, rd16(v->vram + ((base + ((by >> 3) * 64U + (bx >> 3)) * 2U) & 0xFFFEU)), (int32_t)bx, (int32_t)by);
+        if (c == 0U) c = (uint32_t)l->registers[7];
+        d[3] = vdp->cram_rgb(l->cram, c & 0x3FU, d) == 0 ? 0xFFU : 0U;
+      }
+    }
+    for (y = 0; y < PICTURE_H - TURN_ROWS * 8; ++y)
+      for (x = 0; x < cols * 4; ++x) *d++ = g_bar[(size_t)(y * w + left + from) * 4U + (size_t)x];
+    if (layer_open(r, s == 0U ? 0U : 2U, 1U, 0, 0, (uint32_t)cols, PICTURE_H, 0U) != 0U) (void)r->overlay_bitmap(0, 0, (uint32_t)cols, PICTURE_H, g_back[s], (uint32_t)cols * 4U);
+  }
+  for (s = 0U; s < 2U; ++s) {
+    const int32_t at = left + (int32_t)s * (PICTURE_W / 2);
+    if (layer_open(r, 0U, 1U, at, TURN_ROWS * 8, PICTURE_W / 2, PICTURE_H - TURN_ROWS * 8, 1U) != 0U) (void)r->overlay_bitmap(0, 0, PICTURE_W / 2, PICTURE_H - TURN_ROWS * 8, g_bar + (size_t)at * 4U, (uint32_t)w * 4U);
+  }
+}
+
 static void provider_render(const SegaModHost *h) {
   const SegaGenesisFeatures *f = (const SegaGenesisFeatures *)h->platform_features;
   const SegaGenesisRenderApi *r;
   const SegaGenesisFrameView *v;
-  uint32_t mode, id = 0U;
+  uint32_t mode, turning, covered, id = 0U;
   int32_t m, left;
   Plane a, b;
   if (f == NULL || f->size < sizeof(SegaGenesisFeatures) || f->render == NULL || f->vdp == NULL || (v = f->frame) == NULL) return;
@@ -883,11 +953,16 @@ static void provider_render(const SegaModHost *h) {
     while (s->name[len] != 0) ++len;
     (void)r->scene(s->name, len);
     left = placement(a.cam, (int32_t)a.cols * 16 - PICTURE_W, m);
-    submit_scenery(r, v->work_ram, &a, &b, s, left);
+    a.turned = v->work_ram[TURNED] != 0U ? 1U : 0U;
+    turning = mode == MODE_PASSAGE && a.rows == 14U ? 1U : 0U;   /* the toy room is the only level of 14 rows */
+    if (turning != 0U) submit_turn(r, v, f->vdp, &a, left);
+    else submit_scenery(r, v, f->vdp, &a, &b, s, left);
     (void)r->view_left((uint32_t)left, (uint32_t)m);
     { const Set *s_now = shown_set(v); if (s_now != NULL) submit_actors(h, r, s_now, -left, PICTURE_W + 2 * m - left); }
-    draw_bar(r, v, f->vdp, PICTURE_W + 2 * m, left, 0);
-    if (s->b_generic != 0U && st.menu == 0U) cover_masks(r, v, f->vdp, &a, left);
+    covered = turning != 0U && v->lines[PICTURE_H / 2].registers[18] == 0x80U ? 1U : 0U;
+    draw_bar(r, v, f->vdp, PICTURE_W + 2 * m, left, 0, covered);
+    if (covered != 0U) draw_backdrop(r, v, f->vdp, PICTURE_W + 2 * m, left);
+    else if (turning == 0U && s->b_generic != 0U && st.menu == 0U) cover_masks(r, v, f->vdp, &a, left);
   } else if (m != 0 && mode == MODE_HALL) {   /* the hall is 512 pixels of plane that the game keeps right around the picture */
     const int32_t strip = m > HALL_REACH ? m - HALL_REACH : 0;
     const Set *now = shown_set(v);
@@ -896,7 +971,7 @@ static void provider_render(const SegaModHost *h) {
     (void)r->scenery_generic_rows(1U, k_all_rows, PICTURE_H, PICTURE_H / 8U);
     if (strip != 0) draw_walls(r, strip, brightness(v, f->vdp));
     if (now != NULL) submit_actors(h, r, now, -m, PICTURE_W + m);
-    draw_bar(r, v, f->vdp, PICTURE_W + 2 * (m - strip), m - strip, strip);
+    draw_bar(r, v, f->vdp, PICTURE_W + 2 * (m - strip), m - strip, strip, 0U);
   } else if (m != 0) {
     draw_walls(r, m, mode <= MODE_LOGO_LAST || mode == MODE_LOAD ? 0U : brightness(v, f->vdp));
   }
