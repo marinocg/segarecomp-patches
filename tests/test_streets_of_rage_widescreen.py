@@ -73,6 +73,29 @@ class Provider(S.Common):
             self.assertFalse(self.pick(self.wide(lines + sat, 3000), "suppress"), "in play nothing is left out")
         self.assertTrue(self.pick(self.wide(self.on("HUD") + ["margin 64"] + sat + ["ram ff00 2 2a"], 3000), "lbitmap"))
 
+    @staticmethod
+    def shower(drops, word=0x010D, size=6):
+        """Drops of rain (x, line) in the sprite table, each cell of them one full colour."""
+        sat = ["vram %x 4 %x" % (S.SAT + i * 8, (y + 128) << 16 | size << 8 | (i + 1) % len(drops)) for i, (_, y) in enumerate(drops)] + ["vram %x 4 %x" % (S.SAT + i * 8 + 4, word << 16 | (x + 128)) for i, (x, _) in enumerate(drops)]
+        return sat + ["vram %x 4 11111111" % (0x10D * 32 + 4 * k) for k in range(6 * 8)]
+
+    def rain(self, lines): return [l.split() for l in self.pick(self.wide(lines, 3000), "lbitmap") if l.split()[7] not in ("32", "40", "224") and l.split()[8] == "1"]
+
+    def test_the_rain_of_round_3_reaches_the_left_end_of_the_view(self):
+        """The game's drops hardly get there: those of the frame are shown again 256 columns further left, only beside the picture and only in a wide view of Round 3."""
+        drops = self.shower([(200, 60), (240, 100), (300, 180), (20, 40)])   # the last two have no place beside the picture
+        for margin in (39, 64):
+            shown = self.rain(self.opened(rnd=2, margin=margin) + drops)
+            wanted = [y for x, y in ((200, 60), (240, 100)) if x - 256 + 16 > -margin]
+            self.assertEqual([(l[2], int(l[5]), int(l[6]), int(l[7])) for l in shown], [("0", min(wanted), margin + 16, max(wanted) + 24 - min(wanted))])
+        for other in (self.opened(rnd=1, margin=64) + drops, self.opened(rnd=2, margin=0) + drops, self.opened(rnd=2, margin=64) + self.shower([(200, 60)], word=0x0113), self.opened(rnd=2, margin=64) + self.shower([(200, 60)], size=5),
+                      self.opened(rnd=2, margin=64)): self.assertFalse(self.rain(other))
+
+    def test_the_rain_never_takes_more_than_the_frames_layers_hold(self):
+        out = self.pick(self.wide(self.paused(rnd=2, margin=64) + self.shower([(200, 32), (230, 190)]), 3000), "lbitmap")
+        self.assertLessEqual(sum(int(l.split()[6]) * int(l.split()[7]) for l in out), 65536)
+        self.assertLessEqual(len(out), 4)
+
     def test_the_demo_is_shown_wide_and_left_alone(self):
         out = self.run_script(self.opened(demo=1) + ["pad 80"] + self.frame(10) + self.pause(1) + self.set_energy(9) + self.frames(3, 11))
         self.assertIn("scene round-1", out)

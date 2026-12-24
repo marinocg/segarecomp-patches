@@ -39,6 +39,8 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **The status bar.** The framed board goes over the whole view: player 1 at the left, the time in the middle, player 2 at the right, and the fifth row with a boss's energy too. CLASSIC keeps the game's own place.
 
+**The rain of Round 3.** The game's drops start over its own 320 columns and drift to the left, with every sprite the VDP has: in a wide view they reach the right end and hardly the left one. There the drops of the same frame are shown once more, 256 columns further left. Nothing is drawn at 4:3.
+
 **ROUND 1 START.** The game leaves things of the street standing outside the picture while the letters fly in on black. In a wide view they would be seen: they are left out of these frames.
 
 **Brick walls.** The title, the menus, the story and rooms of one screen have nothing beside the picture. A brick wall at night stands there. It is drawn by the package's own code, it is no asset, and it follows the brightness of the game's palette: it fades in and out with the picture.
@@ -75,7 +77,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 | The same at 16:9, 9,000 to 14,000 frames | 16 runs, no stop, no fault. Eight of them with two players |
 | Pictures of these runs, one in 640 frames | a sample from every round looked at: no gap, no repeated scenery, no cut fighter seen beside the picture. |
 | The patched game against the unpatched one at 4:3 | all eight rounds: 24,800 pictures, not one differs from the unpatched game |
-| The provider's own tests, in [`tests/`](../../../../tests) | the options, the menu, the chooser, the walls, the status bar, the rumble and the edges of the rounds |
+| The provider's own tests, in [`tests/`](../../../../tests) | the options, the menu, the chooser, the walls, the status bar, the rain, the rumble and the edges of the rounds |
 
 **This is not a natural-play claim**: the fighter had full energy, the foes were weak and were brought to the fighter, and nobody played the game from start to end by hand. Not tested: a physical display, a gamepad or its rumble motor, Windows and macOS.
 

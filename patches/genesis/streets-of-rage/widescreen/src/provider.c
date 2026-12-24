@@ -596,6 +596,60 @@ static void hide_waiting(const SegaGenesisRenderApi *r, const SegaGenesisFrameVi
   if (n != 0U && r->suppress_sprites != NULL) (void)r->suppress_sprites(gone, n);
 }
 
+/* The shower of Round 3. The game lets its drops fall in groups that start over its own 320 columns and drift to the left, with all the sprites the VDP has: beside the picture they reach the right end of a wide view, but
+ * hardly the left one. There the drops of this very frame are shown once more, RAIN_STEP columns further left: the game's own cells, colours and flicker, behind the scenery that has priority. */
+#define RAIN_ROUND 2U
+#define RAIN_WORD 0x010DU      /* a drop: 2 x 3 cells, palette line 0, no flip, no priority */
+#define RAIN_SIZE 6U
+#define RAIN_STEP 256
+#define RAIN_W 16
+#define RAIN_H 24
+#define RAIN_TOP 32            /* the status bar stands above */
+static void draw_rain(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t left) {
+  const uint32_t sat = ((uint32_t)v->lines[0].registers[5] & 0x7EU) << 9U;
+  const int32_t w = left + RAIN_W, room = (int32_t)(65536U - g_layer_px) / w;
+  int32_t drop[80][2], n = 0, i, x, y, from = PICTURE_H, to = RAIN_TOP;
+  uint32_t k, idx = 0U;
+  if (left <= 0 || w > COVER_MAX || g_layers >= 4U) return;
+  for (k = 0U; k < 80U; ++k) {
+    const uint8_t *e = v->vram + ((sat + idx * 8U) & 0xFFF8U);
+    x = (int32_t)(rd16(e + 6) & 0x1FFU) - 128 - RAIN_STEP; y = (int32_t)(rd16(e) & 0x3FFU) - 128;
+    if (rd16(e + 4) == RAIN_WORD && (e[2] & 15U) == RAIN_SIZE && x < 0 && x + RAIN_W > -left && y < PICTURE_H && y + RAIN_H > RAIN_TOP) {
+      drop[n][0] = x; drop[n++][1] = y;
+      if (y < from) from = y;
+      if (y + RAIN_H > to) to = y + RAIN_H;
+    }
+    idx = e[3] & 0x7FU;
+    if (idx == 0U || idx >= 80U) break;
+  }
+  if (n == 0) return;
+  if (from < RAIN_TOP) from = RAIN_TOP;
+  if (to > PICTURE_H) to = PICTURE_H;
+  if (to - from > room) to = from + room;   /* the open menu shares the frame's layer pixels: the lowest drops of the standing picture may be missing */
+  if (to <= from) return;
+  for (i = 0; i < w * (to - from) * 4; ++i) g_side[0][i] = 0U;
+  for (y = from; y < to; ++y) {
+    const uint16_t *reg = v->lines[y].registers;
+    int32_t hs[2] = {0, 0}, vs[2] = {0, 0};
+    if (vdp->read_hscroll(v->vram, reg, 0U, (uint32_t)y, &hs[0]) != 0 || vdp->read_hscroll(v->vram, reg, 1U, (uint32_t)y, &hs[1]) != 0 || vdp->read_vscroll(v->lines[y].vsram, reg, 0U, 0U, &vs[0]) != 0 ||
+        vdp->read_vscroll(v->lines[y].vsram, reg, 1U, 0U, &vs[1]) != 0) continue;
+    for (i = 0; i < n; ++i) {
+      const int32_t dy = y - drop[i][1];
+      if (dy < 0 || dy >= RAIN_H) continue;
+      for (x = 0; x < RAIN_W; ++x) {
+        const int32_t at = drop[i][0] + x;
+        const uint32_t c = tile_pixel(v->vram, RAIN_WORD + (uint32_t)(x / 8) * 3U + (uint32_t)(dy / 8), (uint32_t)x & 7U, (uint32_t)dy & 7U);
+        uint8_t *d;
+        if (c == 0U || at < -left) continue;
+        if (((plane_pixel(v, ((uint32_t)reg[2] & 0x38U) << 10U, hs[0], vs[0], at, y) | plane_pixel(v, ((uint32_t)reg[4] & 7U) << 13U, hs[1], vs[1], at, y)) & 0x100U) != 0U) continue;
+        d = g_side[0] + ((size_t)(y - from) * (size_t)w + (size_t)(at + left)) * 4U;
+        if (vdp->cram_rgb(v->lines[y].cram, c, d) == 0) d[3] = 0xFFU;
+      }
+    }
+  }
+  if (layer_open(r, 0U, 1U, 0, from, (uint32_t)w, (uint32_t)(to - from), 1U) != 0U) (void)r->overlay_bitmap(0, 0, (uint32_t)w, (uint32_t)(to - from), g_side[0], (uint32_t)w * 4U);
+}
+
 /* The rounds, in the camera's own pixels: a street of 5376 (Round 8, walked the other way, 5120), and the lift of Round 7. */
 static void draw_round(const SegaModHost *h, const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t m) {
   static const uint8_t all_rows[PICTURE_H / 8] = {255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U, 255U};
@@ -614,6 +668,7 @@ static void draw_round(const SegaModHost *h, const SegaGenesisRenderApi *r, cons
   draw_wall(r, 0U, cover_l, lit);
   draw_wall(r, 1U, cover_r, lit);
   if (st.hud == HUD_WIDE && bar_shown(v) != 0 && g_layers <= 2U) draw_bar(r, v, vdp, PICTURE_W + 2 * m);
+  if (round == RAIN_ROUND && announced == 0U && cover_l == 0) draw_rain(r, v, vdp, left);
   if (g_layers == 0U && rd16(v->work_ram + STATE) >= STATE_ROUND) {   /* sprites are left out only of a frame that has an overlay: one clear pixel is enough */
     static const uint8_t clear[4] = {0U, 0U, 0U, 0U};
     if (layer_open(r, 0U, 1U, 0, 0, 1U, 1U, 1U) != 0U) (void)r->overlay_bitmap(0, 0, 1U, 1U, clear, 4U);
