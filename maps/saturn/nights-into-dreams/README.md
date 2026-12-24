@@ -31,6 +31,8 @@ It builds from the disc, the firmware and the map alone, in about 90 seconds on 
 
 The pictures were compared with those an emulator makes from the same video memory: 63 of them, three from each stage and the rest from menus, movies, results and credits, have no differing pixel.
 
+The console's own questions about its memory work too: a console memory that was never set up, a full one, and a damaged save.
+
 Not checked: winning a dream or a boss by playing, what follows directly after that, and the two-player mode.
 
 ## Controls

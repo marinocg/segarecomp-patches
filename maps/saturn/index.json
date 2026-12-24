@@ -16,8 +16,8 @@
       "title": "NiGHTS into Dreams...",
       "disc_sha256": "2d968b2f2d7b86c23d2d5b19d471bf2f7975864958013642aab772bab024acbc",
       "firmware_sha256": "96e106f740ab448cf89f0dd49dfbac7fe5391cb6bd6e14ad5e3061c13330266f",
-      "map_sha256": "8c2f6b450d771692d4120148c4e71795ba58f1b173ac919cfb6b5fa3abdde80e",
-      "size": 82633,
+      "map_sha256": "71ebf7b9676351bd29c6a33daeda43f855343a4e2c7a6494f46a41f5628cd01a",
+      "size": 82654,
       "path": "maps/saturn/nights-into-dreams/bios-1.01a-u.map.json"
     }
   ]
