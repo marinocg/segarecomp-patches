@@ -39,7 +39,7 @@ aspect_max = "2:1"
 # The launcher's defaults for the Patched variant. They sit below the player's own choices.
 [presentation]
 widescreen = "enhanced_gameplay"
-side_style = "comfort"
+side_style = "raw"
 dither_blending = "checkerboard"
 
 # ROM 0x003996: how far the camera goes, by stage and area.

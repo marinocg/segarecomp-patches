@@ -13,7 +13,7 @@
 | Capabilities | required: `frame.vdp`, `frame.work_ram`, `input.intercept`, `input.read`, `memory.read.m68k.rom`, `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram` (the options only), `overlay.rgba`, `scenery.words`, `state.mod`. Optional: `output.rumble` |
 | Guest memory | reads: the state of the game, the stage and its area, the two cameras, the pause flag, the clock, the energy and lives of the fighters and the foes, and two tables of the image: the map of every area and how far its camera goes. **Writes only what the player chooses**: the energy (INVINCIBLE, REFILL ENERGY), the lives (INFINITE LIVES), the clock (STOP THE CLOCK), the stage and the state that loads it (GO TO STAGE, the chooser) |
 | Geometry claim | `aspect_max = 2:1`; 8 scenes (`stage-1` .. `stage-8`), each `scenery` + `actors` + `hud` |
-| Launcher defaults | `[presentation]`: Enhanced Widescreen, side style Comfort, Dither Blending `checkerboard` |
+| Launcher defaults | `[presentation]`: Enhanced Widescreen, side style Raw, Dither Blending `checkerboard`. Raw, because the package draws every row beside the picture itself; Comfort would darken the rows behind the status bar |
 
 | Original image | SHA-256 |
 |---|---|

@@ -13,7 +13,7 @@
 | Capabilities | required: `frame.vdp`, `frame.work_ram`, `input.intercept`, `input.read`, `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram` (the options only), `overlay.rgba`, `scenery.words`, `state.mod`. Optional: `output.rumble` |
 | Guest memory | reads: the state of the game, the round and its section, the camera, the pause flag, the demo flag, who plays, the energy of the fighters and the foes, lives and special attacks. **Writes only what the player chooses**: the energy (INVINCIBLE, REFILL ENERGY), the lives (INFINITE LIVES), the special attacks (ENDLESS SPECIALS), the clock (STOP THE CLOCK), the round and the state that loads it (GO TO ROUND, the chooser) |
 | Geometry claim | `aspect_max = 2:1`; 8 scenes (`round-1` .. `round-8`), each `scenery` + `actors` + `hud` |
-| Launcher defaults | `[presentation]`: Enhanced Widescreen, side style Comfort, Dither Blending `checkerboard` |
+| Launcher defaults | `[presentation]`: Enhanced Widescreen, side style Raw, Dither Blending `checkerboard`. Raw, because the package draws every row beside the picture itself; Comfort would darken the rows behind the status bar |
 
 | Original image | SHA-256 |
 |---|---|

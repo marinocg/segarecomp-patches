@@ -164,7 +164,8 @@ class Common(unittest.TestCase):
         self.assertEqual((m["mod"]["id"], m["mod"]["version"], [r["sha256"] for r in m["target"]["revision"]]), self.IDENTITY)
         self.assertEqual([s["kind"] for s in m["source"]], ["native-c11", "rom-edit-set"])
         self.assertEqual((m["geometry"]["aspect_max"], m["abi"]), ("2:1", {"native": 2, "minor": 7}))
-        self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "comfort", "dither_blending": "checkerboard"})
+        # raw: the status bar stands on the window plane, so the viewer credits none of its rows to the package and Comfort would darken the scenery beside it
+        self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "raw", "dither_blending": "checkerboard"})
         self.assertEqual(m["capabilities"]["optional"], ["output.rumble"])
         self.assertTrue(all(x["access"] == "read" for x in m["memory"] if x["space"] == "m68k.rom"))
         files = sorted(str(p.relative_to(self.PROJECT)) for p in self.PROJECT.rglob("*") if p.is_file())
