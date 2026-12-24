@@ -75,15 +75,19 @@
     },
     "genesis/streets-of-rage-2/native-widescreen": {
       "state": "internal",
-      "note": "Unpublished source project: native widescreen (streaming edits, sprite clip, ABI 2 placement provider)."
+      "note": "Schema 3 / native ABI 2 widescreen package for Streets of Rage 2 (USA), version 0.2.0. It replaces the unpublished streaming experiment 0.1.0. Internal until a maintainer selects it for publication."
     },
     "genesis/streets-of-rage/widescreen": {
       "state": "eligible",
-      "review": "Approved for release selection by the maintainer's instruction of 2026-12-23 (patches release v0.8.0, version 0.1.0), after the per-file source review (docs/source-review.md): one original C11 provider that reads four values of work RAM and writes none, and a typed edit set of three 16-bit values; no asset. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-23 (patches release v0.8.0, version 0.1.0), after the per-file source review (docs/source-review.md): one original C11 provider that reads four values of work RAM and writes none, and a typed edit set of three 16-bit values; no asset. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata. The source has since moved to version 0.2.0 (wide status bar, walls, pause menu, round choice, rumble, 2:1), which no release selects and which that approval does not cover: selecting it is the maintainer's decision."
     },
     "genesis/streets-of-rage-2/widescreen": {
       "state": "eligible",
       "review": "Published in v0.1.0 after the per-file source review (docs/source-review.md)."
+    },
+    "genesis/streets-of-rage-3/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Streets of Rage 3 (USA). Internal until a maintainer selects it for publication."
     },
     "genesis/synthetic-fixture/gameplay-example": {
       "state": "eligible",

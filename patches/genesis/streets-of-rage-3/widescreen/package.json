@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Streets of Rage 3",
+  "packages": [
+    {
+      "id": "streets-of-rage-3-widescreen",
+      "version": "0.1.0",
+      "name": "Streets of Rage 3 Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "184b2fa6586920c623561294160888cf7452040961a2f8a81ad9e33d016f7440",
+      "package_size": 62700,
+      "package_identity": "8755c8499e4d11d36e021573305a17e20532158d13820b11bc788677e2ced728",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "c29f54a1f4aa65e5d2494b9e0b7da66a298fdc35e09e604acac315b5e9aaed7b"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO ROUND, INFINITE LIVES, INVINCIBLE, SPECIAL READY and REFILL ENERGY. Only these and the round chooser on the title write guest memory. Also a status bar position and rumble. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
+      "supported_scope": "Widescreen up to 2:1 in every round, the last round's two courses among them, from the game's own maps and sprites, with the view placed inside the street; steel walls beside one-screen rooms, the title and the story; the status bar at the two ends of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every round with scripted input, not a full play-through by hand.",
+        "At 2:1 the two ends of a street show 50 pixels of wall.",
+        "Rooms of one screen have walls beside the picture, not scenery: the game has none there.",
+        "Enemies appear by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

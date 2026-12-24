@@ -463,8 +463,8 @@
     },
     {
       "path": "patches/genesis/streets-of-rage/widescreen/mod.toml",
-      "sha256": "5abc3d4e0715e97577cdfdfc7a17a68a44c9faf8965fde0798fc55ea8a09389f",
-      "size": 2240,
+      "sha256": "df9381f58d086b900de2a74a53404808875034fa2a78a258f74372f3926fca48",
+      "size": 3737,
       "longest_byte_literal_run": 0,
       "class": "mod-manifest-source",
       "decision": "published",
@@ -472,8 +472,8 @@
     },
     {
       "path": "patches/genesis/streets-of-rage/widescreen/edits/sprites.edits",
-      "sha256": "a29890d6a2467e8940877c4214fec98049f35a0432f672b9ae1f1ef33bd9a9fc",
-      "size": 1526,
+      "sha256": "82f547f2c86c539b7778cd79ebb7c2b8d1db2b853561d6548ed2510a51f348ce",
+      "size": 921,
       "longest_byte_literal_run": 0,
       "class": "rom-edit-set",
       "decision": "published",
@@ -481,8 +481,8 @@
     },
     {
       "path": "patches/genesis/streets-of-rage/widescreen/src/provider.c",
-      "sha256": "028cb070c9b35a2ed51b53171bd1c02c118f1e47493bade220c0bbfe45e7c332",
-      "size": 7164,
+      "sha256": "40431f54811ba88f0d69989f72c8f42ac9aaa5a2c6953af63f9515f4c61ede0f",
+      "size": 43089,
       "longest_byte_literal_run": 0,
       "class": "native-provider-source",
       "decision": "published",
