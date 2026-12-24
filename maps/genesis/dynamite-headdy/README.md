@@ -6,7 +6,7 @@ An **experimental** [recompilation map](../../../docs/genesis-recompilation-maps
 |---|---|
 | Cartridge | Genesis / Mega Drive, USA, Europe, product MK-1543-00, 2 MiB |
 | Cartridge SHA-256 | `697af64f489935f9d2ca5f1b89b2467c042a0113edfbe913e354f4765ce221e0` |
-| Map | [`usa-europe.map.json`](usa-europe.map.json): 7,194 code starts |
+| Map | [`usa-europe.map.json`](usa-europe.map.json): 7,210 code starts |
 
 It is independent of the [widescreen patch](../../../patches/genesis/dynamite-headdy/widescreen/README.md): use the map, the patch, both or neither.
 
@@ -30,6 +30,7 @@ The learned model's build is not a working alternative for this game: from power
 
 * The code starts were found by analysis of the image: every table, pointer and register the game jumps through. Routines nothing seems to call are listed too when they follow known code.
 * Recorded play names every address the running game jumps to: 60 runs over all 30 stage starts, with two input patterns, 30 runs with random input and three of the title, menus and demos. **All 31,919 recorded addresses are covered**, and none of them had to be added by hand.
+* 2026-12-23: every jump table of the listed code was read again to its end. Nine routines behind three tables were added; nothing in the image was found to call those three. The sizes and times above were measured before, with 7,194 code starts.
 * The map build draws what the Compatibility build draws. All 30 stage starts, two input patterns each, 1,500 frames a run, with the patch: 60 of 60 runs identical in every picture (without its top 34 lines, where a start-up notice of the viewer fades by the clock), every recorded state line and the final report. From power-on, 4,500 frames, with and without the patch: identical as well. No run stopped.
 
 ## Limits

@@ -7,7 +7,7 @@
     },
     "genesis/beyond-oasis/enhanced": {
       "state": "eligible",
-      "review": "Approved for release selection by the maintainer's instruction of 2026-12-07 (SEG-153-T025, patches release v0.6.0, version 0.1.1), after the per-file source review (docs/source-review.md): one original C11 provider (work-RAM offsets of the current map, hit points and their maximum; a list of 174 verified map identifiers; the VDP registers it checks; option and notice logic) and a mod.toml. No cartridge data, map content, asset or disassembly: the scenery is rebuilt at run time from the map the running game decompressed. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Gameplay-changing options are OFF by default and disclosed in the package metadata."
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-07 (SEG-153-T025, patches release v0.6.0, version 0.1.1), after the per-file source review (docs/source-review.md). Version 0.2.0 keeps that review's findings: still one original C11 provider (work-RAM offsets of the current map, the item ring, hit points and their maximum; a list of 174 verified map identifiers; the VDP registers it checks; option, menu, gauge and arcade drawing) and a mod.toml. No cartridge data, map content, asset or disassembly: the scenery and the gauges are drawn at run time from the running game's own memory. No release has selected 0.2.0 yet. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Gameplay-changing options are OFF by default and disclosed in the package metadata."
     },
     "genesis/castle-of-illusion/activation-16x9": {
       "state": "eligible",
@@ -108,6 +108,14 @@
     "sega-cd/sonic-cd/widescreen-gameplay": {
       "state": "eligible",
       "review": "Approved for release selection by the maintainer's instruction of 2026-12-23 (patches release v0.8.0, version 0.1.0), after the per-file source review (docs/source-review.md): one original C11 provider and 72 bounded BPS1 deltas that carry only new instruction bytes (3,232 in all), each checked by lint_layout.py; no disc content. The maintainer installed this variant by hand and reports that it worked well; every other measurement in its README is local and aggregate. Its gameplay effects are disclosed in the package metadata."
+    },
+    "genesis/castle-of-illusion/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Castle of Illusion. Internal until a maintainer selects it for publication."
+    },
+    "genesis/castlevania-bloodlines/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Castlevania: Bloodlines. Internal until a maintainer selects it for publication."
     }
   }
 }

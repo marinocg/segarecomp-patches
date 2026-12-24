@@ -1,20 +1,18 @@
 # Beyond Oasis (Genesis, USA): Enhanced
 
-> One schema 3 / native ABI 2 mod. **Widescreen with authored scenery:** at 16:9, on **174 of the game's 179 maps** (the opening beach and the first village included), the columns beside the 320-pixel picture are rebuilt from the map the running game itself decompressed into work RAM, checked against the produced frame every frame, and the view is placed inside the map. **Options, all OFF by default:** auto-repeat B, B/C swap, reduced damage and a practice restore of hit points, with a small on-screen notice. The package writes **one** declared guest word (the player's hit points) and only when the reduced-damage or practice option is ON; it has no access to the cartridge SRAM: the game's own save routine is the only writer of the battery save. Menus, the slot screen, name entry, cutscenes, the game-over screen and the five declined maps keep the original presentation.
+> One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 with authored scenery** on 174 of the game's 179 maps, **palace arcades** wherever a screen has nothing beside the picture, the health gauge (and a boss's) at the edges of the view, an options menu over the game's own item ring, and gamepad rumble. One native provider: no ROM edit and no guest code. With the default options no guest memory is written, and the package has no access to the cartridge SRAM: the game's own save routine is the only writer of the battery save.
 
-> **Requires segarecomp v0.11.0 or later.** Older releases, v0.10.0 included, can still list, install and run this package, because the catalog format has no minimum-version field and their launcher cannot refuse it; there it does not run as documented (no frame-aligned controller input, so the options-OFF equivalence below does not hold, and no VDP shadow/highlight, so the save-slot screen is lit wrongly). Update segarecomp first.
-
-**Status: published in the patches release [v0.6.0](https://github.com/marinocg/segarecomp-patches/releases/tag/v0.6.0) as version 0.1.1 (SEG-153-T055, delivery W05; published by SEG-153-T025).** Version 0.1.0 was recorded but never released; 0.1.1 has the same sources and differs only in its version and in naming v0.11.0 as the minimum product release. The coverage below is measured on bounded walks of every map, not on a full play-through: **it is not a full-game widescreen or playability claim.**
+**Status: version 0.2.0, not in a release yet; it needs segarecomp v0.13.0 or later.** Version 0.1.1 (16:9 scenery and the chords, segarecomp v0.11.0 or later) is published in patches release [v0.6.0](https://github.com/marinocg/segarecomp-patches/releases/tag/v0.6.0).
 
 | | |
 |---|---|
 | Platform | Sega Genesis / Mega Drive |
 | Revision | the one image below (USA, 8 KiB battery SRAM on the odd lane declared by its header). A title, region or file name is never an identity |
-| Package schema / ABI | schema 3, native ABI 2 (`abi.minor = 1`: the exact-frame render view of product ADR 0320). Trusted native C11 source: executable, **not sandboxed**; the user approves this exact package identity |
-| Required capabilities | `frame.vdp`, `frame.work_ram`, `input.intercept`, `input.read`, `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram`, `overlay.rgba`, `scenery.words`, `state.mod`. No SRAM capability, no function hook, no ROM edit |
-| Guest memory | reads: the current map word, two map-loaded words, the hit points and their maximum. **Writes: only the hit points (one declared word, 0x1A72), only by the practice restore and the reduced-damage option.** The widescreen path writes nothing: it reads the frame's own copies of work RAM and VRAM |
-| Geometry claim | `aspect_max = 16:9`, 19 scenes `region-NN` (`scenery`, `actors`) covering the 174 verified maps |
-| Product dependencies | builds with the schema 3 / ABI 2 platform and the exact-frame render view (the SDK headers are the product's at `scripts/PRODUCT_REF`). **Requires segarecomp v0.11.0 or later**: the first release with product tasks SEG-153-T056 (frame-aligned pad input: the vanilla equivalence below) and SEG-153-T057 (VDP shadow/highlight: the save-slot screen). The measurements below were taken on product `main` at `96b53f1`, which v0.11.0 contains (v0.11.0 differs from it only in CI files). v0.10.0 and earlier lack both corrections: no compatibility with them is claimed. |
+| Package schema / ABI | schema 3, native ABI 2 (minor 7), an exact-frame provider (`frame.vdp`). Trusted native C11 source: executable, **not sandboxed**; the user approves this exact package identity |
+| Capabilities | required: `frame.vdp`, `frame.work_ram`, `input.intercept`, `input.read`, `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram`, `overlay.rgba`, `scenery.words`, `state.mod`. Optional: `output.rumble`. No SRAM capability, no function hook, no ROM edit |
+| Guest memory | reads: the current map word, two map-loaded words, the ring's flag, the hit points and their maximum. **Writes: only the hit points (one declared word, 0x1A72), only by RESTORE HEALTH and the DAMAGE option.** The widescreen path writes nothing: it reads the frame's own copies of work RAM and VRAM |
+| Geometry claim | `aspect_max = 2:1`, 19 scenes `region-NN` (`scenery`, `actors`) covering the 174 verified maps |
+| Launcher defaults | `[presentation]`: Enhanced Widescreen, side style Comfort, Dither Blending `checkerboard` |
 
 | Original image | SHA-256 |
 |---|---|
@@ -27,32 +25,71 @@ segarecomp mod check patches/genesis/beyond-oasis/enhanced
 segarecomp mod build patches/genesis/beyond-oasis/enhanced --out beyond-oasis-enhanced.segapatch --cc cc --sdk-dir <product>/platforms
 ```
 
-## Controls and options (every one OFF in every session and after every reset)
+The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:1**) in the viewer's widescreen setting.
 
-Hold **A + B + C together with one direction on pad 1 for 8 frames** while a map is loaded and the player has hit points (any map, verified for widescreen or not). The option is chosen when the hold completes (once per hold); while the chord is held the game sees neither the chord nor the direction.
+## New in 0.2.0
 
-| Chord | Effect | Gameplay-changing |
+- Scenery up to 2:1 instead of 16:9 only.
+- Arcades beside every screen without scenery (the title, menus, story scenes, the five other maps, GAME OVER), where 0.1.1 showed the original presentation.
+- A map narrower than the view stands still in its middle between two arcades. Maps that are stored wider than they are drawn end where their drawing ends.
+- The health gauge at the edge of the view, on the side the game chooses; a boss's gauge at the other.
+- An options menu, a no-damage option and rumble. The chords of 0.1.1 still work.
+
+A save state taken with 0.1.1 cannot be loaded with 0.2.0; the game's own diaries can.
+
+## Options menu
+
+**START** opens the game's item ring, as always. **Hold START** for a moment, or hold it in the open ring, and the options menu opens over it. While it is open the game receives no button. Up and Down choose a row, Left and Right change a value, A or C confirms, B or START closes the menu and the ring.
+
+| Option | Values | Effect |
 |---|---|---|
-| A+B+C + **Left** | toggle **auto-repeat B**: B held is delivered as B pressed every other frame | yes (input) |
-| A+B+C + **Right** | toggle **B and C swapped** | yes (input) |
-| A+B+C + **Down** | toggle **reduced damage**: half of the hit points lost are kept, the odd one is carried; a drop to 0 is always charged in full (never a revival) | yes |
-| A+B+C + **Up** | **practice restore** (once per hold): hit points to their maximum. A player at 0 is never revived | yes |
+| RESUME | | back to the game |
+| HEALTH GAUGE | WIDE (default), CLASSIC | at the edge of the view, or where the game draws it |
+| RUMBLE | ON (default), OFF | gamepad rumble for a hit, a defeat and a recovery |
+| AUTO-REPEAT B | OFF (default), ON | B held is delivered as B pressed every other frame. **Changes gameplay** |
+| SWAP B AND C | OFF (default), ON | the two buttons change places |
+| DAMAGE | NORMAL (default), HALF, NONE | HALF: half of the hit points lost are kept, the odd one is carried. NONE: they are written back. A drop to 0 always counts in full: never a revival. **Changes gameplay** |
+| RESTORE HEALTH | | hit points to their maximum; never revives. **Changes gameplay** |
 
-**Indicator.** A small notice at the bottom-left corner of the picture (black box, white text, drawn with the existing `overlay.rgba` capability into the host's fixed HUD overlay, which is 128 pixels wide: every line is at most 15 characters) shows a change for two seconds (`AUTO-REPEAT ON`, `B/C SWAP OFF`, `HALF DAMAGE ON`, `RESTORED`, ...), and while A+B+C is held it shows the current set on four short lines (`<REPEAT OFF`, `>B/C SWAP ON`, `vHALF DMG OFF`, `^RESTORE`) so the player can check it without changing anything. Nothing is drawn when no option is being changed or inspected. (Final validation found that the earlier one-line notice, centred across the 320-pixel picture, was clipped by the host to its first characters; this version fits the overlay and a unit test keeps every line inside it.) The notice never reaches guest memory; its timer is part of the mod state, so save states, rewind and replay show it at the same frame. The options are part of the mod state (save states, rewind and replay carry them) and reset to OFF, with the notice, at a game reset.
+**The chords.** Hold A + B + C together with one direction for 8 frames: Left toggles auto-repeat, Right the swap, Down half damage, Up restores the health. The game sees neither the chord nor the direction. A small notice at the bottom left shows a change for two seconds, and the list while the chord is held.
 
-**Hit points (the earlier contradiction resolved).** An earlier version of this README listed health as "not located" while its own gate already read 0x1A72. Measured: the word at work RAM 0x1A72 is the player's hit points (200 at the start, 0 on the game-over, title and slot screens), the word before it (0x1A70) is their maximum (the status screen shows the pair), and 0x1842 is a display copy. 0x1A72 is the authoritative value: a write to it is kept by the game, which then charges its own damage against it. In the game, on a map where a 600-frame walk costs 120 hit points with the options OFF, reduced damage costs 60 (exactly half), the practice restore returns the hit points to the maximum, and toggling reduced damage twice gives the original outcome.
+The options are mod state: save states, rewind and replay carry them, and a reset restores the defaults.
 
 ## Widescreen: authored scenery
 
 The game decompresses the current map into work RAM when it enters a map (its loader puts every map after a 4-byte header) and keeps, for each of the two planes, a scroll record: the camera, the scroll values it writes to the VDP, the map's address, width, height and row stride, and a flag that says whether the plane is drawn from the map or filled with one blank tile. It copies map words to the plane verbatim and wraps around the map, but **it draws only the 41 x 29 cells around the picture**, so the cells beside the picture hold the previous map's leftovers. That is why the generic extension failed on the beach and the village and on most maps (the earlier measurement: 112 maps with stale margins).
 
-This provider rebuilds those cells from the same map and hands them to the host as **two scenery windows per plane** (16 x 30 cells each, left and right of the picture) through the existing `scenery.words` capability; the host composites them and the sprites the game already submitted. It is generic over the game's own map format: no map, tile or table of the game is in the package, no map is special-cased, and the decoder is the game's own (the provider reads its output).
+This provider rebuilds those cells from the same map and hands them to the host as **two scenery windows per plane** (20 x 30 cells each, left and right of the picture) through `scenery.words`; the host composites them and the sprites the game already submitted. It is generic over the game's own map format: no map, tile or table of the game is in the package, no map is special-cased, and the decoder is the game's own (the provider reads its output).
 
 **Self-check against the produced frame (exact-frame render).** Everything is read from the frame view of the frame being produced (its work-RAM copy and VRAM, product ADR 0320). Before anything is declared, every visible cell of both planes must equal what the model predicts: the 40 x 28 cells of a cell-aligned scroll, and up to 41 x 29 when the scroll is not cell-aligned (the partially visible edge column and row are checked too). Both the horizontal and the vertical scroll must be one value for the whole picture (no per-line scroll, no per-column vertical scroll, no raster write to VSRAM), and the registers the model reads (the plane A and B name tables, scroll modes, display width and interlace, horizontal scroll table, plane size and window) must hold one value on every line. After the view is placed, the provider checks that its two windows per plane hold every cell the host will look up beside the picture for that placement, left and right alike: an asymmetric placement puts up to 2 x 40 pixels on one side at 16:9, which the 16-column windows hold with room to spare, and a placement they could not cover is declined rather than served partly. The work-RAM copy can be one camera step ahead of the frame's VRAM, so the record's offset and its eight neighbours are tried and the frame itself decides. A frame that fails (a fade, a transition, the game-over screen, an effect the model does not describe) declares nothing and keeps the original presentation for that frame.
 
-**Placement.** The game clamps its camera to the map ([0, (width - 40) x 8]), so every map column is world the game itself can show. The view is placed inside the map: aligned left at the first column, right at the last, centred in the middle, with a slow ramp in between (at most 1/6 pixel per camera pixel). A map narrower than the 16:9 view is declined.
+**Placement.** The game clamps its camera to the map, so every map column is world the game itself can show. The view is placed inside the map: aligned left at the first column, right at the last, centred in the middle, with a slow ramp in between (at most 1/6 pixel per camera pixel). A map that is narrower than the view does not move at all: it stands in the middle, and arcades cover what is beyond it.
 
-## Widescreen coverage
+**Between two maps.** The game changes its map word a few frames before it fades the old map out. As long as the picture is still the declared one, cell for cell, the view stays as it was; after that the arcades come up from black over 16 frames. So a map change never flashes.
+
+**Arcades.** Tiled columns with lamps under a starry sky, drawn by the package's own code: no asset. They follow the brightness of the game's palette, so they fade with the picture.
+
+**The gauges.** The package finds their sprites in the frame's sprite table, draws them with the frame's own tiles and palette at the edge of the view and asks the host to leave the originals out. When the hero crosses the picture the game slides its gauge to the other side; the wide view shows the same slide.
+
+## Suggested enhancements
+
+The segarecomp viewer has an **Enhancements** section in Video & Display. They belong to the player; the package turns on **Dither Blending** (Checkerboard) by itself through `[presentation]`, and a change in the menu wins and is saved for this package. The other enhancements start off and were not judged with this game.
+
+## Measured results of 0.2.0
+
+The real SDL3 viewer without a display, scripted input, on builds from the game's [recompilation map](../../../../maps/genesis/beyond-oasis/README.md).
+
+| Run | Result |
+|---|---|
+| A tour of 119 of the game's 163 map records at 2:1, each entered directly in a run of its own and walked in all directions | 119 of 119 ran to the end, no typed stop, no provider fault; every map was looked at. The other maps have no direct entry and were not visited one by one |
+| The options menu in the running game, at 16:9 | RESTORE HEALTH took 50 hit points to 200; HALF turned a loss of 80 into 40; NONE wrote a loss back; the gauge changed place at once; the ring closed with the menu |
+| 4:3 with the package against the original game, 66 pictures from power-on into play | the same pixels |
+
+**This is not a natural-play claim**: maps were entered directly and nobody played the game from start to end. Not tested: a physical display, a gamepad or its rumble motor, Windows and macOS.
+
+## Which maps are verified (measured for 0.1.1, at 16:9)
+
+The list of verified maps and the self-check are unchanged in 0.2.0.
 
 **How every map was reached.** The game has 20 map regions; every map change goes through one routine that turns a map id into the map's record. A **private, never-published** development build replaced that routine with a hook that hands the game a chosen map id, its record and a spawn position taken from one of the game's own exit records, so the game's normal warp loads the chosen map. The exit records list **178 destination maps**; the starting beach (`0x001B`) was added: **179 maps**. The selector is not part of the package.
 
@@ -84,10 +121,6 @@ This provider rebuilds those cells from the same map and hands them to the host 
 | 17 | 2 | 2 | 0 |
 | 19 | 1 | 1 | 0 |
 | 20 | 1 | 1 | 0 |
-
-**The beach (`0x001B`)**, on the natural new-game route (8,000 frames): declared in 5,017 of the 5,033 frames on the map (99.7 %; the others are the entry fade and two self-check fallbacks); the shoreline, fences and boats continue seamlessly into both margins. **The first village (`0x0001`)**: declared in all five walks with no rejection after the entry fade; the houses and fences continue across both margins in every entry history (the view placement follows the camera, so the HUD sits where the game draws it in the picture).
-
-**21:9 is not declared.** A 21:9 view needs 101 pixels per side and the windows carry at most 100 (16 columns with slack); it is a package version bump with a wider window and new verification, not a redesign, and it was deferred until 16:9 is accepted.
 
 <details><summary>Every map: verdict and measured evidence (179 rows)</summary>
 
@@ -275,27 +308,15 @@ This provider rebuilds those cells from the same map and hands them to the host 
 
 </details>
 
-## Persistence (the three cases of the G05 specification, all measured with the final package)
+## The battery save (measured for 0.1.1)
 
-The mod never writes cartridge SRAM (no capability exists). That is necessary, not sufficient; the cases:
+The mod never writes cartridge SRAM: no such capability exists. With the options off, the save route of 12,003 frames gave a battery file byte-identical to the original game's; with auto-repeat on, the written save was identical too; and the original and the modded program each continued from the other's file. 0.2.0 adds no writer: its only guest write is still the hit points.
 
-1. **Options OFF, same route and save timing (the T049 route including SAVE, 12,003 frames).** On product `96b53f1` (frame-aligned pad input, SEG-153-T056, merged), the modded program's battery save is **byte-identical to the vanilla program's and to a no-op mod's**, and so are the final frame, the audio and the full work RAM at the end of the route, at two host slice sizes.
-   **Shutdown and restart:** a new process started with that battery file shows Diary 1 populated on the slot screen; continuing lands in the saved game (map `0x001B`, 200 of 200 hit points) without the name entry and opening scenes a fresh start shows, and the battery file is unchanged by the load.
-2. **Options ON.** With auto-repeat enabled on the beach before the ring menu, the in-game SAVE (B, UP, B) succeeds and the written save is **byte-identical** to the options-OFF and vanilla saves (the option changes input timing only, not saved state).
-3. **Cross-variant.** The vanilla program and the modded program each load the vanilla-written save and the options-ON save: the four slot screens are identical (Diary 1 populated), the four continued games are identical (same frame, work RAM, map, position and hit points), and every file is unchanged by the load. An option that makes a save unusable by vanilla does not exist in this package.
+## Limitations
 
-## Verification (aggregate; the commercial image, frames and traces stay local)
-
-* **Vanilla equivalence, options OFF (product `96b53f1`): met.** Vanilla, a no-op reference mod and this package with its options OFF give the **same final frame, audio, battery save and full work RAM** on the T049 save route (12,003 frames), at the slot screen of that route (frame 704) and on the 8,000-frame beach route, each at two host slice sizes (500 and 777): one result per checkpoint across the six runs. The earlier delta was the product's (the viewer applied the pad at host-slice boundaries inside a guest frame, so input timing depended on the slicing; product task SEG-153-T056, merged in `b2b1fef`). No title-specific timing workaround is involved.
-* **Save-slot screen (shadow/highlight, product task SEG-153-T057).** The slot screen with Diary 1 populated shows the selected diary highlighted and the others shadowed: 107,406 shadow/highlight-level pixels in the captured frame, against 0 on a product build without T057. The frame is identical for vanilla, the no-op mod and this package at 4:3, and identical for vanilla and this package at 16:9, where the slot screen keeps the original presentation (no map loaded: nothing is declared).
-* **Options in the game** (on map `0x0018`, reached through the private selector build whose option code is this package's): a 600-frame walk costs 140 hit points with the options OFF and 70 with reduced damage (exactly half); holding the chord without a direction changes nothing (identical frame); the practice restore returns the hit points from 80 to 200 within 20 frames.
-* **Save state, rewind, replay (final package, product `96b53f1`):** a run that toggled B/C swap off and then loaded a state taken with it on shows the same option list, frame, audio and work RAM as the run that never toggled, and differs from the run that toggled without loading; two rewinds restore without a fault and two identical runs with rewinds give identical frame, audio and work RAM; every route above repeated gives identical digests.
-* **Unit tests:** `tests/test_beyond_oasis_enhanced.py` (26 tests on fabricated RAM and a fabricated frame through the mock ABI 2 host: both planes populated from their own maps and independently scrolled (unaligned in both axes), the partially visible edge cells in the self-check, a raster change of the vertical scroll or of a layout register refused (and an unrelated register ignored), every asymmetric 16:9 placement covered by the windows and an uncoverable one declined, every notice inside the 128-pixel HUD overlay, the verified list against the manifest's regions, the windows built from the map at the frame's own offset, the one-step calibration and the rejection of a larger offset, a frame that disagrees with the model, per-line scroll, unverified maps, the game-over screen and the original presentation declined, the hit-point options, the notice and its timer in the state, the state codec).
-* **Performance (unthrottled, 12,003 frames of the T049 route; relative cost only):** vanilla about 35.1 s, modded 4:3 about 43.7 s, 16:9 about 43.6 s (authored scenery included), 21:9 (host path only, nothing declared) about 56.5 s: about 0.7 ms per frame at 4:3 and 16:9 against a 16.7 ms frame at 60 Hz; the scenery itself costs no measurable time beyond the host's scheduled-mod path.
-
-## Limitations and deferred features
-
-* 174 of 179 maps at 16:9; five declined with the measured reason above; single-frame fallbacks to the original presentation at about 0.1 % of frames (0.092 % after a map's first declaration in the final re-measurement; fail-closed by design). Bounded walks of every map, not a full play-through: maps whose content changes with story state were checked at the story state the selector reached.
-* 21:9 is deferred (above). Objects appear when the original game creates them, so pop-in at the wider edges is a documented limitation.
-* **Deferred, with the reason:** spirit refill (the spirit scalar was not confirmed by a write), HUD numerics (the native HUD is sufficient), ring-menu or inventory convenience (not located), direct save features (non-goal: the mod never writes SRAM).
-* Other regions and revisions fail closed (the identity is the SHA-256 above).
+- 174 of 179 maps have scenery; the five others have arcades, for the measured reasons in the table. A frame that fails the self-check (about 0.1 % of frames) shows arcades that start from black.
+- Maps whose content changes with the story were checked in the state the tour reached, not in a full play-through.
+- Five maps (`0x0400`, `0x0B03`, `0x0C07`, `0x0C09`, `0x0C0A`) show a flat ground colour at one side of a wide view: the game stores it there, and nothing in the map says that its camera never goes that far.
+- Objects appear when the original game creates them, so some appear inside a margin of a wide view.
+- 21:9 is not declared: the viewer shows the original presentation there.
+- Other regions and revisions are refused (the identity is the SHA-256 above).

@@ -26,6 +26,7 @@ With the patch the map gives 6.6 times less C, a 3.7 times smaller program and a
 
 * The code starts were found by analysis of the image: every table, pointer and register the game jumps through, and every pointer in its data that leads to a plausible routine.
 * Recorded play of the Compatibility program names every address the running game jumps to: 61 runs over every act with random play, running and jumping and the game's own debug flight, the special stages, the title, the demos and the ending. The analysis alone found all but 29 of the 18,860 recorded addresses; those were added from the recordings, so all are covered.
+* 2026-12-23: every jump table of the listed code was read again to its end; nothing was missing.
 * The map build draws what the Compatibility build draws, both with the patch: all 19 acts, two input patterns each, 1,700 frames a run; the special stage; and 7,000 untouched frames from power-on. All 40 pairs gave the same picture on every one of 74,100 frames, and no run stopped. The pictures were compared at the original width.
 
 ## Limits

@@ -34,6 +34,7 @@ Only the directories a patch needs exist. Example:
 ```text
 patches/genesis/
 ├── castle-of-illusion/
+│   ├── widescreen/              (internal: the current package, not selected yet)
 │   ├── widescreen-practice/     (candidate)   activation-16x9/ activation-21x9/ activation-32x9/  (candidates)
 │   └── debug-fly/ input-recorder/              (internal: public source, never released)
 ├── sonic-1/native-widescreen/

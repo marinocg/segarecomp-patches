@@ -1,10 +1,10 @@
-# Beyond Oasis (Genesis, USA): authored widescreen scenery, chord-selected control, practice and damage options as ONE schema 3 / native ABI 2 package.
-# The package requests no cartridge SRAM access: the game's own save routine is the only writer of the battery SRAM. Its only guest write is the player's hit points, made by two options that are OFF by default.
+# Beyond Oasis (Genesis, USA): authored widescreen scenery, drawn arcades, the health gauge, an options menu and rumble as ONE schema 3 / native ABI 2 package.
+# The package requests no cartridge SRAM access: the game's own save routine is the only writer of the battery SRAM. Its only guest write is the player's hit points, made by options that are OFF by default.
 # Unpublished source project until the publication task selects it (publication.json). Native code is host code: the user approves the exact package identity.
 [mod]
 id = "beyond-oasis-enhanced"
 author = "segarecomp-patches contributors"
-version = "0.1.1"
+version = "0.2.0"
 name = "Beyond Oasis Enhanced"
 license = "MIT"
 
@@ -21,13 +21,14 @@ path = "src/provider.c"
 
 [abi]
 native = 2
-minor = 1
+minor = 7
 
 [capabilities]
 required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
 
 [state]
-schema = 1
+schema = 2
 
 # The current map word (0x0E40: region << 8 | map) and two words that are zero where no map is loaded (0x173C, 0x1D1A).
 [[memory]]
@@ -51,6 +52,14 @@ offset = 7450
 length = 2
 access = "read"
 
+# The byte the game sets while its item ring (or another scene that stops the game) is open (0x185D, read).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 6237
+length = 1
+access = "read"
+
 # The player's maximum hit points (0x1A70, read).
 [[memory]]
 revision = "usa"
@@ -59,7 +68,7 @@ offset = 6768
 length = 2
 access = "read"
 
-# The player's hit points (0x1A72): zero on the game-over, title and slot screens; written only by the practice restore and the reduced-damage option.
+# The player's hit points (0x1A72): zero on the game-over, title and slot screens; written only by the restore and the damage options.
 [[memory]]
 revision = "usa"
 space = "m68k.work_ram"
@@ -68,7 +77,12 @@ length = 2
 access = "read-write"
 
 [geometry]
-aspect_max = "16:9"
+aspect_max = "2:1"
+
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "comfort"
+dither_blending = "checkerboard"
 
 [[scene]]
 id = "region-00"
