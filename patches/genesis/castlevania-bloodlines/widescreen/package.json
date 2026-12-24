@@ -16,6 +16,7 @@
         "frame.work_ram",
         "input.intercept",
         "input.read",
+        "memory.read.m68k.rom",
         "memory.read.m68k.work_ram",
         "memory.write.m68k.work_ram",
         "overlay.rgba",
@@ -24,9 +25,9 @@
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "ad32162e4cd6a217f0a3cf579c5cd5a990fdebec1f8b8c1eac3d3ac5b4d93ac8",
-      "package_size": 49271,
-      "package_identity": "e25dac5859911db62c597491810ca87579b7ff64546dcc57d7549c776279fcef",
+      "package_sha256": "da892105e812bfd535ea1b4c7c31e92bfbdf23c79c2dd18053cb36fd67ed105a",
+      "package_size": 60218,
+      "package_identity": "dee2a5ecb12e502eda28b30898ebfd4eadf7f7d6585d11f71553c5b728b57ebd",
       "images": [
         {
           "label": "usa",

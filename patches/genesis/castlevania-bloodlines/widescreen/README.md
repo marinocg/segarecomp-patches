@@ -10,9 +10,9 @@
 | Revision | the one image below (USA). A title, region or file name is never an identity |
 | Package schema / ABI | schema 3, native ABI 2 (minor 7), an exact-frame provider (`frame.vdp`). Trusted native C11 source: executable, **not sandboxed**. The user approves this exact package identity |
 | Sources | `src/provider.c` (native-c11), nothing else |
-| Capabilities | required: `frame.vdp`, `frame.work_ram`, `input.intercept`, `input.read`, `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram` (the options only), `overlay.rgba`, `scenery.words`, `state.mod`. Optional: `output.rumble` |
-| Guest memory | reads: the game mode and its step, the pause flag, the room, the camera, the energy, the lives. **Writes only what the player chooses**: the energy (INVINCIBLE, REFILL ENERGY), the lives (INFINITE LIVES), the room and the mode that loads it (GO TO STAGE, the chooser), and the title's countdown while the chooser is open |
-| Geometry claim | `aspect_max = 2:1`; 6 scenes (`stage-1` .. `stage-6`), each `scenery` + `hud` + `actors` |
+| Capabilities | required: `frame.vdp`, `frame.work_ram`, `input.intercept`, `input.read`, `memory.read.m68k.rom`, `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram` (the options only), `overlay.rgba`, `scenery.words`, `state.mod`. Optional: `output.rumble` |
+| Guest memory | reads: the game mode and its step, the pause flag, the room, the camera, the energy, the lives, and three small tables of the image that say how the saws of 4-8 are put together. **Writes only what the player chooses**: the energy (INVINCIBLE, REFILL ENERGY), the lives (INFINITE LIVES), the room and the mode that loads it (GO TO STAGE, the chooser), and the title's countdown while the chooser is open |
+| Geometry claim | `aspect_max = 2:1`; 6 scenes (`stage-1` .. `stage-6`), each `scenery` + `hud` |
 | Launcher defaults | `[presentation]`: Enhanced Widescreen, side style Comfort, Dither Blending `checkerboard` |
 
 | Original image | SHA-256 |
@@ -36,6 +36,10 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 **Backdrops of one screen.** Some far backdrops fill only 40 to 60 of the plane's 64 columns; what follows is empty. They are continued by their own mirror image, which has no seam.
 
 **The black curtain of 2-5 and 6-1.** Here the game hides a broken column at the left edge of the television picture behind six black sprites. In a wide view that strip would stand inside the picture: the package leaves it out and gives the column behind it the height of its neighbour.
+
+**The leaning tower of 3-5.** The game leans the tower by giving every column of 16 pixels its own height, and the VDP holds such heights for the 20 columns of its own picture only. The lean is a straight line, so the package carries it on to both ends of the view, at every angle.
+
+**The saws of 4-8.** Each saw is two halves and the discs that cut its notches, and the game hides each of these parts as soon as it has left the television picture. Beside it the package draws the missing parts with the frame's own tiles, so a saw is whole until it has left the view.
 
 **The status bar.** Its frame goes to the ends of the view, the score and the energy stand at the left, the weapon in the middle, the stage and the gems at the right. CLASSIC keeps the game's own arrangement.
 
@@ -69,6 +73,8 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 |---|---|
 | All 76 rooms at 2:1 and again at 16:9, each entered directly and played to the right with jumps and the whip | 152 of 152 ran to the end, no typed stop, no provider fault; every room was looked at |
 | From power-on through the title, the choice of John and of Eric, the map and the opening into stage 1-1 | complete with both |
+| The leaning tower of 3-5, 474 frames in a row at 2:1, leaning to both sides and upright | the scenery reaches both ends in every frame |
+| The saws of 4-8, 361 frames in a row at 2:1 | whole at both sides in every frame, no seam between a drawn half and the game's own |
 | The pause menu in the running game | REFILL ENERGY, INVINCIBLE and INFINITE LIVES write back one frame after the loss; GO TO STAGE left 1-2 for 1-4 |
 | 4:3 with the package against the original game, 36 pictures from power-on into stage 1-1 | the same pixels, but for the chooser's line on the title |
 

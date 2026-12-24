@@ -9,8 +9,10 @@ except ImportError: tomllib = None
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import test_lion_king_widescreen as L
 import test_castle_widescreen as W
+import test_dynamite_headdy_widescreen as D
 
 PROJECT = W.ROOT / "patches/genesis/castlevania-bloodlines/widescreen"
+ROM_LO = 0x69000   # the declared tables of the image, fabricated here with other numbers: "rom OFFSET BYTES VALUE"
 MODE, STEP, DEMO, TIMER, PAUSE, PLAY, CAM, ENERGY, ROOM, BLOCK, LIVES = 0x9002, 0x9004, 0x9008, 0x900E, 0x9014, 0x90D0, 0x9222, 0x9C10, 0xFB2A, 0xFB2C, 0xFB2E
 UP, DOWN, LEFT, RIGHT, B, C, A, START = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80
 TITLE, MAP, SETUP, GAME = 4, 6, 8, 9
@@ -22,10 +24,18 @@ ROOMS = [(num(l), num(r), f, int(s)) for l, r, f, s in re.findall(r"\{([^,{}]+),
 _stages = SOURCE[SOURCE.index("k_stage["):]; _stages = _stages[:_stages.index("};")]
 STAGES = [(int(r, 0), n) for r, n in re.findall(r"\{(\w+?)U?, \"([^\"]+)\"\}", _stages)]
 
+HARNESS = D.HARNESS.replace("static int mread(uint32_t space,", "static uint8_t rom[4096];\nstatic int mread(uint32_t space,").replace(
+    "  if (space != SEGA_GEN_SPACE_M68K_WORK_RAM || !in_range(off, w, 0))",
+    "  if (space == SEGA_GEN_SPACE_M68K_ROM && off >= 65536U && in_range(off, w, 0)) { for (i = 0; i < w; ++i) x = (x << 8) | rom[off - %#xU + i]; *v = x; return 0; }\n"
+    "  if (space != SEGA_GEN_SPACE_M68K_WORK_RAM || off >= 65536U || !in_range(off, w, 0))" % ROM_LO).replace(
+    "    else if (sscanf(line, \"vram %x %u %x\"", "    else if (sscanf(line, \"rom %%x %%u %%x\", &a, &b, &c) == 3) { unsigned k; for (k = 0; k < b; ++k) rom[a - %#xU + k] = (uint8_t)(c >> (8U * (b - 1U - k))); }\n" % ROM_LO +
+    "    else if (sscanf(line, \"vram %x %u %x\"")
+assert "rom[off - " in HARNESS and "rom[a - " in HARNESS
+
 
 @unittest.skipUnless(W.SDK and tomllib is not None, "set SEGARECOMP_SDK_DIR to the product's platforms directory (and use Python 3.11+)")
 class Provider(unittest.TestCase):
-    PROJECT = PROJECT
+    PROJECT, HARNESS = PROJECT, HARNESS
     setUpClass, tearDownClass = classmethod(W.Provider.setUpClass.__func__), classmethod(W.Provider.tearDownClass.__func__)
     run_script, frames, press, select = W.Provider.run_script, W.Provider.frames, W.Provider.press, W.Provider.select
     frame, after, pick = staticmethod(W.Provider.frame), staticmethod(W.Provider.after), staticmethod(W.Provider.pick)
@@ -119,10 +129,57 @@ class Provider(unittest.TestCase):
         for room in (0x14, 0x17, 0x42):
             out = self.curtain(room)
             self.assertEqual(self.pick(out, "suppress"), ["suppress 0 1 2 3 4 5"])
-            self.assertEqual(self.pick(out, "columns"), ["columns 0 -1 256", "columns 1 -1 0"], "the column only partly shown scrolls like its neighbour")
+            self.assertEqual(self.pick(out, "columns"), ["columns 0 -1 256", "columns 1 -1 0"], "the column only partly shown scrolls like its neighbour, and no other column is named")
         self.assertFalse(self.pick(self.curtain(1), "suppress", "columns"), "no other room")
         self.assertFalse(self.pick(self.curtain(0x14, x=136), "suppress", "columns"), "only the curtain")
         self.assertFalse(self.pick(self.curtain(0x14, tile=0x04F8), "suppress", "columns"), "only the curtain")
+
+    def lean(self, room, height, margin=64):
+        out = self.after(self.run_script(["init"] + self.world(room=room) + ["column 0 %d %d" % (c, height(c)) for c in range(20)] + ["column 1 %d 7" % c for c in range(20)] +
+                                         ["margin %d" % margin] + self.frames(2) + ["echo MARK"] + self.frame(9)))
+        return {int(l.split()[1]): (int(l.split()[2]), [int(x) for x in l.split()[3:]]) for l in self.pick(out, "columns")}
+
+    def test_the_leaning_tower_leans_on_beside_the_picture(self):
+        for slope in (-3, -1, 1, 2):
+            for start in (100, 505, 20):   # also over the plane's wrap at 512
+                first, values = self.lean(0x1C, lambda c: (start + slope * c) % 512)[0]
+                self.assertEqual((first, len(values)), (-10, 40))
+                for i, v in enumerate(values): self.assertEqual((v - start - slope * (i - 10)) % 512, 0, (slope, start, i - 10))
+        self.assertEqual(self.lean(0x1C, lambda c: 50), {0: (-10, [50] * 40), 1: (-10, [7] * 40)}, "upright, the columns are named too: its first lines may still lean")
+        self.assertEqual(self.lean(1, lambda c: 50), {}, "no other room")
+
+    # ---- the saws of 4-8 ----
+    SAWS = {0x1F8: 0x69014, 0x71F: 0x6924C, 0x1F9: 0x69056}
+
+    def saws(self, objects, sat=(), room=0x35):
+        """Objects (picture, x, hidden) at y 128, each of one 8 x 8 piece at its own x + 1 with tile 5 and colour 1: the opaque pixels of the layers beside a picture with 39 columns on either side."""
+        rom = [x for a in self.SAWS.values() for x in ("rom %x 2 0" % a, "rom %x 4 10000" % (a + 2), "rom %x 4 5" % (a + 6))]
+        obj = [x for i, (pic, at, hidden) in enumerate(objects) for x in ("ram %x 2 1" % (0xB200 + 128 * i), "ram %x 2 %x" % (0xB218 + 128 * i, at & 0xFFFF), "ram %x 2 80" % (0xB21C + 128 * i),
+                                                                         "ram %x 2 %x" % (0xB228 + 128 * i, pic), "ram %x 1 %x" % (0xB22E + 128 * i, hidden))]
+        spr = [x for i, (x_, y, tile) in enumerate(sat) for x in ("vram %x 2 %x" % (self.SAT + 8 * i, y + 128), "vram %x 2 %x" % (self.SAT + 8 * i + 2, (i + 1) % len(sat)), "vram %x 2 %x" % (self.SAT + 8 * i + 4, tile),
+                                                                  "vram %x 2 %x" % (self.SAT + 8 * i + 6, x_ + 128))]
+        out = self.after(self.run_script(["init"] + self.world(room=room, cam=ROOMS[room][0] + 200) + ["reg 5 7c", "reg 16 11", "reg 2 30", "reg 4 7"] + rom + obj + spr + ["vram %x 4 11111111" % (t * 32 + 4 * k) for t in (5, 6) for k in range(8)] +
+                                         ["margin 39"] + self.frames(2) + ["echo MARK"] + self.frame(9)))
+        return [tuple(map(int, l.split()[2:3] + l.split()[5:8])) for l in self.pick(out, "lbitmap") if l.split()[7] == "8"], out
+
+    def test_a_hidden_half_of_a_saw_is_drawn_beside_the_picture(self):
+        for pic in (0x1F8, 0x71F):
+            self.assertEqual(self.saws([(pic, -20, 0xFF)])[0], [(0, 128, 39, 8)], "left")
+            self.assertEqual(self.saws([(pic, 330, 0xFF)])[0], [(2, 128, 39, 8)], "right")
+        for objects, room in (([(0x1F8, -20, 0)], 0x35), ([(0x1F8, -20, 1)], 0x35), ([(0x1F7, -20, 0xFF)], 0x35), ([(0x1F8, 100, 0xFF)], 0x35), ([(0x1F8, -20, 0xFF)], 0x34)):
+            self.assertEqual(self.saws(objects, room=room)[0], [], "shown by the game, hidden for another reason, another object, inside the picture, another room")
+
+    def test_a_disc_alone_draws_nothing_and_a_sprite_before_the_saw_stays_before_it(self):
+        opaque = lambda out: [l for l in out if l.startswith("bitmap")]
+        alone, covered = self.saws([(0x1F8, -20, 0xFF)])[1], self.saws([(0x1F8, -20, 0xFF)], sat=[(-19, 128, 6)])[1]
+        self.assertNotEqual(opaque(alone), opaque(covered), "the sprite's pixels are left out of the layer")
+        self.assertEqual(opaque(alone), opaque(self.saws([(0x1F8, -20, 0xFF)], sat=[(100, 128, 6)])[1]))
+
+    def test_the_half_on_the_screen_says_where_the_hidden_one_belongs(self):
+        # the objects are a step (3 pixels) ahead of the sprites on the screen
+        moved = self.saws([(0x71F, 50, 0), (0x1F8, -44, 0xFF)], sat=[(48, 128, 5)])[1]
+        level = self.saws([(0x71F, 47, 0), (0x1F8, -47, 0xFF)], sat=[(48, 128, 5)])[1]
+        self.assertEqual([l for l in moved if "bitmap" in l], [l for l in level if "bitmap" in l])
 
     def test_the_game_over_screen_stands_between_two_walls(self):
         out = self.after(self.run_script(self.opened(room=0x14, cam=0xC00, play=9) + ["echo MARK"] + self.frame(9)))
@@ -192,6 +249,7 @@ class Manifest(unittest.TestCase):
         self.assertEqual([s["kind"] for s in m["source"]], ["native-c11"])
         self.assertEqual([s["id"] for s in m["scene"]], ["stage-%d" % i for i in range(1, 7)])
         self.assertEqual(m["geometry"]["aspect_max"], "2:1")
+        self.assertEqual({(x["offset"], x["length"], x["access"]) for x in m["memory"] if x["space"] == "m68k.rom"}, {(0x69014, 66, "read"), (0x69056, 34, "read"), (0x6924C, 66, "read")})
         self.assertEqual({x["offset"] for x in m["memory"] if x["access"] == "read-write"}, {MODE, STEP, TIMER, ENERGY, ROOM})
 
     def test_only_the_package_files(self):

@@ -21,7 +21,7 @@ native = 2
 minor = 7
 
 [capabilities]
-required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.rom", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
 optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
 
 [state]
@@ -98,6 +98,30 @@ space = "m68k.work_ram"
 offset = 64298
 length = 6
 access = "read-write"
+
+# 0x069014: the right half of the saw of 4-8: where its pieces lie.
+[[memory]]
+revision = "usa"
+space = "m68k.rom"
+offset = 430100
+length = 66
+access = "read"
+
+# 0x069056: the saw's disc.
+[[memory]]
+revision = "usa"
+space = "m68k.rom"
+offset = 430166
+length = 34
+access = "read"
+
+# 0x06924C: the left half.
+[[memory]]
+revision = "usa"
+space = "m68k.rom"
+offset = 430668
+length = 66
+access = "read"
 
 [[scene]]
 id = "stage-1"

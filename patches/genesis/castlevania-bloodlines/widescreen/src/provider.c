@@ -9,6 +9,7 @@
  *
  * Work-RAM facts of this one image (0xFFxxxx, big-endian). 0x9002 is the game mode (4 the title, 8 a room is set up, 9 the game runs), 0x9004 its step, 0x90D0 the game's own state (4 the room is in play), 0x9008 an
  * attract demo, 0x9010 the row of the title's menu and 0x900E its countdown, 0x9014 the pause flag, 0x9222 minus the camera's x, 0x9C10 the player's energy (0..0x50), 0xFB2A the room, 0xFB2E the lives.
+ * The objects stand from 0xB200 to 0xEE7F, 0x80 bytes each: +0x18 x and +0x1C y on the screen, +0x28 the picture, +0x2B a palette of its own (bit 7), +0x2E hidden.
  * With the default options the provider writes no guest memory. */
 #include <segarecomp_mod_genesis.h>
 
@@ -727,6 +728,158 @@ static uint32_t mirror_backdrop(const SegaGenesisRenderApi *r, const SegaGenesis
   return 1U;
 }
 
+/* The leaning tower (3-5) gives every column of 16 pixels its own height, and the VDP holds the heights of the picture's 20 columns only. The lean is a straight line: it goes on beside the picture. An upright tower
+ * is named too: its first lines may still lean. */
+#define COLUMNS 20            /* of 16 pixels; read_vscroll counts cells of 8 */
+#define TOWER_ROOM 0x1CU
+static void lean_on(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
+  const SegaGenesisFrameLine *l = &v->lines[100];
+  uint32_t plane;
+  if (vdp->vscroll_is_per_column(l->registers) == 0) return;
+  for (plane = 0U; plane < 2U; ++plane) {
+    int16_t value[SEGA_GEN_COLUMN_SCROLL_COUNT];
+    int32_t h[COLUMNS], i;
+    for (i = 0; i < COLUMNS; ++i) {
+      if (vdp->read_vscroll(l->vsram, l->registers, plane, 2U * (uint32_t)i, &h[i]) != 0) return;
+      if (i != 0) h[i] = h[i - 1] + ((h[i] - h[i - 1]) % 512 + 512 + 256) % 512 - 256;   /* the plane is 512 lines high: a height that wrapped is the near one */
+    }
+    for (i = 0; i < SEGA_GEN_COLUMN_SCROLL_COUNT; ++i) {
+      const int32_t g = i + SEGA_GEN_COLUMN_SCROLL_FIRST, near = g < 0 ? 0 : COLUMNS - 1, run = (h[COLUMNS - 1] - h[0]) * (g - near);
+      value[i] = (int16_t)(((g >= 0 && g < COLUMNS ? h[g] : h[near] + (run >= 0 ? run + COLUMNS / 2 : run - COLUMNS / 2) / (COLUMNS - 1)) % 1024 + 1024) % 1024);
+    }
+    if (r->scenery_column_scroll(plane, SEGA_GEN_COLUMN_SCROLL_FIRST, value, SEGA_GEN_COLUMN_SCROLL_COUNT) != 0) return;
+  }
+}
+
+/* The saws of 4-8 are two halves, with discs that cut their notches: a disc stands before the saw among the sprites, but behind the scenery. The game hides each of these objects as soon as it has left the television
+ * picture. Beside it the missing ones are drawn with the frame's own tiles, on a layer of their own at each side, and in the console's order: the sprites before the saw, a disc with the scenery before it, the saw.
+ * (No virtual sprites: the viewer smooths no dither in a frame that has any.) */
+typedef struct Saw { uint16_t picture; uint32_t rom; } Saw;   /* the picture's number and where the image describes its pieces: their number - 1, then x, y, size and flips, tile */
+#define DISC 2U
+static const Saw k_saw[3] = {{0x01F8U, 0x69014U}, {0x071FU, 0x6924CU}, {0x01F9U, 0x69056U}};
+#define SAW_ROOM 0x35U
+#define OBJECTS 0xB200U
+#define OBJECTS_END 0xEE80U
+#define HIDDEN_BY_X 0xFFU     /* what the saw's own test writes; any other value hides an object for another reason */
+#define SAW_PIECES 8U
+#define SAW_TILES 128U
+enum { DRAW_SAW, CUT_NOTCH, DRAW_DISC, BEFORE_SAW, FIND_SHIFT };
+typedef struct Side { uint8_t *to; int32_t from, cols, top, bottom, dx, dy; } Side;   /* `cols` columns from screen column `from`, the lines drawn so far, and how far the frame's sprites are from the objects */
+static uint8_t g_saw[2][2 * SIDE_MAX * PICTURE_H * 4];
+static uint32_t g_saw_tile[SAW_TILES], g_saw_tiles;
+
+/* The scenery before a sprite without priority: the colour of the front plane that has priority there, 0 = none. */
+static uint32_t scenery_before(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t x, int32_t y) {
+  const SegaGenesisFrameLine *l = &v->lines[y];
+  uint32_t plane;
+  if (l->registers[16] != 0x11U) return 0U;   /* 64 x 64 cells */
+  for (plane = 0U; plane < 2U; ++plane) {
+    const uint32_t base = plane == 0U ? ((uint32_t)l->registers[2] & 0x38U) << 10U : ((uint32_t)l->registers[4] & 7U) << 13U;
+    int32_t hs = 0, vs = 0;
+    uint32_t px, py, word, two, ci;
+    if (vdp->read_hscroll(v->vram, l->registers, plane, (uint32_t)y, &hs) != 0 || vdp->read_vscroll(l->vsram, l->registers, plane, 0U, &vs) != 0) continue;
+    px = (uint32_t)(x - hs) & 511U; py = (uint32_t)(y + vs) & 511U;
+    word = rd16(v->vram + base + (py >> 3U) * 128U + (px >> 3U) * 2U);
+    px = (px & 7U) ^ ((word & 0x0800U) != 0U ? 7U : 0U); py = (py & 7U) ^ ((word & 0x1000U) != 0U ? 7U : 0U);
+    two = v->vram[(word & 0x7FFU) * 32U + py * 4U + px / 2U];
+    ci = (px & 1U) != 0U ? two & 15U : two >> 4U;
+    if ((word & 0x8000U) != 0U && ci != 0U) return ((word >> 13U) & 3U) * 16U + ci;
+  }
+  return 0U;
+}
+
+static void draw_piece(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, Side *side, int32_t x, int32_t y, uint32_t size, uint32_t word, uint32_t how) {
+  const int32_t w = (int32_t)(((size >> 2) & 3U) + 1U) * 8, h = (int32_t)((size & 3U) + 1U) * 8;
+  int32_t px, py;
+  for (py = y < BAR_H ? BAR_H - y : 0; py < h && y + py < PICTURE_H; ++py)
+    for (px = x < side->from ? side->from - x : 0; px < w && x + px < side->from + side->cols; ++px) {
+      const int32_t sx = (word & 0x0800U) != 0U ? w - 1 - px : px, sy = (word & 0x1000U) != 0U ? h - 1 - py : py, line = y + py;
+      const uint8_t two = v->vram[(((word & 0x7FFU) + (uint32_t)(sx / 8 * (h / 8) + sy / 8)) & 0x7FFU) * 32U + (uint32_t)(sy % 8 * 4 + sx % 8 / 2)];
+      const uint32_t ci = (sx & 1) != 0 ? two & 15U : (uint32_t)two >> 4U;
+      uint8_t *d = side->to + ((size_t)line * (size_t)side->cols + (size_t)(x + px - side->from)) * 4U;
+      uint32_t c = ((word >> 13U) & 3U) * 16U + ci;
+      if (ci == 0U || (how == CUT_NOTCH && d[3] == 0U)) continue;
+      if (how == BEFORE_SAW) { d[3] = 0U; continue; }
+      if (how != DRAW_SAW) { const uint32_t front = scenery_before(v, vdp, x + px, line); if (front != 0U) c = front; }
+      if (vdp->cram_rgb(v->lines[line].cram, c, d) != 0) continue;
+      d[3] = 0xFFU;
+      if (line < side->top) side->top = line;
+      if (line > side->bottom) side->bottom = line;
+    }
+}
+
+/* When the game needs longer than a frame its objects are already a step ahead of the sprites on the screen. The half that is on the screen tells how far: the hidden one has to meet it without a gap. */
+#define STEP_MAX 8
+static void find_shift(const SegaGenesisFrameView *v, Side *side, int32_t x, int32_t y, uint32_t word) {
+  const uint32_t sat = ((uint32_t)v->lines[100].registers[5] & 0x7EU) << 9U;
+  uint32_t i, idx = 0U;
+  for (i = 0U; i < 80U; ++i) {
+    const uint8_t *e = v->vram + ((sat + idx * 8U) & 0xFFF8U);
+    const int32_t dx = (int32_t)(rd16(e + 6) & 0x1FFU) - 128 - x, dy = (int32_t)(rd16(e) & 0x3FFU) - 128 - y;
+    if ((rd16(e + 4) & 0x7FFFU) == word && dx >= -STEP_MAX && dx <= STEP_MAX && dy >= -STEP_MAX && dy <= STEP_MAX) { side->dx = dx; side->dy = dy; return; }
+    idx = e[3] & 0x7FU;
+    if (idx == 0U || idx >= 80U) break;
+  }
+}
+
+/* The halves (`how` = DRAW_SAW) or the discs (DRAW_DISC) of every saw in the room; FIND_SHIFT looks for the halves on the screen. Returns 0 when the image could not be read. */
+static uint32_t saw_objects(const SegaModHost *host, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, Side *side, uint32_t how) {
+  const uint32_t discs = how == DRAW_DISC ? 1U : 0U, shown = how == DRAW_SAW ? 0U : 1U;
+  uint32_t a, i, k;
+  for (a = OBJECTS; a < OBJECTS_END; a += 0x80U) {
+    const uint8_t *o = v->work_ram + a;
+    const int32_t x = (int32_t)(int16_t)rd16(o + 0x18), y = (int32_t)(int16_t)rd16(o + 0x1C);
+    const uint32_t hidden = o[0x2E] == HIDDEN_BY_X ? 1U : 0U;
+    uint32_t n = 0U;
+    if (rd16(o) == 0U || (hidden == 0U && (shown == 0U || o[0x2E] != 0U)) || (hidden != 0U && how == FIND_SHIFT) || x < -400 || x > 800 || y < -200 || y > 400) continue;
+    for (k = 0U; k < 3U && rd16(o + 0x28) != k_saw[k].picture; ++k) { }
+    if (k == 3U || (k == DISC) != (discs != 0U)) continue;
+    if (host->read(SEGA_GEN_SPACE_M68K_ROM, k_saw[k].rom, 2U, &n) != 0 || n >= SAW_PIECES) return 0U;
+    for (i = 0U; i <= n; ++i) {
+      uint32_t at, look, word;
+      if (host->read(SEGA_GEN_SPACE_M68K_ROM, k_saw[k].rom + 2U + 8U * i, 4U, &at) != 0 || host->read(SEGA_GEN_SPACE_M68K_ROM, k_saw[k].rom + 6U + 8U * i, 4U, &look) != 0) return 0U;
+      word = ((look >> 16U) & 0x7800U) | ((look + rd16(o + 2)) & 0x7FFU);
+      if ((o[0x2B] & 0x80U) != 0U) word = (word & 0x9FFFU) | ((uint32_t)(o[0x2B] & 0x60U) << 8U);
+      if (how == FIND_SHIFT) { find_shift(v, side, x + (int32_t)(int16_t)(at >> 16U), y + (int32_t)(int16_t)(at & 0xFFFFU), word); continue; }
+      if (g_saw_tiles < SAW_TILES) g_saw_tile[g_saw_tiles++] = word & 0x7FFU;
+      draw_piece(v, vdp, side, x + side->dx + (int32_t)(int16_t)(at >> 16U), y + side->dy + (int32_t)(int16_t)(at & 0xFFFFU), (look >> 16U) & 15U, word, how == DRAW_SAW ? DRAW_SAW : hidden != 0U ? DRAW_DISC : CUT_NOTCH);
+    }
+  }
+  return 1U;
+}
+
+/* Every other sprite of the frame stands before the saws. */
+static void sprites_before(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, Side *side) {
+  const uint32_t sat = ((uint32_t)v->lines[100].registers[5] & 0x7EU) << 9U;
+  uint32_t i, k, idx = 0U;
+  for (i = 0U; i < 80U; ++i) {
+    const uint8_t *e = v->vram + ((sat + idx * 8U) & 0xFFF8U);
+    const uint32_t word = rd16(e + 4);
+    for (k = 0U; k < g_saw_tiles && g_saw_tile[k] != (word & 0x7FFU); ++k) { }
+    if (k == g_saw_tiles) draw_piece(v, vdp, side, (int32_t)(rd16(e + 6) & 0x1FFU) - 128, (int32_t)(rd16(e) & 0x3FFU) - 128, e[2] & 15U, word, BEFORE_SAW);
+    idx = e[3] & 0x7FU;
+    if (idx == 0U || idx >= 80U) break;
+  }
+}
+
+static void draw_saws(const SegaModHost *host, const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t left, int32_t right) {
+  uint32_t s, i;
+  for (s = 0U; s < 2U; ++s) {
+    Side side;
+    int32_t lines;
+    side.to = g_saw[s]; side.from = s == 0U ? -left : PICTURE_W; side.cols = s == 0U ? left : right; side.top = PICTURE_H; side.bottom = -1; side.dx = side.dy = 0;
+    if (side.cols <= 0 || side.cols > 2 * SIDE_MAX) continue;
+    for (i = 0U; i < (uint32_t)(side.cols * PICTURE_H) * 4U; ++i) g_saw[s][i] = 0U;
+    g_saw_tiles = 0U;
+    if (saw_objects(host, v, vdp, &side, FIND_SHIFT) == 0U || saw_objects(host, v, vdp, &side, DRAW_SAW) == 0U || saw_objects(host, v, vdp, &side, DRAW_DISC) == 0U) return;
+    if (side.bottom < side.top) continue;
+    sprites_before(v, vdp, &side);
+    lines = side.bottom - side.top + 1;
+    if (layer_open(r, s == 0U ? 0U : 2U, 1U, 0, side.top, (uint32_t)side.cols, (uint32_t)lines, 0U) != 0U)
+      (void)r->overlay_bitmap(0, 0, (uint32_t)side.cols, (uint32_t)lines, g_saw[s] + (size_t)(side.top * side.cols) * 4U, (uint32_t)side.cols * 4U);
+  }
+}
+
 /* Stages 2-5 and 6-1 hide the picture's left 16 pixels behind a curtain, a column of black sprites, because the console has no scroll value for the column that is only partly shown there. In a wide view
  * that column stands in the middle of the scenery: it gets the value of the column next to it, and the curtain is left out. */
 #define CURTAIN 0xE4F8U
@@ -740,7 +893,7 @@ static void lift_curtain(const SegaGenesisRenderApi *r, const SegaGenesisFrameVi
     if (rd16(e + 4) == CURTAIN && (rd16(e + 6) & 0x1FFU) == 128U && (e[2] & 15U) == 7U) gone[n++] = (uint8_t)i;
   }
   if (n == 0U || vdp->vscroll_is_per_column(v->lines[100].registers) == 0) return;
-  for (i = 0U; i < 2U; ++i) {
+  for (i = 0U; i < 2U; ++i) {   /* this column only: 6-1 gives every band of lines a height of its own, which the host carries on by itself */
     int32_t next = 0;
     int16_t value;
     if (vdp->read_vscroll(v->lines[100].vsram, v->lines[100].registers, i, 0U, &next) != 0) return;
@@ -782,6 +935,8 @@ static void provider_render(const SegaModHost *h) {
     draw_wall(r, 1U, cover_r, top, lit);
     if (wide != 0U) draw_bar(r, v, f->vdp, PICTURE_W + 2 * m);
     if (room == 0x14U || room == 0x17U || room == 0x42U) lift_curtain(r, v, f->vdp);
+    if (room == TOWER_ROOM) lean_on(r, v, f->vdp);
+    if (room == SAW_ROOM) draw_saws(h, r, v, f->vdp, left, right);
   } else if (m != 0) {
     const uint32_t lit = mode == 0U ? 0U : brightness(v, f->vdp);
     draw_wall(r, 0U, m, 0, lit);
