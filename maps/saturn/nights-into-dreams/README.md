@@ -35,6 +35,10 @@ The console's own questions about its memory work too: a console memory that was
 
 Not checked: winning a dream or a boss by playing, what follows directly after that, and the two-player mode.
 
+## Widescreen
+
+The map names the 14 comparisons by which the title leaves out what lies beyond the edge of its screen. With the hardware renderer and *Widescreen Mode: Enhanced (Level 3)* the title itself draws the scenery and objects at the sides, up to 32:9. All seven dreams and bosses were looked at in 16:9. The score and the time stay where they were. Without widescreen the program does exactly what it did.
+
 ## Controls
 
 The pad works as on the console. If you move the analog stick of your gamepad, the game sees Sega's 3D Control Pad; pressing a direction button makes it the plain pad again.
