@@ -1,14 +1,14 @@
 ---
 title: "Gameplay example: a Luau mod that changes the game (Genesis, synthetic)"
-description: "Imported copy of the product document docs/product/gameplay-example.md at revision 9a8549452893."
+description: "Imported copy of the product document docs/product/gameplay-example.md at revision c0f2cf5ff155."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/gameplay-example.md`](https://github.com/marinocg/segarecomp/blob/9a85494528932ce86f94e46e1a959512214db1e1/docs/product/gameplay-example.md) at segarecomp revision `9a8549452893`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/gameplay-example.md`](https://github.com/marinocg/segarecomp/blob/c0f2cf5ff155460fdd14531bcd955341beb1ce5c/docs/product/gameplay-example.md) at segarecomp revision `c0f2cf5ff155`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
-[`platforms/genesis/sdk/examples/gameplay`](https://github.com/marinocg/segarecomp/blob/9a85494528932ce86f94e46e1a959512214db1e1/platforms/genesis/sdk/examples/gameplay/README.md) is the redistributable example of a mod that changes **gameplay**, not only bytes, and draws a **HUD**. It uses only the official, restricted Luau API ([Luau scripting](/product/luau-scripting/)); the whole developer workflow runs in CI against a fabricated image (no commercial input): `tests/mod_gameplay_example_test.py` and `tests/mod_diff_run_test.py`. Decisions and limits: [ADR 0300](https://github.com/marinocg/segarecomp/blob/9a85494528932ce86f94e46e1a959512214db1e1/docs/decisions/0300-scheduled-mods-in-built-programs-diff-run-test-and-gameplay-example.md).
+[`platforms/genesis/sdk/examples/gameplay`](https://github.com/marinocg/segarecomp/blob/c0f2cf5ff155460fdd14531bcd955341beb1ce5c/platforms/genesis/sdk/examples/gameplay/README.md) is the redistributable example of a mod that changes **gameplay**, not only bytes, and draws a **HUD**. It uses only the official, restricted Luau API ([Luau scripting](/product/luau-scripting/)); the whole developer workflow runs in CI against a fabricated image (no commercial input): `tests/mod_gameplay_example_test.py` and `tests/mod_diff_run_test.py`. Decisions and limits: [ADR 0300](https://github.com/marinocg/segarecomp/blob/c0f2cf5ff155460fdd14531bcd955341beb1ce5c/docs/decisions/0300-scheduled-mods-in-built-programs-diff-run-test-and-gameplay-example.md).
 
 **The fixture.** `fixture_rom.py` writes a tiny runnable Genesis program (not a game): 90 one-frame turns; each turn it reads controller 1, adds 1 to the *score* word at work RAM `0xFF0010` while button B is held and 1 to the *position* word at `0xFF0012` while Right is held.
 

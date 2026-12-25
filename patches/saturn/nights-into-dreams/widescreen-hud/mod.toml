@@ -1,0 +1,25 @@
+[mod]
+id = "nights-wide-hud"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "NiGHTS into Dreams: status display at the edges"
+license = "MIT"
+
+[target]
+platform = "saturn"
+disc_identity = "2d968b2f2d7b86c23d2d5b19d471bf2f7975864958013642aab772bab024acbc"
+
+[bios]
+requirement = "digest"
+sha256s = ["96e106f740ab448cf89f0dd49dfbac7fe5391cb6bd6e14ad5e3061c13330266f"]
+
+[capabilities]
+required = ["drawing.edit", "drawing.read"]
+
+[[source]]
+kind = "luau-source"
+path = "scripts/main.luau"
+
+[presentation]
+widescreen = "enhanced_gameplay"
+renderer = "hardware"

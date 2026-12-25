@@ -11,7 +11,7 @@ import argparse, hashlib, json, pathlib, re, sys, zlib
 try: import tomllib
 except ImportError: tomllib = None   # Python < 3.11: schema 3 projects cannot be linted there (reported as a problem, never skipped)
 
-PLATFORMS = {"genesis", "master-system", "game-gear", "sega-cd"}
+PLATFORMS = {"genesis", "master-system", "game-gear", "sega-cd", "saturn"}
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$")
 COLLECTION = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")

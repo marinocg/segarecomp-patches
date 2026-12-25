@@ -1,15 +1,15 @@
 ---
 title: "Luau API reference"
-description: "Imported copy of the product document docs/product/luau/api.json at revision 9a8549452893."
+description: "Imported copy of the product document docs/product/luau/api.json at revision c0f2cf5ff155."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is generated from [`docs/product/luau/api.json`](https://github.com/marinocg/segarecomp/blob/9a85494528932ce86f94e46e1a959512214db1e1/docs/product/luau/api.json) at segarecomp revision `9a8549452893`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is generated from [`docs/product/luau/api.json`](https://github.com/marinocg/segarecomp/blob/c0f2cf5ff155460fdd14531bcd955341beb1ce5c/docs/product/luau/api.json) at segarecomp revision `c0f2cf5ff155`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 Every binding a script can use, with the capability it needs and the phases it may be called in. Declare each capability in `mod.toml`.
-Which of them a build path serves is stated in [Luau scripting](/product/luau-scripting/) and the [support matrix](/product/mod-support-matrix/); the type declarations are [`segarecomp.d.luau`](https://github.com/marinocg/segarecomp/blob/9a85494528932ce86f94e46e1a959512214db1e1/docs/product/luau/segarecomp.d.luau).
+Which of them a build path serves is stated in [Luau scripting](/product/luau-scripting/) and the [support matrix](/product/mod-support-matrix/); the type declarations are [`segarecomp.d.luau`](https://github.com/marinocg/segarecomp/blob/c0f2cf5ff155460fdd14531bcd955341beb1ce5c/docs/product/luau/segarecomp.d.luau).
 
 ## sega
 
@@ -163,7 +163,7 @@ Clips the most recently added sprite to a rectangle of picture pixels.
 | --- | --- | --- | --- |
 | function | `(space: string, offset: number, width: number) -> number` | `memory.read.m68k.work_ram` | reset,frame-begin,input,post-input,frame-end |
 
-Reads 1, 2 or 4 bytes (big-endian) of a declared work-RAM range; the space is named ("m68k.work_ram"; Master System and Sega CD name their own spaces and capabilities, Sega CD: SegaCdSpace); sees this callback's own staged writes; a violation is a fault.
+Reads 1, 2 or 4 bytes (big-endian) of a declared work-RAM range; the space is named ("m68k.work_ram"; Master System, Sega CD and Saturn name their own spaces and capabilities, Sega CD: SegaCdSpace, Saturn: SaturnSpace); sees this callback's own staged writes; a violation is a fault.
 
 ### `sega.mem.write`
 
@@ -189,7 +189,7 @@ Reads the pad (button bits) of port 1 or 2: the previous frame's final input in 
 | --- | --- | --- | --- |
 | function | `(port: number, buttons: number) -> ()` | `input.intercept` | input |
 
-Replaces the pad (button bits 0-255) the guest will read this frame; only in input; a violation is a fault.
+Replaces the pad (button bits: 0-255, on the Saturn the 13 bits of segarecomp_mod_saturn.h) the guest will read this frame; only in input; a violation is a fault.
 
 ## sega.audio
 
@@ -266,6 +266,64 @@ Master System only. Sets the 16 colours of your authored sprites: 32 hexadecimal
 | function | `(x: number, y: number, width_cells: number, height_cells: number, tile: number, flags: number) -> ()` | `overlay.rgba` | render |
 
 Master System only. Draws one authored sprite over the presented picture (below the overlay): 1-4 cells wide and high, patterns row-major from `tile`; flags bit 0 horizontal flip, bit 1 vertical flip. At most 64 per frame.
+
+## sega.drawing
+
+### `sega.drawing.count`
+
+| Kind | Signature | Capability | Phases |
+| --- | --- | --- | --- |
+| function | `() -> number` | `drawing.read` | render |
+
+Saturn only. How many sprites and polygons the picture's drawing list holds, in the order they are drawn; 0 while the game shows the list of the field before again (the edits of that one stay).
+
+### `sega.drawing.get`
+
+| Kind | Signature | Capability | Phases |
+| --- | --- | --- | --- |
+| function | `(index: number, field: string) -> number` | `drawing.read` | render |
+
+Saturn only. One number of the sprite `index` (0 to count - 1). field: x0, y0 ... x3, y3 (its corners in dots of the picture, round from the texture's top left), left, top, right, bottom (the box around them), source (the texture's place in VDP1 memory), width, height (of the texture), color, mode, address (of the command) or flags (1 textured, 16 shaded, 32 line, 64 free corners).
+
+### `sega.drawing.find`
+
+| Kind | Signature | Capability | Phases |
+| --- | --- | --- | --- |
+| function | `(from: number, field: string, low: number, high: number) -> number?` | `drawing.read` | render |
+
+Saturn only. The first sprite at or after `from` whose `field` lies between `low` and `high`, both included; nil when there is none.
+
+### `sega.drawing.hide`
+
+| Kind | Signature | Capability | Phases |
+| --- | --- | --- | --- |
+| function | `(index: number) -> ()` | `drawing.edit` | render |
+
+Saturn only. Does not show this sprite. Presentation only: the game is not changed, and the software renderer shows the list as it is.
+
+### `sega.drawing.move`
+
+| Kind | Signature | Capability | Phases |
+| --- | --- | --- | --- |
+| function | `(index: number, dx: number, dy: number) -> ()` | `drawing.edit` | render |
+
+Saturn only. Moves this sprite by whole dots, each -4096 to 4096. Presentation only.
+
+### `sega.drawing.pin`
+
+| Kind | Signature | Capability | Phases |
+| --- | --- | --- | --- |
+| function | `(index: number, side: string) -> ()` | `drawing.edit` | render |
+
+Saturn only. side "left" or "right": in widescreen the sprite keeps its distance to that edge of the window instead of the original picture's; "none" undoes it. Without widescreen nothing moves. Presentation only.
+
+### `sega.drawing.image`
+
+| Kind | Signature | Capability | Phases |
+| --- | --- | --- | --- |
+| function | `(index: number, path: string) -> ()` | `drawing.edit` | render |
+
+Saturn only. Draws an image asset of the package instead of the sprite's texture, stretched over its corners; dots with an alpha below 128 are left out. Presentation only.
 
 ## Callbacks you define
 

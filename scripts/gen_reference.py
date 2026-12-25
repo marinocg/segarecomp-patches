@@ -10,7 +10,7 @@ import argparse, json, pathlib, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "site/src/content/docs/modding/reference"
-NAMES = {"genesis": "Genesis", "master-system": "Master System", "sega-cd": "Sega CD"}
+NAMES = {"genesis": "Genesis", "master-system": "Master System", "sega-cd": "Sega CD", "saturn": "Saturn"}
 
 
 def _run(cli, *args):
