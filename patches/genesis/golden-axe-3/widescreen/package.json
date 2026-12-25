@@ -37,7 +37,7 @@
       "author": "segarecomp-patches contributors",
       "evidence_tier": "synthetic-only",
       "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO STAGE, INFINITE LIVES, INVINCIBLE, MAGIC ALWAYS FULL and REFILL ENERGY. Only these and the stage chooser on the title write guest memory. Also a status bar position and rumble. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
-      "supported_scope": "Widescreen up to 2:1 in every stage of both routes, and the title,, from the street the game itself draws a little further out, with the view placed inside the stage; stone walls beside one-screen pictures and past the ends of a stage; the status bar at the two ends of the view.",
+      "supported_scope": "Widescreen up to 2:1 in every stage of both routes and on the title, from the street the game itself draws a little further out, with the view placed inside the stage; stone walls beside one-screen pictures and past the ends of a stage; the status bar at the two ends of the view.",
       "limitations": [
         "Requires a segarecomp newer than v0.13.0, with the VDP fixes of December 2026: without them the black loading screens show garbage.",
         "Applies only to the one image this entry lists; any other region or revision is refused by digest.",

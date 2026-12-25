@@ -23,7 +23,7 @@ It is independent of the [widescreen patch](../../../patches/genesis/golden-axe/
 
 * The code starts were found by analysis of the image: the tables, pointers and registers the game jumps through, also those in code that only play reaches.
 * Recorded play adds the addresses the running game jumps to: 32 recordings over all 8 stages with one and two players, the title, the menus, the story and the ending, with 396 different addresses.
-* With the finished map and the patch, every stage was then played by a script again, with one and with two players: 18 runs of 8,000 to 24,000 frames, one of them to the end of the credits. None stopped.
+* With the finished map and the patch, every stage was then played by a script again, with one and with two players: 12 runs of 8,000 to 24,000 frames, one of them to the end of the credits. None stopped.
 * At 4:3 the map build draws what the Compatibility build draws: 15,800 frames over all stages, compared pixel for pixel, without one difference.
 
 ## Limits

@@ -66,7 +66,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 | Check | Result |
 |---|---|
-| Every stage played from its start by a script at 2:1, 12,000 frames each, and the last one to the end of the credits | 8 runs, no stop, no fault |
+| Every stage played from its start by a script at 2:1, 12,000 frames each, and the last one to the end of the credits | 7 runs, no stop, no fault |
 | The same with two players at 2:1 and 16:9, 9,000 frames | 7 runs over all stages, no stop, no fault. The duel mode in 4 more |
 | Pictures of these runs | a sample from every run looked at: no gap, no repeated scenery, no cut fighter seen beside the picture |
 | GO TO STAGE, INFINITE LIVES, INVINCIBLE and MAGIC ALWAYS FULL used in the running game against foes of full strength | the last stage was reached, energy, lives and magic stayed full |
