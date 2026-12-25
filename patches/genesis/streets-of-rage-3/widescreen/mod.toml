@@ -1,0 +1,163 @@
+# Streets of Rage 3 (Genesis, USA): widescreen as ONE schema 3 / native ABI 2 package: the street from the game's own maps, the status bar at the ends of the view, a drawn wall where there is no street, a pause menu and a round choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "streets-of-rage-3-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Streets of Rage 3 Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "c29f54a1f4aa65e5d2494b9e0b7da66a298fdc35e09e604acac315b5e9aaed7b"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/sprites.edits"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+# 0xFF8864: where the camera stops.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 34916
+length = 2
+access = "read"
+
+# 0xFFDF00: player 1: what the fighter does.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 57088
+length = 2
+access = "read"
+
+# 0xFFDF6C: player 1: energy. Written only by INVINCIBLE and REFILL ENERGY.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 57196
+length = 2
+access = "read-write"
+
+# 0xFFDF8A: player 1: lives. Written only by INFINITE LIVES.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 57226
+length = 2
+access = "read-write"
+
+# 0xFFE000: player 2: what the fighter does.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 57344
+length = 2
+access = "read"
+
+# 0xFFE06C: player 2: energy. Written only by INVINCIBLE and REFILL ENERGY.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 57452
+length = 2
+access = "read-write"
+
+# 0xFFE08A: player 2: lives. Written only by INFINITE LIVES.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 57482
+length = 2
+access = "read-write"
+
+# 0xFFE100: the six foes: what they do and their energy (rumble).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 57600
+length = 1390
+access = "read"
+
+# 0xFFF504: the pause flag.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 62724
+length = 2
+access = "read"
+
+# 0xFFF616: the two power gauges. Written only by SPECIAL READY.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 62998
+length = 4
+access = "read-write"
+
+# 0xFFFB00: the running state, the section and the round. Written only by GO TO ROUND and the chooser on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 64256
+length = 6
+access = "read-write"
+
+[[scene]]
+id = "round-1"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "round-2"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "round-3"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "round-4"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "round-5"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "round-6"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "round-7"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "round-8"
+components = ["scenery", "actors", "hud"]
