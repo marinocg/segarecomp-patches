@@ -85,8 +85,8 @@
     },
     {
       "path": "patches/genesis/beyond-oasis/enhanced/mod.toml",
-      "sha256": "7d9f031fda42cb448ce31fc1a6dcbfc133ea83277ac2f660e4667eadfad1869b",
-      "size": 3134,
+      "sha256": "11fc70618a9effcaaad0b11e9444414ddce2a5fc8ec40c30b82349f23b265b14",
+      "size": 3519,
       "longest_byte_literal_run": 0,
       "class": "mod-manifest-source",
       "decision": "published",
@@ -94,8 +94,8 @@
     },
     {
       "path": "patches/genesis/beyond-oasis/enhanced/src/provider.c",
-      "sha256": "e9e7d338f5185af6055a6bdb457c0580f0bba10887f1526ec5fe81a93824914d",
-      "size": 25836,
+      "sha256": "b8b2aec6732b36baa77cc12dd258a247d6f67e7ec9dfba80b236373b0df155c9",
+      "size": 56295,
       "longest_byte_literal_run": 0,
       "class": "native-provider-source",
       "decision": "published",
@@ -346,8 +346,8 @@
     },
     {
       "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev00/mod.toml",
-      "sha256": "b48ca6c55c24564adceaba42ca6b42a39aa7b61bcc5fa2f949950355a5585f5e",
-      "size": 1841,
+      "sha256": "3424a9b123891e47bd4c9529b54041eaed245ea577758ad29385e847e5a107bb",
+      "size": 4020,
       "longest_byte_literal_run": 0,
       "class": "mod-manifest-source",
       "decision": "published",
@@ -363,9 +363,27 @@
       "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
     },
     {
+      "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev00/src/canvas.h",
+      "sha256": "28b89183214a586733010c87bde23cca441fb077ba53e5b1d2cafcb24e26c9f8",
+      "size": 7641,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev00/src/deluxe.h",
+      "sha256": "8755cae5fb48be59d389572685211801da0083f150ba565d5200d8572aaa4716",
+      "size": 32984,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
       "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev00/src/provider.c",
-      "sha256": "26615bcc9d19d960ab282bf06ecfdb6c086619690e83539bea039266d5636b8a",
-      "size": 32270,
+      "sha256": "1b5daf603e4127a70da828fd515bc9e75dacc0d297dfdd834d8fa73eb7c315fb",
+      "size": 28072,
       "longest_byte_literal_run": 0,
       "class": "native-provider-source",
       "decision": "published",
@@ -373,8 +391,8 @@
     },
     {
       "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev01/mod.toml",
-      "sha256": "00b4f0d7f08011882a93f6bf3d980b6695ecfe312ab243f65e0b03d9f781b8ca",
-      "size": 1825,
+      "sha256": "aaaaee07b922c751842d25d525ecd66739251a25607f1e040d617b2f8e6b51b9",
+      "size": 3988,
       "longest_byte_literal_run": 0,
       "class": "mod-manifest-source",
       "decision": "published",
@@ -390,9 +408,27 @@
       "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
     },
     {
+      "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev01/src/canvas.h",
+      "sha256": "28b89183214a586733010c87bde23cca441fb077ba53e5b1d2cafcb24e26c9f8",
+      "size": 7641,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev01/src/deluxe.h",
+      "sha256": "8755cae5fb48be59d389572685211801da0083f150ba565d5200d8572aaa4716",
+      "size": 32984,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
       "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev01/src/provider.c",
-      "sha256": "26615bcc9d19d960ab282bf06ecfdb6c086619690e83539bea039266d5636b8a",
-      "size": 32270,
+      "sha256": "1b5daf603e4127a70da828fd515bc9e75dacc0d297dfdd834d8fa73eb7c315fb",
+      "size": 28072,
       "longest_byte_literal_run": 0,
       "class": "native-provider-source",
       "decision": "published",
@@ -427,8 +463,8 @@
     },
     {
       "path": "patches/genesis/streets-of-rage/widescreen/mod.toml",
-      "sha256": "5abc3d4e0715e97577cdfdfc7a17a68a44c9faf8965fde0798fc55ea8a09389f",
-      "size": 2240,
+      "sha256": "d567fc56dff305d747dc5c6a2580d8dc56b761d7f606156dccf61b686081ccde",
+      "size": 3733,
       "longest_byte_literal_run": 0,
       "class": "mod-manifest-source",
       "decision": "published",
@@ -436,8 +472,8 @@
     },
     {
       "path": "patches/genesis/streets-of-rage/widescreen/edits/sprites.edits",
-      "sha256": "a29890d6a2467e8940877c4214fec98049f35a0432f672b9ae1f1ef33bd9a9fc",
-      "size": 1526,
+      "sha256": "82f547f2c86c539b7778cd79ebb7c2b8d1db2b853561d6548ed2510a51f348ce",
+      "size": 921,
       "longest_byte_literal_run": 0,
       "class": "rom-edit-set",
       "decision": "published",
@@ -445,8 +481,8 @@
     },
     {
       "path": "patches/genesis/streets-of-rage/widescreen/src/provider.c",
-      "sha256": "028cb070c9b35a2ed51b53171bd1c02c118f1e47493bade220c0bbfe45e7c332",
-      "size": 7164,
+      "sha256": "660b4ee3cba113a42def7cfcc23d479af0f77e5f3a1f4fd1331ad88025ba52c9",
+      "size": 46513,
       "longest_byte_literal_run": 0,
       "class": "native-provider-source",
       "decision": "published",

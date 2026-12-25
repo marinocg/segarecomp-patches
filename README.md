@@ -31,6 +31,12 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Dynamite Headdy**](maps/genesis/dynamite-headdy/README.md) (Genesis) | USA, Europe | experimental |
 | [**Aladdin**](maps/genesis/aladdin/README.md) (Genesis) | USA | experimental |
 | [**The Lion King**](maps/genesis/the-lion-king/README.md) (Genesis) | USA, Europe, Japan | experimental |
+| [**Castle of Illusion starring Mickey Mouse**](maps/genesis/castle-of-illusion/README.md) (Genesis) | USA, Europe | experimental |
+| [**Castlevania: Bloodlines**](maps/genesis/castlevania-bloodlines/README.md) (Genesis) | USA | experimental |
+| [**Beyond Oasis**](maps/genesis/beyond-oasis/README.md) (Genesis) | USA | experimental |
+| [**Streets of Rage**](maps/genesis/streets-of-rage/README.md) (Genesis) | World | experimental |
+| [**Streets of Rage 2**](maps/genesis/streets-of-rage-2/README.md) (Genesis) | USA | experimental |
+| [**Streets of Rage 3**](maps/genesis/streets-of-rage-3/README.md) (Genesis) | USA | experimental |
 | [**Magical Night Dreams: Cotton 2**](maps/saturn/cotton-2/README.md) (Saturn) | Japan, T-9904G | experimental |
 | [**NiGHTS into Dreams...**](maps/saturn/nights-into-dreams/README.md) (Saturn) | USA and Brazil, MK-81020 | experimental, needs a segarecomp newer than v0.13.0 |
 

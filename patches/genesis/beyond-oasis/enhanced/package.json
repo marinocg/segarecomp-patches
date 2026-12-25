@@ -97,6 +97,56 @@
         "writer_ref": "5403e4e7888f35d9680d75bc3f53cb04a4ddea7b",
         "deterministic": true
       }
+    },
+    {
+      "id": "beyond-oasis-enhanced",
+      "version": "0.2.0",
+      "name": "Beyond Oasis Enhanced",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "bb052c16182a82b9fa46f4a0c320f6bdf52a096f8da9a3797a3bc5863c94a966",
+      "package_size": 59005,
+      "package_identity": "92004c325fadc81eb27e8079adb4ef9e017e2754bf28756bbedee3f21d0baddb",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "eb19bda4982366a2fd43d65ab8a7f9709d83a8cc902c14a682c088c16359c263"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. An options menu opens when START is held over the game's own item ring. Options that change gameplay are off until the player chooses them: auto-repeat B, half damage, no damage and RESTORE HEALTH; also a B/C swap, the place of the health gauge and rumble. Only the health options write guest memory (one declared word, the hit points); the package never touches the cartridge save.",
+      "supported_scope": "Widescreen up to 2:1 with authored scenery on 174 of the game's 179 maps: the columns beside the picture are rebuilt from the map the running game decompressed, checked against every produced frame, with the view placed inside the map; palace arcades beside maps narrower than the view and beside every other screen; the health gauge and a boss's at the edges of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "174 of 179 maps have scenery; five have arcades, with a measured reason. A frame that fails the self-check (about 0.1 % of frames) shows arcades that start from black. Coverage was measured on bounded walks of every map, not a full play-through; 21:9 is not declared.",
+        "Enemy and object creation, spawn distance, collision, timing and progression are the game's own.",
+        "HALF and NO DAMAGE can prevent a death the original game would have had; RESTORE HEALTH is a cheat by design.",
+        "Save states of version 0.1.1 are refused; the game's own saves work.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
     }
   ]
 }

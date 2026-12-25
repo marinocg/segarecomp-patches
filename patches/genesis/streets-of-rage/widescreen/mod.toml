@@ -1,10 +1,9 @@
-# Streets of Rage (Genesis, World): genuine widescreen as ONE schema 3 / native ABI 2 package: a provider that declares the rounds (README, "Widescreen coverage": Round 6's unverified remainder is experimental coverage) and the HUD band's scenery, and two
-# typed ROM edits that let the game's own sprite builder keep the sprites beside the 320-pixel picture.
-# Unpublished source project until the publication task selects it (publication.json). Native code is host code: the user approves the exact package identity.
+# Streets of Rage (Genesis, World): widescreen as ONE schema 3 / native ABI 2 package: the game's own name tables beside the picture, the status bar over the whole view, a drawn wall where there is no street, a pause menu and a round choice on the title.
+# Native code is host code: the user approves the exact package identity.
 [mod]
 id = "streets-of-rage-widescreen"
 author = "segarecomp-patches contributors"
-version = "0.1.0"
+version = "0.2.0"
 name = "Streets of Rage Widescreen"
 license = "MIT"
 
@@ -25,12 +24,65 @@ path = "edits/sprites.edits"
 
 [abi]
 native = 2
-minor = 2
+minor = 7
 
 [capabilities]
-required = ["memory.read.m68k.work_ram", "scenery.words"]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
 
-# The camera x word (0xE002).
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+# 0xFFB800: player 1: the kind of fighter, 0 = nobody.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 47104
+length = 2
+access = "read"
+
+# 0xFFB832: player 1: energy. Written only by INVINCIBLE and REFILL ENERGY.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 47154
+length = 2
+access = "read-write"
+
+# 0xFFB880: player 2: the kind of fighter, 0 = nobody.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 47232
+length = 2
+access = "read"
+
+# 0xFFB8B2: player 2: energy. Written only by INVINCIBLE and REFILL ENERGY.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 47282
+length = 2
+access = "read-write"
+
+# 0xFFB900: the foes: their kind and their energy (rumble).
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 47360
+length = 1972
+access = "read"
+
+# 0xFFE002: the camera.
 [[memory]]
 revision = "world"
 space = "m68k.work_ram"
@@ -38,52 +90,82 @@ offset = 57346
 length = 2
 access = "read"
 
-# The main state, round and section words (0xFF00, 0xFF02, 0xFF04).
+# 0xFFFA46: the pause flag.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 64070
+length = 2
+access = "read"
+
+# 0xFFFB58: the clock. Written only by STOP THE CLOCK.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 64344
+length = 2
+access = "read-write"
+
+# 0xFFFF00: the running state, the round and the section. Written only by GO TO ROUND and the chooser on the title.
 [[memory]]
 revision = "world"
 space = "m68k.work_ram"
 offset = 65280
 length = 6
+access = "read-write"
+
+# 0xFFFF18: who plays.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 65304
+length = 2
 access = "read"
 
-[geometry]
-aspect_max = "16:9"
+# 0xFFFF20: lives and special attacks. Written only by INFINITE LIVES and ENDLESS SPECIALS.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 65312
+length = 6
+access = "read-write"
 
-# The launcher's defaults for the Patched variant: Enhanced Widescreen, Raw Extension (the host then plans the full 16:9 width).
-# They sit below the player's own per-variant choices, and an explicit aspect preference is never changed.
-[presentation]
-widescreen = "enhanced_gameplay"
-side_style = "raw"
+# 0xFFFF2A: the demo flag.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 65322
+length = 2
+access = "read"
 
 [[scene]]
 id = "round-1"
-components = ["scenery", "actors"]
+components = ["scenery", "actors", "hud"]
 
 [[scene]]
 id = "round-2"
-components = ["scenery", "actors"]
+components = ["scenery", "actors", "hud"]
 
 [[scene]]
 id = "round-3"
-components = ["scenery", "actors"]
+components = ["scenery", "actors", "hud"]
 
 [[scene]]
 id = "round-4"
-components = ["scenery", "actors"]
+components = ["scenery", "actors", "hud"]
 
 [[scene]]
 id = "round-5"
-components = ["scenery", "actors"]
+components = ["scenery", "actors", "hud"]
 
 [[scene]]
-# Verified in sections 0..3 up to camera x 3407; the remainder is experimental coverage (README).
 id = "round-6"
-components = ["scenery", "actors"]
+components = ["scenery", "actors", "hud"]
 
 [[scene]]
 id = "round-7"
-components = ["actors"]
+components = ["scenery", "actors", "hud"]
 
 [[scene]]
 id = "round-8"
-components = ["scenery", "actors"]
+components = ["scenery", "actors", "hud"]
