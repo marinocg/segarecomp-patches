@@ -1,42 +1,45 @@
-# Earthworm Jim Special Edition (Sega CD, USA): widescreen levels (experimental)
+# Earthworm Jim Special Edition (Sega CD, USA): widescreen (experimental)
 
-> The level beside the picture is drawn from the game's own level data, at 16:9. Presentation only: the game is not changed. Internal: it has no package pin, is not selected by any release and is not eligible for publication.
+The levels at 16:9, the status figures at the ends of the view, a pause menu, a level choice on the title and gamepad rumble. The level beside the picture is drawn from the game's own level data.
+
+> Internal: this package has no release pin yet (it needs a segarecomp release with the capabilities below), is not selected by any release and is not eligible for publication.
 
 | | |
 |---|---|
 | Platform | Sega CD (Mega-CD) |
 | Disc | Earthworm Jim - Special Edition (USA) (RE): `segarecomp.disc.v1` identity `df37b55d74514b23eb755e5175795d5fe79a6c8c47b72f8184664de40fc52333` |
 | BIOS | required, never packaged: Sega-CD Model 2 V2.00W (USA), SHA-256 `b1c2036b79467514eaaa69c76e5ba83801621e821059caa53cb921a0b21e3af4` |
-| Package | schema 3, native ABI 2 minor 8 (`frame.sub_ram`, `frame.vdp`, `memory.read.sub.prg_ram`, `overlay.rgba`, `scenery.words`) |
-| Product | needs a segarecomp with `frame.sub_ram` (product ADR 0405) |
+| Package | schema 3, native ABI 2 minor 8 |
+| Product | needs a segarecomp with product ADRs 0405 and 0406 (`frame.sub_ram`, `memory.write.sub.prg_ram`, `output.rumble`) |
 
-## What it does
+## What you get
 
-* In the scrolling levels, builds the plane A cells beside the picture from the level's block map and block table, aligned with the frame's horizontal scroll (per line) and vertical scroll (whole plane or per column; a slope is continued outwards).
-* Serves a frame only when those tables reproduce the plane A cells the picture itself shows (99% or more).
-* Does not show past the first or last column of the level: there the picture moves off centre.
-* Leaves out the game's column of black sprites over the left 16 pixels, which would otherwise be a gap inside the wider picture.
-* In a band the game holds still while the playfield scrolls (a sky picture one screen wide), fills empty margin cells by mirroring the picture's own and reports those rows as approximate.
+* **Widescreen levels.** The view stops at the first and last column of a level, so there the picture sits off centre. A picture the level data does not explain is left at 4:3.
+* **Status figures at the sides.** Lives at the top left, ammunition at the bottom left, energy at the top right. In the bungee levels the two rope meters go to the sides; in the tube race the gauge and the counter stay together at the left.
+* **Pause menu** (over the game's own pause): Resume, Go to level, Status bar (wide or classic), Rumble, Infinite lives, Invincible, Endless ammo, Refill. Up/Down move, Left/Right change, A or C select, B or Start resume.
+* **Level choice on the title:** C opens it, Left/Right choose, A takes it, Start begins there.
+* **Rumble** on damage, death, shooting and pickups (optional capability; without it the package runs the same).
+* **Dither blending** starts on (`[presentation]`), because the game shades with checkerboards. You can turn it off in the viewer.
+
+With the default options the package writes no game memory. Go to level, the title choice, the cheats and Refill write it, only when you use them. Go to level uses the game's own continue screen, so you arrive with a fresh set of lives.
 
 ## Limitations
 
-* Experimental, 16:9 at most.
-* Menus, title, loading, continue and cut scenes are not widened by this package.
-* The far background (plane B) is left to the product's generic extension. Where it is a picture one screen wide, the margins show the backdrop or other parts of that plane.
-* Mirrored sky bands are visibly mirrored.
-* The game decides which objects exist and which sprites it draws; the package adds none, so enemies and items can appear or vanish beside the original picture.
-* The status display stays where the 4:3 picture had it.
+* 16:9 at most. Title, loading, continue and cut scenes are not widened (the title and continue screens have a plain background that fills the view).
+* The game decides which objects exist: enemies and items can appear or vanish beside the original picture.
+* Where a background is one screen wide, the margins are filled by mirroring it, and this can be seen.
+* For Pete's Sake: the sky margin is taken from the other edge of the sky (a mirror would show a second planet); a few pixels of the top left corner can show the layer behind.
+* Tube race: the tunnel picture ends a little past the original screen, and a seam can be seen in the right margin in some phases.
+* The package is native code that you approve by its exact identity; it is not sandboxed.
 
 ## What was checked
 
-Levels were reached by writing the level number into the game's memory in a private build, then played by a fixed input pattern, at 16:9 with the console BIOS. 31 level entries were started:
+With the console BIOS, a game was started from the title and each of the 31 level entries was loaded by writing the level number in a private build, then played by a fixed input pattern at 16:9. All 31 loaded and ran without a mod fault. Frames from the first part of each were looked at.
 
-* Widescreen was served and frames were looked at in 24 of them.
-* 7 (entries 12 and 23 to 28) went from loading to the continue screen with no playable frame, so they are **not verified**.
-* Each level was seen only for the first few seconds of play, not to its end. Bosses, the ending and the cut scenes were not inspected.
-
-This is not full coverage of the game, and it is not a claim that every margin is right.
+* Levels were **not played to their end**. Bosses late in a level, endings and cut scenes were not inspected.
+* The menu, the status bar choice, the title choice and one level jump were exercised with scripted input.
+* Rumble was not felt on a real gamepad, and save states of the mod's options were only covered by the tests here.
 
 ## Tests
 
-`tests/test_earthworm_jim_se_widescreen.py` compiles the provider as strict C11 against the product SDK and runs it on an invented level: margin words against an independent model, the view stopping at the level's edge, refusal of a picture the tables do not explain or with a VDP window on it, and the black sprite column. Scroll bands, per-column scroll and mirroring are not covered by it.
+`tests/test_earthworm_jim_se_widescreen.py` compiles the provider as strict C11 against the product SDK and runs it on an invented level, through a host that serves only the memory `mod.toml` declares: the margin cells, the edge of the level, refusals, the black sprite column, the status figures, that nothing is written by default, the pause menu, the title choice, the level jump and save/load of the options. Scroll bands, per-column scroll and mirroring are not covered.

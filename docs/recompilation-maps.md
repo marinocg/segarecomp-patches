@@ -1,6 +1,6 @@
 # Recompilation maps for Saturn discs
 
-Genesis cartridges have their own page: [genesis-recompilation-maps.md](genesis-recompilation-maps.md). Checks, index and layout are the same.
+Genesis cartridges and Sega CD discs have their own pages: [genesis-recompilation-maps.md](genesis-recompilation-maps.md), [sega-cd-recompilation-maps.md](sega-cd-recompilation-maps.md). Checks, index and layout are the same.
 
 A **recompilation map** tells segarecomp where a title's executable code lies on the player's own disc and in their own firmware, so that the title can be built ahead of time. Saturn titles need one: their code is spread over files that are loaded, moved and unpacked while the game runs, and nothing on the disc says which bytes are code.
 

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "platform": "sega-cd",
+  "maps": [
+    {
+      "game": "earthworm-jim-se",
+      "title": "Earthworm Jim Special Edition",
+      "disc_sha256": "61ace706fc987b24abc7d3fca11e5bf7538a87d26673bae048600bd71c386b10",
+      "map_sha256": "9cc51dee4df1bc5ad15a983a01d47c0375a48e3565a3fae4d47d6aa786e37bd0",
+      "size": 20678,
+      "path": "maps/sega-cd/earthworm-jim-se/usa.map.json"
+    }
+  ]
+}

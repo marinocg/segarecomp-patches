@@ -3,7 +3,7 @@ ABI 2 minor 8 host. The map, block table and name table are generated here from 
 compared with this file's own model of the level.
 
 Needs SEGARECOMP_SDK_DIR (a product `platforms` directory that has the `frame.sub_ram` capability, product ADR 0405) and a C compiler; skipped otherwise."""
-import os, pathlib, shutil, struct, subprocess, tempfile, unittest
+import os, pathlib, shutil, struct, subprocess, tempfile, tomllib, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PROVIDER = ROOT / "patches/sega-cd/earthworm-jim-se/widescreen/src/provider.c"
@@ -15,6 +15,14 @@ W, H = 100, 40                    # the invented map, in 16 px blocks
 CAM_X, CAM_Y = 341, 130
 DEFS = 0x1000                     # offset of the block table in Word RAM
 SIDE = 53
+LEVEL, NO_DAMAGE, ENERGY, PAUSED, PROGRAM = 0x2A280, 0x2A298, 0x2F422, 0x2F624, 0x7A02
+TITLE, CONTINUE = 0x87FE, 0x81BE
+DOWN, RIGHT, B, C, A, START = 0x02, 0x08, 0x10, 0x20, 0x40, 0x80
+
+
+def digits(text):
+    return int.from_bytes(text.encode("ascii"), "big")
+
 
 HARNESS = r'''
 #include <segarecomp_mod_scd.h>
@@ -23,14 +31,31 @@ HARNESS = r'''
 static uint8_t prg[524288], word[262144], vram[65536];
 static SegaGenesisFrameLine lines[224];
 static SegaModHost host; static SegaCdFeatures features; static SegaGenesisRenderApi api; static SegaGenesisFrameView view; static SegaGenesisVdpHelpers helpers;
+#include "ranges.h"
+static int declared(uint32_t space, uint32_t off, uint32_t w, int writing) {
+  size_t i;
+  for (i = 0; i < sizeof k_ranges / sizeof k_ranges[0]; ++i)
+    if (k_ranges[i].space == space && off >= k_ranges[i].offset && off + w <= k_ranges[i].offset + k_ranges[i].length && (!writing || k_ranges[i].write)) return 1;
+  return 0; }
 static int mread(uint32_t space, uint32_t off, uint32_t w, uint32_t *v) {
   const uint8_t *m = space == SEGA_SCD_SPACE_SUB_PRG_RAM ? prg : space == SEGA_SCD_SPACE_SUB_WORD_RAM ? word : NULL;
   uint32_t i, x = 0;
-  if (m == NULL || w != 2U || (off & 1U) != 0U) { printf("FAULT read\n"); return SEGA_MOD_E_RANGE; }
-  if (space == SEGA_SCD_SPACE_SUB_PRG_RAM && (off < 0x20000U || off + w > 0x2B000U)) { printf("FAULT undeclared\n"); return SEGA_MOD_E_RANGE; }
+  if (m == NULL || (w != 1U && w != 2U && w != 4U) || (w > 1U && (off & 1U) != 0U)) { printf("FAULT read\n"); return SEGA_MOD_E_RANGE; }
+  if (!declared(space, off, w, 0)) { printf("FAULT undeclared\n"); return SEGA_MOD_E_RANGE; }
   for (i = 0; i < w; ++i) x = x << 8 | m[off + i];
   *v = x; return SEGA_MOD_OK; }
-static int mwrite(uint32_t s, uint32_t o, uint32_t w, uint32_t v) { (void)s; (void)o; (void)w; (void)v; printf("FAULT write\n"); return SEGA_MOD_E_READONLY; }
+static int mwrite(uint32_t s, uint32_t o, uint32_t w, uint32_t v) {
+  uint32_t i;
+  if (s != SEGA_SCD_SPACE_SUB_PRG_RAM || !declared(s, o, w, 1)) { printf("FAULT write\n"); return SEGA_MOD_E_READONLY; }
+  for (i = 0; i < w; ++i) prg[o + i] = (uint8_t)(v >> (8U * (w - 1U - i)));
+  printf("write %u %u %u\n", o, w, v); return 0; }
+static uint32_t g_pad;
+static int a_get(uint32_t port, uint32_t *b) { (void)port; *b = g_pad; return 0; }
+static int a_set(uint32_t port, uint32_t b) { (void)port; printf("pad %u\n", b); return 0; }
+static int a_layer(uint32_t i, uint32_t anchor, uint32_t ref, int32_t dx, int32_t dy, uint32_t w, uint32_t h, uint32_t z) { (void)i; (void)z; printf("layer %u %u %d %d %u %u\n", anchor, ref, dx, dy, w, h); return 0; }
+static int a_target(uint32_t i) { (void)i; return 0; }
+static int a_bitmap(int32_t x, int32_t y, uint32_t w, uint32_t h, const uint8_t *p, uint32_t stride) { (void)x; (void)y; (void)w; (void)h; (void)p; (void)stride; return 0; }
+static int h_cram(const uint8_t c[128], unsigned index, uint8_t rgb[3]) { (void)c; rgb[0] = rgb[1] = rgb[2] = (uint8_t)index; return 0; }
 static int a_scene(const char *id, uint32_t n) { printf("scene %.*s\n", (int)n, id); return 0; }
 static int a_window(uint32_t plane, int32_t x0, int32_t y0, uint32_t cols, uint32_t rows, const uint16_t *w) {
   uint32_t i; printf("window %u %d %d %u %u", plane, x0, y0, cols, rows); for (i = 0; i < cols * rows; ++i) printf(" %u", w[i]); printf("\n"); return 0; }
@@ -57,11 +82,32 @@ int main(void) {
   host.read = mread; host.write = mwrite; host.phase = SEGA_MOD_PHASE_RENDER;
   features.size = sizeof features; features.render = &api; features.frame = &view; features.vdp = &helpers;
   api.size = sizeof api; api.scene = a_scene; api.scenery_window = a_window; api.scenery_row_origin = a_origin; api.decline = a_decline; api.view_left = a_left; api.view_bound = a_bound;
+  host.input_get = a_get; host.input_set = a_set; api.overlay_layer_bitmap = a_layer; api.overlay_target = a_target; api.overlay_bitmap = a_bitmap; helpers.cram_rgb = h_cram;
   api.overlay_rect = a_rect; api.suppress_sprites = a_suppress; api.scenery_column_scroll = a_columns; api.scenery_approximate = a_approx;
   helpers.size = sizeof helpers; helpers.read_hscroll = h_hscroll; helpers.read_vscroll = h_vscroll; helpers.vscroll_is_per_column = h_percol;
   view.size = sizeof view; view.width = 320; view.height = 224; view.side = 53; view.vram = vram; view.lines = lines; view.line_count = 224;
-  p = segarecomp_mod_provider(NULL);
-  p->phase(NULL, &host);
+  {
+    void *state = NULL;
+    static uint8_t saved[1024];
+    uint32_t saved_len = 0;
+    char op[16];
+    unsigned a, b, c;
+    FILE *script = fopen("script.txt", "r");
+    p = segarecomp_mod_provider(&state);
+    if (script == NULL) return 2;
+    while (fscanf(script, "%15s %u %u %u", op, &a, &b, &c) == 4) {
+      printf("op %s\n", op);
+      if (op[0] == 'i') { g_pad = a; host.phase = SEGA_MOD_PHASE_INPUT; }
+      else if (op[0] == 'p' && op[1] == 'o' && op[2] == 's') host.phase = SEGA_MOD_PHASE_POST_INPUT;
+      else if (op[0] == 'p') { uint32_t i; for (i = 0; i < b; ++i) prg[a + i] = (uint8_t)(c >> (8U * (b - 1U - i))); continue; }
+      else if (op[0] == 'r' && op[2] == 'n') host.phase = SEGA_MOD_PHASE_RENDER;
+      else if (op[0] == 'r') host.phase = SEGA_MOD_PHASE_RESET;
+      else if (op[0] == 's') { if (p->save_state(state, saved, sizeof saved, &saved_len) != 0) printf("FAULT save\n"); continue; }
+      else if (op[0] == 'l') { if (p->load_state(state, saved, saved_len) != 0) printf("FAULT load\n"); continue; }
+      p->phase(state, &host);
+    }
+    fclose(script);
+  }
   return 0;
 }
 '''
@@ -81,7 +127,7 @@ def cell(cx, cy):
     return word_at(block(cx // 2, cy // 2) + ((cy & 1) * 2 + (cx & 1)) * 2)
 
 
-def machine(cam_x=CAM_X, cam_y=CAM_Y, mask=False, spoil=False, reg18=0x9C):
+def machine(cam_x=CAM_X, cam_y=CAM_Y, mask=False, spoil=False, reg18=0x9C, status=False):
     prg, word, vram, lines = bytearray(524288), bytearray(262144), bytearray(65536), bytearray()
     for by in range(H):
         for bx in range(W):
@@ -99,6 +145,8 @@ def machine(cam_x=CAM_X, cam_y=CAM_Y, mask=False, spoil=False, reg18=0x9C):
         entries = [(200, 0x05, 0x0001, 300)] + [(128 + 32 * i, 0x07, 0xE6BC, 128) for i in range(7)]
         for i, (y, size, attr, x) in enumerate(entries):
             struct.pack_into(">HBBHH", vram, 0xF400 + 8 * i, y, size, i + 1 if i + 1 < len(entries) else 0, attr, x)
+    if status:   # one status figure (top left) after nothing else
+        struct.pack_into(">HBBHH", vram, 0xF400, 128 + 20, 0x09, 0, 0xE68C, 128 + 16)
     regs = [0] * 24
     regs[1], regs[2], regs[5], regs[12], regs[13], regs[16], regs[18] = 0x64, 0x30, 0x7A, 0x81, 0x3C, 0x01, reg18
     vsram = struct.pack(">H", cam_y & 0xFF).ljust(80, b"\0")
@@ -114,6 +162,10 @@ class Provider(unittest.TestCase):
         cls.tmp = pathlib.Path(tempfile.mkdtemp())
         (cls.tmp / "host.c").write_text(HARNESS)
         sdk = pathlib.Path(SDK)
+        manifest = tomllib.loads((PROVIDER.parent.parent / "mod.toml").read_text())
+        spaces = {"sub.prg_ram": "SEGA_SCD_SPACE_SUB_PRG_RAM", "sub.word_ram": "SEGA_SCD_SPACE_SUB_WORD_RAM"}
+        (cls.tmp / "ranges.h").write_text("static const struct { uint32_t space, offset, length; int write; } k_ranges[] = {%s};\n" % ", ".join(
+            "{%s, %dU, %dU, %d}" % (spaces[m["space"]], m["offset"], m["length"], m["access"] == "read-write") for m in manifest["memory"]))
         subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", f"-I{sdk / 'sdk'}", f"-I{sdk / 'sega-cd/sdk'}", f"-I{sdk / 'genesis/sdk'}", str(cls.tmp / "host.c"), str(PROVIDER),
                         "-o", str(cls.tmp / "host")], check=True)
 
@@ -121,12 +173,17 @@ class Provider(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
-    def run_frame(self, **kw):
-        for name, data in machine(**kw).items():
-            (self.tmp / name).write_bytes(data)
+    def run_script(self, script, **kw):
+        data = machine(**kw)
+        for name, content in data.items():
+            (self.tmp / name).write_bytes(content)
+        (self.tmp / "script.txt").write_text("".join(" ".join(map(str, (list(step) + [0, 0, 0])[:4])) + "\n" for step in script))
         out = subprocess.run([str(self.tmp / "host")], cwd=self.tmp, check=True, capture_output=True, text=True).stdout.splitlines()
         self.assertFalse([line for line in out if line.startswith("FAULT")])
-        return {line.split()[0]: line.split()[1:] for line in out}
+        return out
+
+    def run_frame(self, **kw):
+        return {line.split()[0]: line.split()[1:] for line in self.run_script([("render",)], **kw)}
 
     def check_window(self, out, cam_x, cam_y):
         plane, x0, y0, cols, rows, *words = map(int, out["window"])
@@ -164,6 +221,38 @@ class Provider(unittest.TestCase):
         self.assertEqual(out["suppress"], [str(i) for i in range(1, 8)])
         self.assertIn("rect", out)
         self.assertNotIn("suppress", self.run_frame())
+
+    def test_status_figures_move_to_the_ends_of_the_view(self):
+        out = self.run_script([("render",)], status=True)
+        self.assertIn("layer 0 1 16 20 24 16", out)
+        self.assertIn("suppress 0", out)
+
+    def test_nothing_is_written_until_the_player_chooses(self):
+        out = self.run_script([("poke", ENERGY, 4, digits("0050")), ("input", 0), ("post",), ("render",)] * 3)
+        self.assertFalse([line for line in out if line.startswith(("write", "pad"))])
+
+    def test_the_menu_opens_over_the_pause_and_options_write(self):
+        pause = [("input", START), ("post",), ("poke", PAUSED, 1, 0xFF), ("input", 0), ("post",), ("render",)]
+        down = [("input", DOWN), ("input", 0)]
+        out = self.run_script([("poke", ENERGY, 4, digits("0050"))] + pause + down * 5 + [("input", A), ("save",), ("reset",), ("load",), ("input", 0), ("input", B),
+                              ("poke", PAUSED, 1, 0), ("post",)])
+        self.assertIn("pad 0", out)                                  # the paused game sees no button
+        self.assertIn("pad %d" % START, out)                         # leaving the menu unpauses with the game's own button
+        self.assertIn("write %d 1 255" % NO_DAMAGE, out)             # INVINCIBLE, kept across a save and load of the mod state
+
+    def test_a_level_chosen_on_the_title_is_held(self):
+        out = self.run_script([("poke", PROGRAM, 4, TITLE), ("input", C), ("input", 0), ("input", RIGHT), ("input", 0), ("input", A), ("input", 0), ("input", START), ("post",)])
+        self.assertIn("write %d 1 1" % LEVEL, out)
+
+    def test_go_to_level_answers_the_continue_screen(self):
+        pause = [("input", START), ("post",), ("poke", PAUSED, 1, 0xFF), ("post",)]
+        choose = [("input", DOWN), ("input", 0), ("input", RIGHT), ("input", 0), ("input", A)]
+        leave = [("poke", PAUSED, 1, 0), ("post",), ("poke", PROGRAM, 4, CONTINUE), ("post",)] + [("input", 0), ("post",)] * 120
+        out = self.run_script(pause + choose + leave)
+        self.assertIn("write %d 1 1" % LEVEL, out)
+        self.assertIn("write %d 2 %d" % (ENERGY, 0x3030), out)
+        self.assertIn("pad %d" % RIGHT, out)
+        self.assertIn("pad %d" % START, out)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
-/* Earthworm Jim Special Edition (USA, Sega CD): widescreen levels. A native ABI 2 minor 8 provider (product ADRs 0358 and 0405). Presentation only: it writes nothing of the guest.
+/* Earthworm Jim Special Edition (USA, Sega CD): widescreen levels, the status figures at the ends of the view, a pause menu, a level choice on the title and gamepad rumble. A native ABI 2
+ * minor 8 provider (product ADRs 0358, 0405 and 0406). With the default options it writes no guest memory: only what the player chooses in a menu is written.
  *
  * In the game's scrolling levels, plane A is drawn from a map of 16 x 16 pixel blocks in sub-CPU PRG RAM and a table of four name-table words per block in Word RAM. The provider builds the
  * cells beside the picture from the same two tables (frame.sub_ram), aligned with the scroll the VDP applies to the frame. A frame is served only when the level tables reproduce the plane A
@@ -25,6 +26,387 @@
 #define COLUMNS 20            /* 16 px column groups of per-column vertical scroll */
 #define SIDE_GROUPS 8         /* groups beside the picture on each side: 128 px, more than the widest margin served */
 #define MASK_PARTS 7          /* the game's black sprite column over the left 16 px: seven 16 x 32 sprites */
+
+static const char *const k_level[31] = {"NEW JUNK CITY", "WHAT THE HECK? 1", "WHAT THE HECK? 2", "WHAT THE HECK? 3", "SNOT A PROBLEM 1", "SNOT A PROBLEM 2", "SNOT A PROBLEM 3", "FOR PETE'S SAKE", "BUTTVILLE 1", "BUTTVILLE 2", "LEVEL 5 - 1", "LEVEL 5 - 2", "LEVEL 5 - 3", "INTESTINAL DISTRESS", "DOWN THE TUBES", "TUBE RACE", "ANDY ASTEROIDS 1", "ANDY ASTEROIDS 2", "ANDY ASTEROIDS 3", "ANDY ASTEROIDS 4", "ANDY ASTEROIDS 5", "ANDY ASTEROIDS 6", "ANDY ASTEROIDS 7", "WHO TURNED OUT THE LIGHT 1", "WHO TURNED OUT THE LIGHT 2", "WHO TURNED OUT THE LIGHT 3", "WHO TURNED OUT THE LIGHT 4", "WHO TURNED OUT THE LIGHT 5", "PSYCROW", "BIG BRUTY", "MORE JUNK"}; /* the game's own title cards */
+
+#define VAR_LEVEL 0x2A280U       /* the level entry, 0..30 (read by the game when it loads) */
+#define VAR_NO_DAMAGE 0x2A298U   /* the game's own invincibility flag */
+#define VAR_LIVES 0x2A2BCU       /* one ASCII digit */
+#define VAR_AMMO 0x2F41AU        /* four ASCII digits */
+#define VAR_ENERGY 0x2F422U      /* four ASCII digits, 0000..0100 */
+#define VAR_PAUSED 0x2F624U
+#define PROGRAM 0x7A02U          /* the loaded program, told by its first jump target */
+#define PROGRAM_TITLE 0x000087FEU
+#define PROGRAM_CONTINUE 0x000081BEU
+#define LEVELS 31U
+
+enum { ITEM_RESUME, ITEM_LEVEL, ITEM_HUD, ITEM_RUMBLE, ITEM_LIVES, ITEM_INVINCIBLE, ITEM_AMMO, ITEM_REFILL, MENU_ITEMS };
+#define GO_UNPAUSE 1U   /* a level was chosen: wait for the game to run again */
+#define GO_LEAVE 2U     /* the game was sent to its continue screen */
+#define GO_ANSWER 3U    /* the continue screen is up: answer yes */
+#define HOLD_FRAMES 700U /* the chosen level is held for the whole of its loading: letting go earlier mixes two levels */
+#define GO_LIMIT 3000U  /* frames after which a pending choice is given up */
+
+/* The mod state (save states, rewind and replay carry it; a reset restores the defaults). */
+static struct State {
+  uint32_t classic, menu, cursor, prev, suppress, pending, resume_wait, refill, refilled, lives, invincible, ammo, no_rumble, level, go, go_frames, pick, start, hold, kept_lives, damage_off;
+} st;
+#define STATE_WORDS ((uint32_t)(sizeof(struct State) / 4U))
+
+static uint32_t g_prev_energy = 0xFFFFU, g_prev_lives = 0xFFFFU, g_prev_ammo = 0xFFFFU, g_kick;
+
+static void state_reset(void) {
+  uint32_t *w = (uint32_t *)&st, i;
+  for (i = 0U; i < STATE_WORDS; ++i) w[i] = 0U;
+  g_prev_energy = g_prev_lives = g_prev_ammo = 0xFFFFU;
+  g_kick = 0U;
+}
+
+static uint32_t mem(const SegaModHost *h, uint32_t offset, uint32_t width) {
+  uint32_t v = 0U;
+  (void)h->read(SEGA_SCD_SPACE_SUB_PRG_RAM, offset, width, &v);
+  return v;
+}
+static void poke(const SegaModHost *h, uint32_t offset, uint32_t width, uint32_t value) { (void)h->write(SEGA_SCD_SPACE_SUB_PRG_RAM, offset, width, value); }
+
+/* A four-digit ASCII counter; 0xFFFF when it is not one. */
+static uint32_t counter(const SegaModHost *h, uint32_t offset) {
+  const uint32_t raw = mem(h, offset, 2U) << 16U | mem(h, offset + 2U, 2U);
+  uint32_t i, v = 0U;
+  for (i = 0U; i < 4U; ++i) {
+    const uint32_t d = (raw >> (24U - 8U * i) & 0xFFU) - '0';
+    if (d > 9U) return 0xFFFFU;
+    v = v * 10U + d;
+  }
+  return v;
+}
+static void set_counter(const SegaModHost *h, uint32_t offset, uint32_t value) {
+  poke(h, offset, 2U, ('0' + value / 1000U % 10U) << 8U | ('0' + value / 100U % 10U));
+  poke(h, offset + 2U, 2U, ('0' + value / 10U % 10U) << 8U | ('0' + value % 10U));
+}
+
+/* ------------------------------------------------------------------------------------------------------------ rumble (presentation only) */
+static void rumble(const SegaCdFeatures *f, uint32_t low, uint32_t high, uint32_t ms) {
+  if (f != NULL && f->size >= sizeof(SegaCdFeatures) && f->rumble != NULL && st.no_rumble == 0U) (void)f->rumble(1U, low, high, ms);
+}
+
+static void rumble_events(const SegaModHost *h) {
+  const SegaCdFeatures *f = (const SegaCdFeatures *)h->platform_features;
+  const uint32_t energy = counter(h, VAR_ENERGY), ammo = counter(h, VAR_AMMO), digit = mem(h, VAR_LIVES, 1U) - '0';
+  const uint32_t lives = digit <= 9U ? digit : 0xFFFFU, program = mem(h, PROGRAM, 2U) << 16U | mem(h, PROGRAM + 2U, 2U);
+  const uint32_t live = program != PROGRAM_TITLE && program != PROGRAM_CONTINUE && mem(h, VAR_PAUSED, 1U) == 0U && st.go == 0U;
+  if (g_kick != 0U) --g_kick;
+  if (live && energy <= 200U && g_prev_energy <= 200U) {
+    if (energy == 0U && g_prev_energy != 0U) rumble(f, 65535U, 32000U, 600U);
+    else if (energy < g_prev_energy) { const uint32_t k = g_prev_energy - energy > 16U ? 16U : g_prev_energy - energy; rumble(f, 24000U + k * 1800U, 36000U + k * 1200U, 130U + k * 8U); }
+    else if (energy > g_prev_energy && g_prev_energy != 0U && st.invincible == 0U && st.refill == 0U) rumble(f, 6000U, 24000U, 90U);
+  }
+  if (live && lives <= 9U && g_prev_lives <= 9U && lives == g_prev_lives + 1U && st.lives == 0U) rumble(f, 12000U, 40000U, 160U);
+  if (live && ammo <= 9999U && g_prev_ammo <= 9999U && ammo < g_prev_ammo && g_kick == 0U) { rumble(f, 0U, 14000U, 50U); g_kick = 6U; }
+  g_prev_energy = energy;
+  g_prev_lives = lives;
+  g_prev_ammo = ammo;
+}
+
+/* ------------------------------------------------------------------------------------------------------------ input and menus */
+static uint32_t menu_resume(uint32_t pad) {
+  st.menu = 0U;
+  st.suppress = pad & ~SEGA_SCD_BUTTON_START;
+  st.resume_wait = 1U;
+  return SEGA_SCD_BUTTON_START; /* the game's own unpause, after the empty pads the menu delivered */
+}
+
+static uint32_t menu_input(uint32_t pad, uint32_t edge) {
+  const uint32_t confirm = edge & (SEGA_SCD_BUTTON_A | SEGA_SCD_BUTTON_C), left = edge & SEGA_SCD_BUTTON_LEFT, right = edge & SEGA_SCD_BUTTON_RIGHT;
+  if ((edge & (SEGA_SCD_BUTTON_B | SEGA_SCD_BUTTON_START)) != 0U) return menu_resume(pad);
+  if ((edge & SEGA_SCD_BUTTON_UP) != 0U) st.cursor = (st.cursor + MENU_ITEMS - 1U) % MENU_ITEMS, st.refilled = 0U;
+  if ((edge & SEGA_SCD_BUTTON_DOWN) != 0U) st.cursor = (st.cursor + 1U) % MENU_ITEMS, st.refilled = 0U;
+  switch (st.cursor) {
+    case ITEM_RESUME: if (confirm != 0U) return menu_resume(pad); break;
+    case ITEM_LEVEL:
+      if (left != 0U) st.level = (st.level + LEVELS - 1U) % LEVELS;
+      if (right != 0U) st.level = (st.level + 1U) % LEVELS;
+      if (confirm != 0U) { st.go = GO_UNPAUSE; st.go_frames = 0U; return menu_resume(pad); }
+      break;
+    case ITEM_HUD: if ((left | right | confirm) != 0U) st.classic ^= 1U; break;
+    case ITEM_RUMBLE: if ((left | right | confirm) != 0U) st.no_rumble ^= 1U; break;
+    case ITEM_LIVES: if ((left | right | confirm) != 0U) st.lives ^= 1U, st.kept_lives = 0U; break;
+    case ITEM_INVINCIBLE: if ((left | right | confirm) != 0U) st.invincible ^= 1U; break;
+    case ITEM_AMMO: if ((left | right | confirm) != 0U) st.ammo ^= 1U; break;
+    case ITEM_REFILL: if (confirm != 0U) st.refill = 1U, st.refilled = 1U; break;
+    default: break;
+  }
+  return 0U; /* the paused game sees no button while the menu is open */
+}
+
+/* The title's level choice: C opens it, Left / Right change it, A takes it, B leaves. */
+static uint32_t title_input(uint32_t pad, uint32_t edge) {
+  uint32_t out = pad;
+  if (st.pick == 0U) {
+    if ((edge & SEGA_SCD_BUTTON_C) != 0U) { st.pick = 1U; st.level = st.start != 0U ? st.start - 1U : 0U; st.suppress |= SEGA_SCD_BUTTON_C; out &= ~SEGA_SCD_BUTTON_C; }
+    if ((edge & SEGA_SCD_BUTTON_START) != 0U && st.start != 0U) st.hold = 1U; /* a game starts: its first level is the chosen one */
+    return out;
+  }
+  if ((edge & SEGA_SCD_BUTTON_LEFT) != 0U) st.level = (st.level + LEVELS - 1U) % LEVELS;
+  if ((edge & SEGA_SCD_BUTTON_RIGHT) != 0U) st.level = (st.level + 1U) % LEVELS;
+  if ((edge & SEGA_SCD_BUTTON_A) != 0U) st.start = st.level + 1U, st.pick = 0U;
+  if ((edge & SEGA_SCD_BUTTON_B) != 0U) st.start = 0U, st.pick = 0U;
+  st.suppress = pad;
+  return 0U;
+}
+
+static void input(const SegaModHost *h) {
+  uint32_t pad = 0U, out, edge, program;
+  if (h->input_get(1U, &pad) != SEGA_MOD_OK) return;
+  edge = pad & ~st.prev;
+  st.prev = pad;
+  program = mem(h, PROGRAM, 2U) << 16U | mem(h, PROGRAM + 2U, 2U);
+  if (st.go == GO_ANSWER) { /* the continue screen: yes (right of the two answers), then Start */
+    const uint32_t t = st.go_frames;
+    (void)h->input_set(1U, t >= 60U && t < 90U ? SEGA_SCD_BUTTON_RIGHT : t >= 110U && t < 118U ? SEGA_SCD_BUTTON_START : 0U);
+    return;
+  }
+  if (st.menu != 0U) { (void)h->input_set(1U, menu_input(pad, edge)); return; }
+  if (st.go != 0U) { (void)h->input_set(1U, st.go == GO_UNPAUSE && st.resume_wait == 1U ? SEGA_SCD_BUTTON_START : 0U); return; }
+  out = pad;
+  if (program == PROGRAM_TITLE) out = title_input(pad, edge);
+  else st.pick = 0U;
+  if (st.suppress != 0U) { st.suppress &= pad; out &= ~st.suppress; }
+  if ((edge & SEGA_SCD_BUTTON_START) != 0U && program != PROGRAM_TITLE && program != PROGRAM_CONTINUE && st.resume_wait == 0U) st.pending = 1U; /* the game pauses on this press: the menu opens when its flag is set */
+  if (out != pad) (void)h->input_set(1U, out);
+}
+
+static void post_input(const SegaModHost *h) {
+  const uint32_t program = mem(h, PROGRAM, 2U) << 16U | mem(h, PROGRAM + 2U, 2U), paused = mem(h, VAR_PAUSED, 1U) != 0U;
+  const uint32_t digit = mem(h, VAR_LIVES, 1U) - '0';
+  rumble_events(h);
+  if (st.pending != 0U) {
+    if (paused != 0U) { st.menu = 1U; st.cursor = 0U; st.pending = 0U; st.refilled = 0U; st.level = mem(h, VAR_LEVEL, 1U) % LEVELS; }
+    else if (++st.pending > 8U) st.pending = 0U;
+  }
+  if (st.menu != 0U && paused == 0U) st.menu = 0U;
+  if (st.resume_wait != 0U) {
+    if (paused == 0U) st.resume_wait = 0U;
+    else if (++st.resume_wait > 30U) { st.resume_wait = 0U; st.menu = st.go == 0U; st.go = 0U; }
+  }
+  if (program == PROGRAM_TITLE) g_prev_energy = 0xFFFFU;
+  /* a level chosen on the title: held while the new game loads, released when the level runs */
+  if (st.hold != 0U) {
+    if (st.start == 0U || st.hold > HOLD_FRAMES) st.hold = 0U, st.start = 0U;
+    else { poke(h, VAR_LEVEL, 1U, st.start - 1U); ++st.hold; }
+  }
+  /* a level chosen in the pause menu: the game's own way there is its continue screen, so the last life and the energy are taken and the screen is answered */
+  if (st.go != 0U) {
+    if (++st.go_frames > GO_LIMIT) st.go = 0U;
+    if (st.go == GO_UNPAUSE && paused == 0U) {
+      poke(h, VAR_LEVEL, 1U, st.level); poke(h, VAR_NO_DAMAGE, 1U, 0U); poke(h, VAR_LIVES, 1U, '0'); set_counter(h, VAR_ENERGY, 0U);
+      st.go = GO_LEAVE; st.go_frames = 0U;
+    } else if (st.go == GO_LEAVE && program == PROGRAM_CONTINUE) st.go = GO_ANSWER, st.go_frames = 0U;
+    else if (st.go == GO_ANSWER && program != PROGRAM_CONTINUE) st.go = 0U;
+    else if (st.go == GO_ANSWER && st.go_frames > 130U) st.go_frames = 0U; /* not taken: answer again */
+    return;
+  }
+  if (program == PROGRAM_TITLE || program == PROGRAM_CONTINUE) return;
+  /* the player's own options */
+  if (st.invincible != 0U) { poke(h, VAR_NO_DAMAGE, 1U, 0xFFU); st.damage_off = 1U; }
+  else if (st.damage_off != 0U) { poke(h, VAR_NO_DAMAGE, 1U, 0U); st.damage_off = 0U; }
+  if (st.lives != 0U && digit <= 9U) {
+    if (digit > st.kept_lives) st.kept_lives = digit;
+    else if (digit < st.kept_lives) poke(h, VAR_LIVES, 1U, '0' + st.kept_lives);
+  }
+  if (st.ammo != 0U && counter(h, VAR_AMMO) < 1000U) set_counter(h, VAR_AMMO, 1000U);
+  if (st.refill != 0U) {
+    if (counter(h, VAR_ENERGY) != 0U && counter(h, VAR_ENERGY) <= 200U) set_counter(h, VAR_ENERGY, 100U); /* never revives */
+    if (counter(h, VAR_AMMO) < 1000U) set_counter(h, VAR_AMMO, 1000U);
+    st.refill = 0U;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------------------ drawing: layers, text, menu */
+static uint32_t g_layers, g_layer_px;
+static uint8_t g_buf_menu[250 * 160 * 4];
+static uint8_t *g_buf;
+static int g_bw, g_bh;
+
+static uint32_t layer_open(const SegaGenesisRenderApi *r, uint32_t anchor, uint32_t ref, int32_t dx, int32_t dy, uint32_t w, uint32_t h, uint32_t z) {
+  if (g_layers >= 4U || g_layer_px + w * h > 65536U) return 0U;
+  if (r->overlay_layer_bitmap(g_layers + 1U, anchor, ref, dx, dy, w, h, z) != 0 || r->overlay_target(g_layers + 1U) != 0) return 0U;
+  g_layer_px += w * h;
+  return ++g_layers;
+}
+
+/* A 5 x 7 pixel font (this package's own), one byte per row, bit 4 = the left column. */
+static const char k_glyph_chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>/-:.'?!";
+static const uint8_t k_glyphs[][7] = {
+  {14, 17, 17, 31, 17, 17, 17}, {30, 17, 17, 30, 17, 17, 30}, {14, 17, 16, 16, 16, 17, 14}, {30, 17, 17, 17, 17, 17, 30}, {31, 16, 16, 30, 16, 16, 31}, {31, 16, 16, 30, 16, 16, 16},
+  {14, 17, 16, 23, 17, 17, 15}, {17, 17, 17, 31, 17, 17, 17}, {14, 4, 4, 4, 4, 4, 14}, {7, 2, 2, 2, 2, 18, 12}, {17, 18, 20, 24, 20, 18, 17}, {16, 16, 16, 16, 16, 16, 31},
+  {17, 27, 21, 21, 17, 17, 17}, {17, 17, 25, 21, 19, 17, 17}, {14, 17, 17, 17, 17, 17, 14}, {30, 17, 17, 30, 16, 16, 16}, {14, 17, 17, 17, 21, 18, 13}, {30, 17, 17, 30, 20, 18, 17},
+  {15, 16, 16, 14, 1, 1, 30}, {31, 4, 4, 4, 4, 4, 4}, {17, 17, 17, 17, 17, 17, 14}, {17, 17, 17, 17, 17, 10, 4}, {17, 17, 17, 21, 21, 21, 10}, {17, 17, 10, 4, 10, 17, 17},
+  {17, 17, 10, 4, 4, 4, 4}, {31, 1, 2, 4, 8, 16, 31}, {14, 17, 19, 21, 25, 17, 14}, {4, 12, 4, 4, 4, 4, 14}, {14, 17, 1, 2, 4, 8, 31}, {31, 2, 4, 2, 1, 17, 14},
+  {2, 6, 10, 18, 31, 2, 2}, {31, 16, 30, 1, 1, 17, 14}, {6, 8, 16, 30, 17, 17, 14}, {31, 1, 2, 4, 8, 8, 8}, {14, 17, 17, 14, 17, 17, 14}, {14, 17, 17, 15, 1, 2, 12},
+  {2, 4, 8, 16, 8, 4, 2}, {8, 4, 2, 1, 2, 4, 8}, {1, 2, 2, 4, 8, 8, 16}, {0, 0, 0, 31, 0, 0, 0}, {0, 12, 12, 0, 12, 12, 0}, {0, 0, 0, 0, 0, 12, 12}, {4, 4, 8, 0, 0, 0, 0}, {14, 17, 1, 2, 4, 0, 4}, {4, 4, 4, 4, 4, 0, 4}};
+
+static void put(int x, int y, uint32_t rgba) {
+  uint8_t *d;
+  if (x < 0 || y < 0 || x >= g_bw || y >= g_bh) return;
+  d = g_buf + ((size_t)y * (size_t)g_bw + (size_t)x) * 4U;
+  d[0] = (uint8_t)(rgba >> 24); d[1] = (uint8_t)(rgba >> 16); d[2] = (uint8_t)(rgba >> 8); d[3] = (uint8_t)rgba;
+}
+
+static int text_w(const char *s) { int n = 0; while (s[n] != 0) ++n; return n == 0 ? 0 : n * 6 - 1; }
+
+static void text(int x, int y, const char *s, uint32_t rgba) {
+  int pass, r, c;
+  for (pass = 1; pass >= 0; --pass) {
+    const char *t;
+    int cx = x + pass;
+    for (t = s; *t != 0; ++t, cx += 6) {
+      uint32_t gi = 0U;
+      while (k_glyph_chars[gi] != 0 && k_glyph_chars[gi] != *t) ++gi;
+      if (k_glyph_chars[gi] == 0) continue;
+      for (r = 0; r < 7; ++r)
+        for (c = 0; c < 5; ++c)
+          if (((k_glyphs[gi][r] >> (4 - c)) & 1U) != 0U) put(cx + c, y + r + pass, pass != 0 ? 0x000000FFU : rgba);
+    }
+  }
+}
+
+static void panel(int w, int h) {
+  int x, y;
+  g_buf = g_buf_menu; g_bw = w; g_bh = h;
+  for (y = 0; y < h; ++y)
+    for (x = 0; x < w; ++x) {
+      const int ex = x < w - 1 - x ? x : w - 1 - x, ey = y < h - 1 - y ? y : h - 1 - y;
+      put(x, y, ex + ey < 3 ? 0U : ex == 0 || ey == 0 || ex + ey == 3 ? 0x102008FFU : ex == 1 || ey == 1 || ex + ey == 4 ? 0x90D040FFU : (uint32_t)(20 + 30 * y / h) << 24 | (uint32_t)(40 + 20 * y / h) << 16 | 0x20F2U);
+    }
+}
+
+static uint32_t append(char *line, uint32_t n, uint32_t cap, const char *t) { while (*t != 0 && n + 1U < cap) line[n++] = *t++; line[n] = 0; return n; }
+
+static void level_label(char *line, uint32_t cap, const char *before, uint32_t level, const char *after) {
+  const char number[3] = {(char)('0' + (level + 1U) / 10U), (char)('0' + (level + 1U) % 10U), 0};
+  uint32_t n = append(line, 0U, cap, before);
+  n = append(line, n, cap, number);
+  n = append(line, n, cap, " ");
+  n = append(line, n, cap, k_level[level]);
+  (void)append(line, n, cap, after);
+}
+
+#define MENU_W 210
+#define MENU_H (52 + 12 * MENU_ITEMS)
+static void draw_menu(const SegaModHost *h, const SegaGenesisRenderApi *r) {
+  static const char *const labels[MENU_ITEMS] = {"RESUME", "GO TO LEVEL", "STATUS BAR", "RUMBLE", "INFINITE LIVES", "INVINCIBLE", "ENDLESS AMMO", "REFILL"};
+  char line[48];
+  uint32_t i;
+  panel(MENU_W, MENU_H);
+  text((MENU_W - text_w("EARTHWORM JIM")) / 2, 8, "EARTHWORM JIM", 0xFFE060FFU);
+  level_label(line, sizeof line, "< ", st.level, " >");
+  text((MENU_W - text_w(line)) / 2, 20, line, st.cursor == ITEM_LEVEL ? 0xFFFFFFFFU : 0x90A080FFU);
+  for (i = 0U; i < MENU_ITEMS; ++i) {
+    const int y = 36 + 12 * (int)i;
+    const uint32_t on = i == ITEM_RUMBLE ? st.no_rumble == 0U : i == ITEM_LIVES ? st.lives : i == ITEM_INVINCIBLE ? st.invincible : st.ammo;
+    const uint32_t color = i == st.cursor ? 0xFFE060FFU : 0xF0F0F0FFU;
+    const char *value = i == ITEM_RESUME || i == ITEM_LEVEL ? "" : i == ITEM_HUD ? (st.classic != 0U ? "CLASSIC" : "WIDE") : i == ITEM_REFILL ? (st.refilled != 0U ? "DONE" : "") : on != 0U ? "ON" : "OFF";
+    if (i == st.cursor) text(10 + (int)((h->frame >> 3) & 1U), y, ">", 0xFFE060FFU);
+    text(22, y, labels[i], color);
+    text(MENU_W - 14 - text_w(value), y, value, color);
+  }
+  text((MENU_W - text_w("A SELECT   B RESUME")) / 2, MENU_H - 12, "A SELECT   B RESUME", 0x90A080FFU);
+  if (layer_open(r, 4U, 0U, 0, 0, MENU_W, MENU_H, 3U) != 0U) (void)r->overlay_bitmap(0, 0, MENU_W, MENU_H, g_buf, MENU_W * 4U);
+}
+
+static void draw_pick(const SegaGenesisRenderApi *r) {
+  char line[48];
+  int w;
+  if (st.pick != 0U) level_label(line, sizeof line, "< ", st.level, " >  A OK");
+  else if (st.start != 0U) level_label(line, sizeof line, "START AT ", st.start - 1U, "  C CHANGE");
+  else (void)append(line, 0U, sizeof line, "C: CHOOSE A LEVEL");
+  w = text_w(line) + 12;
+  if (w > 250) w = 250;
+  panel(w, 15);
+  text((w - text_w(line)) / 2, 4, line, st.pick != 0U ? 0xFFE060FFU : 0xF0F0F0FFU);
+  if (layer_open(r, 7U, 0U, 0, -2, (uint32_t)w, 15U, 2U) != 0U) (void)r->overlay_bitmap(0, 0, (uint32_t)w, 15U, g_buf, (uint32_t)w * 4U);
+}
+
+/* ------------------------------------------------------------------------------------------------------------ the status figures at the ends of the view */
+/* They are the game's sprites of the fourth palette with priority whose patterns lie in its status tiles. For a wide view they are left out of the picture and drawn again in three layers:
+ * lives and face at the top left, ammunition at the bottom left, energy at the top right. */
+#define HUD_MAX 40
+typedef struct { int x, y, w, h; uint32_t attr; uint8_t entry, group; } Piece;
+static Piece g_piece[HUD_MAX];
+static uint8_t g_hud_buf[3][120 * 184 * 4];
+
+/* Three level families lay the figures out differently (`level` is the entry index): the bungee levels hang a rope meter at each side (tiles of their own), and the tube race levels run a
+ * gauge down the left with the bubble counter beside it. */
+static uint32_t status_sprites(const SegaGenesisFrameView *view, uint32_t level) {
+  const uint32_t table = (uint32_t)(view->lines[0].registers[5] & 0x7EU) << 9;
+  const int bungee = level >= 4U && level <= 6U, tube = level >= 16U && level <= 22U;
+  uint32_t i = 0U, n, found = 0U;
+  for (n = 0U; n < 80U; ++n) {
+    const uint8_t *e = &view->vram[(table + i * 8U) & 0xFFF8U];
+    const uint32_t attr = (uint32_t)(e[4] << 8 | e[5]), tile = attr & 0x7FFU;
+    const int y = (int)(((e[0] << 8) | e[1]) & 0x3FF) - 128, x = (int)(((e[6] << 8) | e[7]) & 0x1FF) - 128, w = 8 * (((e[2] >> 2) & 3) + 1), h = 8 * ((e[2] & 3) + 1);
+    int group = -1;
+    if (x >= 0 && x + w <= PICTURE_W && y >= 0 && y + h <= PICTURE_H) {
+      const int figure = (attr & 0xE000U) == 0xE000U && tile >= 0x680U && tile != 0x6BCU;
+      if (tube) { if (figure && x < 120) group = 0; }
+      else if (figure && (y < 56 || y >= 176)) group = y >= 176 ? 1 : x < 56 ? 0 : 2;
+      if (bungee && y >= 32 && y < 136) {
+        if (x == 16 && (attr & 0xE000U) == 0xE000U && tile >= 0x4C0U && tile < 0x4E0U) group = 0;
+        if (x == 288 && (attr & 0xE000U) == 0xA000U && tile >= 0x460U && tile < 0x480U) group = 2;
+      }
+    }
+    if (group >= 0 && found < HUD_MAX) {
+      Piece *p = &g_piece[found++];
+      p->x = x; p->y = y; p->w = w; p->h = h; p->attr = attr; p->entry = (uint8_t)i; p->group = (uint8_t)group;
+    }
+    i = e[3] & 0x7FU;
+    if (i == 0U || i >= 80U) break;
+  }
+  return found;
+}
+
+static void draw_status(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *view, const SegaGenesisVdpHelpers *vdp, uint32_t level) {
+  const uint32_t n = status_sprites(view, level);
+  uint8_t gone[HUD_MAX];
+  uint32_t i, count = 0U;
+  int g;
+  for (g = 0; g < 3; ++g) {
+    int x0 = PICTURE_W, y0 = PICTURE_H, x1 = 0, y1 = 0, w, h, x, y;
+    for (i = 0U; i < n; ++i) {
+      const Piece *p = &g_piece[i];
+      if (p->group != g) continue;
+      if (p->x < x0) x0 = p->x;
+      if (p->y < y0) y0 = p->y;
+      if (p->x + p->w > x1) x1 = p->x + p->w;
+      if (p->y + p->h > y1) y1 = p->y + p->h;
+    }
+    w = x1 - x0; h = y1 - y0;
+    if (w <= 0 || h <= 0 || w > 120 || h > 184) continue;
+    g_buf = g_hud_buf[g]; g_bw = w; g_bh = h;
+    for (y = 0; y < h; ++y)
+      for (x = 0; x < w; ++x) put(x, y, 0U);
+    for (i = n; i-- > 0U;) { /* the first sprite of the table lies on top */
+      const Piece *p = &g_piece[i];
+      if (p->group != g) continue;
+      for (y = 0; y < p->h; ++y)
+        for (x = 0; x < p->w; ++x) {
+          const int sx = (p->attr & 0x0800U) != 0U ? p->w - 1 - x : x, sy = (p->attr & 0x1000U) != 0U ? p->h - 1 - y : y;
+          const uint32_t tile = ((p->attr & 0x7FFU) + (uint32_t)(sx / 8 * (p->h / 8) + sy / 8)) & 0x7FFU;
+          const uint8_t two = view->vram[tile * 32U + (uint32_t)(sy % 8) * 4U + (uint32_t)(sx % 8) / 2U];
+          const uint32_t ci = (sx & 1) != 0 ? two & 15U : (uint32_t)two >> 4U;
+          uint8_t rgb[3];
+          if (ci != 0U && vdp->cram_rgb(view->lines[p->y + y].cram, ((p->attr >> 13) & 3U) * 16U + ci, rgb) == 0) put(p->x - x0 + x, p->y - y0 + y, (uint32_t)rgb[0] << 24 | (uint32_t)rgb[1] << 16 | (uint32_t)rgb[2] << 8 | 0xFFU);
+        }
+    }
+    /* reference 1: the whole view; the figures keep their distance from the top or bottom and from their own end */
+    if (layer_open(r, g == 0 ? 0U : g == 1 ? 6U : 2U, 1U, g == 2 ? -(x0 > 8 ? 8 : x0) : x0, g == 1 ? -(PICTURE_H - y1) : y0, (uint32_t)w, (uint32_t)h, 1U) == 0U) continue;
+    if (r->overlay_bitmap(0, 0, (uint32_t)w, (uint32_t)h, g_buf, (uint32_t)w * 4U) != 0) continue;
+    for (i = 0U; i < n; ++i)
+      if (g_piece[i].group == g) gone[count++] = g_piece[i].entry;
+  }
+  if (count != 0U) (void)r->suppress_sprites(gone, count);
+}
 
 static uint16_t g_words[MAX_COLS * MAX_ROWS];
 static int16_t g_delta[PICTURE_H];
@@ -58,7 +440,7 @@ static uint16_t level_cell(Level *v, int cx, int cy) {
   if (cx < 0 || cy < 0 || cx >= (int)v->width * 2 || cy >= (int)v->height * 2) return 0U;
   block = rd(v, SEGA_SCD_SPACE_SUB_PRG_RAM, MAP_BASE + (uint32_t)(cy / 2) * v->stride + (uint32_t)(cx / 2) * 2U);
   at = v->blocks + block + (uint32_t)((cy & 1) * 2 + (cx & 1)) * 2U;
-  if (at + 2U > SUB_WORD_END - SUB_WORD_RAM) { v->failed = 1; return 0U; }
+  if ((at & 1U) != 0U || at + 2U > SUB_WORD_END - SUB_WORD_RAM) { v->failed = 1; return 0U; } /* tables half loaded: not a level */
   return (uint16_t)rd(v, SEGA_SCD_SPACE_SUB_WORD_RAM, at);
 }
 
@@ -193,7 +575,6 @@ static void render(const SegaModHost *host, const SegaCdFeatures *f) {
     if (group < 0) v = vs[0] + group * (vs[1] - vs[0]);
     else if (group >= COLUMNS) v = vs[COLUMNS - 1] + (group - COLUMNS + 1) * (vs[COLUMNS - 1] - vs[COLUMNS - 2]);
     else v = vs[group];
-    if (v < 0) v = 0;
     g_columns[i] = (int16_t)v;
     if (v < first_row) first_row = v;
     if (v > last_row) last_row = v;
@@ -222,10 +603,14 @@ static void render(const SegaModHost *host, const SegaCdFeatures *f) {
     const int row = floor_div(l + vs_ref, 8) - first_row, offset = g_delta[l], left_col = floor_div(-g_hs[l], 8) + offset, right_col = floor_div(PICTURE_W - 1 - g_hs[l], 8) + offset;
     if (g_hs[l] != 0 || g_hs[REFERENCE_LINE] == 0 || row < 0 || row >= rows) continue;
     for (c = first_col; c <= last_col; ++c) {
-      const int from = c < left_col ? 2 * left_col - 1 - c : c > right_col ? 2 * right_col + 1 - c : c;
+      /* FOR PETE'S SAKE: a planet stands at the left edge of the sky, and a mirror would show a second one; the left margin carries on from the right edge, which is open sky */
+      const int from = c < left_col ? (mem(host, VAR_LEVEL, 1U) == 7U ? c + (right_col - left_col + 1) : 2 * left_col - 1 - c) : c > right_col ? 2 * right_col + 1 - c : c;
       uint16_t *word = &g_words[row * cols + c - first_col];
-      if (from == c || from < left_col || from > right_col || !blank(view, *word) || blank(view, g_words[row * cols + from - first_col])) continue;
-      *word = (uint16_t)(g_words[row * cols + from - first_col] ^ 0x0800U);
+      int source = row * cols + from - first_col;
+      if (from == c || from < left_col || from > right_col || !blank(view, *word)) continue;
+      if (blank(view, g_words[source]) && mem(host, VAR_LEVEL, 1U) == 7U && row + 1 < rows) source += cols; /* its top row has gaps: the sky just below */
+      if (blank(view, g_words[source])) continue;
+      *word = (uint16_t)(g_words[source] ^ 0x0800U);
       g_approximate[l >> 3] |= (uint8_t)(1U << (l & 7));
       approximate = 1;
     }
@@ -240,9 +625,10 @@ static void render(const SegaModHost *host, const SegaCdFeatures *f) {
   if (columns) (void)api->scenery_column_scroll(0U, -SIDE_GROUPS, g_columns, COLUMNS + 2 * SIDE_GROUPS);
   if (approximate) (void)api->scenery_approximate(0U, g_approximate, PICTURE_H, (uint32_t)sizeof g_approximate);
   (void)api->view_left((uint32_t)left, (uint32_t)side);
+  if (st.classic == 0U) draw_status(api, view, vdp, mem(host, VAR_LEVEL, 1U));
   masked = find_mask(view, mask);
   if (masked != 0U) {
-    (void)api->overlay_rect(0, 0, 1, 1, 0x00000000U); /* the sprites are left out only together with drawn output: a transparent pixel */
+    (void)api->overlay_target(0U), (void)api->overlay_rect(0, 0, 1, 1, 0x00000000U); /* the sprites are left out only together with drawn output: a transparent pixel */
     (void)api->suppress_sprites(mask, masked);
     (void)api->view_bound(SEGA_GEN_COMPONENT_HUD);
   }
@@ -251,17 +637,51 @@ decline:
   (void)api->decline(SEGA_GEN_COMPONENT_SCENERY, SEGA_GEN_REASON_UNSUPPORTED_SCENE);
 }
 
-static void phase(void *state, const SegaModHost *host) {
-  const SegaCdFeatures *f = (const SegaCdFeatures *)host->platform_features;
-  (void)state;
-  if (host->phase != SEGA_MOD_PHASE_RENDER || f == NULL || f->size < sizeof(SegaCdFeatures) || f->render == NULL || f->frame == NULL || f->vdp == NULL) return;
+static void draw(const SegaModHost *host, const SegaCdFeatures *f) {
+  g_layers = 0U;
+  g_layer_px = 0U;
+  if (st.menu != 0U) draw_menu(host, f->render);
+  else if ((mem(host, PROGRAM, 2U) << 16U | mem(host, PROGRAM + 2U, 2U)) == PROGRAM_TITLE) draw_pick(f->render);
   render(host, f);
 }
 
-static const SegaModProvider provider = {sizeof(SegaModProvider), SEGA_MOD_ABI_MAJOR, 8U, SEGA_MOD_PLATFORM, "earthworm-jim-se-widescreen", 1U, NULL, phase, NULL, NULL, NULL,
+static void phase(void *state, const SegaModHost *host) {
+  const SegaCdFeatures *f = (const SegaCdFeatures *)host->platform_features;
+  (void)state;
+  if (host->phase == SEGA_MOD_PHASE_RESET) state_reset();
+  else if (host->phase == SEGA_MOD_PHASE_INPUT) input(host);
+  else if (host->phase == SEGA_MOD_PHASE_POST_INPUT) post_input(host);
+  if (host->phase != SEGA_MOD_PHASE_RENDER || f == NULL || f->size < sizeof(SegaCdFeatures) || f->render == NULL || f->frame == NULL || f->vdp == NULL) return;
+  draw(host, f);
+}
+
+/* The mod state as big-endian words. */
+static int save(void *state, uint8_t *out, uint32_t cap, uint32_t *len) {
+  const uint32_t *w = (const uint32_t *)&st;
+  uint32_t i;
+  (void)state;
+  if (cap < STATE_WORDS * 4U) return 1;
+  for (i = 0U; i < STATE_WORDS * 4U; ++i) out[i] = (uint8_t)(w[i / 4U] >> (24U - 8U * (i % 4U)));
+  *len = STATE_WORDS * 4U;
+  return 0;
+}
+
+static int load(void *state, const uint8_t *in, uint32_t len) {
+  struct State next;
+  uint32_t *w = (uint32_t *)&next, i;
+  (void)state;
+  if (len != STATE_WORDS * 4U) return 1;
+  for (i = 0U; i < STATE_WORDS; ++i) w[i] = (uint32_t)in[4U * i] << 24U | (uint32_t)in[4U * i + 1U] << 16U | (uint32_t)in[4U * i + 2U] << 8U | in[4U * i + 3U];
+  if (next.cursor >= MENU_ITEMS || next.level >= LEVELS || next.start > LEVELS || next.go > GO_ANSWER || next.menu > 1U) return 1;
+  st = next;
+  g_prev_energy = g_prev_lives = g_prev_ammo = 0xFFFFU;
+  return 0;
+}
+
+static const SegaModProvider provider = {sizeof(SegaModProvider), SEGA_MOD_ABI_MAJOR, 8U, SEGA_MOD_PLATFORM, "earthworm-jim-se-widescreen", 1U, NULL, phase, NULL, save, load,
                                          {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}};
 
 const SegaModProvider *segarecomp_mod_provider(void **state_out) {
-  if (state_out != NULL) *state_out = NULL;
+  if (state_out != NULL) *state_out = &st;
   return &provider;
 }
