@@ -11,7 +11,7 @@ The pages, imported references and generated references describe the product at 
 
 ## Tagged releases
 
-The newest tagged release is **v0.13.0** (its tag points at product revision `9a85494`, which is also the revision these pages are pinned to). Everything these pages describe is in v0.13.0. The table compares the source trees of the tags. It records which features' sources a tag contains. The release workflow's packaging jobs ran the package smoke test on each host before publishing v0.11.0 ([release notes](https://github.com/marinocg/segarecomp/releases/tag/v0.11.0)). The earlier v0.10.0 archives (published 2026-12-02) matched `SHA256SUMS.txt`, and by hand only their **Linux** archive was re-run.
+The newest tagged release is **v0.13.0** (its tag points at product revision `9a85494`). These pages are pinned to a later revision of `main`, which adds **Saturn mods**: they are not in any tagged release, so build the tool from source for them. Everything else these pages describe is in v0.13.0 unless the page says otherwise. The table compares the source trees of the tags. It records which features' sources a tag contains. The release workflow's packaging jobs ran the package smoke test on each host before publishing v0.11.0 ([release notes](https://github.com/marinocg/segarecomp/releases/tag/v0.11.0)). The earlier v0.10.0 archives (published 2026-12-02) matched `SHA256SUMS.txt`, and by hand only their **Linux** archive was re-run.
 
 | Feature | v0.9.1 and earlier | v0.10.0 | v0.11.0 | v0.12.0 | v0.13.0 |
 | --- | --- | --- | --- | --- | --- |
@@ -32,6 +32,7 @@ The newest tagged release is **v0.13.0** (its tag points at product revision `9a
 | Master System and Sega CD mods in the launcher (SEG-147-T016, SEG-148-T016) | no | no | no | no | yes |
 | Native ABI 2 minor 7: approximate scenery rows and named scenery columns (ADR 0362, ADR 0380) | no | no | no | no | yes |
 | Recompilation maps, found by the launcher for exact images (ADR 0383) | no | no | no | no | yes |
+| Saturn mods: memory, controls and the drawing list, experimental, installed from a file (product ADR 0403; on `main` only) | no | no | no | no | no |
 
 **Mods that need v0.11.0.** `beyond-oasis-enhanced` and `shinobi-iii-enhanced` (patches release v0.6.0) depend on frame-aligned input, and Beyond Oasis also on shadow/highlight. They **require v0.11.0 or later**. A v0.10.0 launcher still lists and installs them, because the catalog has no minimum-version field, but they do not run as documented there. Their catalog entries say so first among their limitations.
 
