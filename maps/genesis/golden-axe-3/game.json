@@ -1,0 +1,12 @@
+{
+  "title": "Golden Axe III",
+  "product_code": "00004093-00",
+  "region": "Japan",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Not played from start to finish by a person: checked with scripted input.",
+    "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "For the 1 MiB Japanese (English text) image only; other releases of the game need their own map."
+  ]
+}

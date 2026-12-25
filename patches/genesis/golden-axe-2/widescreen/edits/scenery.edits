@@ -1,0 +1,7 @@
+# Golden Axe II (World): 88 pixels of street on each side of the picture, drawn by the game itself.
+# The name table of the street is 512 pixels wide and the game fills a column of blocks at the picture's edge: here two blocks further out, on both sides, while the camera moves and when a stage begins.
+# The game keeps its fighters and things 88 pixels beside the picture as it is.
+world u16 0x0000ba78 0x003e 0x003a
+world u16 0x0000baa6 0x5501 0x5d01
+world u16 0x0000be06 0x5501 0x5d01
+world u16 0x0000bf36 0x0010 0x0018

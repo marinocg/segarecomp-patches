@@ -1,0 +1,155 @@
+# Golden Axe (Genesis, World, v1.1): widescreen as ONE schema 3 / native ABI 2 package: the game's own name tables beside the picture, the status bar at the ends of the view, a drawn wall where there is no street, a pause menu and a stage choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "golden-axe-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Golden Axe Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "world"
+sha256 = "e9f5340ecf8151253eb6fcda136c4d4d8940e373340ce2eeb2bf24f9f6c1004d"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/scenery.edits"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+# 0xFFC104: who plays (0xC105).
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 49412
+length = 2
+access = "read"
+
+# 0xFFC170: the next state and the running one. The next one is written only by GO TO STAGE.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 49520
+length = 4
+access = "read-write"
+
+# 0xFFC174: the pause flag (0xC175).
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 49524
+length = 2
+access = "read"
+
+# 0xFFC1A0: the title and its menu.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 49568
+length = 2
+access = "read"
+
+# 0xFFC202: the width of the stage in blocks.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 49666
+length = 2
+access = "read"
+
+# 0xFFC210: the camera.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 49680
+length = 2
+access = "read"
+
+# 0xFFFE2C: the stage. Written only by GO TO STAGE and the chooser on the title.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 65068
+length = 2
+access = "read-write"
+
+# 0xFFFE34: the life option (0xFE35).
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 65076
+length = 2
+access = "read"
+
+# 0xFFFE7C: the two players: lives, energy, magic pots, character. Written only by INFINITE LIVES, INVINCIBLE, MAGIC ALWAYS FULL and REFILL ENERGY.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 65148
+length = 32
+access = "read-write"
+
+# 0xFFD100: the foes: their energy (rumble).
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 53504
+length = 1024
+access = "read"
+
+[[scene]]
+id = "stage-1"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "stage-2"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "stage-3"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "stage-4"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "stage-5"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "stage-6"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "stage-7"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "stage-8"
+components = ["scenery", "actors", "hud"]

@@ -1,0 +1,9 @@
+# Golden Axe III (Japan, English): 88 pixels of street on each side of the picture, drawn by the game itself.
+# The name table of the street is 512 pixels wide and the game fills a column of blocks at the picture's edge: here two blocks further out, on both sides, while the camera moves and when a stage begins.
+japan-en u16 0x0000ce30 0x003e 0x003a
+japan-en u16 0x0000ce5c 0x5501 0x5d01
+japan-en u16 0x0000d120 0x5501 0x5d01
+japan-en u16 0x0000d258 0x0010 0x0018
+# Small things and effects were dropped at the picture's edge: now 96 pixels beside it. Presentation only: movement, collision and the fighters' own state are unchanged.
+japan-en u16 0x00002d5a 0x0028 0x0060
+japan-en u16 0x00002d8a 0x0168 0x01a0

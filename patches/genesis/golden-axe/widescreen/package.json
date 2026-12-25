@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Golden Axe",
+  "packages": [
+    {
+      "id": "golden-axe-widescreen",
+      "version": "0.1.0",
+      "name": "Golden Axe Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "792bb83f75382ee563ad57d624050d74d6eabf600b1bca99009ce23710f349c0",
+      "package_size": 52501,
+      "package_identity": "af978a6177e57d404092d64a6684dd34d4b57f88ab35b71acbb7c2f0121d4a47",
+      "images": [
+        {
+          "label": "world",
+          "sha256": "e9f5340ecf8151253eb6fcda136c4d4d8940e373340ce2eeb2bf24f9f6c1004d"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO STAGE, INFINITE LIVES, INVINCIBLE, MAGIC ALWAYS FULL and REFILL ENERGY. Only these and the stage chooser on the title write guest memory. Also a status bar position and rumble. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
+      "supported_scope": "Widescreen up to 2:1 in every stage, from the street the game itself draws a little further out, with the view placed inside the stage; stone walls beside one-screen pictures and past the ends of a stage; the status bar at the two ends of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input, with one and two players, not a full play-through by hand.",
+        "At 2:1 the ends of a stage show some wall.",
+        "Pictures of one screen have walls beside them, not scenery: the game has none there.",
+        "Enemies appear by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "c0f2cf5ff155460fdd14531bcd955341beb1ce5c",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

@@ -29,6 +29,9 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | Game | Copy | State |
 |---|---|---|
 | [**Dynamite Headdy**](maps/genesis/dynamite-headdy/README.md) (Genesis) | USA, Europe | experimental |
+| [**Golden Axe**](maps/genesis/golden-axe/README.md) (Genesis) | World, v1.1 | experimental |
+| [**Golden Axe II**](maps/genesis/golden-axe-2/README.md) (Genesis) | World | experimental |
+| [**Golden Axe III**](maps/genesis/golden-axe-3/README.md) (Genesis) | Japan, English | experimental |
 | [**Aladdin**](maps/genesis/aladdin/README.md) (Genesis) | USA | experimental |
 | [**The Lion King**](maps/genesis/the-lion-king/README.md) (Genesis) | USA, Europe, Japan | experimental |
 | [**Castle of Illusion starring Mickey Mouse**](maps/genesis/castle-of-illusion/README.md) (Genesis) | USA, Europe | experimental |
