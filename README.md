@@ -88,6 +88,7 @@ publication.json             which patches may be selected for a release (intern
 releases/<tag>.json          one collection release: its explicit list of exact package versions and its lifecycle
 catalog/index.json           static catalog of the PUBLISHED packages (catalog_format 2, for every released launcher), generated from the records above (also served on the site)
 catalog/index-3.json         the same catalog in catalog_format 3: every published package, including those only format 3 can describe
+catalog/index-4.json         the same catalog in catalog_format 4: format 3 plus titles, summaries, screenshots and image names from catalog/presentation.json
 catalog/schema/              versioned JSON Schemas of the catalog, the release records and the package facts
 docs/                        installation, compatibility, authoring, releases, catalog format, artifact hosting, analytics and SEO
 site/                        Astro/Starlight documentation and catalog site (GitHub Pages)

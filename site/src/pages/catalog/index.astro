@@ -1,22 +1,30 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
-import { currentPackages, kib, onlyFormat3, ref, shortSha } from '../../lib/catalog.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { CATALOG4_PATH, currentPackages, kib, onlyFormat3, parsePresentation, ref, shortSha } from '../../lib/catalog.mjs';
 import DownloadButton from '../../components/DownloadButton.astro';
 import { absolute, breadcrumbLd, collectionLd, ldScript } from '../../lib/seo.mjs';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const published = (await getCollection('catalog')).map((e) => e.data);
-const entries = currentPackages(published);
-const older = published.filter((e) => !entries.includes(e));
+const shown = existsSync(CATALOG4_PATH) ? parsePresentation(readFileSync(CATALOG4_PATH, 'utf8'), CATALOG4_PATH) : new Map();
+const current = currentPackages(published);
+const examples = current.filter((e) => shown.get(ref(e))?.example);
+const entries = current.filter((e) => !examples.includes(e));   // test packages for mod authors are listed apart
+const older = published.filter((e) => !current.includes(e));
 const description = 'Current segarecomp patch packages for Sega Genesis / Mega Drive games with SHA-256, exact source revision, trust class and the exact images each applies to.';
 const site = Astro.site!;
 const games = [...new Set(entries.map((e) => `${e.platform}|${e.game}`))];
 ---
 <StarlightPage frontmatter={{ title: 'Patch catalog', description, tableOfContents: false, head: [{ tag: 'meta', attrs: { property: 'og:type', content: 'website' } }, ldScript(collectionLd(site, base, entries, description)), ldScript(breadcrumbLd([{ name: 'segarecomp patches', url: absolute(site, base, '/') }, { name: 'Patch catalog', url: absolute(site, base, '/catalog/') }])), { tag: 'link', attrs: { rel: 'alternate', type: 'application/json', href: `${base}/catalog/index-3.json`, title: 'Machine-readable catalog' } }] }}>
-  <p>Generated from <code>catalog/index-3.json</code> at build time; there is no hand-maintained copy. Every entry names the exact package digest and the source commit it was built from. An image is identified by its SHA-256, never by its title.</p>
-  <p>Machine-readable: <a href={`${base}/catalog/index-3.json`}>catalog/index-3.json</a> (every published package) and <a href={`${base}/catalog/index.json`}>catalog/index.json</a> (format 2, for older launchers), with the <a href={`${base}/schema/catalog-3.schema.json`}>format 3 catalog</a>, <a href={`${base}/schema/catalog-2.schema.json`}>format 2 catalog</a>, <a href={`${base}/schema/release-2.schema.json`}>release</a> and <a href={`${base}/schema/package-1.schema.json`}>package</a> JSON Schemas.</p>
+  <p>Mods made for one exact copy of a game. The Segarecomp launcher lists them under <strong>Mods</strong>, checks your copy and installs them; you can also download a file here and drop it on the launcher window.</p>
+  <details>
+  <summary>For developers: catalog files and schemas</summary>
+  <p>This page is generated from <code>catalog/index-3.json</code> at build time. Every entry names the exact package digest and the source commit it was built from. An image is identified by its SHA-256, never by its title. <a href={`${base}/catalog/index-4.json`}>catalog/index-4.json</a> adds the titles, summaries, screenshots and image names (<a href={`${base}/schema/catalog-4.schema.json`}>format 4 schema</a>).</p>
   <p>This page lists current packages: those with no published successor. It is not the complete publication history; every published version, current or superseded, is in <code>catalog/index-3.json</code>.</p>
+  <p>Machine-readable: <a href={`${base}/catalog/index-3.json`}>catalog/index-3.json</a> (every published package) and <a href={`${base}/catalog/index.json`}>catalog/index.json</a> (format 2, for older launchers), with the <a href={`${base}/schema/catalog-3.schema.json`}>format 3 catalog</a>, <a href={`${base}/schema/catalog-2.schema.json`}>format 2 catalog</a>, <a href={`${base}/schema/release-2.schema.json`}>release</a> and <a href={`${base}/schema/package-1.schema.json`}>package</a> JSON Schemas.</p>
+  </details>
   <p>{entries.length} current package{entries.length === 1 ? '' : 's'} in {games.length} project{games.length === 1 ? '' : 's'}; {published.length} published in total.</p>
   {games.map((g) => {
     const [platform, game] = g.split('|');
@@ -27,10 +35,13 @@ const games = [...new Set(entries.map((e) => `${e.platform}|${e.game}`))];
         <ul class="catalog-list">
           {rows.map((e) => (
             <li>
+              {shown.get(ref(e))?.screenshot && <img class="catalog-shot" src={`${base}/catalog/screenshots/${shown.get(ref(e)).screenshot.url.split('/').pop()}`} width="640" height="360" loading="lazy" alt={`${e.game}: ${shown.get(ref(e)).title}`} />}
               <div class="catalog-head">
                 <h3><a href={`${base}/catalog/${e.id}/${e.version}/`}>{e.name}</a></h3>
                 <DownloadButton e={e} location="catalog_list" compact />
               </div>
+              {shown.get(ref(e)) && <p>{shown.get(ref(e)).summary}</p>}
+              {shown.get(ref(e))?.images.map((i) => <p class="catalog-image"><strong>Your copy must be:</strong> {i.name}{i.size ? ` · ${(i.size / 1024).toLocaleString('en-US')} KiB` : ''}<br />{e.source_identity_kind === 'cartridge-image-sha256' ? 'SHA-256' : 'Disc identity'} <code>{i.sha256}</code></p>)}
               {e.minimum_product_version && <p class="catalog-note">Requires Segarecomp {e.minimum_product_version} or newer.</p>}
               {e.abi_status === 'deprecated' && <p class="catalog-note">Deprecated ABI 1 — supported; replacement not yet published.</p>}
               <dl>
@@ -49,6 +60,12 @@ const games = [...new Set(entries.map((e) => `${e.platform}|${e.game}`))];
       </section>
     );
   })}
+  {examples.length > 0 && (
+    <details>
+      <summary>Example packages for mod authors ({examples.length})</summary>
+      <ul>{examples.map((e) => <li><a href={`${base}/catalog/${e.id}/${e.version}/`}>{e.name} {e.version}</a></li>)}</ul>
+    </details>
+  )}
   {older.length > 0 && (
     <details>
       <summary>Superseded packages ({older.length})</summary>
@@ -63,6 +80,8 @@ const games = [...new Set(entries.map((e) => `${e.platform}|${e.game}`))];
   .catalog-list li { margin: 0; border: 2px solid var(--sl-color-hairline); background: var(--sl-color-gray-6); padding: 0.75rem 1rem; }
   .catalog-list h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
   .catalog-head { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+  .catalog-shot { display: block; width: 100%; max-width: 32rem; height: auto; margin-bottom: 0.75rem; }
+  .catalog-image { margin: 0 0 0.75rem; overflow-wrap: anywhere; }
   .catalog-note { margin: 0 0 0.75rem; font-size: var(--sl-text-sm); font-weight: 600; }
   .catalog-list dl { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0; }
   .catalog-list dl div { min-width: 7rem; margin: 0 !important; }

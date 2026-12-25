@@ -79,7 +79,7 @@ try {
     // The public machine-readable catalog is the validated input, byte for byte, and the schemas are served at their `$id` URLs.
     check(readFileSync(path.join(a, 'catalog', 'index.json'), 'utf8') === readFileSync(example, 'utf8'), 'public /catalog/index.json equals the validated catalog');
     check(readFileSync(path.join(a, 'catalog', 'index-3.json'), 'utf8') === readFileSync(example3, 'utf8'), 'public /catalog/index-3.json equals the validated format 3 catalog');
-    for (const n of ['catalog-1', 'catalog-2', 'catalog-3', 'release-1', 'release-2', 'package-1']) {
+    for (const n of ['catalog-1', 'catalog-2', 'catalog-3', 'catalog-4', 'release-1', 'release-2', 'package-1']) {
       const s = JSON.parse(readFileSync(path.join(a, 'schema', `${n}.schema.json`), 'utf8'));
       check(s.$id.endsWith(`/schema/${n}.schema.json`), `schema ${n} is served at its $id`);
     }

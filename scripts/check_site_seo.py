@@ -8,7 +8,7 @@ Per page: one title, a meta description (distinct across pages), exactly one abs
 a summary Twitter card, no noindex, and valid, grounded JSON-LD. Site-wide: the sitemap lists exactly the canonical URLs (no 404, no invented lastmod),
 robots.txt announces it, the public catalog/schemas parse, no catalog page is orphaned, and Google Tag Manager is only inside the consent script.
 """
-import argparse, html.parser, json, os, pathlib, re, sys
+import argparse, hashlib, html.parser, json, os, pathlib, re, sys
 import xml.etree.ElementTree as ET
 
 ORIGIN = os.environ.get("SITE_URL", "https://marinocg.github.io").rstrip("/")
@@ -193,7 +193,15 @@ def check(dist):
             if m and f"Requires Segarecomp {m} or newer." not in " ".join("".join(parsed[rel].text).split()): errs.append(f"catalog page {e['id']}@{e['version']} does not show its minimum Segarecomp version")
             if f"{BASE}/catalog/{e['id']}/{e['version']}/" not in linked: errs.append(f"catalog page {e['id']}@{e['version']} is not linked from the catalog index (orphan)")
         if len([r for r in pages if re.match(r"catalog/[^/]+/[^/]+/index.html", r)]) != len(cat.get("packages", [])): errs.append("catalog pages and catalog entries differ in number")
-    for n in ("catalog-1", "catalog-2", "catalog-3", "release-1", "release-2", "package-1"):
+    c4 = dist / "catalog" / "index-4.json"
+    if not c4.is_file(): errs.append("catalog/index-4.json is not published")
+    else:
+        for e in json.loads(c4.read_text()).get("packages", []):
+            shot = e.get("presentation", {}).get("screenshot")
+            if shot is None: continue
+            f = dist / "catalog" / "screenshots" / shot["url"].rsplit("/", 1)[1]
+            if not f.is_file() or hashlib.sha256(f.read_bytes()).hexdigest() != shot["sha256"]: errs.append(f"screenshot {f.name} is not published as the catalog describes it")
+    for n in ("catalog-1", "catalog-2", "catalog-3", "catalog-4", "release-1", "release-2", "package-1"):
         f = dist / "schema" / f"{n}.schema.json"
         if not f.is_file(): errs.append(f"schema/{n}.schema.json is not published")
         elif json.loads(f.read_text()).get("$id") != f"{ORIGIN}{BASE}/schema/{n}.schema.json": errs.append(f"schema {n} $id does not equal its public URL")

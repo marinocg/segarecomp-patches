@@ -1,4 +1,4 @@
-"""Generate the two catalog documents from the published releases (releases/*.json) and the package facts of the patches they list. `--check` fails if either is stale.
+"""Generate the three catalog documents from the published releases (releases/*.json) and the package facts of the patches they list. `--check` fails if either is stale.
 
 * `catalog/index.json` is catalog_format 2 (catalog/schema/catalog-2.schema.json, docs/catalog-format.md): catalog_format 1 plus schema 3 mod entries. Every entry
   published as format 1 keeps its exact fields and values. It is the document every released launcher reads, so it never changes shape: an entry format 2 cannot
@@ -7,16 +7,22 @@
 * `catalog/index-3.json` is catalog_format 3 (catalog/schema/catalog-3.schema.json, product ADR 0351): every published entry with exactly its format-2 fields, plus
   `minimum_product_version` where the package facts declare it, plus data-only schema 3 entries.
 
-One source (the package facts and release records), two deterministic outputs. Validation lives in scripts/validate_catalog.py.
+* `catalog/index-4.json` is catalog_format 4 (catalog/schema/catalog-4.schema.json, product ADR 0404): every format 3 entry unchanged, plus `presentation`, taken from the
+  hand-written catalog/presentation.json: title, one-line summary, screenshot and the readable names of its game images. Presentation decides nothing and may change.
+
+One source (the package facts and release records), three deterministic outputs. Validation lives in scripts/validate_catalog.py.
 """
-import json, pathlib, sys
+import hashlib, json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import release_meta
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CATALOG_FORMAT = 2
 CATALOG_FORMAT_3 = 3
-OUTPUTS = {CATALOG_FORMAT: "catalog/index.json", CATALOG_FORMAT_3: "catalog/index-3.json"}
+CATALOG_FORMAT_4 = 4
+PRESENTATION = "catalog/presentation.json"
+SCREENSHOT_URL = "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/"
+OUTPUTS = {CATALOG_FORMAT: "catalog/index.json", CATALOG_FORMAT_3: "catalog/index-3.json", CATALOG_FORMAT_4: "catalog/index-4.json"}
 REQUIRED = ("id", "version", "name", "revision", "region", "schema_version", "trust", "executable_code", "package_sha256", "package_size",
             "package_identity", "source_image_sha256", "patched_image_sha256", "bps_sha256", "evidence_tier", "gameplay", "license",
             "supported_scope", "limitations", "asset")
@@ -86,9 +92,37 @@ def build3(root=ROOT):
     return render(CATALOG_FORMAT_3, [e for e, _ in entries(root)])
 
 
+def image_digests(e): return [i["sha256"] for i in e["images"]] if e.get("schema_version") == release_meta.MOD_SCHEMA else [e["source_image_sha256"]]
+
+
+def present(e, facts, root=ROOT):
+    """The `presentation` of a catalog entry from catalog/presentation.json, or None when nothing is written for its package id yet (the entry is then shown by its name)."""
+    p = facts["packages"].get(e["id"])
+    if p is None: return None
+    out = {"title": p["title"], "summary": p["summary"]}
+    if "screenshot" in p:
+        data = (pathlib.Path(root) / "catalog" / "screenshots" / p["screenshot"]).read_bytes()
+        out["screenshot"] = {"url": SCREENSHOT_URL + p["screenshot"], "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
+    out.update({k: p[k] for k in ("group", "choice", "example") if k in p})
+    labels = {i["sha256"]: i["label"] for i in e.get("images", [])}
+    out["images"] = [{"sha256": s, **facts["images"].get(s, {"name": labels.get(s) or e.get("revision")})} for s in image_digests(e)]
+    return out
+
+
+def build4(root=ROOT):
+    """catalog/index-4.json (format 4): the format 3 entries, each with its presentation."""
+    f = pathlib.Path(root) / PRESENTATION
+    facts = json.loads(f.read_text()) if f.is_file() else {"images": {}, "packages": {}}
+    out = []
+    for e, _ in entries(root):
+        p = present(e, facts, root)
+        out.append({**e, "presentation": p} if p else e)
+    return render(CATALOG_FORMAT_4, out)
+
+
 def documents(root=ROOT):
-    """{repo-relative path: generated text} for both catalog documents."""
-    return {OUTPUTS[CATALOG_FORMAT]: build(root), OUTPUTS[CATALOG_FORMAT_3]: build3(root)}
+    """{repo-relative path: generated text} for the catalog documents."""
+    return {OUTPUTS[CATALOG_FORMAT_4]: build4(root), OUTPUTS[CATALOG_FORMAT]: build(root), OUTPUTS[CATALOG_FORMAT_3]: build3(root)}
 
 
 def stale(root=ROOT):

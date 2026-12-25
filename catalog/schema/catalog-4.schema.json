@@ -1,0 +1,1091 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://marinocg.github.io/segarecomp-patches/schema/catalog-4.schema.json",
+  "title": "segarecomp-patches catalog/index-4.json (catalog_format 4)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "catalog_format",
+    "packages"
+  ],
+  "properties": {
+    "catalog_format": {
+      "type": "integer",
+      "enum": [
+        4
+      ]
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "version",
+              "name",
+              "revision",
+              "region",
+              "schema_version",
+              "trust",
+              "executable_code",
+              "package_sha256",
+              "package_size",
+              "package_identity",
+              "source_image_sha256",
+              "patched_image_sha256",
+              "bps_sha256",
+              "license",
+              "evidence_tier",
+              "gameplay",
+              "supported_scope",
+              "limitations",
+              "asset",
+              "platform",
+              "source_identity_kind",
+              "bios_requirement",
+              "game",
+              "game_path",
+              "release",
+              "source_revision",
+              "build"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "string",
+                "minLength": 1
+              },
+              "region": {
+                "type": "string",
+                "minLength": 1
+              },
+              "schema_version": {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              "native_abi": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "enum": [
+                  1
+                ]
+              },
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "trust": {
+                "type": "string",
+                "enum": [
+                  "data-only",
+                  "trusted-native-source"
+                ]
+              },
+              "executable_code": {
+                "type": "boolean"
+              },
+              "package_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "package_size": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "package_identity": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "source_image_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "patched_image_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "bps_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "native_source_sha256": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "license": {
+                "type": "string",
+                "enum": [
+                  "MIT",
+                  "MPL-2.0",
+                  "not applicable (data-only BPS)"
+                ]
+              },
+              "evidence_tier": {
+                "type": "string",
+                "enum": [
+                  "synthetic-only",
+                  "maintainer-attested",
+                  "automated"
+                ]
+              },
+              "gameplay": {
+                "type": "string",
+                "minLength": 1
+              },
+              "supported_scope": {
+                "type": "string",
+                "minLength": 1
+              },
+              "limitations": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "superseded_by": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$",
+                "description": "Additive supersession pointer '<id>@<version>': the only field of a published entry that may be added later."
+              },
+              "asset": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]+\\.segapatch$"
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https://[^\\s]+$"
+                  }
+                }
+              },
+              "platform": {
+                "type": "string",
+                "enum": [
+                  "genesis",
+                  "master-system",
+                  "game-gear",
+                  "sega-cd"
+                ]
+              },
+              "source_identity_kind": {
+                "type": "string",
+                "enum": [
+                  "cartridge-image-sha256",
+                  "disc-image-identity"
+                ]
+              },
+              "bios_requirement": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "required",
+                  "optional"
+                ]
+              },
+              "game": {
+                "type": "string",
+                "minLength": 1
+              },
+              "release": {
+                "type": "string",
+                "pattern": "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+              },
+              "game_path": {
+                "type": "string",
+                "pattern": "^patches/[a-z0-9-]+/[a-z0-9-]+$"
+              },
+              "default_widescreen": {
+                "type": "string"
+              },
+              "default_side_style": {
+                "type": "string"
+              },
+              "widescreen_width_max": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "license_declared_in_package": {
+                "type": "boolean"
+              },
+              "source_revision": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "repository",
+                  "commit"
+                ],
+                "properties": {
+                  "repository": {
+                    "type": "string",
+                    "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+                  },
+                  "commit": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "tag": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "tag_commit": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  }
+                }
+              },
+              "build": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "writer",
+                  "writer_ref",
+                  "deterministic"
+                ],
+                "properties": {
+                  "writer": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "writer_ref": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "deterministic": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "source_path": {
+                "type": "string",
+                "pattern": "^patches/[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+$",
+                "description": "Directory of the patch's sources at source_revision.commit. Absent on entries published before the per-patch layout, whose sources were under game_path."
+              },
+              "minimum_product_version": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$",
+                "description": "The oldest Segarecomp release this package version needs, as a plain release version MAJOR.MINOR.PATCH (no 'v', pre-release, build suffix, operator or range; at most 9 digits per part). Absent = no requirement. Additive and set only when the version is recorded: a published entry never gains it later (docs/catalog-format.md)."
+              },
+              "presentation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "title",
+                  "summary",
+                  "images"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "What the mod is, in a word or two: the game is named beside it."
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "What the player gets, in one line of at most 90 characters."
+                  },
+                  "screenshot": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "url",
+                      "sha256",
+                      "size"
+                    ],
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "pattern": "^https://marinocg\\.github\\.io/segarecomp-patches/catalog/screenshots/[a-z0-9-]+\\.png$"
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  },
+                  "group": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "description": "Packages of one group are one mod with a choice between them."
+                  },
+                  "choice": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The name of this package within its group."
+                  },
+                  "example": {
+                    "type": "boolean",
+                    "description": "A test package for mod authors: not offered to players."
+                  },
+                  "images": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "sha256",
+                        "name"
+                      ],
+                      "properties": {
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "Region and release in words."
+                        },
+                        "size": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "The file size in bytes of a cartridge image. Absent when it was not recorded, and for a disc."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "A schema 1 or 2 package: a BPS delta against an exact image, optionally with native C11 source. Identical to catalog_format 1."
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "A schema 3 / native ABI 2 mod package. It has no BPS delta, no patched image digest and no single source image: `images` lists the exact images it targets.",
+            "required": [
+              "id",
+              "version",
+              "name",
+              "platform",
+              "source_identity_kind",
+              "bios_requirement",
+              "game",
+              "game_path",
+              "source_path",
+              "release",
+              "schema_version",
+              "native_abi",
+              "capabilities",
+              "trust",
+              "executable_code",
+              "package_sha256",
+              "package_size",
+              "package_identity",
+              "images",
+              "license",
+              "evidence_tier",
+              "gameplay",
+              "supported_scope",
+              "limitations",
+              "asset",
+              "source_revision",
+              "build"
+            ],
+            "properties": {
+              "platform": {
+                "type": "string",
+                "enum": [
+                  "genesis",
+                  "master-system",
+                  "game-gear",
+                  "sega-cd"
+                ]
+              },
+              "source_identity_kind": {
+                "type": "string",
+                "enum": [
+                  "cartridge-image-sha256",
+                  "disc-image-identity"
+                ]
+              },
+              "bios_requirement": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "required",
+                  "optional"
+                ]
+              },
+              "game": {
+                "type": "string",
+                "minLength": 1
+              },
+              "game_path": {
+                "type": "string",
+                "pattern": "^patches/[a-z0-9-]+/[a-z0-9-]+$"
+              },
+              "release": {
+                "type": "string",
+                "pattern": "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+              },
+              "source_revision": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "repository",
+                  "commit"
+                ],
+                "properties": {
+                  "repository": {
+                    "type": "string",
+                    "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+                  },
+                  "commit": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "tag": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "tag_commit": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  }
+                }
+              },
+              "build": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "writer",
+                  "writer_ref",
+                  "deterministic"
+                ],
+                "properties": {
+                  "writer": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "writer_ref": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "deterministic": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "asset": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]+\\.segapatch$"
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https://[^\\s]+$"
+                  }
+                }
+              },
+              "superseded_by": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$",
+                "description": "Additive supersession pointer '<id>@<version>': the only field of a published entry that may be added later."
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "license": {
+                "type": "string",
+                "enum": [
+                  "MIT",
+                  "MPL-2.0"
+                ],
+                "description": "A schema 3 package carries executable native source, so only an established open license with its text in this repository is accepted."
+              },
+              "evidence_tier": {
+                "type": "string",
+                "enum": [
+                  "synthetic-only",
+                  "maintainer-attested",
+                  "automated"
+                ]
+              },
+              "gameplay": {
+                "type": "string",
+                "minLength": 1
+              },
+              "supported_scope": {
+                "type": "string",
+                "minLength": 1
+              },
+              "limitations": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "package_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "package_size": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "package_identity": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "capabilities": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "trust": {
+                "type": "string",
+                "enum": [
+                  "trusted-native-source"
+                ]
+              },
+              "executable_code": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "source_path": {
+                "type": "string",
+                "pattern": "^patches/[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+$",
+                "description": "Directory of the patch's sources at source_revision.commit. Absent on entries published before the per-patch layout, whose sources were under game_path."
+              },
+              "schema_version": {
+                "type": "integer",
+                "enum": [
+                  3
+                ]
+              },
+              "native_abi": {
+                "type": "integer",
+                "enum": [
+                  2
+                ]
+              },
+              "images": {
+                "type": "array",
+                "minItems": 1,
+                "description": "The exact cartridge images this package declares itself compatible with (mod.toml [[target.revision]]); an image is identified by its SHA-256, never by title or region.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "label",
+                    "sha256"
+                  ],
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    }
+                  }
+                }
+              },
+              "minimum_product_version": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$",
+                "description": "The oldest Segarecomp release this package version needs, as a plain release version MAJOR.MINOR.PATCH (no 'v', pre-release, build suffix, operator or range; at most 9 digits per part). Absent = no requirement. Additive and set only when the version is recorded: a published entry never gains it later (docs/catalog-format.md)."
+              },
+              "presentation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "title",
+                  "summary",
+                  "images"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "What the mod is, in a word or two: the game is named beside it."
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "What the player gets, in one line of at most 90 characters."
+                  },
+                  "screenshot": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "url",
+                      "sha256",
+                      "size"
+                    ],
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "pattern": "^https://marinocg\\.github\\.io/segarecomp-patches/catalog/screenshots/[a-z0-9-]+\\.png$"
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  },
+                  "group": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "description": "Packages of one group are one mod with a choice between them."
+                  },
+                  "choice": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The name of this package within its group."
+                  },
+                  "example": {
+                    "type": "boolean",
+                    "description": "A test package for mod authors: not offered to players."
+                  },
+                  "images": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "sha256",
+                        "name"
+                      ],
+                      "properties": {
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "Region and release in words."
+                        },
+                        "size": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "The file size in bytes of a cartridge image. Absent when it was not recorded, and for a disc."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "A data-only schema 3 package (manifest trust class `data`): ROM data edits, no executable code, no native ABI.",
+            "required": [
+              "id",
+              "version",
+              "name",
+              "platform",
+              "source_identity_kind",
+              "bios_requirement",
+              "game",
+              "game_path",
+              "source_path",
+              "release",
+              "schema_version",
+              "trust",
+              "executable_code",
+              "package_sha256",
+              "package_size",
+              "package_identity",
+              "images",
+              "license",
+              "evidence_tier",
+              "gameplay",
+              "supported_scope",
+              "limitations",
+              "asset",
+              "source_revision",
+              "build"
+            ],
+            "properties": {
+              "platform": {
+                "type": "string",
+                "enum": [
+                  "genesis",
+                  "master-system",
+                  "game-gear",
+                  "sega-cd"
+                ]
+              },
+              "source_identity_kind": {
+                "type": "string",
+                "enum": [
+                  "cartridge-image-sha256",
+                  "disc-image-identity"
+                ]
+              },
+              "bios_requirement": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "required",
+                  "optional"
+                ]
+              },
+              "game": {
+                "type": "string",
+                "minLength": 1
+              },
+              "game_path": {
+                "type": "string",
+                "pattern": "^patches/[a-z0-9-]+/[a-z0-9-]+$"
+              },
+              "release": {
+                "type": "string",
+                "pattern": "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+              },
+              "source_revision": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "repository",
+                  "commit"
+                ],
+                "properties": {
+                  "repository": {
+                    "type": "string",
+                    "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+                  },
+                  "commit": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "tag": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "tag_commit": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  }
+                }
+              },
+              "build": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "writer",
+                  "writer_ref",
+                  "deterministic"
+                ],
+                "properties": {
+                  "writer": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "writer_ref": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "deterministic": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "asset": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]+\\.segapatch$"
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https://[^\\s]+$"
+                  }
+                }
+              },
+              "superseded_by": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$",
+                "description": "Additive supersession pointer '<id>@<version>': the only field of a published entry that may be added later."
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "license": {
+                "type": "string",
+                "enum": [
+                  "MIT",
+                  "MPL-2.0"
+                ],
+                "description": "A schema 3 package is source-based, so only an established open license with its text in this repository is accepted."
+              },
+              "evidence_tier": {
+                "type": "string",
+                "enum": [
+                  "synthetic-only",
+                  "maintainer-attested",
+                  "automated"
+                ]
+              },
+              "gameplay": {
+                "type": "string",
+                "minLength": 1
+              },
+              "supported_scope": {
+                "type": "string",
+                "minLength": 1
+              },
+              "limitations": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "package_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "package_size": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "package_identity": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Optional for a data-only package; may be empty."
+              },
+              "trust": {
+                "type": "string",
+                "enum": [
+                  "data-only"
+                ]
+              },
+              "executable_code": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              },
+              "source_path": {
+                "type": "string",
+                "pattern": "^patches/[a-z0-9-]+/[a-z0-9-]+/[a-z0-9-]+$",
+                "description": "Directory of the patch's sources at source_revision.commit. Absent on entries published before the per-patch layout, whose sources were under game_path."
+              },
+              "schema_version": {
+                "type": "integer",
+                "enum": [
+                  3
+                ]
+              },
+              "native_abi": {
+                "type": [
+                  "null"
+                ],
+                "description": "A data-only schema 3 package declares no native ABI: absent or null, never fabricated."
+              },
+              "images": {
+                "type": "array",
+                "minItems": 1,
+                "description": "The exact cartridge images this package declares itself compatible with (mod.toml [[target.revision]]); an image is identified by its SHA-256, never by title or region.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "label",
+                    "sha256"
+                  ],
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    }
+                  }
+                }
+              },
+              "minimum_product_version": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$",
+                "description": "The oldest Segarecomp release this package version needs, as a plain release version MAJOR.MINOR.PATCH (no 'v', pre-release, build suffix, operator or range; at most 9 digits per part). Absent = no requirement. Additive and set only when the version is recorded: a published entry never gains it later (docs/catalog-format.md)."
+              },
+              "presentation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "title",
+                  "summary",
+                  "images"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "What the mod is, in a word or two: the game is named beside it."
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "What the player gets, in one line of at most 90 characters."
+                  },
+                  "screenshot": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "url",
+                      "sha256",
+                      "size"
+                    ],
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "pattern": "^https://marinocg\\.github\\.io/segarecomp-patches/catalog/screenshots/[a-z0-9-]+\\.png$"
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  },
+                  "group": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "description": "Packages of one group are one mod with a choice between them."
+                  },
+                  "choice": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The name of this package within its group."
+                  },
+                  "example": {
+                    "type": "boolean",
+                    "description": "A test package for mod authors: not offered to players."
+                  },
+                  "images": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "sha256",
+                        "name"
+                      ],
+                      "properties": {
+                        "sha256": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{64}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "Region and release in words."
+                        },
+                        "size": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "The file size in bytes of a cartridge image. Absent when it was not recorded, and for a disc."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "description": "catalog_format 4 = catalog_format 3 plus an optional per-entry `presentation`: how a launcher shows the package (plain title, one-line summary, screenshot, readable names and sizes of its game images). Every other field of every entry equals catalog/index-3.json. Unlike them, `presentation` may change after publication: it never decides compatibility, trust or a download. A reader skips an entry it cannot read and ignores a field it does not know (docs/catalog-format.md)."
+}

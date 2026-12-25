@@ -1,0 +1,160 @@
+{
+  "presentation_format": 1,
+  "images": {
+    "a3779fc77994780e80d05bb557f800110d0398d34b951baa8c0a14910014ded3": {
+      "name": "USA",
+      "size": 2097152
+    },
+    "eb19bda4982366a2fd43d65ab8a7f9709d83a8cc902c14a682c088c16359c263": {
+      "name": "USA",
+      "size": 3145728
+    },
+    "2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f": {
+      "name": "USA, Europe",
+      "size": 524288
+    },
+    "6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0": {
+      "name": "USA, Rev A"
+    },
+    "697af64f489935f9d2ca5f1b89b2467c042a0113edfbe913e354f4765ce221e0": {
+      "name": "USA, Europe",
+      "size": 2097152
+    },
+    "e0c50ed80fa1b75325344c2260a26841936d077e2ae1689c2522e3cc484739e3": {
+      "name": "USA",
+      "size": 1048576
+    },
+    "46160baa06362c711c9f1a5017cb7371026444936c8af5e93a78996cf32ff2a6": {
+      "name": "USA, Europe, first release (REV00)",
+      "size": 524288
+    },
+    "07329f4561044a504923eb0742894485c61fc42ebb0891eebff247ca2e086d61": {
+      "name": "World, first release (REV00)",
+      "size": 1048576
+    },
+    "193bc4064ce0daf27ea9e908ed246d87ec576cc294833badebb590b6ad8e8f6b": {
+      "name": "Japan, USA, Europe, second release (REV01)"
+    },
+    "fba0677fde9f76df93f3e98d6310d8af68b9847bde16e253d73cd4dd8134ed23": {
+      "name": "Sonic & Knuckles + Sonic 3, one combined file",
+      "size": 4194304
+    },
+    "dd44f120446654bb91c448762f3e0cd0d9b034f35d0e3266a4dc34402ada95c0": {
+      "name": "World",
+      "size": 524288
+    },
+    "4a314edbfee92282850fe95c4c764921916efd9d3c2277fdec2581279b1369b1": {
+      "name": "USA",
+      "size": 2097152
+    },
+    "e112d181189304b2d2900bdc0d6d615211d547a544121921878c199e412170f5": {
+      "name": "USA, Europe, Japan",
+      "size": 3145728
+    },
+    "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92": {
+      "name": "USA disc"
+    }
+  },
+  "packages": {
+    "aladdin-widescreen": {
+      "title": "Widescreen",
+      "summary": "All eleven levels in 16:9, with a level select and optional cheats."
+    },
+    "beyond-oasis-enhanced": {
+      "title": "Widescreen and options",
+      "summary": "Rebuilt scenery in 16:9 on nearly every map, with optional helpers."
+    },
+    "castle-of-illusion-activation-16x9": {
+      "title": "Widescreen",
+      "summary": "Real scenery and enemies beside the picture. Enemies wake up earlier.",
+      "group": "castle-of-illusion-widescreen",
+      "choice": "16:9"
+    },
+    "castle-of-illusion-activation-21x9": {
+      "title": "Widescreen",
+      "summary": "Real scenery and enemies beside the picture. Enemies wake up earlier.",
+      "group": "castle-of-illusion-widescreen",
+      "choice": "21:9"
+    },
+    "castle-of-illusion-activation-32x9": {
+      "title": "Widescreen",
+      "summary": "Real scenery and enemies beside the picture. Enemies wake up earlier.",
+      "group": "castle-of-illusion-widescreen",
+      "choice": "32:9"
+    },
+    "comix-zone-scheduler-compat": {
+      "title": "Compatibility fix",
+      "summary": "Makes the USA copy run in Segarecomp. Nothing else changes."
+    },
+    "dynamite-headdy-widescreen": {
+      "title": "Widescreen",
+      "summary": "Every scrolling stage in 16:9, with theatre curtains beside one-screen rooms."
+    },
+    "lion-king-widescreen": {
+      "title": "Widescreen",
+      "summary": "Nine of the ten levels in 16:9, and painted sides on the title and bonus games."
+    },
+    "shinobi-iii-enhanced": {
+      "title": "Widescreen and options",
+      "summary": "All seven rounds in 16:9, with optional auto-repeat attack and less damage."
+    },
+    "sonic-cd-widescreen-gameplay": {
+      "title": "Widescreen",
+      "summary": "All seven zones in 16:9, with objects and rings past the old edges. Experimental."
+    },
+    "sonic1-native-widescreen": {
+      "title": "Widescreen",
+      "summary": "Real level scenery on both sides, with the score at the edge.",
+      "screenshot": "sonic-1-widescreen.png"
+    },
+    "sonic2-native-widescreen": {
+      "title": "Widescreen",
+      "summary": "Real level scenery on both sides, with the score at the edge.",
+      "screenshot": "sonic-2-widescreen.png"
+    },
+    "sonic2-native-widescreen-abi2-rev00": {
+      "title": "Widescreen",
+      "summary": "Real level scenery on both sides, with the score at the edge.",
+      "screenshot": "sonic-2-widescreen.png"
+    },
+    "sonic2-native-widescreen-abi2-rev01": {
+      "title": "Widescreen",
+      "summary": "Real level scenery on both sides, with the score at the edge.",
+      "screenshot": "sonic-2-widescreen.png"
+    },
+    "sonic2-native-widescreen-rev01": {
+      "title": "Widescreen",
+      "summary": "Real level scenery on both sides, with the score at the edge.",
+      "screenshot": "sonic-2-widescreen.png"
+    },
+    "sonic3k-native-widescreen": {
+      "title": "Widescreen",
+      "summary": "Wider levels across the combined game, with the score at the edge.",
+      "screenshot": "sonic-3-and-knuckles-widescreen.png"
+    },
+    "sor2-widescreen": {
+      "title": "Widescreen enemies",
+      "summary": "Enemies stay visible beside the original picture.",
+      "screenshot": "streets-of-rage-2-widescreen.png"
+    },
+    "streets-of-rage-widescreen": {
+      "title": "Widescreen",
+      "summary": "All eight rounds in 16:9, with the game's own scenery and fighters."
+    },
+    "synthetic-gameplay-genesis": {
+      "title": "Example mod",
+      "summary": "A test package for mod authors. It is not for a game.",
+      "example": true
+    },
+    "synthetic-gameplay-master-system": {
+      "title": "Example mod",
+      "summary": "A test package for mod authors. It is not for a game.",
+      "example": true
+    },
+    "synthetic-gameplay-sega-cd": {
+      "title": "Example mod",
+      "summary": "A test package for mod authors. It is not for a game.",
+      "example": true
+    }
+  }
+}

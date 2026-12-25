@@ -82,6 +82,7 @@ class Synthetic:
         (self.d / ".github/CODEOWNERS").write_text("* @x\n"); (self.d / "docs/repository-settings.md").write_text("check / repository\ncheck / exec\nsite / build\nsite / samples\n")
         (self.d / "LICENSE").write_text("MPL stub\n"); (self.d / "LICENSES").mkdir(exist_ok=True); (self.d / "LICENSES/MIT.txt").write_text("MIT stub\n")
         shutil.rmtree(self.d / "catalog/schema"); shutil.copytree(ROOT / "catalog/schema", self.d / "catalog/schema")
+        (self.d / "catalog/presentation.json").write_text('{"presentation_format": 1, "images": {}, "packages": {}}\n')
         (self.d / "scripts").mkdir(exist_ok=True); shutil.copy(ROOT / "scripts/SEGAPATCH_REF", self.d / "scripts/SEGAPATCH_REF"); (self.d / "scripts/PRODUCT_REF").write_text(PRODUCT_REF + "\n")
         (self.d / "docs/release-notes").mkdir(parents=True, exist_ok=True); (self.d / "patches").mkdir(); (self.d / "releases").mkdir()
         (self.d / "writer.py").write_text(FAKE_WRITER); self.writer = self.d / "writer.py"
