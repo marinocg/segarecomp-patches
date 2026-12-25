@@ -123,6 +123,7 @@ try {
     const omitted = new Set(d.packages.filter(onlyFormat3).map(ref));
     return { catalog_format: 2, packages: d.packages.filter((p) => !onlyFormat3(p)).map((p) => { if (!omitted.has(p.superseded_by)) return p; const { superseded_by, ...rest } = p; return rest; }) };
   };
+  const examples = new Set(JSON.parse(readFileSync(path.resolve(site, '../catalog/index-4.json'), 'utf8')).packages.filter((p) => p.presentation?.example).map(ref));
   const buildFixture = (name, d) => {
     const file = path.join(tmp, `${name}.json`), file3 = path.join(tmp, `${name}-3.json`), out = path.join(tmp, name);
     writeFileSync(file, JSON.stringify(format2(d), null, 2) + '\n'); writeFileSync(file3, JSON.stringify(d, null, 2) + '\n');
@@ -138,7 +139,10 @@ try {
     const refs = (html) => [...html.matchAll(/<h3[^>]*>\s*<a href="[^"]*\/catalog\/([^/"]+)\/([^/"]+)\/"/g)].map((m) => `${m[1]}@${m[2]}`).sort();
     const buttons = [...index.matchAll(/<a [^>]*data-patch-download[^>]*>/g)].map((m) => `${m[0].match(/data-patch-id="([^"]+)"/)[1]}@${m[0].match(/data-patch-version="([^"]+)"/)[1]}`).sort();
     const page = (r) => readFileSync(path.join(out, 'catalog', ...r.split('@'), 'index.html'), 'utf8');
-    check(JSON.stringify(refs(main)) === JSON.stringify(current(d)) && JSON.stringify(buttons) === JSON.stringify(current(d)), `${name}: the browse list and its download buttons are exactly the current packages`);
+    const listed = current(d).filter((r) => !examples.has(r)), apart = current(d).filter((r) => examples.has(r));   // the packages that only show how to write a mod
+    const [, appendix = ''] = index.split(/<summary[^>]*>\s*Example packages/);
+    check(JSON.stringify(refs(main)) === JSON.stringify(listed) && JSON.stringify(buttons) === JSON.stringify(listed), `${name}: the browse list and its download buttons are exactly the current packages`);
+    check(apart.every((r) => appendix.includes(`/catalog/${r.replace('@', '/')}/`)), `${name}: every current example package is linked in the section for mod authors`);
     check(d.packages.every((p) => page(ref(p)).includes(`href="${p.asset.url}"`)), `${name}: every published version keeps its detail page and download`);
     check(readFileSync(path.join(out, 'catalog', 'index.json'), 'utf8') === readFileSync(file, 'utf8'), `${name}: the public format 2 catalog is served unchanged`);
     check(readFileSync(path.join(out, 'catalog', 'index-3.json'), 'utf8') === readFileSync(file3, 'utf8'), `${name}: the public format 3 catalog is served unchanged and holds every published version`);
