@@ -37,7 +37,12 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Comix Zone**](maps/genesis/comix-zone/README.md) (Genesis) | USA | experimental |
 | [**Earthworm Jim 2**](maps/genesis/earthworm-jim-2/README.md) (Genesis) | USA | experimental |
 | [**Mega Man: The Wily Wars**](maps/genesis/mega-man-the-wily-wars/README.md) (Genesis) | Europe | experimental |
+| [**Streets of Rage**](maps/genesis/streets-of-rage/README.md) (Genesis) | World | experimental |
+| [**Streets of Rage 2**](maps/genesis/streets-of-rage-2/README.md) (Genesis) | USA | experimental |
+| [**Streets of Rage 3**](maps/genesis/streets-of-rage-3/README.md) (Genesis) | USA | experimental |
 | [**Magical Night Dreams: Cotton 2**](maps/saturn/cotton-2/README.md) (Saturn) | Japan, T-9904G | experimental |
+| [**NiGHTS into Dreams...**](maps/saturn/nights-into-dreams/README.md) (Saturn) | USA and Brazil, MK-81020 | experimental, needs a segarecomp newer than v0.13.0 |
+| [**Panzer Dragoon**](maps/saturn/panzer-dragoon/README.md) (Saturn) | Japan, GS-9015 | experimental, needs a segarecomp newer than v0.13.0 |
 
 ## Generic widescreen versus game-specific patches
 

@@ -14,6 +14,7 @@ import argparse, hashlib, json, pathlib, re, sys
 from typing import NamedTuple
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+REGISTER, SCALE = re.compile(r"^r(?:[0-9]|1[0-5])$"), re.compile(r"^[+-][1-9][0-9]{0,4}$")   # a comparison with the edge of the screen (`wide`)
 HEX64, NUMBER = re.compile(r"^[0-9a-f]{64}$"), re.compile(r"^0x(0|[1-9a-f][0-9a-f]{0,7})$")
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 ENVELOPE = {"format", "schema", "platform", "identity", "provenance", "sources", "code"}
@@ -66,7 +67,7 @@ def check_map(where, text, platform, errs):
     for key, value in _strings(doc):   # nothing but names, numbers and digests: a map cannot carry content
         if key in ("words", "values"): words += 1
         ok = isinstance(value, (bool, int)) or value is None or (isinstance(value, str) and (
-            HEX64.match(value) if key == "sha256" or key in p.identity else len(value) <= 255 if key in TEXT_MEMBERS else NUMBER.match(value)))
+            HEX64.match(value) if key == "sha256" or key in p.identity else REGISTER.match(value) if key == "register" else SCALE.match(value) if key == "scale" else len(value) <= 255 if key in TEXT_MEMBERS else NUMBER.match(value)))
         if not ok: errs.append(f"{where}: {key} holds something that is not a number, a name or a digest"); break
     if words > p.max_words: errs.append(f"{where}: {words} literal words (at most {p.max_words})")
     sources = doc.get("sources")

@@ -91,6 +91,30 @@
       "path": "maps/genesis/sonic-3-and-knuckles/lock-on.map.json"
     },
     {
+      "game": "streets-of-rage",
+      "title": "Streets of Rage",
+      "cartridge_sha256": "dd44f120446654bb91c448762f3e0cd0d9b034f35d0e3266a4dc34402ada95c0",
+      "map_sha256": "107abcec46ae4bb863e708a8ef60ade6721fbb638ccf8a6a05738d0323c34e45",
+      "size": 16211,
+      "path": "maps/genesis/streets-of-rage/world.map.json"
+    },
+    {
+      "game": "streets-of-rage-2",
+      "title": "Streets of Rage 2",
+      "cartridge_sha256": "4a314edbfee92282850fe95c4c764921916efd9d3c2277fdec2581279b1369b1",
+      "map_sha256": "49ab041b090cfdc75eff8043015d122d94479e6569041b9328914501bf76dc7a",
+      "size": 10557,
+      "path": "maps/genesis/streets-of-rage-2/usa.map.json"
+    },
+    {
+      "game": "streets-of-rage-3",
+      "title": "Streets of Rage 3",
+      "cartridge_sha256": "c29f54a1f4aa65e5d2494b9e0b7da66a298fdc35e09e604acac315b5e9aaed7b",
+      "map_sha256": "1a5ff78449ff1494a0254ea42719d6976fda71a28ab60f524c4f455794a4d205",
+      "size": 26348,
+      "path": "maps/genesis/streets-of-rage-3/usa.map.json"
+    },
+    {
       "game": "the-lion-king",
       "title": "The Lion King",
       "cartridge_sha256": "e112d181189304b2d2900bdc0d6d615211d547a544121921878c199e412170f5",

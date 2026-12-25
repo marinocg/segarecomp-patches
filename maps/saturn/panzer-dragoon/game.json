@@ -1,0 +1,15 @@
+{
+  "title": "Panzer Dragoon",
+  "product_code": "GS-9015",
+  "region": "Japan",
+  "firmware_label": "Saturn BIOS 1.00 (Japan)",
+  "evidence_tier": "maintainer-attested",
+  "status": "experimental",
+  "limitations": [
+    "Needs a segarecomp newer than v0.13.0.",
+    "Experimental: nobody has played it from start to finish.",
+    "Tested with automatic input: all seven episodes and their bosses, the options, the ending and the credits run without a stop. The episodes were entered with the game's own code for choosing one, half of the time with its code for invincibility.",
+    "The pictures match an emulator reference but were not compared with a console.",
+    "Needs Saturn BIOS 1.00 (Japan) and a Japanese machine profile, which the map states."
+  ]
+}

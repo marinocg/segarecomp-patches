@@ -1,0 +1,9 @@
+# Streets of Rage 3 (USA): how far beside the picture the game's own sprite builder keeps a piece.
+# A piece's VDP x was accepted in 96..448 (screen -32..320). It becomes 19..511 (screen -109..383): every piece that can reach a view of up to 2:1 (78 pixels beside the picture, pieces up to 32 wide; 511 is the last x
+# the sprite table can hold). Presentation only: movement, collision and the fighters' own state are unchanged.
+# Pieces as drawn: from the first value up to and including the second.
+usa u16 0x00001b70 0x0060 0x0013
+usa u16 0x00001b76 0x01c0 0x01ff
+# Mirrored pieces: from the first value, below the second.
+usa u16 0x00001bf6 0x0060 0x0013
+usa u16 0x00001bfc 0x01c0 0x0200

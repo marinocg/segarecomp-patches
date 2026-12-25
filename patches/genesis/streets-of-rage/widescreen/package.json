@@ -46,6 +46,56 @@
         "deterministic": true
       },
       "minimum_product_version": "0.13.0"
+    },
+    {
+      "id": "streets-of-rage-widescreen",
+      "version": "0.2.0",
+      "name": "Streets of Rage Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "5dfcc5a3a634d6ee7a04532898046f17e312a3cc69f0357c90df3786e0926fc9",
+      "package_size": 50449,
+      "package_identity": "1a55557c5ef295dba3873fe8190a6a33e05363578ab7bcb78ce2e76520eecd32",
+      "images": [
+        {
+          "label": "world",
+          "sha256": "dd44f120446654bb91c448762f3e0cd0d9b034f35d0e3266a4dc34402ada95c0"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO ROUND, INFINITE LIVES, INVINCIBLE, ENDLESS SPECIALS, STOP THE CLOCK and REFILL ENERGY. Only these and the round chooser on the title write guest memory. Also a status bar position and rumble. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
+      "supported_scope": "Widescreen up to 2:1 in all eight rounds, from the game's own planes and sprites, with the view placed inside the street; brick walls beside the lift of Round 7, the title and the menus; the framed status bar over the whole view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every round with scripted input, not a full play-through by hand.",
+        "At 2:1 the two ends of a street show 50 pixels of wall.",
+        "Rooms of one screen have walls beside the picture, not scenery: the game has none there.",
+        "Enemies appear by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
     }
   ]
 }

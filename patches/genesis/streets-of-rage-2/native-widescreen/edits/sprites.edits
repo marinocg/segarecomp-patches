@@ -1,0 +1,12 @@
+# Streets of Rage 2 (USA): how far beside the picture the game's own sprite builders keep a piece.
+# A piece's VDP x was accepted in 96..447 (screen -32..319). It becomes 19..511 (screen -109..383): every piece that can reach a view of up to 2:1 (78 pixels beside the picture, pieces up to 32 wide; 511 is the last x
+# the sprite table can hold). Presentation only: movement, collision and the fighters' own state are unchanged. The compares are the game's own (from the first value, below the second).
+# The fighters and things.
+usa u16 0x00020db2 0x0060 0x0013
+usa u16 0x00020db8 0x01c0 0x0200
+# The markers over them.
+usa u16 0x00021e2e 0x0060 0x0013
+usa u16 0x00021e34 0x01c0 0x0200
+# Their shadows.
+usa u16 0x00021f2a 0x0060 0x0013
+usa u16 0x00021f30 0x01c0 0x0200
