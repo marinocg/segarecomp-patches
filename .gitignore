@@ -4,3 +4,5 @@ node_modules/
 dist/
 .astro/
 screenshots/
+!catalog/screenshots/
+!site/src/pages/catalog/screenshots/

@@ -19,7 +19,7 @@
 |---|---|
 | Comix Zone (USA) | `6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0` |
 
-You must supply the original image yourself. No game data is in this repository: no ROM bytes beyond the few values the typed edits check, no maps, graphics, disassembly, traces or screenshots.
+You must supply the original image yourself. No game data is in this repository: no ROM bytes beyond the few values the typed edits check, no maps, graphics, disassembly or traces.
 
 ```sh
 segarecomp mod check patches/genesis/comix-zone/widescreen

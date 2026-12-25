@@ -51,7 +51,8 @@ def site(test, **over):
     (d / "robots.txt").write_text(over.get("robots", f"User-agent: *\nAllow: /\n\nSitemap: {O}{B}/sitemap-index.xml\n"))
     (d / "catalog/index.json").write_text(json.dumps({"catalog_format": 2, "packages": [ENTRY]}))
     (d / "catalog/index-3.json").write_text(json.dumps({"catalog_format": 3, "packages": over.get("entries3", [ENTRY])}))
-    for n in ("catalog-1", "catalog-2", "catalog-3", "release-1", "release-2", "package-1"):
+    (d / "catalog/index-4.json").write_text(json.dumps({"catalog_format": 4, "packages": []}))
+    for n in ("catalog-1", "catalog-2", "catalog-3", "catalog-4", "release-1", "release-2", "package-1"):
         (d / "schema").mkdir(exist_ok=True); (d / f"schema/{n}.schema.json").write_text(json.dumps({"$id": f"{O}{B}/schema/{n}.schema.json"}))
     return d
 

@@ -19,7 +19,7 @@
 |---|---|
 | Earthworm Jim 2 (USA) | `2ad42010f092b7f481bd0079a385e8bc3e856eb29d8977803208d2bda81cf755` |
 
-You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly, traces or screenshots.
+You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly or traces.
 
 ```sh
 segarecomp mod check patches/genesis/earthworm-jim-2/widescreen

@@ -2,7 +2,7 @@
 """Validate the static catalog and per-release metadata (standard library only; docs/catalog-format.md).
 
   validate_catalog.py                                  schemas + semantic rules for every package.json, releases/*.json, publication.json, catalog/index.json (format 2)
-                                                       and catalog/index-3.json (format 3), and the agreement of the two catalog documents
+                                                       catalog/index-3.json (format 3) and catalog/index-4.json (format 4), and the agreement of the catalog documents
   validate_catalog.py --baseline-ref origin/main       also enforce immutability against both catalog documents at that Git ref
   validate_catalog.py --baseline FILE                  ... or against a catalog file (its entries stay unchanged in both documents)
   validate_catalog.py --catalog FILE                   validate one catalog document (examples, a built site's input)
@@ -22,8 +22,9 @@ SUPPORTED = {"$schema", "$id", "title", "description", "type", "enum", "const", 
              "properties", "additionalProperties", "items", "oneOf"}
 TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "integer": int}
 CURRENT = {"catalog": 2, "release": 2, "package": 1}   # the schema version each document kind is validated against today (older schemas stay served for the formats they describe)
-CATALOG_FORMATS = (1, 2, 3)   # catalog/index.json is format 2 and catalog/index-3.json format 3 (scripts/build_catalog.py); format 1 stays valid for the documents published under it
-CATALOG_DOCUMENTS = {"catalog/index.json": 2, "catalog/index-3.json": 3}
+CATALOG_FORMATS = (1, 2, 3, 4)   # catalog/index.json is format 2 and catalog/index-3.json format 3 (scripts/build_catalog.py); format 1 stays valid for the documents published under it
+CATALOG_DOCUMENTS = {"catalog/index.json": 2, "catalog/index-3.json": 3, "catalog/index-4.json": 4}
+MAX_SUMMARY, MAX_TITLE, MAX_SCREENSHOT = 90, 28, 256 << 10   # what fits a launcher card; a screenshot is fetched for every card
 NOT_BACKFILLED = ("minimum_product_version",)   # recorded with a package version or never: a published entry cannot gain it (that would change what older offers meant)
 NULLABLE = "null"   # `"type": ["integer", "null"]`: data-only packages carry explicit nulls for native-only fields (release.json format 1 has always done so)
 
@@ -117,7 +118,7 @@ def _kind_errors(p, n, data_only_mods=True):
 def semantic_errors(doc, kind="catalog"):
     """Rules a JSON Schema cannot express for a catalog document (flat entries, each carrying its own release and source revision)."""
     errs, seen, hashes = [], set(), set()
-    data_only_mods = isinstance(doc, dict) and doc.get("catalog_format") == 3
+    data_only_mods = isinstance(doc, dict) and doc.get("catalog_format") in (3, 4)
     ids = {_key(p) for p in _entries(doc)}
     for p in _entries(doc):
         n = f"{p.get('id')}@{p.get('version')}"
@@ -159,7 +160,7 @@ def supersession_errors(entries):
 
 
 def validate_catalog(doc, schema=None):
-    """A catalog is validated against the schema of its own `catalog_format` (1, 2 or 3); anything else falls to the current one and fails its enum."""
+    """A catalog is validated against the schema of its own `catalog_format` (1 to 4); anything else falls to the current one and fails its enum."""
     fmt = doc.get("catalog_format") if isinstance(doc, dict) else None
     return schema_errors(doc, schema or load_schema("catalog", version=fmt if fmt in CATALOG_FORMATS else None)) + (semantic_errors(doc) if isinstance(doc, dict) else [])
 
@@ -181,6 +182,29 @@ def cross_format_errors(doc2, doc3):
         if o != c: errs.append(f"{o.get('id')}@{o.get('version')}: differs between catalog/index.json and catalog/index-3.json")
     for p in have:
         if isinstance(p, dict) and not format_2_representable(p): errs.append(f"{p.get('id')}@{p.get('version')}: needs catalog_format 3 and must be omitted from catalog/index.json")
+    return errs
+
+
+def presentation_errors(doc3, doc4, root=ROOT):
+    """catalog/index-4.json is catalog/index-3.json plus `presentation`, which describes exactly the entry's images, fits a card and names a screenshot this repository holds."""
+    errs, groups = [], {}
+    if [{k: v for k, v in p.items() if k != "presentation"} for p in _entries(doc4)] != _entries(doc3): errs.append("catalog/index-4.json without `presentation` differs from catalog/index-3.json")
+    for p in _entries(doc4):
+        n, v = f"{p.get('id')}@{p.get('version')}", p.get("presentation")
+        if v is None: continue   # shown by its plain name (tests/test_validate_catalog.py keeps every published package described)
+        if len(v["summary"]) > MAX_SUMMARY: errs.append(f"{n}: summary longer than {MAX_SUMMARY} characters")
+        if len(v["title"]) > MAX_TITLE: errs.append(f"{n}: title longer than {MAX_TITLE} characters")
+        if {i["sha256"] for i in v["images"]} != _images(p): errs.append(f"{n}: presentation names other images than the entry")
+        if s := v.get("screenshot"):
+            f = pathlib.Path(root) / "catalog" / "screenshots" / s["url"].rsplit("/", 1)[1]
+            if not f.is_file(): errs.append(f"{n}: screenshot {f.name} is not in catalog/screenshots/")
+            elif f.stat().st_size > MAX_SCREENSHOT: errs.append(f"{n}: screenshot larger than {MAX_SCREENSHOT >> 10} KiB")
+        if ("group" in v) != ("choice" in v): errs.append(f"{n}: `group` and `choice` go together")
+        elif "group" in v:
+            g = groups.setdefault(v["group"], {"of": (p.get("platform"), p.get("game"), sorted(_images(p))), "choices": set()})
+            if g["of"] != (p.get("platform"), p.get("game"), sorted(_images(p))): errs.append(f"{n}: group {v['group']} holds packages for different games or images")
+            if v["choice"] in g["choices"]: errs.append(f"{n}: choice {v['choice']} is twice in group {v['group']}")
+            g["choices"].add(v["choice"])
     return errs
 
 
@@ -240,7 +264,10 @@ def _baseline_errors(baseline, rel, doc):
     if baseline is None: return []
     if "packages" in baseline or "catalog_format" in baseline: baseline = {p: baseline for p in CATALOG_DOCUMENTS}
     errs = []
-    sources = [baseline.get(rel)] + ([baseline.get("catalog/index.json")] if rel == "catalog/index-3.json" else [])
+    if rel == "catalog/index-4.json":   # its entries are the format 3 ones; `presentation` is allowed to change
+        doc = {"packages": [{k: v for k, v in p.items() if k != "presentation"} for p in _entries(doc)]}
+        baseline = {**baseline, rel: baseline.get("catalog/index-3.json")}
+    sources = [baseline.get(rel)] + ([baseline.get("catalog/index.json")] if rel in ("catalog/index-3.json", "catalog/index-4.json") else [])
     for old in sources:
         if old is not None: errs += [e for e in immutability_errors(old, doc) if e not in errs]
     return errs
@@ -262,11 +289,12 @@ def validate_repository(root, errs, baseline=None):
         doc = docs[rel] = json.loads(cp.read_text())
         if not isinstance(doc, dict) or doc.get("catalog_format") != fmt: errs.append(f"{rel}: catalog_format must be {fmt}")
         for e in validate_catalog(doc, load_schema("catalog", root, fmt)): errs.append(f"{rel}: {e}")
-        gate = launcher_compat.errors if fmt == 2 else launcher_compat.errors3   # index.json: the oldest supported launcher; index-3.json: the first launcher reading format 3
+        gate = {2: launcher_compat.errors, 3: launcher_compat.errors3}.get(fmt, lambda raw: [])   # a format 4 reader skips what it cannot read; index.json: the oldest supported launcher; index-3.json: the first launcher reading format 3
         for e in gate(cp.read_bytes()): errs.append(f"{rel}: {e}")
         for e in _baseline_errors(baseline, rel, doc): errs.append(f"{rel}: {e}")
-    if len(docs) == 2:
+    if len(docs) == len(CATALOG_DOCUMENTS):
         for e in cross_format_errors(docs["catalog/index.json"], docs["catalog/index-3.json"]): errs.append(f"catalog: {e}")
+        for e in presentation_errors(docs["catalog/index-3.json"], docs["catalog/index-4.json"], root): errs.append(f"catalog: {e}")
 
 
 def main(argv=None):
@@ -279,7 +307,7 @@ def main(argv=None):
         if base is None: print(f"note: no catalog at {a.baseline_ref}; immutability not checked", file=sys.stderr)
     if a.catalog:
         doc = json.loads(pathlib.Path(a.catalog).read_text()); errs += validate_catalog(doc)
-        if base is not None: errs += _baseline_errors(base, "catalog/index-3.json" if doc.get("catalog_format") == 3 else "catalog/index.json", doc)
+        if base is not None: errs += _baseline_errors(base, {3: "catalog/index-3.json", 4: "catalog/index-4.json"}.get(doc.get("catalog_format"), "catalog/index.json"), doc)
     else: validate_repository(a.root, errs, base)
     for e in errs: print("FAIL:", e, file=sys.stderr)
     print("ok" if not errs else f"{len(errs)} problem(s)")

@@ -173,7 +173,7 @@ def check(root, errs):
     for f in ("README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", ".github/CODEOWNERS",
               ".github/PULL_REQUEST_TEMPLATE.md", ".github/ISSUE_TEMPLATE/config.yml", ".github/workflows/check.yml",
               "docs/installation.md", "docs/compatibility.md", "docs/creating-patches.md", "docs/releases.md", "docs/policy.md",
-              "docs/repository-settings.md", "docs/publication-restrictions.md", "docs/layout-and-versioning.md", "catalog/index.json", "catalog/index-3.json",
+              "docs/repository-settings.md", "docs/publication-restrictions.md", "docs/layout-and-versioning.md", "catalog/index.json", "catalog/index-3.json", "catalog/index-4.json", "catalog/presentation.json", "catalog/schema/catalog-4.schema.json",
               "catalog/schema/catalog-1.schema.json", "catalog/schema/release-1.schema.json", "catalog/schema/catalog-2.schema.json", "catalog/schema/catalog-3.schema.json",
               "catalog/schema/release-2.schema.json", "catalog/schema/package-1.schema.json", "publication.json",
               "docs/catalog-format.md", "docs/artifact-hosting.md", "docs/abi1-retention.md",

@@ -19,7 +19,7 @@
 |---|---|---|
 | World REV00 | `07329f4561044a504923eb0742894485c61fc42ebb0891eebff247ca2e086d61` | `1dc384e493b0ac53424046bcd0acc793ef0fde6427de323f1f047550dbf8ecac` |
 
-You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly, traces or screenshots.
+You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly or traces.
 
 ```sh
 segarecomp mod check patches/genesis/sonic-2/native-widescreen-abi2-rev00

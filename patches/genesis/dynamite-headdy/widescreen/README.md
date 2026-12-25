@@ -20,7 +20,7 @@
 |---|---|
 | Dynamite Headdy (USA, Europe) | `697af64f489935f9d2ca5f1b89b2467c042a0113edfbe913e354f4765ce221e0` |
 
-You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly, traces or screenshots.
+You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly or traces.
 
 ```sh
 segarecomp mod check patches/genesis/dynamite-headdy/widescreen

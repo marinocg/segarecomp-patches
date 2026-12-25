@@ -22,7 +22,7 @@
 |---|---|
 | Aladdin (USA) | `a3779fc77994780e80d05bb557f800110d0398d34b951baa8c0a14910014ded3` |
 
-You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly, traces or screenshots.
+You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly or traces.
 
 ```sh
 segarecomp mod check patches/genesis/aladdin/widescreen

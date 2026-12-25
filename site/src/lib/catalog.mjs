@@ -118,6 +118,25 @@ export function parseCatalog(text, where = 'catalog', format = undefined) {
   return withStatus.sort((a, b) => (a.platform + a.game + a.id + a.version).localeCompare(b.platform + b.game + b.id + b.version));
 }
 
+const presentationSchema = z.object({
+  title: z.string().min(1), summary: z.string().min(1),
+  screenshot: z.object({ url: https, sha256, size: z.number().int().positive() }).strict().optional(),
+  group: z.string().optional(), choice: z.string().optional(), example: z.boolean().optional(),
+  images: z.array(z.object({ sha256, name: z.string().min(1), size: z.number().int().positive().optional() }).strict()).min(1),
+}).strict();
+
+/** The `presentation` of a catalog_format 4 document by `<id>@<version>`. Without it, the document must be a valid format 3 catalog. */
+export function parsePresentation(text, where = 'catalog') {
+  const doc = JSON.parse(text), out = new Map();
+  if (doc.catalog_format !== 4) throw new Error(`${where}: malformed catalog: catalog_format ${doc.catalog_format} where 4 is required`);
+  const packages = doc.packages.map(({ presentation, ...entry }) => {
+    if (presentation) out.set(ref(entry), presentationSchema.parse(presentation));
+    return entry;
+  });
+  parseCatalog(JSON.stringify({ catalog_format: 3, packages }), where, 3);
+  return out;
+}
+
 export function loadCatalog(path, format = undefined) { return parseCatalog(readFileSync(path, 'utf8'), path, format); }
 
 export const ref = (e) => `${e.id}@${e.version}`;
@@ -168,4 +187,7 @@ export const REPO_ROOT = resolve(process.cwd(), '..');
 export const CATALOG_PATH = process.env.CATALOG_PATH ?? resolve(REPO_ROOT, 'catalog/index.json');
 // The format-3 document: the source of the HTML pages, and served unchanged at <site>/catalog/index-3.json.
 export const CATALOG3_PATH = process.env.CATALOG3_PATH ?? resolve(REPO_ROOT, 'catalog/index-3.json');
+// The format-4 document: format 3 plus how each package is presented (title, summary, screenshot, readable image names).
+export const CATALOG4_PATH = process.env.CATALOG4_PATH ?? resolve(REPO_ROOT, 'catalog/index-4.json');
+export const SCREENSHOT_DIR = resolve(REPO_ROOT, 'catalog/screenshots');
 export const SCHEMA_DIR = resolve(REPO_ROOT, 'catalog/schema');

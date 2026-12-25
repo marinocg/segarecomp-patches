@@ -1,5 +1,5 @@
 """Accept/reject fixtures for scripts/validate_catalog.py and the catalog schemas (no commercial data)."""
-import copy, json, pathlib, shutil, subprocess, sys, tempfile, unittest
+import copy, json, pathlib, shutil, subprocess, sys, tempfile, tomllib, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -61,7 +61,7 @@ class Rejects(unittest.TestCase):
     def test_duplicate_version(self): self.bad(lambda d: d["packages"].append(copy.deepcopy(d["packages"][0])), "duplicate")
     def test_missing_provenance(self): self.bad(lambda d: d["packages"][0].pop("source_revision"), "source_revision")
     def test_short_commit(self): self.bad(lambda d: d["packages"][0]["source_revision"].update(commit="abc1234"), "commit")
-    def test_catalog_format(self): self.bad(lambda d: d.update(catalog_format=4), "catalog_format")
+    def test_catalog_format(self): self.bad(lambda d: d.update(catalog_format=5), "catalog_format")
     def test_format_1_reader_contract_refuses_a_schema_3_entry(self):
         doc = copy.deepcopy(EXAMPLE); doc["catalog_format"] = 1
         e = vc.validate_catalog(doc); self.assertTrue(e, "a schema 3 entry must not validate as catalog_format 1")
@@ -129,7 +129,7 @@ class FormatThree(unittest.TestCase):
     def test_native_mod_rules_are_unchanged_in_format_3(self):
         self.bad(lambda d: d["packages"][MOD].update(capabilities=[]), "fewer than 1")
         self.bad(lambda d: d["packages"][MOD].update(executable_code=False), "alternatives")
-    def test_unknown_format_is_rejected(self): self.bad(lambda d: d.update(catalog_format=4), "catalog_format")
+    def test_unknown_format_is_rejected(self): self.bad(lambda d: d.update(catalog_format=5), "catalog_format")
 
     def test_cross_format_rules(self):
         legacy = {"catalog_format": 2, "packages": [p for p in EXAMPLE_3["packages"] if vc.format_2_representable(p)]}
@@ -269,7 +269,7 @@ class BuildCatalog(unittest.TestCase):
     def test_format_3_entries_appear_only_in_index_3(self):
         import build_catalog
         d = self.copy(); legacy = (d / "catalog/index.json").read_text(); refs = self.add_format_3_packages(d)
-        self.assertEqual(sorted(build_catalog.stale(d)), ["catalog/index-3.json"], "only index-3.json changes")
+        self.assertEqual(sorted(build_catalog.stale(d)), ["catalog/index-3.json", "catalog/index-4.json"], "only index-3.json and index-4.json change")
         self.assertEqual(build_catalog.build(d), legacy, "the legacy document stays byte-identical: entries it cannot represent are omitted, never degraded")
         docs = build_catalog.documents(d); doc3 = json.loads(docs["catalog/index-3.json"])
         by = {f"{p['id']}@{p['version']}": p for p in doc3["packages"]}
@@ -307,6 +307,54 @@ class BuildCatalog(unittest.TestCase):
     def test_a_hand_edited_index_3_is_caught(self):
         d = self.copy(); f = d / "catalog/index-3.json"; j = json.loads(f.read_text()); j["packages"][SHARED]["name"] = "edited"; f.write_text(json.dumps(j, indent=2) + "\n")
         e = []; vc.validate_repository(d, e); self.assertTrue(any("differs between catalog/index.json and catalog/index-3.json" in x for x in e), e)
+
+
+class Presentation(unittest.TestCase):
+    """catalog/index-4.json (catalog_format 4, product ADR 0404): format 3 plus how a package is shown."""
+    def setUp(self):
+        self.doc3, self.doc4 = (json.loads((ROOT / f"catalog/index-{n}.json").read_text()) for n in (3, 4))
+
+    def errors(self, edit=None):
+        doc = copy.deepcopy(self.doc4)
+        if edit: edit({p["id"]: p for p in doc["packages"]})
+        return vc.validate_catalog(doc) or vc.presentation_errors(self.doc3, doc)
+
+    def test_every_published_package_is_described(self):
+        self.assertEqual(self.errors(), [])
+        self.assertEqual([p["id"] for p in self.doc4["packages"] if "presentation" not in p], [])
+        self.assertEqual({p["id"] for p in self.doc4["packages"] if p["presentation"].get("example")}, {p["id"] for p in self.doc3["packages"] if p["id"].startswith("synthetic-")})
+
+    def test_every_mod_for_players_is_described_before_its_release(self):
+        tools = {"castle-of-illusion-debug-fly", "castle-of-illusion-input-recorder", "castle-of-illusion-widescreen-practice", "sonic-cd-widescreen"}   # developer tools, a withdrawn package and an experiment
+        facts = json.loads((ROOT / "catalog" / "presentation.json").read_text())
+        for f in sorted((ROOT / "patches").glob("*/*/*/mod.toml")):
+            doc = tomllib.loads(f.read_text(encoding="utf-8")); mod, target = doc["mod"], doc["target"]
+            if mod["id"] in tools or "synthetic-fixture" in f.parts: continue
+            self.assertTrue(mod["id"] in facts["packages"], f"{f}: write its title and summary in catalog/presentation.json")
+            for image in [r["sha256"] for r in target.get("revision", [])] + [target[k] for k in ("disc_identity",) if k in target]: self.assertTrue(image in facts["images"], f"{f}: name its image in catalog/presentation.json")
+        for name in {p["screenshot"] for p in facts["packages"].values() if "screenshot" in p}: self.assertTrue((ROOT / "catalog" / "screenshots" / name).is_file(), name)
+
+    def test_it_adds_nothing_but_the_presentation(self):
+        self.assertIn("differs from catalog/index-3.json", " ".join(self.errors(lambda p: p["aladdin-widescreen"].update(gameplay="edited"))))
+        self.assertIn("unknown field", " ".join(self.errors(lambda p: p["aladdin-widescreen"]["presentation"].update(note="x"))))
+
+    def test_card_limits_images_groups_and_screenshots(self):
+        shown = lambda i, **v: lambda p: p[i]["presentation"].update(v)
+        for edit, text in ((shown("aladdin-widescreen", summary="x" * 91), "summary longer"), (shown("aladdin-widescreen", title="x" * 29), "title longer"),
+                           (shown("aladdin-widescreen", images=[{"sha256": "0" * 64, "name": "USA"}]), "other images"),
+                           (shown("castle-of-illusion-activation-21x9", choice="16:9"), "twice in group"),
+                           (shown("aladdin-widescreen", group="castle-of-illusion-widescreen", choice="4:3"), "different games"),
+                           (lambda p: p["aladdin-widescreen"]["presentation"].update(group="alone"), "go together"),
+                           (lambda p: p["sor2-widescreen"]["presentation"]["screenshot"].update(url=vc.build_catalog.SCREENSHOT_URL + "none.png"), "is not in catalog/screenshots"),
+                           (lambda p: p["sor2-widescreen"]["presentation"]["screenshot"].update(url="https://example.com/a.png"), "does not match")):
+            self.assertIn(text, " ".join(self.errors(edit)))
+
+    def test_the_presentation_may_change_after_publication(self):
+        new = copy.deepcopy(self.doc4); new["packages"][0]["presentation"]["summary"] = "Better words."
+        base = {"catalog/index-3.json": self.doc3}
+        self.assertEqual(vc._baseline_errors(base, "catalog/index-4.json", new), [])
+        new["packages"][0]["name"] = "edited"
+        self.assertTrue(vc._baseline_errors(base, "catalog/index-4.json", new))
 
 
 if __name__ == "__main__": unittest.main()
