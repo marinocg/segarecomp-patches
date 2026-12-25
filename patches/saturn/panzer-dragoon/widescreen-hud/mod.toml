@@ -1,0 +1,25 @@
+[mod]
+id = "panzer-dragoon-wide-hud"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Panzer Dragoon: status display at the edges"
+license = "MIT"
+
+[target]
+platform = "saturn"
+disc_identity = "bf512662804c6010ecd15225c217125064ad1280ed1c68027118d23edbbe44f4"
+
+[bios]
+requirement = "digest"
+sha256s = ["ae4058627bb5db9be6d8d83c6be95a4aa981acc8a89042e517e73317886c8bc2"]
+
+[capabilities]
+required = ["drawing.edit", "drawing.read"]
+
+[[source]]
+kind = "luau-source"
+path = "scripts/main.luau"
+
+[presentation]
+widescreen = "enhanced_gameplay"
+renderer = "hardware"

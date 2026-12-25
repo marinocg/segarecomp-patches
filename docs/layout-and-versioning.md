@@ -6,7 +6,7 @@
 
 ```text
 patches/
-└── <platform>/                    genesis, master-system, game-gear, sega-cd
+└── <platform>/                    genesis, master-system, game-gear, sega-cd, saturn
     └── <game>/                    a lowercase slug; holds patch directories only
         └── <patch>/               one independently buildable, independently releasable project
 ```
