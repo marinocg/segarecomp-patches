@@ -72,7 +72,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 | Check | Result |
 |---|---|
-| Every panel of every page entered at 2:1 and looked at | 84 panels: no stop, no fault. Two have no scenery beside the picture, five have less than usual |
+| Every panel of every page entered at 2:1 and looked at | 66 panels: no stop, no fault. A few have little or no scenery beside the picture |
 | Every page played by a script with random input, 11,000 frames, on the final build | 6 runs at 2:1 and 6 at 16:9: no stop, no fault |
 | The sound program with the edits against the game's own, in an independent Z80 emulator: the same commands, every write to the two sound chips compared | 128 sequences, 40,000 passes of the pump each: the same writes in the same order |
 | Every option of the menu, the page chooser, 16:9 and the original aspect | used in the running game |
@@ -82,7 +82,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 ## Limitations
 
-- Two panels have no room for a page beside the picture, and five have less than usual: the printer's dots stand there.
+- A few panels have little or no room for a page beside the picture: the printer's dots stand there.
 - During the leap into the next panel some cells of the old one flicker at the left end of the view for a quarter of a second.
 - A sprite can reach 383 pixels from the left of the picture at most. Near the left end of a page, where the margin is at the right, a figure further out appears when it comes nearer.
 - Enemies are still created by the game's own rules, so some appear inside a margin of a wide view.

@@ -22,7 +22,7 @@ It is independent of the [widescreen patch](../../../patches/genesis/comix-zone/
 ## How it was made and checked
 
 * The code starts were found by analysis of the image: the tables, pointers and registers the game jumps through, also those in code that only play reaches.
-* Recorded play adds the addresses the running game jumps to: every one of the 84 panels, and 12 runs of random play over all six pages at two widths, with 21,871 different addresses.
+* Recorded play adds the addresses the running game jumps to: every one of the 66 panels, and 12 runs of random play over all six pages at two widths, with 21,871 different addresses.
 * With the finished map and the patch, every page was then played by a script twice more, with other random input: 12 runs of 11,000 frames. None stopped.
 
 ## Limits

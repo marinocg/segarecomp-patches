@@ -64,7 +64,7 @@ The options are mod state: save states, rewind and replay carry them, and a rese
 
 ## Suggested enhancements
 
-The segarecomp viewer has an **Enhancements** section in Video & Display. They belong to the player; the package turns on **Dither Blending** (Checkerboard) by itself through `[presentation]`, because the game shades its backdrops with checkerboards; a change in the menu wins and is saved for this package. The other enhancements start off and were not judged with this game.
+The segarecomp viewer has an **Enhancements** section in Video & Display. They belong to the player; the package turns on **Dither Blending** (Checkerboard) by itself through `[presentation]`, because the game shades its backdrops with checkerboards; a change in the menu wins and is saved for this package. In a wide view it needs a segarecomp with marinocg/segarecomp#352; up to v0.13.0 the viewer leaves this picture unblended there. The other enhancements start off and were not judged with this game.
 
 ## Measured results
 
