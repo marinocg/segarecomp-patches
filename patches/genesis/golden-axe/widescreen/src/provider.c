@@ -1,9 +1,10 @@
 /* Golden Axe (Genesis, World, v1.1): widescreen for ONE exact image: a native ABI 2 exact-frame provider (strict C11) and typed ROM edits (edits/scenery.edits).
  *
  * The picture stays the game's native 320 pixels. Beside it this provider shows (up to 2:1):
- * (1) the street itself: the ROM edits make the game draw its own name table 80 pixels further on each side of the picture and keep the sprites that stand there, so the VDP's own words are the scenery;
+ * (1) the street itself: the ROM edits make the game draw its own name table 80 pixels further on each side of the picture and keep the sprites that stand there, so the VDP's own words are the scenery. At the ends of a stage,
+ *     where the view goes further than the name tables do, the columns that were drawn before (far_remember);
  * (2) the status bar at the ends of the view: player 1 at the left, player 2 at the right;
- * (3) a drawn STONE WALL (this package's own procedural art) where there is nothing beside the picture: past the ends of a stage, beside the rooms of one screen, on the title, the menus and the story. It follows the
+ * (3) a drawn STONE WALL (this package's own procedural art) where there is nothing beside the picture: beside the pictures of one screen, on the title, the menus and the story. It follows the
  *     brightness of the game's palette;
  * (4) a pause menu over the game's own pause, and a stage choice on the title.
  *
@@ -488,12 +489,6 @@ static const uint8_t k_all_rows[PICTURE_H / 8] = {255U, 255U, 255U, 255U, 255U, 
 /* The word of a cell of a plane that stands still. */
 static uint32_t cell_word(const SegaGenesisFrameView *v, uint32_t plane, int32_t row, int32_t c) { return rd16(v->vram + ((plane_base(v->lines[0].registers, plane) + (uint32_t)row * 128U + (uint32_t)c * 2U) & 0xFFFEU)); }
 
-/* Whether plane `plane` stands still on line `y`. */
-static uint32_t still(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t plane, int32_t y) {
-  int32_t hs = 1, vs = 1;
-  return vdp->read_hscroll(v->vram, v->lines[y].registers, plane, (uint32_t)y, &hs) == 0 && hs == 0 && vdp->read_vscroll(v->lines[y].vsram, v->lines[y].registers, plane, 0U, &vs) == 0 && vs == 0 ? 1U : 0U;
-}
-
 /* ------------------------------------------------------------------------------------------------------------ the frame */
 #define HUD_PLANE 0U
 static uint32_t ram16(const SegaGenesisFrameView *v, uint32_t at) { return rd16(v->work_ram + at); }
@@ -511,7 +506,7 @@ static uint32_t frame_street(const SegaGenesisFrameView *v, Street *s) {
 
 /* The iris that opens and closes a stage is made of cells of the front plane, and the game opens only the cells of its own picture: beside it each row goes on as the picture's own edge does, curtain or nothing. */
 #define CURTAIN 0x55EU
-#define SIDE_COLS 12
+#define SIDE_COLS 16
 static uint32_t curtain(const SegaGenesisFrameView *v, int32_t row, int32_t c) { return (cell_word(v, HUD_PLANE, row, c) & 0x7FFU) == CURTAIN ? 1U : 0U; }
 static void serve_front(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v) {
   static uint16_t words[2][SIDE_COLS * 28];
@@ -528,7 +523,162 @@ static void serve_front(const SegaGenesisRenderApi *r, const SegaGenesisFrameVie
 static void serve(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, Street *s, int32_t reach) {
   (void)vdp; (void)s; (void)reach;
   serve_front(r, v);
-  (void)r->scenery_generic_rows(1U, k_all_rows, PICTURE_H, PICTURE_H / 8U);
+}
+static void serve_planes(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v) { (void)v; (void)r->scenery_generic_rows(1U, k_all_rows, PICTURE_H, PICTURE_H / 8U); }
+
+#define FAR_PLANES 2U          /* the planes that hold the street */
+#define FRONT_PLANE 0U         /* the plane of the bar and the iris has cells of its own beside the picture */
+#define TABLE_ROWS 64          /* the name table holds the whole height of a stage */
+#define FAR_LINE 150
+#define FAR_KEEP 64            /* columns beside the picture that are remembered: the game has drawn them by then */
+#define FAR_BUSY(v) ((v)->work_ram[0xC104] & 8U)   /* a magic runs: what it has done to the street is not remembered */
+#define FAR_LENT(v) 0U          /* no plane of the street is ever lent to something else */
+#define FAR_LOST 1
+/* ------------------------------------------------------------------------------------------------------------ the street further out */
+/* At an end of a stage the whole extra width of the view lies on one side of the picture, and a 2:1 view then shows more street than the game's name table holds. The camera only goes forward, so what is left of the picture
+ * has been in it: the columns that pass are remembered here, by the cells of the plane as it scrolls (128 x 128 cells before they come around). What lies right of it at the start of a stage is in the game's own first
+ * drawing. Frame data only: nothing of it is saved, and a state loaded in the middle of a stage begins with an empty memory. */
+#define FAR_COLS 58
+#define FAR_ROWS 29
+#define FAR_RING 128
+#define KEEP_LEFT 48           /* columns left of the picture that the game's name tables always hold: a stage's first drawing reaches further right, and the columns that follow it take the place of the leftmost */
+#define EDGE_MAX SIDE_MAX     /* a room that is narrower than the view goes on in its own cells, mirrored, up to this far on each side */
+static uint16_t g_far[2][FAR_RING][FAR_RING];                /* by plane, row, column */
+static uint8_t g_far_there[2][FAR_RING][FAR_RING];
+static int32_t g_far_cam = -4096, g_far_start = -1, g_far_line[2], g_far_row[2];
+static uint16_t g_far_words[2][FAR_COLS * FAR_ROWS];
+
+/* Left of its own first column a plane has nothing, and its table comes around: a backdrop that moves slower than the street gets there at the start of a stage. */
+static uint32_t before_first(const Street *s, int32_t c) { return c < 0 && s->cam < s->from + 4 * SIDE_MAX ? 1U : 0U; }
+static int32_t cell_of(int32_t v) { return v >= 0 ? v / 8 : -((7 - v) / 8); }
+/* Where plane `plane` stands: the first cell of the picture in its unwrapped cells. The scroll of the line in the middle of the street speaks for the plane. */
+static uint32_t far_place(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t plane, int32_t *hs, int32_t *vs) {
+  if (vdp->read_hscroll(v->vram, v->lines[FAR_LINE].registers, plane, FAR_LINE, hs) != 0 || vdp->read_vscroll(v->lines[FAR_LINE].vsram, v->lines[FAR_LINE].registers, plane, 0U, vs) != 0) return 0U;
+#ifdef FAR_OWN
+  {   /* unless the game's own scroll of the plane, by which it fills the table, stands on other lines: hills behind a street, say */
+    const uint8_t *own = &v->work_ram[FAR_OWN(plane)];
+    const uint32_t want = ((uint32_t)own[0] << 8 | own[1]) & 1023U;
+    int32_t h, y;
+    for (y = 0; y < PICTURE_H && ((uint32_t)*hs & 1023U) != want; y += 8) if (vdp->read_hscroll(v->vram, v->lines[y].registers, plane, (uint32_t)y, &h) == 0 && ((uint32_t)h & 1023U) == want) *hs = h;
+  }
+#endif
+  return 1U;
+}
+static int32_t g_far_hs[2];
+#if FAR_LOST
+/* The highest magic takes the patterns of the scenery behind the street for its own picture and wipes the cells that showed them: a remembered cell of such a pattern is wiped too, until the game has brought them back. */
+static uint32_t g_far_tile[2048];
+static uint8_t g_far_lost[2048];
+static uint32_t tile_sum(const SegaGenesisFrameView *v, uint32_t t) {
+  uint32_t i, sum = 0x811C9DC5U;
+  for (i = 0U; i < 32U; ++i) sum = (sum ^ v->vram[t * 32U + i]) * 0x01000193U;
+  return sum;
+}
+static void far_tiles(const SegaGenesisFrameView *v) {
+  uint32_t t, plane;
+  int32_t row, c;
+  if (FAR_BUSY(v) == 0U) { for (t = 0U; t < 2048U; ++t) { g_far_tile[t] = tile_sum(v, t); g_far_lost[t] = 0U; } return; }
+  for (t = 0U; t < 2048U; ++t) g_far_lost[t] = tile_sum(v, t) != g_far_tile[t] ? 1U : 0U;
+  for (plane = 0U; plane < 2U; ++plane) if ((FAR_PLANES >> plane & 1U) != 0U && plane != FRONT_PLANE) for (row = 0; row < TABLE_ROWS; ++row) for (c = 0; c < 64; ++c) g_far_lost[cell_word(v, plane, row, c) & 0x7FFU] = 0U;   /* a pattern that only moves is still there */
+}
+#endif
+static void far_forget_plane(uint32_t p) {
+  uint32_t y, x;
+  for (y = 0U; y < FAR_RING; ++y) for (x = 0U; x < FAR_RING; ++x) g_far_there[p][y][x] = 0U;
+}
+static void far_forget(void) { far_forget_plane(0U); far_forget_plane(1U); }
+/* A plane that is somewhere else at once (a scene that is being set up) is another street. */
+static uint32_t far_jumped(int32_t hs, int32_t before) { const uint32_t by = (uint32_t)(hs - before) & 1023U; return by > 64U && by < 960U ? 1U : 0U; }
+/* A magic wipes the plane behind the street and brings it back a few rows at a time: a row that shows none of its own cells in the picture. */
+static uint32_t far_wiped(const SegaGenesisFrameView *v, uint32_t plane, int32_t r, int32_t c0) {
+  int32_t c, same = 0;
+  for (c = c0 + 1; c < c0 + PICTURE_W / 8; ++c) {
+    const int32_t rr = (TABLE_ROWS == 64 ? r & 63 : r) & (FAR_RING - 1);
+    if (g_far_there[plane][rr][c & (FAR_RING - 1)] != 0U && g_far[plane][rr][c & (FAR_RING - 1)] == cell_word(v, plane, r & (TABLE_ROWS - 1), c & 63)) ++same;
+  }
+  return same < PICTURE_W / 16 ? 1U : 0U;
+}
+/* Every frame of a street: what the game's own name tables show now. */
+static void far_remember(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const Street *s) {
+  uint32_t plane;
+  const uint32_t begins = s->cam == s->from ? 1U : 0U;
+  if (s->cam < g_far_cam || s->cam > g_far_cam + 64) { if (s->cam + 8 < g_far_cam || s->cam > g_far_cam + 64) far_forget(); g_far_start = -1; }
+  g_far_cam = s->cam;
+#if FAR_LOST
+  far_tiles(v);
+#endif
+  if (FAR_BUSY(v) != 0U) return;
+  for (plane = 0U; plane < 2U; ++plane) {
+    int32_t hs = 0, vs = 0, c, row, c0, r0, last = (PICTURE_W + FAR_KEEP) / 8;
+    if ((FAR_PLANES >> plane & 1U) == 0U || far_place(v, vdp, plane, &hs, &vs) == 0U) continue;
+    if (far_jumped(hs, g_far_hs[plane]) != 0U) far_forget_plane(plane);
+    g_far_hs[plane] = hs; c0 = cell_of(-hs); r0 = cell_of(vs);
+    if (g_far_start < 0 || r0 > g_far_row[plane] + 1 || r0 < g_far_row[plane] - 1) g_far_line[plane] = r0;   /* the height the stage is drawn at */
+    g_far_row[plane] = r0;
+    if (begins != 0U && (TABLE_ROWS == 64 || r0 == g_far_line[plane])) last = (PICTURE_W + 2 * SIDE_MAX) / 8;   /* the first drawing still stands */
+    for (row = TABLE_ROWS == 64 ? 0 : r0; row < (TABLE_ROWS == 64 ? 64 : r0 + 28); ++row)
+      for (c = c0 - KEEP_LEFT / 8; c <= c0 + last; ++c) {
+        if (c == c0 + last && (hs & 7) == 0) break;
+        if (before_first(s, c) != 0U) continue;
+        g_far[plane][row & (FAR_RING - 1)][c & (FAR_RING - 1)] = (uint16_t)cell_word(v, plane, row & (TABLE_ROWS - 1), c & 63);
+        g_far_there[plane][row & (FAR_RING - 1)][c & (FAR_RING - 1)] = 1U;
+      }
+  }
+  g_far_start = 0;
+}
+/* The cells of plane `plane` in a view with `left` columns left of the picture. */
+static void far_window(const SegaGenesisFrameView *v, uint32_t plane, const Street *s, int32_t hs, int32_t vs, int32_t left, int32_t m, uint16_t *words) {
+  const int32_t c0 = cell_of(-left - hs), r0 = cell_of(vs);
+  const uint32_t busy = FAR_LENT(v) != 0U ? 1U : 0U, lent = busy != 0U && (hs > g_far_hs[plane] + 16 || hs < g_far_hs[plane] - 16) ? 1U : 0U;
+  int32_t row, i;
+  for (row = 0; row < FAR_ROWS; ++row) {
+    const uint32_t wiped = busy != 0U && lent == 0U ? far_wiped(v, plane, r0 + row, cell_of(-hs)) : 0U;
+    for (i = 0; i < FAR_COLS; ++i) {
+      const int32_t own = c0 + i, at = cell_of(s->cam + own * 8 + hs + 4), first = s->from / 8, end = s->to / 8;
+      const int32_t in = at < first ? 2 * first - 1 - at : at >= end ? 2 * end - 1 - at : at;   /* past an end of the room its last cells stand mirrored */
+      const int32_t c = own + in - at, x = c * 8 + hs, r = r0 + row, rr = (TABLE_ROWS == 64 ? r & 63 : r) & (FAR_RING - 1);
+      uint32_t word = cell_word(v, plane, r & (TABLE_ROWS - 1), c & 63), flip = in != at ? 0x0800U : 0U;
+      if (wiped != 0U && (x < 0 || x >= PICTURE_W)) { word = cell_word(v, plane, r & (TABLE_ROWS - 1), own & 63); flip = 0U; }   /* the game wipes the whole row of its table */
+      else if (lent == 0U && (x < -KEEP_LEFT || x + 8 > PICTURE_W + REACH || before_first(s, c) != 0U || (busy != 0U && (x < 0 || x >= PICTURE_W))) && x < PICTURE_W + 2 * m - left) {
+        const int32_t step = x < 0 ? 1 : -1;
+        int32_t from = c, k;
+        if (((x >= -SIDE_MAX && x < 0) || (x >= PICTURE_W && x + 8 <= PICTURE_W + REACH)) && before_first(s, c) == 0U && g_far_there[plane][rr][c & (FAR_RING - 1)] == 0U) k = 16;   /* the game's own table still has most of these */
+        else for (k = 0; k < 16 && g_far_there[plane][rr][from & (FAR_RING - 1)] == 0U; ++k) from += step;
+        if (k != 0 && k < 16 && g_far_there[plane][rr][(from + step * (k - 1)) & (FAR_RING - 1)] != 0U) { from += step * (k - 1); flip ^= 0x0800U; }   /* a cell that has never been shown: what stands beside it, mirrored */
+        if (k < 16 && g_far_there[plane][rr][from & (FAR_RING - 1)] != 0U) {
+          word = g_far[plane][rr][from & (FAR_RING - 1)];
+#if FAR_LOST
+          if (g_far_lost[word & 0x7FFU] != 0U) word = 0U;
+#endif
+        }
+      }
+      words[row * FAR_COLS + i] = (uint16_t)(word ^ flip);
+    }
+  }
+}
+/* Shows a view that goes further than the name tables do. 0 = the planes cannot be read: the view stays within them. */
+static uint32_t far_show(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const Street *s, int32_t left, int32_t m) {
+  int32_t hs[2] = {0, 0}, vs[2] = {0, 0}, y;
+  uint32_t plane;
+  uint8_t mask[PICTURE_H / 8];
+  for (plane = 0U; plane < 2U; ++plane) {
+    if ((FAR_PLANES >> plane & 1U) == 0U) continue;
+    if (far_place(v, vdp, plane, &hs[plane], &vs[plane]) == 0U) return 0U;
+    far_window(v, plane, s, hs[plane], vs[plane], left, m, g_far_words[plane]);
+  }
+  for (plane = 0U; plane < 2U; ++plane) {
+    if (plane == FRONT_PLANE) continue;
+    for (y = 0; y < PICTURE_H / 8; ++y) mask[y] = (FAR_PLANES >> plane & 1U) != 0U ? 0U : 0xFFU;
+    if ((FAR_PLANES >> plane & 1U) != 0U) {
+      for (y = 0; y < PICTURE_H; ++y) {   /* a line that scrolls by itself is a backdrop that comes around */
+        int32_t h = 0;
+        if (vdp->read_hscroll(v->vram, v->lines[y].registers, plane, (uint32_t)y, &h) != 0 || h != hs[plane]) mask[y / 8] = (uint8_t)(mask[y / 8] | 1U << (y & 7));
+      }
+      (void)r->scenery_window(plane, cell_of(-left - hs[plane]), cell_of(vs[plane]), FAR_COLS, FAR_ROWS, g_far_words[plane]);
+    }
+    (void)r->scenery_generic_rows(plane, mask, PICTURE_H, PICTURE_H / 8U);
+  }
+  return 1U;
 }
 
 /* ------------------------------------------------------------------------------------------------------------ the wall */
@@ -626,13 +776,15 @@ static void draw_wall(const SegaGenesisRenderApi *r, uint32_t right, int32_t cov
   side_show(r, &b, right, cover, 0, PICTURE_H, 1U);
 }
 
-/* How many of the 2 x margin extra columns lie left of the picture: centred, moved so that the view stays inside the stage, and never more than REACH on either side. */
-static int32_t placement(int32_t margin, int32_t cam, int32_t room_from, int32_t room_to) {
+/* How many of the 2 x margin extra columns lie left of the picture: centred, moved so that the view stays inside the stage, and never more than `reach` on either side. */
+static int32_t placement(int32_t margin, int32_t cam, int32_t room_from, int32_t room_to, int32_t reach) {
   int32_t left = margin;
-  const int32_t room_left = cam - room_from, room_right = room_to - (cam + PICTURE_W), low = 2 * margin > REACH ? 2 * margin - REACH : 0, high = 2 * margin < REACH ? 2 * margin : REACH;
-  if (room_left + room_right < 2 * margin) return margin;   /* a room narrower than the view stands in its middle */
-  if (left < 2 * margin - room_right) left = 2 * margin - room_right;
-  if (left > room_left) left = room_left;
+  const int32_t room_left = cam - room_from, room_right = room_to - (cam + PICTURE_W), low = 2 * margin > reach ? 2 * margin - reach : 0, high = 2 * margin < reach ? 2 * margin : reach;
+  if (room_left + room_right < 2 * margin) left = room_left + (2 * margin - room_left - room_right) / 2;   /* a room narrower than the view stands in its middle */
+  else {
+    if (left < 2 * margin - room_right) left = 2 * margin - room_right;
+    if (left > room_left) left = room_left;
+  }
   if (left < low) left = low;
   if (left > high) left = high;
   return left;
@@ -674,12 +826,18 @@ static uint32_t behind(const SegaGenesisFrameView *v, const SegaGenesisVdpHelper
 /* The bar: the magic at the top, the lives and the energy at the bottom. A line of text in the middle (CREDITS) stays where it is. */
 #define BAR_BANDS 2
 static const int32_t k_band[BAR_BANDS][2] = {{8, 40}, {200, 216}};
+/* Whether plane `plane` stands still on line `y`. */
+static uint32_t still(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t plane, int32_t y) {
+  int32_t hs = 1, vs = 1;
+  return vdp->read_hscroll(v->vram, v->lines[y].registers, plane, (uint32_t)y, &hs) == 0 && hs == 0 && vdp->read_vscroll(v->lines[y].vsram, v->lines[y].registers, plane, 0U, &vs) == 0 && vs == 0 ? 1U : 0U;
+}
 static uint32_t bar_shown(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
   int32_t row;
   if (still(v, vdp, HUD_PLANE, 100) == 0U) return 0U;
   for (row = 0; row < 28; ++row) if (curtain(v, row, 0) != 0U || curtain(v, row, 39) != 0U || curtain(v, row, 20) != 0U) return 0U;
   return 1U;
 }
+#define BAR_DX 0
 static uint32_t bar_word(const SegaGenesisFrameView *v, int32_t row, int32_t c) { return cell_word(v, HUD_PLANE, row, c); }
 /* The bar's cells lie over the scenery with transparent colours around them: every pixel of them is taken out of the picture and drawn again nearer to the end of the view it belongs to, player 1 (the left half) to the
  * left end and player 2 to the right one. */
@@ -690,17 +848,58 @@ static void bar_compose(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpe
       for (row = k_band[k][0] / 8; row < k_band[k][1] / 8; ++row)
         for (c = 0; c < 40; ++c) {
           const uint32_t word = bar_word(v, row, c);
-          const int32_t to = pass == 0 ? left + c * 8 : c < 20 ? c * 8 : w - PICTURE_W + c * 8;
+          const int32_t to = pass == 0 ? left + c * 8 + BAR_DX : c < 20 ? c * 8 : w - PICTURE_W + c * 8;
           if ((word & 0x7FFU) == 0U || to + 8 <= b->x || to >= b->x + b->w) continue;
           for (py = 0; py < 8; ++py)
             for (px = 0; px < 8; ++px) {
               const uint32_t colour = tile_pixel(v->vram, word, (uint32_t)px, (uint32_t)py);
-              if (colour != 0U) side_put(v, vdp, b, to + px, row * 8 + py, pass == 0 ? behind(v, vdp, HUD_PLANE, c * 8 + px, row * 8 + py) : colour);
+              if (colour != 0U) side_put(v, vdp, b, to + px, row * 8 + py, pass == 0 ? behind(v, vdp, HUD_PLANE, c * 8 + px + BAR_DX, row * 8 + py) : colour);
             }
         }
 }
 
 static void bar_moved(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v) { (void)r; (void)v; }
+
+/* The crests of the water in front of a street are twelve sprites that the game lays side by side from the picture's first column on. Beside the picture the same two pieces of the same frame go on. */
+#define CRESTS 12U
+#define CREST_W 32
+#define CREST_H 24
+static uint32_t crests(const SegaGenesisFrameView *v, int32_t *y, uint32_t word[2]) {
+  const uint8_t *sat = v->vram + (((uint32_t)v->lines[0].registers[5] & 0x7EU) << 9U);
+  uint32_t i;
+  for (i = 0U; i < CRESTS; ++i) {
+    const uint8_t *e = sat + i * 8U;
+    if (rd16(e) != rd16(sat) || e[2] != 0x0EU || (rd16(e + 6) & 0x1FFU) != 128U + i * (uint32_t)CREST_W || rd16(e + 4) != rd16(sat + (i & 1U) * 8U + 4U)) return 0U;
+  }
+  *y = (int32_t)(rd16(sat) & 0x3FFU) - 128; word[0] = rd16(sat + 4); word[1] = rd16(sat + 12);
+  return *y >= 200 && *y < PICTURE_H ? 1U : 0U;
+}
+static void side_crests(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const Side *b, int32_t left, int32_t y0, const uint32_t word[2]) {
+  int32_t x, y;
+  for (x = b->x; x < b->x + b->w; ++x) {
+    const int32_t at = x - left + 4 * CREST_W;   /* from the first piece left of a 2:1 view on */
+    const uint32_t piece = word[at / CREST_W & 1];
+    if (x >= left && x < left + PICTURE_W) continue;
+    for (y = 0; y < CREST_H && y0 + y < PICTURE_H; ++y) {
+      const uint32_t c = tile_pixel(v->vram, piece + (uint32_t)(at % CREST_W / 8 * (CREST_H / 8) + y / 8), (uint32_t)at & 7U, (uint32_t)y & 7U);
+      if (c != 0U) side_put(v, vdp, b, x, y0 + y, c);
+    }
+  }
+}
+/* The crests without a bar of the view's width to lie under. */
+static void draw_crests(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t m, int32_t left) {
+  uint32_t word[2], i;
+  int32_t y = 0, n;
+  if (crests(v, &y, word) == 0U) return;
+  for (i = 0U; i < 2U; ++i) {
+    Side b;
+    b.px = g_side[i]; b.x = i == 0U ? 0 : left + PICTURE_W; b.w = i == 0U ? left : 2 * m - left;
+    if (b.w <= 0) continue;
+    for (n = 0; n < b.w * PICTURE_H * 4; ++n) b.px[n] = 0U;
+    side_crests(v, vdp, &b, left, y, word);
+    side_show(r, &b, i, b.w, 200, PICTURE_H, 1U);
+  }
+}
 
 /* The wall and the bar on both sides. The bar is drawn in bands of its own, or together with the wall as one layer of the whole height, whichever the frame's layers have room for; else it stays in the picture. */
 static void draw_sides(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const Street *s, int32_t m, int32_t left, const int32_t cover[2], uint32_t lit) {
@@ -710,32 +909,48 @@ static void draw_sides(const SegaGenesisRenderApi *r, const SegaGenesisFrameView
   int32_t k, high = 0;
   Side b[2];
   b[0].px = g_side[0]; b[0].x = 0; b[0].w = left + PICTURE_W / 2;
+  if (b[0].w > SIDE_W) b[0].w = SIDE_W;
+  if (b[0].w < w - SIDE_W) b[0].w = w - SIDE_W;
   b[1].px = g_side[1]; b[1].x = b[0].w; b[1].w = w - b[0].w;
+  int32_t crest_y = 0, foot = 0;
+  uint32_t crest[2] = {0U, 0U};
+  if (wide != 0U && crests(v, &crest_y, crest) != 0U) foot = PICTURE_H - k_band[BAR_BANDS - 1][1];   /* the lower band goes down to the end of the picture */
   for (k = 0; k < BAR_BANDS; ++k) high += k_band[k][1] - k_band[k][0];
+  high += foot;
   if (b[0].w > SIDE_W || b[1].w > SIDE_W) wide = 0U;
   if (wide != 0U && g_layers + walls + 2U * BAR_BANDS > 4U) whole = 1U;   /* (the wall's bands count for nothing else) */
   if (wide != 0U) {
     for (i = 0U; i < 2U; ++i) need += whole != 0U && cover[i] > 0 ? (uint32_t)(b[i].w * PICTURE_H) : (uint32_t)(b[i].w * high) + (uint32_t)(cover[i] > 0 ? cover[i] * PICTURE_H : 0);
     if (g_layer_px + need > 65536U || (whole != 0U && g_layers + walls + (2U - walls) * BAR_BANDS > 4U)) wide = 0U;
   }
-  if (wide == 0U) { draw_wall(r, 0U, cover[0], lit); draw_wall(r, 1U, cover[1], lit); return; }
+  if (wide == 0U) { draw_wall(r, 0U, cover[0], lit); draw_wall(r, 1U, cover[1], lit); draw_crests(r, v, vdp, m, left); return; }
   for (i = 0U; i < 2U; ++i) {
     int32_t n;
     for (n = 0; n < b[i].w * PICTURE_H * 4; ++n) b[i].px[n] = 0U;
     if (cover[i] > 0) side_wall(&b[i], i, cover[i], lit);
     if (cover[i] > 0 && whole == 0U) side_show(r, &b[i], i, cover[i], 0, PICTURE_H, 1U);
+    if (foot != 0) side_crests(v, vdp, &b[i], left, crest_y, crest);
     bar_compose(v, vdp, &b[i], left, w);
     if (whole != 0U && cover[i] > 0) side_show(r, &b[i], i, b[i].w, 0, PICTURE_H, 2U);
-    else for (k = 0; k < BAR_BANDS; ++k) side_show(r, &b[i], i, b[i].w, k_band[k][0], k_band[k][1], 2U);
+    else for (k = 0; k < BAR_BANDS; ++k) side_show(r, &b[i], i, b[i].w, k_band[k][0], k_band[k][1] + (k == BAR_BANDS - 1 ? foot : 0), 2U);
   }
   bar_moved(r, v);
 }
 
 static void draw_street(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, Street *s, int32_t m) {
-  int32_t left, right, cover[2];
+  int32_t left, right, short_by, cover[2];
   serve(r, v, vdp, s, REACH);
-  left = placement(m, s->cam, s->from, s->to); right = 2 * m - left;
-  cover[0] = clamp0(s->from - (s->cam - left), left); cover[1] = clamp0(s->cam + PICTURE_W + right - s->to, right);
+  far_remember(v, vdp, s);
+  left = placement(m, s->cam, s->from, s->to, 2 * SIDE_MAX);
+  short_by = PICTURE_W + 2 * m - (s->to - s->from);
+  if (short_by <= 0 || short_by > 2 * EDGE_MAX) short_by = 0;
+  if ((FAR_LENT(v) == 0U && short_by == 0 && left <= KEEP_LEFT && 2 * m - left <= REACH) || far_show(r, v, vdp, s, left, m) == 0U) {
+    left = placement(m, s->cam, s->from, s->to, REACH);
+    serve_planes(r, v);
+    short_by = 0;
+  }
+  right = 2 * m - left;
+  cover[0] = short_by != 0 ? 0 : clamp0(s->from - (s->cam - left), left); cover[1] = short_by != 0 ? 0 : clamp0(s->cam + PICTURE_W + right - s->to, right);
   (void)r->view_left((uint32_t)left, (uint32_t)m);
   draw_sides(r, v, vdp, s, m, left, cover, brightness(v, vdp));
 }

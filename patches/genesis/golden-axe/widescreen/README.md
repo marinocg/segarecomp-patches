@@ -33,7 +33,7 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **The street beside the picture.** The street is a plane 512 pixels wide, and the game fills one column of blocks at the picture's edge as the camera moves. Five typed edits move that column further out, so the game itself draws 80 pixels of street on each side. The viewer shows the plane's own cells there.
 
-**The ends of a stage.** The view stays inside the stage: near an end the picture moves sideways in the view.
+**The ends of a stage.** The view stays inside the stage: near an end the picture moves sideways in the view. The view then goes further than the game's own name tables do. The package keeps the columns that the game has drawn, and shows them again there; the game's first drawing of a stage is moved to the right for the start. Columns that were never on the screen, after a state is loaded at the end of a stage for example, are the ones beside them turned around. A room narrower than the view goes on in its own edge, turned around.
 
 **The iris.** The game closes and opens a stage with a dark frame of cells, only as wide as its own picture. Beside the picture each row goes on as the picture's edge does.
 
@@ -41,7 +41,9 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **Fighters beside the picture.** One edit widens the window in which the game keeps a sprite piece, from 64 to 96 pixels left of the picture. Movement and collision are unchanged.
 
-**Walls.** The title, the menus, the night camp, the map, the story and the ending are one screen wide. A wall of stone blocks stands beside them. It is drawn by the package's own code, it is no asset, and it follows the brightness of the game's palette. The same wall stands behind the end of a stage where a 2:1 view is wider than the street.
+**The water.** The crests at the shore of stage 2 are twelve sprites, only as wide as the picture. The package draws the same pieces beside it.
+
+**Walls.** The title, the menus, the night camp, the map, the story and the ending are one screen wide. A wall of stone blocks stands beside them. It is drawn by the package's own code, it is no asset, and it follows the brightness of the game's palette. No street has it: neither the end of a stage nor a room narrower than the view.
 
 **Pause menu.** Start pauses the game as always; once the game's own pause flag is set a menu opens over the picture. While it is open the game receives no button. Up and Down choose a row, Left and Right change a value, A or C confirms, B or Start resumes with the game's own Start press. The menu belongs to player 1: a pause by player 2 is the game's own plain pause.
 
@@ -81,7 +83,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 ## Limitations
 
-- A stage is at least 80 pixels wider than what its camera shows; at its two ends a 2:1 view has up to 48 pixels of wall.
+- Beside a room narrower than the view (stage 6 and the last one) stands its own edge turned around, not scenery of the game.
 - The night camps are one screen, with walls beside it.
 - For the World v1.1 image only. The World 1.0 release is another program.
 - Foes are still created by the game's own rules, so some appear inside a margin of a wide view.

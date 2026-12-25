@@ -24,9 +24,9 @@
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "2c0e0b1d905d4bdc88ce01c4b268865ae82f952313ca132d4d23c8808ac81dc1",
-      "package_size": 52339,
-      "package_identity": "8facaa47e3ac69852854415dfbd18731242f94bc6f782dd6669bdb820aa35b9b",
+      "package_sha256": "6cee2a9dbb9c317da52c5b5e17f5dd15dd3333a9ca7787a0e95280ff35b559f8",
+      "package_size": 65828,
+      "package_identity": "2ced8b0da1a9a2a52a00cc9f94858ce09b5cede96b3ea4be48c216128a5aad1d",
       "images": [
         {
           "label": "world",
@@ -37,12 +37,12 @@
       "author": "segarecomp-patches contributors",
       "evidence_tier": "synthetic-only",
       "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO STAGE, INFINITE LIVES, INVINCIBLE, MAGIC ALWAYS FULL and REFILL ENERGY. Only these and the stage chooser on the title write guest memory. Also a status bar position and rumble. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
-      "supported_scope": "Widescreen up to 2:1 in every stage, from the street the game itself draws a little further out, with the view placed inside the stage; stone walls beside one-screen pictures and past the ends of a stage; the status bar at the two ends of the view.",
+      "supported_scope": "Widescreen up to 2:1 in every stage, from the street the game itself draws a little further out, with the view placed inside the stage; no wall at the ends of a stage; stone walls beside one-screen pictures; the status bar at the two ends of the view.",
       "limitations": [
         "Requires a segarecomp newer than v0.13.0, with the VDP fixes of December 2026: without them the game draws damaged pictures and can stop.",
         "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
         "Measured from the start of every stage with scripted input, with one and two players, not a full play-through by hand.",
-        "At 2:1 the ends of a stage show some wall.",
+        "At the ends of a stage the view shows columns that the game drew before; those it never drew, and the sides of a room narrower than the view, are the cells beside them turned around.",
         "Pictures of one screen have walls beside them, not scenery: the game has none there.",
         "Enemies appear by the game's own rules, some of them inside a margin of a wide view.",
         "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",

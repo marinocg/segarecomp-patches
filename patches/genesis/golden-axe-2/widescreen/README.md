@@ -1,6 +1,6 @@
 # Golden Axe II (Genesis): Widescreen
 
-> One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in every stage**, the status bar at the two ends of the view, stone walls where the game has only one screen, a pause menu, a stage choice on the title and gamepad rumble. One native provider and four typed 16-bit edits; with the default options no guest memory is written.
+> One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in every stage**, the status bar at the two ends of the view, stone walls where the game has only one screen, a pause menu, a stage choice on the title and gamepad rumble. One native provider and 35 typed 16-bit edits; with the default options no guest memory is written.
 
 **Status: version 0.1.0, internal (see `publication.json`): not in a release yet.**
 
@@ -9,7 +9,7 @@
 | Platform | Sega Genesis / Mega Drive |
 | Revision | the one image below (World). A title, region or file name is never an identity |
 | Package schema / ABI | schema 3, native ABI 2 (minor 7), an exact-frame provider (`frame.vdp`). Trusted native C11 source: executable, **not sandboxed**. The user approves this exact package identity |
-| Sources | `src/provider.c` (native-c11) and `edits/scenery.edits` (a typed edit set of four 16-bit values) |
+| Sources | `src/provider.c` (native-c11) and `edits/scenery.edits` (a typed edit set of 35 16-bit values) |
 | Capabilities | required: `frame.vdp`, `frame.work_ram`, `input.intercept`, `input.read`, `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram` (the options only), `overlay.rgba`, `scenery.words`, `state.mod`. Optional: `output.rumble` |
 | Guest memory | reads: the state of the game, the stage, the camera, the pause flag, the energy, lives and magic books of the fighters and the energy of the foes. **Writes only what the player chooses**: the energy (INVINCIBLE, REFILL ENERGY), the lives (INFINITE LIVES), the magic books (MAGIC ALWAYS FULL), the stage and the state that loads it (GO TO STAGE, the chooser) |
 | Geometry claim | `aspect_max = 2:1`; 7 scenes (`stage-1` .. `stage-7`), each `scenery` + `actors` + `hud` |
@@ -31,13 +31,13 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 ## How it works
 
-**The street beside the picture.** The street is a plane 512 pixels wide, and the game fills one column of blocks at the picture's edge as the camera moves. Four typed edits move that column two blocks further out, so the game itself draws 88 pixels of street on each side. The viewer shows the plane's own cells there. The game already keeps its fighters and things that far beside the picture.
+**The street beside the picture.** The street is a plane 512 pixels wide, and the game fills one column of blocks at the picture's edge as the camera moves. Typed edits move that column two blocks further out, so the game itself draws 88 pixels of street on each side. The viewer shows the plane's own cells there. The game already keeps its fighters and things that far beside the picture.
 
-**The ends of a stage.** The view stays inside the stage: near an end the picture moves sideways in the view.
+**The ends of a stage.** The view stays inside the stage: near an end the picture moves sideways in the view. The view then goes further than the game's own name tables do. The package keeps the columns that the game has drawn, and shows them again there; the game's first drawing of a stage is moved to the right for the start. Columns that were never on the screen, after a state is loaded at the end of a stage for example, are the ones beside them turned around. A room narrower than the view goes on in its own edge, turned around.
 
 **The status bar.** Player 1's part stands at the left end of the view, player 2's at the right end. CLASSIC keeps the game's own place.
 
-**Walls.** The title, the menus, the map, the story, the duels and the ending are one screen wide. A wall of stone blocks stands beside them. It is drawn by the package's own code, it is no asset, and it follows the brightness of the game's palette. The same wall stands behind the end of a stage where a 2:1 view is wider than the street.
+**Walls.** The title, the menus, the map, the story, the duels and the ending are one screen wide. A wall of stone blocks stands beside them. It is drawn by the package's own code, it is no asset, and it follows the brightness of the game's palette. No street has it: neither the end of a stage nor a room narrower than the view.
 
 **Pause menu.** Start pauses the game as always; once the game's own pause flag is set a menu opens over the picture. While it is open the game receives no button. Up and Down choose a row, Left and Right change a value, A or C confirms, B or Start resumes with the game's own Start press. The menu belongs to player 1: a pause by player 2 is the game's own plain pause.
 
@@ -77,7 +77,6 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 ## Limitations
 
-- The view is moved only as far as the street goes; at its two ends a 2:1 view has up to 48 pixels of wall.
 - For the World image only. Other releases are other programs.
 - Golden Axe II needs a segarecomp build with the VDP fixes of December 2026 (a write after a finished fill, a register word between two data words, the display-enable bit). Without them pictures are damaged and the game can stop; v0.13.0 does not have them.
 - Foes are still created by the game's own rules, so some appear inside a margin of a wide view.
