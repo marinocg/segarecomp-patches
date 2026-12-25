@@ -1,0 +1,50 @@
+# Earthworm Jim Special Edition (USA, Sega CD): widescreen levels. A native ABI 2 minor 8 provider (product ADRs 0358 and 0405). Presentation only: it writes nothing of the guest; no disc edit,
+# no input. Native code is host code: the user approves the exact package identity.
+[mod]
+id = "earthworm-jim-se-widescreen"
+author = "segarecomp SEG-174"
+version = "0.1.0"
+name = "Earthworm Jim Special Edition Widescreen (USA, experimental)"
+license = "MPL-2.0"
+
+# The exact disc: segarecomp.disc.v1 identity of the USA (RE) image. A title or region is never an identity.
+[target]
+platform = "sega-cd"
+disc_identity = "df37b55d74514b23eb755e5175795d5fe79a6c8c47b72f8184664de40fc52333"
+
+# The BIOS is a requirement, never packaged: the console BIOS this package was verified with (Sega-CD Model 2, V2.00W, USA).
+[bios]
+requirement = "digest"
+sha256s = ["b1c2036b79467514eaaa69c76e5ba83801621e821059caa53cb921a0b21e3af4"]
+
+[abi]
+native = 2
+minor = 8
+
+[capabilities]
+required = ["frame.sub_ram", "frame.vdp", "memory.read.sub.prg_ram", "overlay.rgba", "scenery.words"]
+
+# frame.sub_ram copies ONLY these ranges at every vertical-blank onset: the level's block map and the game's variables ...
+[[memory]]
+space = "sub.prg_ram"
+offset = 131072
+length = 45056
+access = "read"
+
+# ... and Word RAM, where each level keeps its block table at its own address.
+[[memory]]
+space = "sub.word_ram"
+offset = 0
+length = 262144
+access = "read"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[geometry]
+aspect_max = "16:9"
+
+[[scene]]
+id = "level"
+components = ["hud", "scenery"]
