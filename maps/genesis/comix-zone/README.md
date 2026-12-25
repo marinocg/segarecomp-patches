@@ -10,6 +10,15 @@ An **experimental** [recompilation map](../../../docs/genesis-recompilation-maps
 
 It is independent of the [widescreen patch](../../../patches/genesis/comix-zone/widescreen/README.md), but the original image does not run in segarecomp by itself: use both together.
 
+## What it saves
+
+| Build, with the patch | Generated C | Program |
+|---|---|---|
+| Compatibility | 546.5 MB | 123.0 MB |
+| **Map** | **53.3 MB** | **13.2 MB** |
+
+10.3 times less C and a 9.4 times smaller program. Both contain the small tool that drove the measurements. Build times were not compared.
+
 ## How it was made and checked
 
 * The code starts were found by analysis of the image: the tables, pointers and registers the game jumps through, also those in code that only play reaches.

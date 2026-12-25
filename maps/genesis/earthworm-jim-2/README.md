@@ -10,6 +10,15 @@ An **experimental** [recompilation map](../../../docs/genesis-recompilation-maps
 
 It is independent of the [widescreen patch](../../../patches/genesis/earthworm-jim-2/widescreen/README.md): use the map, the patch, both or neither.
 
+## What it saves
+
+| Build, with the patch | Generated C | Program |
+|---|---|---|
+| Compatibility | 565.5 MB | 125.2 MB |
+| **Map** | **70.4 MB** | **14.6 MB** |
+
+8.0 times less C and a 8.6 times smaller program. Both contain the small tool that drove the measurements. Build times were not compared.
+
 ## How it was made and checked
 
 * The code starts were found by analysis of the image: the tables, pointers and registers the game jumps through, also those in code that only play reaches.

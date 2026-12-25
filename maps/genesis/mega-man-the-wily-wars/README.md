@@ -10,6 +10,15 @@ An **experimental** [recompilation map](../../../docs/genesis-recompilation-maps
 
 It is independent of the [widescreen patch](../../../patches/genesis/mega-man-the-wily-wars/widescreen/README.md), but the original image does not run in segarecomp by itself: use both together.
 
+## What it saves
+
+| Build, with the patch | Generated C | Program |
+|---|---|---|
+| Compatibility | 370.7 MB | 86.9 MB |
+| **Map** | **76.7 MB** | **19.5 MB** |
+
+4.8 times less C and a 4.5 times smaller program. Both contain the small tool that drove the measurements. Build times were not compared.
+
 ## How it was made and checked
 
 * The code starts were found by analysis of the image: the tables, pointers and registers the game jumps through, also those in code that only play reaches.
