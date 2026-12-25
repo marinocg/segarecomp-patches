@@ -81,7 +81,7 @@ Format 4 (product ADR 0404) is format 3 plus one optional object per entry, `pre
 * **It decides nothing.** Compatibility, trust and downloads come from the other fields, which equal `catalog/index-3.json`.
 * **It may change after publication**, unlike every other field: the validator leaves it out of the immutability check.
 * **A reader skips an entry it cannot read and ignores a field it does not know**, so a later addition does not need another document. A new catalog document is needed only when an existing field changes its meaning.
-* **Adding a package:** add its id to `packages` and each new image digest to `images` in `catalog/presentation.json`, then run `python3 scripts/build_catalog.py`. A test fails while a published package has no presentation.
+* **Adding a package:** add its id to `packages` and each new image digest to `images` in `catalog/presentation.json`, then run `python3 scripts/build_catalog.py`. Do it with the mod itself, before its release: a test fails while a package for players has no title and summary or an image has no name. Add a `screenshot` when there is a capture of the mod running; without one the launcher and the site show a card with the game's name.
 
 ## Rules the validator enforces
 

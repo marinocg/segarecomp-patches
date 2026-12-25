@@ -17,7 +17,7 @@
 |---|---|
 | Comix Zone (USA) | `6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0` |
 
-You must supply the original image yourself. No game data (ROM bytes, graphics, tables, disassembly, traces, screenshots, save files) is in this repository. The package holds only the edit sites, the asserted original values it checks before changing anything, and the replacement values.
+You must supply the original image yourself. No game data (ROM bytes, graphics, tables, disassembly, traces, save files) is in this repository. The package holds only the edit sites, the asserted original values it checks before changing anything, and the replacement values.
 
 ```sh
 segarecomp mod check patches/genesis/comix-zone/scheduler-compat

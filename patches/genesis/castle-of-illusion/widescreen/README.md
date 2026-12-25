@@ -19,7 +19,7 @@
 |---|---|
 | Castle of Illusion starring Mickey Mouse (USA, Europe) | `2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f` |
 
-You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly, traces or screenshots.
+You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly or traces.
 
 ```sh
 segarecomp mod check patches/genesis/castle-of-illusion/widescreen

@@ -15,7 +15,7 @@ What may be published here, and what may never be. These rules are enforced by `
 
 - ROMs, patched ROMs, BIOS, firmware, disc images, save files, cartridge dumps (CI rejects the common extensions and any file over 512 KiB).
 - Original game images and extracted or reconstructable game data, in any format (a converted, re-encoded or palette-indexed copy is still the original): assets, sprite sheets, tile or palette dumps, VRAM and frame dumps, audio, disassembly or decompiled source, traces and logs derived from running a commercial game.
-- Screenshots or recordings of a commercial game, except aggregate project-owned documentation explicitly approved by the maintainer.
+- Screenshots or recordings of a commercial game, except aggregate project-owned documentation explicitly approved by the maintainer, and the catalog's pictures in `catalog/screenshots/`: one 640x360 capture of a mod running, as [catalog-format.md](catalog-format.md) describes.
 - Download links or instructions for obtaining commercial images.
 - Credentials, tokens, private keys, and paths or content from the private development harness.
 - Prebuilt binaries or `.segapatch` archives in git. Packages are built from source in CI and attached to a GitHub Release.

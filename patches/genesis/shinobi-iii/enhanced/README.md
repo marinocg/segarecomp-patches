@@ -20,7 +20,7 @@
 |---|---|
 | Shinobi III: Return of the Ninja Master (USA) | `e0c50ed80fa1b75325344c2260a26841936d077e2ae1689c2522e3cc484739e3` |
 
-You must supply the original image yourself. No game data (ROM bytes, maps, graphics, tables, disassembly, traces, screenshots) is in this repository.
+You must supply the original image yourself. No game data (ROM bytes, maps, graphics, tables, disassembly, traces) is in this repository.
 
 ```sh
 segarecomp mod check patches/genesis/shinobi-iii/enhanced

@@ -18,7 +18,7 @@
 |---|---|
 | Beyond Oasis (USA) | `eb19bda4982366a2fd43d65ab8a7f9709d83a8cc902c14a682c088c16359c263` |
 
-You must supply the original image yourself. No game data (ROM bytes, maps, graphics, tables, disassembly, traces, screenshots, save files) is in this repository, and the package embeds none: every scenery word it presents is read from the running game's memory at the frame being produced.
+You must supply the original image yourself. No game data (ROM bytes, maps, graphics, tables, disassembly, traces, save files) is in this repository, and the package embeds none: every scenery word it presents is read from the running game's memory at the frame being produced.
 
 ```sh
 segarecomp mod check patches/genesis/beyond-oasis/enhanced

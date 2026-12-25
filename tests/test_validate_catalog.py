@@ -1,5 +1,5 @@
 """Accept/reject fixtures for scripts/validate_catalog.py and the catalog schemas (no commercial data)."""
-import copy, json, pathlib, shutil, subprocess, sys, tempfile, unittest
+import copy, json, pathlib, shutil, subprocess, sys, tempfile, tomllib, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -323,6 +323,16 @@ class Presentation(unittest.TestCase):
         self.assertEqual(self.errors(), [])
         self.assertEqual([p["id"] for p in self.doc4["packages"] if "presentation" not in p], [])
         self.assertEqual({p["id"] for p in self.doc4["packages"] if p["presentation"].get("example")}, {p["id"] for p in self.doc3["packages"] if p["id"].startswith("synthetic-")})
+
+    def test_every_mod_for_players_is_described_before_its_release(self):
+        tools = {"castle-of-illusion-debug-fly", "castle-of-illusion-input-recorder", "castle-of-illusion-widescreen-practice", "sonic-cd-widescreen"}   # developer tools, a withdrawn package and an experiment
+        facts = json.loads((ROOT / "catalog" / "presentation.json").read_text())
+        for f in sorted((ROOT / "patches").glob("*/*/*/mod.toml")):
+            doc = tomllib.loads(f.read_text(encoding="utf-8")); mod, target = doc["mod"], doc["target"]
+            if mod["id"] in tools or "synthetic-fixture" in f.parts: continue
+            self.assertTrue(mod["id"] in facts["packages"], f"{f}: write its title and summary in catalog/presentation.json")
+            for image in [r["sha256"] for r in target.get("revision", [])] + [target[k] for k in ("disc_identity",) if k in target]: self.assertTrue(image in facts["images"], f"{f}: name its image in catalog/presentation.json")
+        for name in {p["screenshot"] for p in facts["packages"].values() if "screenshot" in p}: self.assertTrue((ROOT / "catalog" / "screenshots" / name).is_file(), name)
 
     def test_it_adds_nothing_but_the_presentation(self):
         self.assertIn("differs from catalog/index-3.json", " ".join(self.errors(lambda p: p["aladdin-widescreen"].update(gameplay="edited"))))

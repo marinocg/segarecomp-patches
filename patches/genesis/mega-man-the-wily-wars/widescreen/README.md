@@ -19,7 +19,7 @@
 |---|---|
 | Mega Man: The Wily Wars (Europe) | `98f36274e4d73feefaba0e812024a6cecda2d864a2cbed7363b9d357f2e6a582` |
 
-You must supply the original image yourself. No game data is in this repository: no ROM bytes beyond the few values the typed edits check, no maps, graphics, disassembly, traces or screenshots.
+You must supply the original image yourself. No game data is in this repository: no ROM bytes beyond the few values the typed edits check, no maps, graphics, disassembly or traces.
 
 ```sh
 segarecomp mod check patches/genesis/mega-man-the-wily-wars/widescreen

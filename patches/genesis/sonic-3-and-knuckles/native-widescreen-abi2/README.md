@@ -19,7 +19,7 @@
 |---|---|---|
 | lock-on composite (4 MiB) | `fba0677fde9f76df93f3e98d6310d8af68b9847bde16e253d73cd4dd8134ed23` | `8d31e8b6288f0f35304daaa33a8ea7431b514e4cf2f34993594a21b3d44e7c43` |
 
-You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly, traces or screenshots.
+You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly or traces.
 
 ```sh
 segarecomp mod check patches/genesis/sonic-3-and-knuckles/native-widescreen-abi2

@@ -19,7 +19,7 @@
 |---|---|
 | Castlevania: Bloodlines (USA) | `5bfe171f5c251600972c412d30a7a2e751c8ab4098163920e51a280298818ebd` |
 
-You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly, traces or screenshots.
+You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly or traces.
 
 ```sh
 segarecomp mod check patches/genesis/castlevania-bloodlines/widescreen

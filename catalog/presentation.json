@@ -53,46 +53,76 @@
     },
     "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92": {
       "name": "USA disc"
+    },
+    "2ad42010f092b7f481bd0079a385e8bc3e856eb29d8977803208d2bda81cf755": {
+      "name": "USA"
+    },
+    "98f36274e4d73feefaba0e812024a6cecda2d864a2cbed7363b9d357f2e6a582": {
+      "name": "Europe"
+    },
+    "5bfe171f5c251600972c412d30a7a2e751c8ab4098163920e51a280298818ebd": {
+      "name": "USA",
+      "size": 1048576
+    },
+    "c29f54a1f4aa65e5d2494b9e0b7da66a298fdc35e09e604acac315b5e9aaed7b": {
+      "name": "USA"
+    },
+    "6ad738965ece231427ee046b9905cfee470d5c01220afdd934da4673e4a2458b": {
+      "name": "USA, Europe, Brazil"
+    },
+    "2d968b2f2d7b86c23d2d5b19d471bf2f7975864958013642aab772bab024acbc": {
+      "name": "USA, Brazil disc"
+    },
+    "bf512662804c6010ecd15225c217125064ad1280ed1c68027118d23edbbe44f4": {
+      "name": "Japan disc"
     }
   },
   "packages": {
     "aladdin-widescreen": {
       "title": "Widescreen",
-      "summary": "All eleven levels in 16:9, with a level select and optional cheats."
+      "summary": "All eleven levels in 16:9, with a level select and optional cheats.",
+      "screenshot": "aladdin-widescreen.png"
     },
     "beyond-oasis-enhanced": {
       "title": "Widescreen and options",
-      "summary": "Rebuilt scenery in 16:9 on nearly every map, with optional helpers."
+      "summary": "Rebuilt scenery in 16:9 on nearly every map, with optional helpers.",
+      "screenshot": "beyond-oasis-widescreen.png"
     },
     "castle-of-illusion-activation-16x9": {
       "title": "Widescreen",
       "summary": "Real scenery and enemies beside the picture. Enemies wake up earlier.",
       "group": "castle-of-illusion-widescreen",
-      "choice": "16:9"
+      "choice": "16:9",
+      "screenshot": "castle-of-illusion-widescreen.png"
     },
     "castle-of-illusion-activation-21x9": {
       "title": "Widescreen",
       "summary": "Real scenery and enemies beside the picture. Enemies wake up earlier.",
       "group": "castle-of-illusion-widescreen",
-      "choice": "21:9"
+      "choice": "21:9",
+      "screenshot": "castle-of-illusion-widescreen.png"
     },
     "castle-of-illusion-activation-32x9": {
       "title": "Widescreen",
       "summary": "Real scenery and enemies beside the picture. Enemies wake up earlier.",
       "group": "castle-of-illusion-widescreen",
-      "choice": "32:9"
+      "choice": "32:9",
+      "screenshot": "castle-of-illusion-widescreen.png"
     },
     "comix-zone-scheduler-compat": {
       "title": "Compatibility fix",
-      "summary": "Makes the USA copy run in Segarecomp. Nothing else changes."
+      "summary": "Makes the USA copy run in Segarecomp. Nothing else changes.",
+      "screenshot": "comix-zone-compatibility.png"
     },
     "dynamite-headdy-widescreen": {
       "title": "Widescreen",
-      "summary": "Every scrolling stage in 16:9, with theatre curtains beside one-screen rooms."
+      "summary": "Every scrolling stage in 16:9, with theatre curtains beside one-screen rooms.",
+      "screenshot": "dynamite-headdy-widescreen.png"
     },
     "lion-king-widescreen": {
       "title": "Widescreen",
-      "summary": "Nine of the ten levels in 16:9, and painted sides on the title and bonus games."
+      "summary": "Nine of the ten levels in 16:9, and painted sides on the title and bonus games.",
+      "screenshot": "lion-king-widescreen.png"
     },
     "shinobi-iii-enhanced": {
       "title": "Widescreen and options",
@@ -139,7 +169,8 @@
     },
     "streets-of-rage-widescreen": {
       "title": "Widescreen",
-      "summary": "All eight rounds in 16:9, with the game's own scenery and fighters."
+      "summary": "All eight rounds in 16:9, with the game's own scenery and fighters.",
+      "screenshot": "streets-of-rage-widescreen.png"
     },
     "synthetic-gameplay-genesis": {
       "title": "Example mod",
@@ -155,6 +186,63 @@
       "title": "Example mod",
       "summary": "A test package for mod authors. It is not for a game.",
       "example": true
+    },
+    "castle-of-illusion-widescreen": {
+      "title": "Widescreen",
+      "summary": "Every stage and the castle hall in widescreen, with a stage choice and rumble.",
+      "screenshot": "castle-of-illusion-widescreen.png"
+    },
+    "castlevania-bloodlines-widescreen": {
+      "title": "Widescreen",
+      "summary": "All six stages in widescreen, with a stage choice, optional helpers and rumble.",
+      "screenshot": "castlevania-bloodlines-widescreen.png"
+    },
+    "comix-zone-widescreen": {
+      "title": "Widescreen",
+      "summary": "All six comic pages in widescreen, with a page choice and rumble. Brings the sound back.",
+      "screenshot": "comix-zone-widescreen.png"
+    },
+    "earthworm-jim-2-widescreen": {
+      "title": "Widescreen",
+      "summary": "All seventeen levels in widescreen, with a level choice, optional helpers and rumble.",
+      "screenshot": "earthworm-jim-2-widescreen.png"
+    },
+    "mega-man-the-wily-wars-widescreen": {
+      "title": "Widescreen",
+      "summary": "All fifty stages in widescreen, with a stage choice and rumble. Runs on any region.",
+      "screenshot": "mega-man-the-wily-wars-widescreen.png"
+    },
+    "streets-of-rage-2-native-widescreen": {
+      "title": "Widescreen",
+      "summary": "All eight stages in widescreen, with a stage choice, optional helpers and rumble.",
+      "screenshot": "streets-of-rage-2-native-widescreen.png"
+    },
+    "streets-of-rage-3-widescreen": {
+      "title": "Widescreen",
+      "summary": "Every round in widescreen, with a round choice, optional helpers and rumble.",
+      "screenshot": "streets-of-rage-3-widescreen.png"
+    },
+    "sonic1-native-widescreen-abi2": {
+      "title": "Widescreen",
+      "summary": "Every act and the special stages in widescreen, with a spin dash and a stage select.",
+      "screenshot": "sonic-1-widescreen.png"
+    },
+    "sonic3k-native-widescreen-abi2": {
+      "title": "Widescreen",
+      "summary": "Every act and bonus stage in widescreen, with a menu of shields and a stage select.",
+      "screenshot": "sonic-3-and-knuckles-widescreen.png"
+    },
+    "sonic-sms-widescreen": {
+      "title": "Widescreen",
+      "summary": "Real level scenery on both sides of the picture. The game itself is unchanged."
+    },
+    "nights-wide-hud": {
+      "title": "Score at the edges",
+      "summary": "In widescreen the spheres, the drill bar and the score move to the edges of the window."
+    },
+    "panzer-dragoon-wide-hud": {
+      "title": "Status at the edges",
+      "summary": "In widescreen the energy bars and the radar move to the edges of the window."
     }
   }
 }

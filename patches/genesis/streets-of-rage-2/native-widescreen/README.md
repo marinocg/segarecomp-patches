@@ -19,7 +19,7 @@
 |---|---|
 | Streets of Rage 2 (USA) | `4a314edbfee92282850fe95c4c764921916efd9d3c2277fdec2581279b1369b1` |
 
-You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly, traces or screenshots.
+You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly or traces.
 
 ```sh
 segarecomp mod check patches/genesis/streets-of-rage-2/native-widescreen

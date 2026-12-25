@@ -68,6 +68,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "All eleven levels in 16:9, with a level select and optional cheats.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/aladdin-widescreen.png",
+          "sha256": "2690a0db8ef6c1fdbc6de16186ce654cab4a8a72f64c4d2db487a415dc8ba92d",
+          "size": 69763
+        },
         "images": [
           {
             "sha256": "a3779fc77994780e80d05bb557f800110d0398d34b951baa8c0a14910014ded3",
@@ -142,6 +147,11 @@
       "presentation": {
         "title": "Widescreen and options",
         "summary": "Rebuilt scenery in 16:9 on nearly every map, with optional helpers.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/beyond-oasis-widescreen.png",
+          "sha256": "630c113a80bb7e64a790d34a05f1813cac348c3332251872715a7b3247b6871f",
+          "size": 96956
+        },
         "images": [
           {
             "sha256": "eb19bda4982366a2fd43d65ab8a7f9709d83a8cc902c14a682c088c16359c263",
@@ -214,6 +224,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "Real scenery and enemies beside the picture. Enemies wake up earlier.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/castle-of-illusion-widescreen.png",
+          "sha256": "5080e50d6806beea8cfafdd4e6b422532a5d57c4fa42b8f86001aada6eedd615",
+          "size": 87624
+        },
         "group": "castle-of-illusion-widescreen",
         "choice": "16:9",
         "images": [
@@ -288,6 +303,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "Real scenery and enemies beside the picture. Enemies wake up earlier.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/castle-of-illusion-widescreen.png",
+          "sha256": "5080e50d6806beea8cfafdd4e6b422532a5d57c4fa42b8f86001aada6eedd615",
+          "size": 87624
+        },
         "group": "castle-of-illusion-widescreen",
         "choice": "21:9",
         "images": [
@@ -362,6 +382,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "Real scenery and enemies beside the picture. Enemies wake up earlier.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/castle-of-illusion-widescreen.png",
+          "sha256": "5080e50d6806beea8cfafdd4e6b422532a5d57c4fa42b8f86001aada6eedd615",
+          "size": 87624
+        },
         "group": "castle-of-illusion-widescreen",
         "choice": "32:9",
         "images": [
@@ -428,6 +453,11 @@
       "presentation": {
         "title": "Compatibility fix",
         "summary": "Makes the USA copy run in Segarecomp. Nothing else changes.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/comix-zone-compatibility.png",
+          "sha256": "f176ff49fe87c861f3fcf189454b45397a50dfd1e9bf9a0fb64896b331e2358c",
+          "size": 73433
+        },
         "images": [
           {
             "sha256": "6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0",
@@ -503,6 +533,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "Every scrolling stage in 16:9, with theatre curtains beside one-screen rooms.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/dynamite-headdy-widescreen.png",
+          "sha256": "4c7f2dd6d2f4145f784a84529c7665d98bd3be2aa8136b9d5bebd291b38e086d",
+          "size": 99740
+        },
         "images": [
           {
             "sha256": "697af64f489935f9d2ca5f1b89b2467c042a0113edfbe913e354f4765ce221e0",
@@ -1094,6 +1129,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "All eight rounds in 16:9, with the game's own scenery and fighters.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/streets-of-rage-widescreen.png",
+          "sha256": "6ead5498c1ba179dd22790e37ec992c16d3c681afad94b8e86f23844297bf2f4",
+          "size": 83432
+        },
         "images": [
           {
             "sha256": "dd44f120446654bb91c448762f3e0cd0d9b034f35d0e3266a4dc34402ada95c0",
@@ -1307,6 +1347,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "Nine of the ten levels in 16:9, and painted sides on the title and bonus games.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/lion-king-widescreen.png",
+          "sha256": "51c56b9dd5d28e88c298ea26c3d2215e8910ae0f85b0d811a9ef2eb498c3809e",
+          "size": 100400
+        },
         "images": [
           {
             "sha256": "e112d181189304b2d2900bdc0d6d615211d547a544121921878c199e412170f5",

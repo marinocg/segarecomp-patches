@@ -21,7 +21,7 @@
 |---|---|
 | The Lion King (USA, Europe, Japan) | `e112d181189304b2d2900bdc0d6d615211d547a544121921878c199e412170f5` |
 
-You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly, traces or screenshots.
+You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly or traces.
 
 ```sh
 segarecomp mod check patches/genesis/the-lion-king/widescreen
