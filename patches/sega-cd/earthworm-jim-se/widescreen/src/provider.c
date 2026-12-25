@@ -7,6 +7,10 @@
  * Strict C11, SDK headers only. */
 #include <segarecomp_mod_scd.h>
 
+/* Side art (art.c). */
+extern const uint16_t ewj_art_cram[8][16];
+extern const uint8_t ewj_art_pixels[8][224 * 32];
+
 #define PICTURE_W 320
 #define PICTURE_H 224
 #define MAP_BASE 0x20000U     /* sub PRG RAM: the level's block map, rows of 16-bit block offsets */
@@ -40,7 +44,7 @@ static const char *const k_level[31] = {"NEW JUNK CITY", "WHAT THE HECK? 1", "WH
 #define PROGRAM_CONTINUE 0x000081BEU
 #define LEVELS 31U
 
-enum { ITEM_RESUME, ITEM_LEVEL, ITEM_HUD, ITEM_RUMBLE, ITEM_LIVES, ITEM_INVINCIBLE, ITEM_AMMO, ITEM_REFILL, MENU_ITEMS };
+enum { ITEM_RESUME, ITEM_LEVEL, ITEM_HUD, ITEM_RUMBLE, ITEM_LIVES, ITEM_INVINCIBLE, ITEM_AMMO, ITEM_REFILL, ITEM_ART, MENU_ITEMS };
 #define GO_UNPAUSE 1U   /* a level was chosen: wait for the game to run again */
 #define GO_LEAVE 2U     /* the game was sent to its continue screen */
 #define GO_ANSWER 3U    /* the continue screen is up: answer yes */
@@ -49,7 +53,7 @@ enum { ITEM_RESUME, ITEM_LEVEL, ITEM_HUD, ITEM_RUMBLE, ITEM_LIVES, ITEM_INVINCIB
 
 /* The mod state (save states, rewind and replay carry it; a reset restores the defaults). */
 static struct State {
-  uint32_t classic, menu, cursor, prev, suppress, pending, resume_wait, refill, refilled, lives, invincible, ammo, no_rumble, level, go, go_frames, pick, start, hold, kept_lives, damage_off;
+  uint32_t classic, menu, cursor, prev, suppress, pending, resume_wait, refill, refilled, lives, invincible, ammo, no_rumble, level, go, go_frames, pick, start, hold, kept_lives, damage_off, no_art;
 } st;
 #define STATE_WORDS ((uint32_t)(sizeof(struct State) / 4U))
 
@@ -134,6 +138,7 @@ static uint32_t menu_input(uint32_t pad, uint32_t edge) {
     case ITEM_INVINCIBLE: if ((left | right | confirm) != 0U) st.invincible ^= 1U; break;
     case ITEM_AMMO: if ((left | right | confirm) != 0U) st.ammo ^= 1U; break;
     case ITEM_REFILL: if (confirm != 0U) st.refill = 1U, st.refilled = 1U; break;
+    case ITEM_ART: if ((left | right | confirm) != 0U) st.no_art ^= 1U; break;
     default: break;
   }
   return 0U; /* the paused game sees no button while the menu is open */
@@ -295,7 +300,7 @@ static void level_label(char *line, uint32_t cap, const char *before, uint32_t l
 #define MENU_W 210
 #define MENU_H (52 + 12 * MENU_ITEMS)
 static void draw_menu(const SegaModHost *h, const SegaGenesisRenderApi *r) {
-  static const char *const labels[MENU_ITEMS] = {"RESUME", "GO TO LEVEL", "STATUS BAR", "RUMBLE", "INFINITE LIVES", "INVINCIBLE", "ENDLESS AMMO", "REFILL"};
+  static const char *const labels[MENU_ITEMS] = {"RESUME", "GO TO LEVEL", "STATUS BAR", "RUMBLE", "INFINITE LIVES", "INVINCIBLE", "ENDLESS AMMO", "REFILL", "SIDE ART"};
   char line[48];
   uint32_t i;
   panel(MENU_W, MENU_H);
@@ -304,7 +309,7 @@ static void draw_menu(const SegaModHost *h, const SegaGenesisRenderApi *r) {
   text((MENU_W - text_w(line)) / 2, 20, line, st.cursor == ITEM_LEVEL ? 0xFFFFFFFFU : 0x90A080FFU);
   for (i = 0U; i < MENU_ITEMS; ++i) {
     const int y = 36 + 12 * (int)i;
-    const uint32_t on = i == ITEM_RUMBLE ? st.no_rumble == 0U : i == ITEM_LIVES ? st.lives : i == ITEM_INVINCIBLE ? st.invincible : st.ammo;
+    const uint32_t on = i == ITEM_RUMBLE ? st.no_rumble == 0U : i == ITEM_LIVES ? st.lives : i == ITEM_INVINCIBLE ? st.invincible : i == ITEM_ART ? st.no_art == 0U : st.ammo;
     const uint32_t color = i == st.cursor ? 0xFFE060FFU : 0xF0F0F0FFU;
     const char *value = i == ITEM_RESUME || i == ITEM_LEVEL ? "" : i == ITEM_HUD ? (st.classic != 0U ? "CLASSIC" : "WIDE") : i == ITEM_REFILL ? (st.refilled != 0U ? "DONE" : "") : on != 0U ? "ON" : "OFF";
     if (i == st.cursor) text(10 + (int)((h->frame >> 3) & 1U), y, ">", 0xFFE060FFU);
@@ -492,6 +497,138 @@ static int blank(const SegaGenesisFrameView *view, uint16_t word) {
   return 1;
 }
 
+/* ------------------------------------------------------------------------------------------------------------ side art */
+/* Four screens have art drawn for this package beside the picture: the loading card before a level, the second loading picture, the one-screen sky of FOR PETE'S SAKE and the asteroid levels,
+ * whose tunnel ends just past the original picture. It is drawn as the package's own sprites in the margins, above what lies there; where the level's platforms or one of the game's sprites
+ * show, the art is cut away pixel by pixel, so it stays behind them. */
+enum { ART_CARD, ART_TRUCK, ART_SKY, ART_ASTEROIDS };
+#define SKY_LEVEL 7U
+#define SKY_ROWS 144          /* the sky's art ends here: below are the moving platforms */
+#define SKY_REACH 176         /* between these rows the art's last rows are reflected, where the level has nothing: the sky's glow reaches down there */
+#define ART_W 64
+static GenesisVirtualSpriteSet g_set;
+static uint8_t g_cover[PICTURE_H][2 * ART_W]; /* 1 = something of the game shows here: left margin, then right */
+
+/* A loading screen is told by the patterns of two parts of its picture that no level name or animation reaches. */
+static uint32_t screen_hash(const SegaGenesisFrameView *view, int plane_b, int x0, int y0) {
+  const uint16_t *reg = view->lines[0].registers;
+  const uint32_t base = plane_b != 0 ? (uint32_t)(reg[4] & 7U) << 13 : (uint32_t)(reg[2] & 0x38U) << 10;
+  uint32_t hash = 2166136261U, i;
+  int x, y;
+  for (y = y0; y < y0 + 4; ++y)
+    for (x = x0; x < x0 + 8; ++x) {
+      const uint32_t at = (base + (uint32_t)(y * 64 + x) * 2U) & 0xFFFEU;
+      const uint32_t tile = (uint32_t)(view->vram[at] << 8 | view->vram[at + 1U]) & 0x7FFU;
+      for (i = 0U; i < 32U; ++i) hash = (hash ^ view->vram[tile * 32U + i]) * 16777619U;
+    }
+  return hash;
+}
+
+static int loading_screen(const SegaGenesisFrameView *view) {
+  const uint16_t *reg = view->lines[0].registers;
+  if ((reg[1] & 0x40U) == 0U || (reg[16] & 0x33U) != 0x01U) return -1;
+  if (screen_hash(view, 0, 30, 12) == 0x132FA419U && screen_hash(view, 0, 2, 18) == 0xA5610F8AU) return ART_CARD;
+  if (screen_hash(view, 0, 16, 12) == 0x41DBA286U && screen_hash(view, 0, 22, 10) == 0x29C72D05U) return ART_TRUCK;
+  return -1;
+}
+
+static void cover_sprites(const SegaGenesisFrameView *view, const uint8_t *gone, uint32_t gone_count) {
+  const uint32_t table = (uint32_t)(view->lines[0].registers[5] & 0x7EU) << 9;
+  uint32_t i = 0U, n, k;
+  for (n = 0U; n < 80U; ++n) {
+    const uint8_t *e = &view->vram[(table + i * 8U) & 0xFFF8U];
+    const uint32_t attr = (uint32_t)(e[4] << 8 | e[5]);
+    const int y0 = (int)(((e[0] << 8) | e[1]) & 0x3FF) - 128, x0 = (int)(((e[6] << 8) | e[7]) & 0x1FF) - 128, w = 8 * (((e[2] >> 2) & 3) + 1), h = 8 * ((e[2] & 3) + 1);
+    for (k = 0U; k < gone_count && gone[k] != i; ++k) {}
+    if (k == gone_count && x0 != -128 && (x0 < 0 || x0 + w > PICTURE_W)) {
+      int x, y;
+      for (y = 0; y < h; ++y)
+        for (x = 0; x < w; ++x) {
+          const int px = x0 + x, py = y0 + y, at = px < 0 ? px + ART_W : px - PICTURE_W + ART_W;
+          const int sx = (attr & 0x0800U) != 0U ? w - 1 - x : x, sy = (attr & 0x1000U) != 0U ? h - 1 - y : y;
+          const uint32_t tile = ((attr & 0x7FFU) + (uint32_t)(sx / 8 * (h / 8) + sy / 8)) & 0x7FFU;
+          if (py < 0 || py >= PICTURE_H || (px >= 0 && px < PICTURE_W) || at < 0 || at >= 2 * ART_W) continue;
+          if ((view->vram[tile * 32U + (uint32_t)(sy % 8) * 4U + (uint32_t)(sx % 8) / 2U] >> ((sx & 1) != 0 ? 0 : 4) & 15U) != 0U) g_cover[py][at] = 1U;
+        }
+    }
+    i = e[3] & 0x7FU;
+    if (i == 0U || i >= 80U) break;
+  }
+}
+
+/* A tile of one dark colour: the empty sky's filler, which the art may cover (a platform has tiles of one light colour, and keeps them). */
+static int flat(const SegaGenesisFrameView *view, uint16_t word) {
+  const uint8_t *tile = &view->vram[(word & 0x7FFU) * 32U];
+  uint32_t i;
+  if ((tile[0] >> 4) != (tile[0] & 15U)) return 0;
+  for (i = 1U; i < 32U; ++i)
+    if (tile[i] != tile[0]) return 0;
+  if ((tile[0] & 15U) == 0U) return 1;
+  i = 2U * (((word >> 13) & 3U) * 16U + (tile[0] & 15U));
+  i = (uint32_t)view->lines[0].cram[i] << 8 | view->lines[0].cram[i + 1U];
+  return (i >> 1 & 7U) + (i >> 5 & 7U) + (i >> 9 & 7U) <= 3U;
+}
+
+/* Submits the two panels of `scene`. `full` is the palette brightness the screen has when it is not fading (0: the art never fades). */
+static void draw_art(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *view, int scene, uint32_t full) {
+  uint32_t sum = 0U, i, count = 0U, used = 0U;
+  int side, sx, sy, x, y;
+  if (r->virtual_sprites == NULL) return;
+  for (i = 0U; i < 64U; ++i) {
+    const uint32_t c = (uint32_t)view->lines[0].cram[2U * i] << 8 | view->lines[0].cram[2U * i + 1U];
+    sum += (c >> 1 & 7U) + (c >> 5 & 7U) + (c >> 9 & 7U);
+  }
+  if (full == 0U || sum > full) sum = full = 1U;
+  g_set.budget_mode = (uint8_t)GENESIS_VSPRITE_BUDGET_EXTENDED; /* these are not the console's sprites: no per-line limit */
+  g_set.space = (uint8_t)GENESIS_VSPRITE_SPACE_PRESENTATION;
+  for (side = 0; side < 2; ++side) {
+    const int panel = 2 * scene + side;
+    for (i = 0U; i < 16U; ++i) {
+      const uint32_t c = ewj_art_cram[panel][i];
+      const uint32_t faded = ((c >> 1 & 7U) * sum / full) << 1 | ((c >> 5 & 7U) * sum / full) << 5 | ((c >> 9 & 7U) * sum / full) << 9;
+      g_set.authored_cram[side * 32 + 2 * (int)i] = (uint8_t)(faded >> 8);
+      g_set.authored_cram[side * 32 + 2 * (int)i + 1] = (uint8_t)faded;
+    }
+    for (sx = 0; sx < ART_W; sx += 32)
+      for (sy = 0; sy < PICTURE_H; sy += 32) {
+        uint32_t any = 0U;
+        for (x = 0; x < 32; ++x)
+          for (y = 0; y < 32; ++y) {
+            /* the four cells of a column follow each other, then the next column */
+            const uint32_t at = (used + (uint32_t)(x / 8 * 4 + y / 8)) * 32U + (uint32_t)(y % 8) * 4U + (uint32_t)(x % 8) / 2U;
+            uint32_t ci = 0U;
+            if (sy + y < PICTURE_H && g_cover[sy + y][side * ART_W + sx + x] == 0U) {
+              const int row = scene == ART_SKY && sy + y >= SKY_ROWS ? 2 * SKY_ROWS - 1 - (sy + y) : sy + y;
+              const uint8_t two = ewj_art_pixels[panel][row * 32 + (sx + x) / 2];
+              ci = (x & 1) != 0 ? two & 15U : (uint32_t)two >> 4U;
+            }
+            if ((x & 1) == 0) g_set.authored_vram[at] = (uint8_t)(ci << 4);
+            else g_set.authored_vram[at] = (uint8_t)(g_set.authored_vram[at] | ci);
+            any |= ci;
+          }
+        if (any != 0U) {
+          GenesisVirtualSprite *v = &g_set.sprites[count++];
+          v->provenance = (uint8_t)GENESIS_VSPRITE_MOD_AUTHORED;
+          v->layer = (uint8_t)GENESIS_VSPRITE_LAYER_ABOVE_ALL;
+          v->width_cells = v->height_cells = 4U;
+          v->palette = (uint8_t)side;
+          v->tile_index = (uint16_t)used;
+          v->x = (int16_t)((side == 0 ? -ART_W : PICTURE_W) + sx);
+          v->y = (int16_t)sy;
+          used += 16U;
+        }
+      }
+  }
+  g_set.count = count;
+  if (count != 0U) (void)r->virtual_sprites(&g_set);
+}
+
+static void cover_clear(void) {
+  int x, y;
+  for (y = 0; y < PICTURE_H; ++y)
+    for (x = 0; x < 2 * ART_W; ++x) g_cover[y][x] = 0U;
+}
+
 static void render(const SegaModHost *host, const SegaCdFeatures *f) {
   const SegaGenesisRenderApi *api = f->render;
   const SegaGenesisFrameView *view = f->frame;
@@ -501,8 +638,12 @@ static void render(const SegaModHost *host, const SegaCdFeatures *f) {
   int vs[COLUMNS], l, x, y, i, approximate = 0, cam_x, cam_y, vs_ref, raise_y, origin_x = 0, left, right, delta0 = 0, first_col, last_col, first_row, last_row, rows, cols, c, r, columns = 0;
   uint32_t plane_base = 0U, total = 0U, wrong = 0U, masked;
   uint8_t mask[MASK_PARTS];
+  int sky = 0;
+  uint32_t entry = 0U;
 
   if (side <= 0 || side > SIDE_GROUPS * 16 || view->width != PICTURE_W || view->height != PICTURE_H || view->line_count < PICTURE_H) goto decline;
+  entry = mem(host, VAR_LEVEL, 1U);
+  sky = entry == SKY_LEVEL && st.no_art == 0U;
   if (!open_level(&level, host)) goto decline;
   cam_x = (int)rd(&level, SEGA_SCD_SPACE_SUB_PRG_RAM, VAR_CAMERA_X);
   cam_y = (int)rd(&level, SEGA_SCD_SPACE_SUB_PRG_RAM, VAR_CAMERA_Y);
@@ -558,7 +699,8 @@ static void render(const SegaModHost *host, const SegaCdFeatures *f) {
   /* Centred, but never showing past the first or last column of the level. */
   left = side;
   right = side;
-  if (origin_x < left) left = origin_x > 0 ? origin_x : 0, right = 2 * side - left;
+  if (st.no_art == 0U && (sky != 0 || (entry >= 16U && entry <= 22U))) { /* the art covers both sides: the picture stays in the middle */ }
+  else if (origin_x < left) left = origin_x > 0 ? origin_x : 0, right = 2 * side - left;
   else if ((int)level.width * 16 - (origin_x + PICTURE_W) < right) {
     right = (int)level.width * 16 - (origin_x + PICTURE_W);
     if (right < 0) right = 0;
@@ -601,16 +743,12 @@ static void render(const SegaModHost *host, const SegaCdFeatures *f) {
   for (i = 0; i < PICTURE_H / 8; ++i) g_approximate[i] = 0U;
   for (l = 0; l < PICTURE_H; ++l) {
     const int row = floor_div(l + vs_ref, 8) - first_row, offset = g_delta[l], left_col = floor_div(-g_hs[l], 8) + offset, right_col = floor_div(PICTURE_W - 1 - g_hs[l], 8) + offset;
-    if (g_hs[l] != 0 || g_hs[REFERENCE_LINE] == 0 || row < 0 || row >= rows) continue;
+    if (g_hs[l] != 0 || g_hs[REFERENCE_LINE] == 0 || row < 0 || row >= rows || (sky != 0 && l < SKY_ROWS)) continue;
     for (c = first_col; c <= last_col; ++c) {
-      /* FOR PETE'S SAKE: a planet stands at the left edge of the sky, and a mirror would show a second one; the left margin carries on from the right edge, which is open sky */
-      const int from = c < left_col ? (mem(host, VAR_LEVEL, 1U) == 7U ? c + (right_col - left_col + 1) : 2 * left_col - 1 - c) : c > right_col ? 2 * right_col + 1 - c : c;
+      const int from = c < left_col ? 2 * left_col - 1 - c : c > right_col ? 2 * right_col + 1 - c : c;
       uint16_t *word = &g_words[row * cols + c - first_col];
-      int source = row * cols + from - first_col;
-      if (from == c || from < left_col || from > right_col || !blank(view, *word)) continue;
-      if (blank(view, g_words[source]) && mem(host, VAR_LEVEL, 1U) == 7U && row + 1 < rows) source += cols; /* its top row has gaps: the sky just below */
-      if (blank(view, g_words[source])) continue;
-      *word = (uint16_t)(g_words[source] ^ 0x0800U);
+      if (from == c || from < left_col || from > right_col || !blank(view, *word) || blank(view, g_words[row * cols + from - first_col])) continue;
+      *word = (uint16_t)(g_words[row * cols + from - first_col] ^ 0x0800U);
       g_approximate[l >> 3] |= (uint8_t)(1U << (l & 7));
       approximate = 1;
     }
@@ -632,8 +770,48 @@ static void render(const SegaModHost *host, const SegaCdFeatures *f) {
     (void)api->suppress_sprites(mask, masked);
     (void)api->view_bound(SEGA_GEN_COMPONENT_HUD);
   }
+  if (st.no_art == 0U && (sky != 0 || (entry >= 16U && entry <= 22U))) {
+    static uint8_t gone[80];
+    uint32_t n = st.classic == 0U ? status_sprites(view, entry) : 0U, k;
+    for (k = 0U; k < n; ++k) gone[k] = g_piece[k].entry;
+    for (i = 0; i < (int)masked; ++i) gone[n++] = mask[i];
+    cover_clear();
+    cover_sprites(view, gone, n);
+    if (sky != 0) {
+      /* the level's own cells in the sky's margins (platforms) keep in front of the art */
+      for (l = 0; l < PICTURE_H; ++l)
+        for (x = 0; x < 2 * ART_W; ++x) {
+          const int px = x < ART_W ? x - ART_W : x - ART_W + PICTURE_W;
+          int group = floor_div(px - (((g_hs[l] % 16) + 16) % 16), 16) + SIDE_GROUPS, sy, col, row;
+          uint16_t word;
+          uint32_t tx, ty;
+          if (l >= SKY_REACH) { g_cover[l][x] = 1U; continue; }
+          if (group < 0) group = 0;
+          if (group >= COLUMNS + 2 * SIDE_GROUPS) group = COLUMNS + 2 * SIDE_GROUPS - 1;
+          sy = l + (columns ? g_columns[group] : vs_ref);
+          col = floor_div(px - g_hs[l], 8) + g_delta[l] - first_col;
+          row = floor_div(sy, 8) - first_row;
+          if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
+          word = g_words[row * cols + col];
+          if (flat(view, word) != 0) continue;
+          tx = (uint32_t)(((px - g_hs[l]) % 8 + 8) % 8);
+          ty = (uint32_t)(((sy % 8) + 8) % 8);
+          if ((word & 0x0800U) != 0U) tx = 7U - tx;
+          if ((word & 0x1000U) != 0U) ty = 7U - ty;
+          if ((view->vram[(word & 0x7FFU) * 32U + ty * 4U + tx / 2U] >> ((tx & 1U) != 0U ? 0 : 4) & 15U) != 0U) g_cover[l][x] = 1U;
+        }
+    }
+    draw_art(api, view, sky != 0 ? ART_SKY : ART_ASTEROIDS, sky != 0 ? 548U : 420U);
+  }
   return;
 decline:
+  {
+    const int screen = st.no_art == 0U && side > 0 && view->width == PICTURE_W && view->height == PICTURE_H && view->line_count >= PICTURE_H ? loading_screen(view) : -1;
+    if (screen >= 0) {
+      cover_clear();
+      draw_art(api, view, screen, screen == ART_CARD ? 529U : 342U);
+    }
+  }
   (void)api->decline(SEGA_GEN_COMPONENT_SCENERY, SEGA_GEN_REASON_UNSUPPORTED_SCENE);
 }
 
@@ -641,7 +819,8 @@ static void draw(const SegaModHost *host, const SegaCdFeatures *f) {
   g_layers = 0U;
   g_layer_px = 0U;
   if (st.menu != 0U) draw_menu(host, f->render);
-  else if ((mem(host, PROGRAM, 2U) << 16U | mem(host, PROGRAM + 2U, 2U)) == PROGRAM_TITLE) draw_pick(f->render);
+  else if ((mem(host, PROGRAM, 2U) << 16U | mem(host, PROGRAM + 2U, 2U)) == PROGRAM_TITLE && (f->frame->line_count == 0U || loading_screen(f->frame) < 0))
+    draw_pick(f->render); /* the title's program also shows the second loading picture: no hint there */
   render(host, f);
 }
 

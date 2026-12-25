@@ -108,6 +108,10 @@ access = "read"
 kind = "native-c11"
 path = "src/provider.c"
 
+[[source]]
+kind = "native-c11"
+path = "src/art.c"
+
 [geometry]
 aspect_max = "16:9"
 

@@ -73,6 +73,11 @@ static int h_hscroll(const uint8_t v[65536], const uint16_t r[24], unsigned plan
 static int h_vscroll(const uint8_t s[80], const uint16_t r[24], unsigned plane, unsigned col, int32_t *out) {
   const unsigned at = ((r[11] & 4U) != 0U ? (col / 2U) * 4U : 0U) + plane * 2U; *out = (s[at] << 8 | s[at + 1U]) & 0x3FF; return 0; }
 static int h_percol(const uint16_t r[24]) { return (r[11] & 4U) != 0U; }
+static int a_vsprites(const GenesisVirtualSpriteSet *s) {
+  uint32_t i, j, lit = 0;
+  for (i = 0; i < s->count; ++i)
+    for (j = 0; j < 16U * 32U; ++j) { const uint8_t two = s->authored_vram[s->sprites[i].tile_index * 32U + j]; lit += ((two >> 4) != 0) + ((two & 15) != 0); }
+  printf("art %u %u %u", s->space, s->count, lit); for (i = 0; i < s->count; ++i) printf(" %d,%d", s->sprites[i].x, s->sprites[i].y); printf("\n"); return 0; }
 static void slurp(const char *name, void *p, size_t n) { FILE *f = fopen(name, "rb"); if (f == NULL || fread(p, 1, n, f) != n) { printf("FAULT input\n"); exit(2); } fclose(f); }
 const SegaModProvider *segarecomp_mod_provider(void **state_out);
 int main(void) {
@@ -82,6 +87,7 @@ int main(void) {
   host.read = mread; host.write = mwrite; host.phase = SEGA_MOD_PHASE_RENDER;
   features.size = sizeof features; features.render = &api; features.frame = &view; features.vdp = &helpers;
   api.size = sizeof api; api.scene = a_scene; api.scenery_window = a_window; api.scenery_row_origin = a_origin; api.decline = a_decline; api.view_left = a_left; api.view_bound = a_bound;
+  api.virtual_sprites = a_vsprites;
   host.input_get = a_get; host.input_set = a_set; api.overlay_layer_bitmap = a_layer; api.overlay_target = a_target; api.overlay_bitmap = a_bitmap; helpers.cram_rgb = h_cram;
   api.overlay_rect = a_rect; api.suppress_sprites = a_suppress; api.scenery_column_scroll = a_columns; api.scenery_approximate = a_approx;
   helpers.size = sizeof helpers; helpers.read_hscroll = h_hscroll; helpers.read_vscroll = h_vscroll; helpers.vscroll_is_per_column = h_percol;
@@ -166,7 +172,7 @@ class Provider(unittest.TestCase):
         spaces = {"sub.prg_ram": "SEGA_SCD_SPACE_SUB_PRG_RAM", "sub.word_ram": "SEGA_SCD_SPACE_SUB_WORD_RAM"}
         (cls.tmp / "ranges.h").write_text("static const struct { uint32_t space, offset, length; int write; } k_ranges[] = {%s};\n" % ", ".join(
             "{%s, %dU, %dU, %d}" % (spaces[m["space"]], m["offset"], m["length"], m["access"] == "read-write") for m in manifest["memory"]))
-        subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", f"-I{sdk / 'sdk'}", f"-I{sdk / 'sega-cd/sdk'}", f"-I{sdk / 'genesis/sdk'}", str(cls.tmp / "host.c"), str(PROVIDER),
+        subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", f"-I{sdk / 'sdk'}", f"-I{sdk / 'sega-cd/sdk'}", f"-I{sdk / 'genesis/sdk'}", str(cls.tmp / "host.c"), str(PROVIDER), str(PROVIDER.parent / "art.c"),
                         "-o", str(cls.tmp / "host")], check=True)
 
     @classmethod
@@ -226,6 +232,26 @@ class Provider(unittest.TestCase):
         out = self.run_script([("render",)], status=True)
         self.assertIn("layer 0 1 16 20 24 16", out)
         self.assertIn("suppress 0", out)
+
+    def art(self, script, **kw):
+        return [line.split()[1:] for line in self.run_script(script, **kw) if line.startswith("art ")]
+
+    def test_an_asteroid_level_has_art_on_both_sides_of_a_centred_picture(self):
+        script = [("poke", LEVEL, 1, 16), ("render",)]
+        out = self.run_script(script, cam_x=20)                                  # a level that would otherwise sit off centre at its first column
+        self.assertIn("view_left %d %d" % (SIDE, SIDE), out)
+        (space, count, lit, *at), = self.art(script)
+        self.assertEqual(space, "1")
+        self.assertEqual({int(a.split(",")[0]) for a in at}, {-64, -32, 320, 352})
+        self.assertGreater(int(lit), 20000)
+        (_, _, cut, *_), = self.art(script, status=True)                         # the status figure that moves into the margin is the package's own drawing: it cuts nothing
+        self.assertEqual(cut, lit)
+
+    def test_only_the_named_levels_have_art_and_it_can_be_turned_off(self):
+        self.assertFalse(self.art([("render",)]))
+        pause = [("input", START), ("post",), ("poke", PAUSED, 1, 0xFF), ("input", 0), ("post",)]
+        off = [("input", DOWN), ("input", 0)] * 8 + [("input", A), ("input", 0), ("poke", LEVEL, 1, 16), ("render",)]
+        self.assertFalse(self.art(pause + off))
 
     def test_nothing_is_written_until_the_player_chooses(self):
         out = self.run_script([("poke", ENERGY, 4, digits("0050")), ("input", 0), ("post",), ("render",)] * 3)

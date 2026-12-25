@@ -15,8 +15,9 @@ The levels at 16:9, the status figures at the ends of the view, a pause menu, a 
 ## What you get
 
 * **Widescreen levels.** The view stops at the first and last column of a level, so there the picture sits off centre. A picture the level data does not explain is left at 4:3.
+* **Side art** beside four screens that have nothing more to show: the loading card before a level, the second loading picture, the sky of For Pete's Sake and the asteroid levels' tunnel. It is new art made for this package (no game pixels), with AI-generated textures finished by hand-level pixel work. The picture stays centred where art is drawn, and platforms and game sprites stay in front. **Side art** in the pause menu turns it off.
 * **Status figures at the sides.** Lives at the top left, ammunition at the bottom left, energy at the top right. In the bungee levels the two rope meters go to the sides; in the tube race the gauge and the counter stay together at the left.
-* **Pause menu** (over the game's own pause): Resume, Go to level, Status bar (wide or classic), Rumble, Infinite lives, Invincible, Endless ammo, Refill. Up/Down move, Left/Right change, A or C select, B or Start resume.
+* **Pause menu** (over the game's own pause): Resume, Go to level, Status bar (wide or classic), Rumble, Infinite lives, Invincible, Endless ammo, Refill, Side art. Up/Down move, Left/Right change, A or C select, B or Start resume.
 * **Level choice on the title:** C opens it, Left/Right choose, A takes it, Start begins there.
 * **Rumble** on damage, death, shooting and pickups (optional capability; without it the package runs the same).
 * **Dither blending** starts on (`[presentation]`), because the game shades with checkerboards. You can turn it off in the viewer.
@@ -25,11 +26,11 @@ With the default options the package writes no game memory. Go to level, the tit
 
 ## Limitations
 
-* 16:9 at most. Title, loading, continue and cut scenes are not widened (the title and continue screens have a plain background that fills the view).
+* 16:9 at most. Title, continue and cut scenes are not widened (the title and continue screens have a plain background that fills the view).
 * The game decides which objects exist: enemies and items can appear or vanish beside the original picture.
 * Where a background is one screen wide, the margins are filled by mirroring it, and this can be seen.
-* For Pete's Sake: the sky margin is taken from the other edge of the sky (a mirror would show a second planet); a few pixels of the top left corner can show the layer behind.
-* Tube race: the tunnel picture ends a little past the original screen, and a seam can be seen in the right margin in some phases.
+* The side art is still: its stars and clouds do not move with the game's picture, and a join can be seen at the picture's edge. It is plainest in the tunnel, whose rings are animated by palette rotation and pass from a brighter picture into the darker margin.
+* For Pete's Sake: the art covers the sky down to the platforms; lower down, a margin with no level beside it can show a plain dark area.
 * The package is native code that you approve by its exact identity; it is not sandboxed.
 
 ## What was checked
@@ -42,4 +43,4 @@ With the console BIOS, a game was started from the title and each of the 31 leve
 
 ## Tests
 
-`tests/test_earthworm_jim_se_widescreen.py` compiles the provider as strict C11 against the product SDK and runs it on an invented level, through a host that serves only the memory `mod.toml` declares: the margin cells, the edge of the level, refusals, the black sprite column, the status figures, that nothing is written by default, the pause menu, the title choice, the level jump and save/load of the options. Scroll bands, per-column scroll and mirroring are not covered.
+`tests/test_earthworm_jim_se_widescreen.py` compiles the provider as strict C11 against the product SDK and runs it on an invented level, through a host that serves only the memory `mod.toml` declares: the margin cells, the edge of the level, refusals, the black sprite column, the status figures, that nothing is written by default, the pause menu, the title choice, the level jump the side art of an asteroid level and its menu switch, and save/load of the options. The art on loading screens and the sky, scroll bands, per-column scroll and mirroring are not covered.
