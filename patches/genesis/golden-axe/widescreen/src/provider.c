@@ -626,6 +626,19 @@ static void far_remember(const SegaGenesisFrameView *v, const SegaGenesisVdpHelp
   }
   g_far_start = 0;
 }
+#ifdef FAR_OPENS
+/* The game is still opening the stage: right of the picture the plane of the street holds one cell only. */
+static uint32_t far_closed(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
+  uint32_t plane;
+  for (plane = 0U; plane < 2U; ++plane) {
+    int32_t hs, vs, row, c;
+    if ((FAR_PLANES >> plane & 1U) == 0U) continue;
+    if (far_place(v, vdp, plane, &hs, &vs) == 0U) return 0U;
+    for (row = 2; row < 20; ++row) for (c = 1; c < REACH / 8 - 1; ++c) if (cell_word(v, plane, (cell_of(vs) + row) & (TABLE_ROWS - 1), (cell_of(PICTURE_W - hs) + c) & 63) != cell_word(v, plane, (cell_of(vs) + 2) & (TABLE_ROWS - 1), (cell_of(PICTURE_W - hs) + 1) & 63)) return 0U;
+  }
+  return 1U;
+}
+#endif
 /* The cells of plane `plane` in a view with `left` columns left of the picture. */
 static void far_window(const SegaGenesisFrameView *v, uint32_t plane, const Street *s, int32_t hs, int32_t vs, int32_t left, int32_t m, uint16_t *words) {
   const int32_t c0 = cell_of(-left - hs), r0 = cell_of(vs);
@@ -666,6 +679,14 @@ static uint32_t far_show(const SegaGenesisRenderApi *r, const SegaGenesisFrameVi
     if (far_place(v, vdp, plane, &hs[plane], &vs[plane]) == 0U) return 0U;
     far_window(v, plane, s, hs[plane], vs[plane], left, m, g_far_words[plane]);
   }
+#ifdef FAR_OPENS
+  if (far_closed(v, vdp) != 0U)
+    for (plane = 0U; plane < 2U; ++plane) if ((FAR_PLANES >> plane & 1U) != 0U) {
+      const int32_t from = cell_of(PICTURE_W + REACH - 7 - hs[plane]) - cell_of(-left - hs[plane]);
+      int32_t i;
+      for (y = 0; y < FAR_ROWS; ++y) for (i = from < 0 ? 0 : from; i < FAR_COLS; ++i) g_far_words[plane][y * FAR_COLS + i] = (uint16_t)cell_word(v, plane, (cell_of(vs[plane]) + 2) & (TABLE_ROWS - 1), (cell_of(PICTURE_W - hs[plane]) + 1) & 63);
+    }
+#endif
   for (plane = 0U; plane < 2U; ++plane) {
     if (plane == FRONT_PLANE) continue;
     for (y = 0; y < PICTURE_H / 8; ++y) mask[y] = (FAR_PLANES >> plane & 1U) != 0U ? 0U : 0xFFU;
@@ -937,6 +958,14 @@ static void draw_sides(const SegaGenesisRenderApi *r, const SegaGenesisFrameView
   bar_moved(r, v);
 }
 
+/* The view shows what is left of a plane's own first column: the game's table comes around there. */
+static uint32_t first_seen(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, const Street *s, int32_t left) {
+  uint32_t plane;
+  int32_t hs, vs;
+  for (plane = 0U; plane < 2U; ++plane) if ((FAR_PLANES >> plane & 1U) != 0U && far_place(v, vdp, plane, &hs, &vs) != 0U && before_first(s, cell_of(-left - hs)) != 0U) return 1U;
+  return 0U;
+}
+
 static void draw_street(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, Street *s, int32_t m) {
   int32_t left, right, short_by, cover[2];
   serve(r, v, vdp, s, REACH);
@@ -944,7 +973,7 @@ static void draw_street(const SegaGenesisRenderApi *r, const SegaGenesisFrameVie
   left = placement(m, s->cam, s->from, s->to, 2 * SIDE_MAX);
   short_by = PICTURE_W + 2 * m - (s->to - s->from);
   if (short_by <= 0 || short_by > 2 * EDGE_MAX) short_by = 0;
-  if ((FAR_LENT(v) == 0U && short_by == 0 && left <= KEEP_LEFT && 2 * m - left <= REACH) || far_show(r, v, vdp, s, left, m) == 0U) {
+  if ((FAR_LENT(v) == 0U && short_by == 0 && first_seen(v, vdp, s, left) == 0U && left <= KEEP_LEFT && 2 * m - left <= REACH) || far_show(r, v, vdp, s, left, m) == 0U) {
     left = placement(m, s->cam, s->from, s->to, REACH);
     serve_planes(r, v);
     short_by = 0;

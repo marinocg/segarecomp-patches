@@ -241,6 +241,18 @@ class GoldenAxe2(Axe):
         rol, ror = (lambda b: (b << 1 | b >> 7) & 255), (lambda b: (b >> 1 | b << 7) & 255)
         for place in range(0, 256, 2): self.assertEqual(ror(rol(place) + 16 & 255), place & 0x80 | place + 8 & 0x7F)
 
+    def test_a_stage_that_opens_from_black_opens_at_the_sides_too(self):
+        """The game empties its table and opens the picture cell by cell: what it drew first, further right, does not stand there before."""
+        cams = [self.FROM] * 3 + [self.FROM + 8 * i for i in (1, 2)]
+        lines = ["init"] + self.registers() + self.world(cam=self.FROM) + ["margin 64"]
+        for n, c in enumerate(cams): lines += self.table(c) + self.world(cam=c) + ["hscroll%s %d" % (p, -c) for p in ("", "b")] + self.frame(20 + n)
+        black = ["vram %x 2 0" % (t + i * 2) for t in (S.TABLE_A, S.TABLE_B) for i in range(64 * 28)]
+        beyond = [c % 128 for c in range((cams[-1] + 320 + 80) // 8, (cams[-1] + 320 + 112) // 8)]
+        for closed, want in (([], [self.word(c) for c in beyond]), (black, [0] * len(beyond))):
+            planes = self.shown(self.wide(lines + closed + self.frame(40), 3000))[2]
+            self.assertTrue(planes)
+            for p in planes: self.assertEqual([p[c] for c in beyond], want)
+
     def test_a_game_with_two_players_is_the_same_game(self):
         """It is another part of the program (5, not 4)."""
         two = ["ram 7a0 1 5"] + self.TWO
@@ -370,6 +382,17 @@ class GoldenAxe3(Axe):
         self.assertEqual(len(planes), 2)
         for p in planes:
             for c in range((cams[-1] - left) // 8, (cams[-1] + 320 + 2 * m - left) // 8): self.assertEqual(p[c % 128], self.word(c), c)
+
+    def test_a_slow_backdrop_has_no_gap_at_its_first_column(self):
+        """A backdrop slower than the street still shows its first column when the camera has left the start of a stage: at 16:9 too, what is left of it is the backdrop turned around."""
+        cams = [self.FROM + 8 * i for i in range(8)]
+        slow = lambda c: -((c - self.FROM) // 2)
+        lines = ["init"] + self.registers() + self.world(cam=cams[0]) + ["margin 39"]
+        for n, c in enumerate(cams): lines += self.table(c) + self.world(cam=c) + ["ram dc9a 2 %x" % (-c & 0xFFFF), "ram dcba 2 %x" % (slow(c) & 0xFFFF), "hscroll %d" % -c, "hscrollb %d" % slow(c)] + self.frame(20 + n)
+        left, _, planes = self.shown(self.wide(lines, 3000))
+        self.assertEqual((left, len(planes)), (39, 2))
+        self.assertTrue(planes[1][0])
+        self.assertEqual([planes[1][c % 128] for c in (-1, -2)], [planes[1][c] ^ 0x800 for c in (0, 1)])
 
     def test_the_last_fight_is_play_in_the_street_of_the_stage_before(self):
         """The last foe comes back once more: states of their own (0x12 to 0x15) after the scene at the castle (0x11), which is a picture of one screen."""

@@ -19,7 +19,7 @@
 |---|---|
 | Golden Axe III (Japan, English) | `bee1df2f62794c14eedbf8bd0a61da5d9944c0a8e01807fdd3cad812e02638c7` |
 
-You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly, traces or screenshots.
+You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly or traces.
 
 ```sh
 segarecomp mod check patches/genesis/golden-axe-3/widescreen
@@ -72,6 +72,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 |---|---|
 | Every place of both routes played from its start by a script at 2:1, 9,000 frames each, and the last one through both last fights to the end of the credits | 13 runs, no stop, no fault |
 | The same with two players at 2:1, 8,000 frames | 5 runs over five places, no stop, no fault |
+| The start of every place at 16:9, 3,600 frames each | 13 runs, no stop, no fault |
 | Pictures of these runs | a sample from every run looked at: no gap, no repeated scenery, no cut fighter seen beside the picture |
 | GO TO STAGE, INFINITE LIVES, INVINCIBLE and MAGIC ALWAYS FULL used in the running game against foes of full strength | the last place was reached, also out of the very last fight, energy, lives and magic stayed full |
 | The patched game against the unpatched one at 4:3 | all 13 places: 26,490 frames, the camera and the state of the game the same in every one. Pictures differ on the title (256 pixels wide: its water also fills the narrow strips beside it) and in play in 11 single frames |

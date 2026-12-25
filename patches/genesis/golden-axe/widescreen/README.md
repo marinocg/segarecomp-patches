@@ -19,7 +19,7 @@
 |---|---|
 | Golden Axe (World, v1.1) | `e9f5340ecf8151253eb6fcda136c4d4d8940e373340ce2eeb2bf24f9f6c1004d` |
 
-You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly, traces or screenshots.
+You must supply the original image yourself. No game data is in this repository: no ROM bytes, maps, graphics, tables, disassembly or traces.
 
 ```sh
 segarecomp mod check patches/genesis/golden-axe/widescreen
@@ -74,6 +74,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 |---|---|
 | Every stage played from its start by a script at 2:1, 12,000 frames each, and the last one to the end of the credits | 8 runs, no stop, no fault |
 | The same with two players at 2:1, 8,000 frames | 4 runs over stages 2, 4, 6 and 8, no stop, no fault |
+| The start of every stage at 16:9, 3,600 frames each | 8 runs, no stop, no fault |
 | Pictures of these runs | a sample from every run looked at: no gap, no repeated scenery, no cut fighter seen beside the picture |
 | GO TO STAGE, INFINITE LIVES, INVINCIBLE and MAGIC ALWAYS FULL used in the running game against foes of full strength | the last stage was reached, energy, lives and magic stayed full |
 | The patched game against the unpatched one at 4:3 | all eight stages: 15,800 frames, the camera and the state of the game the same in every one, and the pictures too, but for the title: it is 256 pixels wide, and the wall also fills the narrow strips beside it |
