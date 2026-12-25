@@ -1,0 +1,29 @@
+# The Wily Wars (Europe): typed edits. Each line: revision, width, site, asserted original value, replacement.
+
+# The region check: the console of any region goes on to the game (the check jumps to its own "all is well" end).
+europe u16 0x00017018 0x0c10 0x606c
+
+# The picture has 224 lines on a 50 Hz console too, as on a 60 Hz one (a 50 Hz console got 240, sixteen of them empty).
+europe u16 0x0000047c 0x813c 0x8134
+
+# The game adds up its first 8 KiB at power on and stops on a red picture when a sum differs: the edits above are inside it.
+europe u16 0x0000036a 0x6606 0x4e71
+
+# The game loads the notes of a song into the sound processor's memory and restarts it. The bus is now given back once between the two, so that the restart is one of the same sound program and not of a new one: a build knows the sound program,
+# not each of the two dozen sets of notes. Was: reset, bus back, seven nops, run. Now: bus back, bus taken, reset, bus back, three nops, run.
+europe bytes 0x0006e318 317c0000010030bc00004e714e714e714e714e714e714e71 30bc000030bc0100317c0000010030bc00004e714e714e71
+
+# Three routines send the step of the video memory address (register 15) to the data port. The console ignores that, the recompiler refuses it and stops; it now goes to the control port, where the other routines send it.
+europe u16 0x0006d0c0 0x38bc 0x36bc
+europe u16 0x0006d25a 0x3abc 0x38bc
+europe u16 0x0006d536 0x38bc 0x36bc
+# The stage beside the picture (src/world.asm): the routine that sets out figures at the picture's edges, the one that sets out a whole picture, the test whether a figure is in the picture, the one whether it is too far away, the two places where a piece's x is stored, the call that draws the first picture of a stage, and the two that draw a line of blocks when the picture goes up or down.
+europe bytes 0x000163d4 48e72020242f 4ef90014a350
+europe bytes 0x00016380 202f00042f00 4ef90014a354
+europe bytes 0x000071fe 3229004648c1 4ef90014a358
+europe bytes 0x000165ee 303900ffa220 4ef90014a35c
+europe bytes 0x00002312 d08232805253 4eb90014a360
+europe bytes 0x0000243c d08332805253 4eb90014a364
+europe bytes 0x000232ac 4eb90000408c 4eb90014a368
+europe bytes 0x000032b4 4eb900003d7e 4eb90014a36c
+europe bytes 0x000033f2 4eb900003d7e 4eb90014a36c

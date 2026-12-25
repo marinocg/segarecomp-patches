@@ -1,0 +1,58 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Mega Man: The Wily Wars",
+  "packages": [
+    {
+      "id": "mega-man-the-wily-wars-widescreen",
+      "version": "0.1.0",
+      "name": "Mega Man: The Wily Wars Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "f168296ddced659b322c3a1ca0bb8a7890fdc3c273f5c35491b181c6618ec9a4",
+      "package_size": 61894,
+      "package_identity": "e4ac169a5d1daea847edf8d51a08c6defc340227c2b6ee26a0ca90efc0475b32",
+      "images": [
+        {
+          "label": "europe",
+          "sha256": "98f36274e4d73feefaba0e812024a6cecda2d864a2cbed7363b9d357f2e6a582"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Enemies wake up to 192 pixels earlier than in the original, at 4:3 too. Otherwise unchanged by default. A pause menu opens over the game's own weapon menu. Options that change gameplay are off until the player chooses them: GO TO, INFINITE LIVES, INVINCIBLE, ENDLESS WEAPONS and REFILL. Only these and the stage chooser on the title write guest memory. Also a status bar position and rumble. The typed edits also answer the game's question for a European console and correct what a build refuses.",
+      "supported_scope": "Widescreen up to 2:1 in all fifty stages of the three games and the Wily Tower, from the game's own rooms, with the view placed inside the rooms that are open to each other; drawn steel walls beside a room that stands alone and beside the menus; the bars and the score at the end and in the middle of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input, not a full play-through by hand.",
+        "Enemies wake up to 192 pixels earlier than in the original game.",
+        "Rooms that stand alone have walls beside the picture, not scenery: the game has none there.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

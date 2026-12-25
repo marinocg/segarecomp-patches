@@ -1,0 +1,13 @@
+{
+  "title": "Mega Man: The Wily Wars",
+  "product_code": "T-12046-00",
+  "region": "Europe",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Not played from start to finish by a person: checked with scripted input.",
+    "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "The original image does not run by itself: use the map together with the widescreen patch.",
+    "For the 2 MiB Europe image only; other releases of the game need their own map."
+  ]
+}

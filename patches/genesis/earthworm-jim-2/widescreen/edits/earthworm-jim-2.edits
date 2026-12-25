@@ -1,0 +1,46 @@
+# Earthworm Jim 2 (USA): the typed edits of the widescreen package. The routines they call are in src/streaming.asm, in unused 0xFF fill at 0x2FEE00.
+# A plane is 32 blocks wide and the game fills 23 of them. It now fills all 32, from four blocks left of the camera on.
+usa bytes 0x00252f70 323900ffa182 4eb9002fee00
+usa bytes 0x00252fa0 3e3900ffa182 4eb9002fee40
+usa bytes 0x002531b8 323900ffa182 4eb9002fee80
+usa bytes 0x002532dc 323900ffa182 4eb9002fee80
+usa bytes 0x00252afe 323900ffa182 4eb9002fee80
+usa bytes 0x002531e6 3e3900ffa182 4eb9002feec0
+usa bytes 0x00253306 3e3900ffa182 4eb9002feec0
+usa bytes 0x00252b28 3e3900ffa182 4eb9002feec0
+usa bytes 0x002533fc 323900ffa18e 4eb9002fef00
+usa bytes 0x0025342c 3e3900ffa18e 4eb9002fef40
+usa bytes 0x00253630 323900ffa18e 4eb9002fef80
+usa bytes 0x0025374a 323900ffa18e 4eb9002fef80
+usa bytes 0x0025365e 3e3900ffa18e 4eb9002fefc0
+usa bytes 0x00253774 3e3900ffa18e 4eb9002fefc0
+usa bytes 0x002565ea 3c3900ffa182 4eb9002ff000
+# The column drawn at the right of the camera: the 28th (it was the 23rd): its place in the plane, its place in the map, and the last camera column that still has one.
+usa u16 0x00253094 0x0058 0x006c
+usa u16 0x002530c0 0x002c 0x0036
+usa u16 0x002530d2 0x0016 0x001b
+usa u16 0x00253516 0x0058 0x006c
+usa u16 0x00253542 0x002c 0x0036
+usa u16 0x00253554 0x0016 0x001b
+# A row is 32 columns long.
+usa u16 0x0025320c 0x0016 0x001f
+usa u16 0x0025332c 0x0016 0x001f
+usa u16 0x0025367e 0x0016 0x001f
+usa u16 0x00253794 0x0016 0x001f
+usa u16 0x00252b52 0x0016 0x001f
+# A level is filled by a walk of 32 columns to the right and back.
+usa u16 0x00252a2c 0x0016 0x001f
+usa u16 0x00252a78 0x0016 0x001f
+# The things that stand in those columns wake with them: the offsets of the left and of the right column (0x1000 + pixels), and the length of a row.
+usa u16 0x00256512 0x0ff0 0x0fb0
+usa u16 0x0025651c 0x1150 0x11a0
+usa u16 0x002565fc 0x0016 0x001f
+# The sprite builder keeps a piece left of screen x 319 (VDP x below 0x1BF). Now left of 384 (0x200): every piece that can reach a view of 2:1. The left bound already is -128.
+usa u16 0x00255cf2 0x01bf 0x0200
+usa u16 0x00255d54 0x01bf 0x0200
+usa u16 0x00255db6 0x01bf 0x0200
+usa u16 0x00255e1e 0x01bf 0x0200
+usa u16 0x00255e7e 0x01bf 0x0200
+usa u16 0x00255ee6 0x01bf 0x0200
+usa u16 0x00255f4e 0x01bf 0x0200
+usa u16 0x00255fbc 0x01bf 0x0200

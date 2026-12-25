@@ -121,6 +121,18 @@
       "state": "internal",
       "note": "New schema 3 / native ABI 2 widescreen package for Castlevania: Bloodlines. Internal until a maintainer selects it for publication."
     },
+    "genesis/comix-zone/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Comix Zone (USA). Internal until a maintainer selects it for publication."
+    },
+    "genesis/earthworm-jim-2/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Earthworm Jim 2 (USA). Internal until a maintainer selects it for publication."
+    },
+    "genesis/mega-man-the-wily-wars/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Mega Man: The Wily Wars (Europe). Internal until a maintainer selects it for publication."
+    },
     "saturn/nights-into-dreams/widescreen-hud": {
       "state": "candidate",
       "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods (product ADR 0403). Installed from its file: the catalog formats up to 3 know no Saturn entry, and a released launcher refuses a whole catalog that holds one."

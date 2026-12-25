@@ -1,0 +1,60 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Comix Zone",
+  "packages": [
+    {
+      "id": "comix-zone-widescreen",
+      "version": "0.1.0",
+      "name": "Comix Zone Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "5917f10ffa3291c808bc7a4c0760a1d7275baba32b752c8875d3a3954a5d0b4f",
+      "package_size": 64224,
+      "package_identity": "f63e2e53b195ea509851a7a72319a6f2f906413b2871c274f2561607aabd179b",
+      "images": [
+        {
+          "label": "rev-a",
+          "sha256": "6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO PAGE, INFINITE LIVES, INVINCIBLE, ENDLESS ITEMS and REFILL. Only these and the page chooser on the title write guest memory. Also a status bar position and rumble. The typed edits also correct the task switch and the sound program's switches, so that the image runs and is heard.",
+      "supported_scope": "Widescreen up to 2:1 on all six pages, from the game's own maps and tiles, with the view placed inside the page; printer's dots past the end of a page, beside the title, the cards and the story; the inventory and the energy at the end of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every panel and page with scripted input, not a full play-through by hand.",
+        "Do not install it together with comix-zone-scheduler-compat: it contains those edits, and the set is refused.",
+        "Two panels have no scenery beside the picture and five have less than usual: the wall of dots stands there.",
+        "During the leap into the next panel some cells of the old one flicker at the left end of the view.",
+        "Enemies appear by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

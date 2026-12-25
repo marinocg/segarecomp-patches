@@ -1,0 +1,207 @@
+# Earthworm Jim 2 (Genesis, USA): widescreen as ONE schema 3 / native ABI 2 package: the levels from the game's own wider planes, the figures at the ends of the view, a drawn curtain where the level ends, a pause menu and a level choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "earthworm-jim-2-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Earthworm Jim 2 Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "2ad42010f092b7f481bd0079a385e8bc3e856eb29d8977803208d2bda81cf755"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/earthworm-jim-2.edits"
+
+[[source]]
+kind = "guest-asm"
+path = "src/streaming.asm"
+cpu = "m68k"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+# 0xFFA1A6: the level. Written only by the level choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 41382
+length = 1
+access = "read-write"
+
+# 0xFFA1EA: the lives. Written only by INFINITE LIVES.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 41450
+length = 1
+access = "read-write"
+
+# 0xFFA20E: Jim: whether he is there, and his picture.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 41486
+length = 24
+access = "read"
+
+# 0xFFA2EA: the first three things on the screen (the title is told by them).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 41706
+length = 228
+access = "read"
+
+# 0xFFFAD9: the weapon.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 64217
+length = 1
+access = "read"
+
+# 0xFFFADE: its ammunition. Written only by ENDLESS AMMO and REFILL.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 64222
+length = 4
+access = "read-write"
+
+# 0xFFFAFC: the energy. Written only by INVINCIBLE and REFILL.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 64252
+length = 4
+access = "read-write"
+
+# 0xFFFBCF: leave the level. Written only by GO TO.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 64463
+length = 1
+access = "read-write"
+
+# 0xFFFC98: leave it at once. Written only by GO TO.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 64664
+length = 1
+access = "read-write"
+
+# 0xFFFEFF: the pause flag.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 65279
+length = 1
+access = "read"
+
+# 0xFFFF30: where the order of the levels is read from. Written only by GO TO and the level choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 65328
+length = 4
+access = "read-write"
+
+[[scene]]
+id = "level-00"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-01"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-02"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-03"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-04"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-05"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-06"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-07"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-08"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-09"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-10"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-11"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-12"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-13"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-14"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-15"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "level-16"
+components = ["scenery", "actors", "hud"]
