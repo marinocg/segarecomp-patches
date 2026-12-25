@@ -116,6 +116,18 @@
     "genesis/castlevania-bloodlines/widescreen": {
       "state": "internal",
       "note": "New schema 3 / native ABI 2 widescreen package for Castlevania: Bloodlines. Internal until a maintainer selects it for publication."
+    },
+    "genesis/comix-zone/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Comix Zone (USA). Internal until a maintainer selects it for publication."
+    },
+    "genesis/earthworm-jim-2/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Earthworm Jim 2 (USA). Internal until a maintainer selects it for publication."
+    },
+    "genesis/mega-man-the-wily-wars/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Mega Man: The Wily Wars (Europe). Internal until a maintainer selects it for publication."
     }
   }
 }

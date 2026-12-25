@@ -1,0 +1,254 @@
+# Comix Zone (Genesis, USA): widescreen as ONE schema 3 / native ABI 2 package: the comic page beside the picture in the game's own plane, the inventory at the end of the view, printer's dots where there is no page, a pause menu and a page choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "comix-zone-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Comix Zone Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "rev-a"
+sha256 = "6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/comix-zone.edits"
+
+[[source]]
+kind = "guest-asm"
+path = "src/page.asm"
+cpu = "m68k"
+
+# The game's own routines that src/page.asm calls or goes back to.
+[[symbol]]
+name = "page_columns"
+revision = "rev-a"
+address = "0x001cbfa2"
+provenance = "verified"
+[[symbol]]
+name = "page_unpacked"
+revision = "rev-a"
+address = "0x001cc136"
+provenance = "verified"
+[[symbol]]
+name = "page_request"
+revision = "rev-a"
+address = "0x001cc956"
+provenance = "verified"
+[[symbol]]
+name = "page_request_row"
+revision = "rev-a"
+address = "0x001cc9ac"
+provenance = "verified"
+[[symbol]]
+name = "page_things"
+revision = "rev-a"
+address = "0x001cc2cc"
+provenance = "verified"
+[[symbol]]
+name = "page_write"
+revision = "rev-a"
+address = "0x001cc890"
+provenance = "verified"
+[[symbol]]
+name = "page_write_row"
+revision = "rev-a"
+address = "0x001cc8fe"
+provenance = "verified"
+[[symbol]]
+name = "figure_draw"
+revision = "rev-a"
+address = "0x001cd308"
+provenance = "verified"
+[[symbol]]
+name = "figure_skip"
+revision = "rev-a"
+address = "0x001cd2b4"
+provenance = "verified"
+[[symbol]]
+name = "seen_yes"
+revision = "rev-a"
+address = "0x001cd3de"
+provenance = "verified"
+[[symbol]]
+name = "seen_no"
+revision = "rev-a"
+address = "0x001cd3c2"
+provenance = "verified"
+[[symbol]]
+name = "task_exit"
+revision = "rev-a"
+address = "0x00002258"
+provenance = "verified"
+[[symbol]]
+name = "thing_new"
+revision = "rev-a"
+address = "0x0000358c"
+provenance = "verified"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+# 0xFF0042: the columns the guest routine keeps beside the picture.
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 66
+length = 4
+access = "read"
+
+# 0xFF004C: the columns still to draw.
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 76
+length = 2
+access = "read"
+
+# 0xFF0094: what the item routine is asked for. Written only by ENDLESS ITEMS and REFILL.
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 148
+length = 2
+access = "read-write"
+
+# 0xFF8066: colours (the title is told by them).
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 32870
+length = 16
+access = "read"
+
+# 0xFF82EA: the size of the page.
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 33514
+length = 4
+access = "read"
+
+# 0xFFBF04: the energy. Written only by INVINCIBLE and REFILL.
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 48900
+length = 2
+access = "read-write"
+
+# 0xFFBF06: the tries left. Written only by INFINITE LIVES and GO TO.
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 48902
+length = 1
+access = "read-write"
+
+# 0xFFBF1C: the status bar is there.
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 48924
+length = 1
+access = "read"
+
+# 0xFFBF1E: the page. Written only by GO TO.
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 48926
+length = 2
+access = "read-write"
+
+# 0xFFBF24: the panel.
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 48932
+length = 2
+access = "read"
+
+# 0xFFBFCF: the panel and the page a game starts with. Written only by the page choice on the title.
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 49103
+length = 2
+access = "read-write"
+
+# 0xFFBFD6: the pause flag.
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 49110
+length = 1
+access = "read"
+
+# 0xFFBFD7: how a page is left. Written only by GO TO.
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 49111
+length = 1
+access = "read-write"
+
+# 0xFFC008: the camera.
+[[memory]]
+revision = "rev-a"
+space = "m68k.work_ram"
+offset = 49160
+length = 2
+access = "read"
+
+[[scene]]
+id = "page-1"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "page-2"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "page-3"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "page-4"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "page-5"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "page-6"
+components = ["scenery", "actors", "hud"]

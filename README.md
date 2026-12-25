@@ -34,6 +34,9 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Castle of Illusion starring Mickey Mouse**](maps/genesis/castle-of-illusion/README.md) (Genesis) | USA, Europe | experimental |
 | [**Castlevania: Bloodlines**](maps/genesis/castlevania-bloodlines/README.md) (Genesis) | USA | experimental |
 | [**Beyond Oasis**](maps/genesis/beyond-oasis/README.md) (Genesis) | USA | experimental |
+| [**Comix Zone**](maps/genesis/comix-zone/README.md) (Genesis) | USA | experimental |
+| [**Earthworm Jim 2**](maps/genesis/earthworm-jim-2/README.md) (Genesis) | USA | experimental |
+| [**Mega Man: The Wily Wars**](maps/genesis/mega-man-the-wily-wars/README.md) (Genesis) | Europe | experimental |
 | [**Magical Night Dreams: Cotton 2**](maps/saturn/cotton-2/README.md) (Saturn) | Japan, T-9904G | experimental |
 
 ## Generic widescreen versus game-specific patches

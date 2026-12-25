@@ -1,0 +1,226 @@
+# Mega Man: The Wily Wars (Mega Drive, Europe): widescreen as ONE schema 3 / native ABI 2 package: the rooms beside the picture in the game's own plane, the bars and the score at their places in the view, steel walls beside a room that stands alone, a pause menu and a stage choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "mega-man-the-wily-wars-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Mega Man: The Wily Wars Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "europe"
+sha256 = "98f36274e4d73feefaba0e812024a6cecda2d864a2cbed7363b9d357f2e6a582"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/the-wily-wars.edits"
+
+[[source]]
+kind = "guest-asm"
+path = "src/world.asm"
+cpu = "m68k"
+
+# The game's own routines that src/world.asm calls or goes back to.
+[[symbol]]
+name = "draw_picture"
+revision = "europe"
+address = "0x0000408c"
+provenance = "verified"
+[[symbol]]
+name = "draw_row"
+revision = "europe"
+address = "0x00003d7e"
+provenance = "verified"
+[[symbol]]
+name = "room_of"
+revision = "europe"
+address = "0x000037b8"
+provenance = "verified"
+[[symbol]]
+name = "draw_column"
+revision = "europe"
+address = "0x00003eb2"
+provenance = "verified"
+[[symbol]]
+name = "set_out_range"
+revision = "europe"
+address = "0x000161aa"
+provenance = "verified"
+[[symbol]]
+name = "seen_is"
+revision = "europe"
+address = "0x00007238"
+provenance = "verified"
+[[symbol]]
+name = "seen_is_not"
+revision = "europe"
+address = "0x0000723c"
+provenance = "verified"
+[[symbol]]
+name = "far_is"
+revision = "europe"
+address = "0x00016616"
+provenance = "verified"
+[[symbol]]
+name = "far_is_not"
+revision = "europe"
+address = "0x00016620"
+provenance = "verified"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+# 0xFFA15A: what the game is doing. Written only by GO TO and the stage choice on the title.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 41306
+length = 4
+access = "read-write"
+
+# 0xFFA1DA: the camera. Written only by GO TO and the stage choice.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 41434
+length = 4
+access = "read-write"
+
+# 0xFFA220: the place of the camera.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 41504
+length = 2
+access = "read"
+
+# 0xFFA2DA: the backdrop. Written only by GO TO and the stage choice.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 41690
+length = 4
+access = "read-write"
+
+# 0xFFA3FE: the energy. Written only by INVINCIBLE and REFILL.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 41982
+length = 1
+access = "read-write"
+
+# 0xFFACBA: what has been taken in the stage. Written only by GO TO and the stage choice.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 44218
+length = 32
+access = "read-write"
+
+# 0xFFCA42: the weapon menu.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 51778
+length = 4
+access = "read"
+
+# 0xFFCA76: the game, the stage and where it starts. Written only by GO TO and the stage choice.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 51830
+length = 6
+access = "read-write"
+
+# 0xFFCB38: the lives. Written only by INFINITE LIVES and the stage choice.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 52024
+length = 2
+access = "read-write"
+
+# 0xFFCB40: the energy of the weapons. Written only by ENDLESS WEAPONS, REFILL and the stage choice.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 52032
+length = 120
+access = "read-write"
+
+# 0xFFCBBE: the eight weapons and three tools taken into the Wily Tower. Written only by GO TO and the stage choice, when none were chosen.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 52158
+length = 22
+access = "read-write"
+
+# 0xFFCC48: cleared by every start of a stage. Written only by GO TO and the stage choice.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 52296
+length = 2
+access = "read-write"
+
+# 0xFFDD14: cleared by every start of a stage. Written only by GO TO and the stage choice.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 56596
+length = 2
+access = "read-write"
+
+# 0xFFF800: what the guest routines drew beside the picture.
+[[memory]]
+revision = "europe"
+space = "m68k.work_ram"
+offset = 63488
+length = 12
+access = "read"
+
+[[scene]]
+id = "game-1"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "game-2"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "game-3"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "game-4"
+components = ["scenery", "actors", "hud"]

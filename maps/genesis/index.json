@@ -35,12 +35,36 @@
       "path": "maps/genesis/castlevania-bloodlines/usa.map.json"
     },
     {
+      "game": "comix-zone",
+      "title": "Comix Zone",
+      "cartridge_sha256": "6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0",
+      "map_sha256": "92711ad5e1efc86a33e9dd5942ce73bd043b84add454fa52996a4beef1f8b1ff",
+      "size": 23173,
+      "path": "maps/genesis/comix-zone/usa.map.json"
+    },
+    {
       "game": "dynamite-headdy",
       "title": "Dynamite Headdy",
       "cartridge_sha256": "697af64f489935f9d2ca5f1b89b2467c042a0113edfbe913e354f4765ce221e0",
       "map_sha256": "81a0016ce6f9ed2a3fbe78f942f0c77196527483400d8c2ebca4a4f16da36571",
       "size": 71784,
       "path": "maps/genesis/dynamite-headdy/usa-europe.map.json"
+    },
+    {
+      "game": "earthworm-jim-2",
+      "title": "Earthworm Jim 2",
+      "cartridge_sha256": "2ad42010f092b7f481bd0079a385e8bc3e856eb29d8977803208d2bda81cf755",
+      "map_sha256": "779b4b6c9de2ba4df8cdc0fff6e1da0393a285c43e842b48dad3f03f10411459",
+      "size": 12131,
+      "path": "maps/genesis/earthworm-jim-2/usa.map.json"
+    },
+    {
+      "game": "mega-man-the-wily-wars",
+      "title": "Mega Man: The Wily Wars",
+      "cartridge_sha256": "98f36274e4d73feefaba0e812024a6cecda2d864a2cbed7363b9d357f2e6a582",
+      "map_sha256": "0e77584e515eae912e5f4cf5b2dcaaf7d8f27bae2f9619ef875ffe6681e108bb",
+      "size": 34773,
+      "path": "maps/genesis/mega-man-the-wily-wars/europe.map.json"
     },
     {
       "game": "sonic-1",

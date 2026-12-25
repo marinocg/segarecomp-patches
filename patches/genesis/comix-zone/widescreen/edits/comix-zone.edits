@@ -1,0 +1,45 @@
+# Comix Zone (USA): typed edits. Each line: revision, width, site, asserted original value, replacement.
+
+# The task resume and the task frame (the same as the package comix-zone-scheduler-compat): without them the image stops at frame 7. The routine is in src/page.asm.
+rev-a u32 0x0000218c 0x00002258 0x001fff0a
+rev-a u32 0x00002192 0x00002214 0x001fff00
+rev-a u32 0x000021e2 0x00002258 0x001fff0a
+rev-a u32 0x000021e8 0x00002214 0x001fff00
+rev-a u32 0x00002254 0x4e754afc 0x225f4ed1
+
+# The page beside the picture: the routine that keeps the picture's cells goes on with the columns beside it (page in src/page.asm).
+rev-a bytes 0x001cc128 4bf900c00000 4ef9001fd160
+
+# Figures beside the picture: drawn, unpacked and placed (figure, seen, piece in src/page.asm).
+rev-a bytes 0x001cd2d0 0803000b671a 4ef9001fda00
+rev-a bytes 0x001cd3a4 0803000b671c 4ef9001fda80
+rev-a bytes 0x001cd372 d044024001ff66027001 4eb9001fdb004e714e71
+
+# The sound driver (GEMS) switches its sample pump by writing over its own instructions, and a build isolates a sound program that does so: the game was silent. The same switches are now jumps, and only where they lead is written over.
+# Addresses in the comments are those of the sound processor; its program begins at 0x37e2 of the image.
+# 03B0: the pump: its switch (off: the rts at 03B6), the pump, the packed samples' switch, the rest of it, the half rate's switch, and the two halves of the half rate.
+rev-a bytes 0x00003b92 18263627cb46cab4032c702d1a1826001c362a23772d08d9c9083aac0332b0033aad0332b10308c9083ed932b0033e0832b10308c936 c3b603000000c9d9083627cb46cabb032c702d1ac3c7031c362a23772d08d9c3b603083eda32b10308c9083eb732b10308c900000036
+# 047C: the refill's switch and the look whether half of the samples are used up.
+rev-a bytes 0x00003c5e c9f53a7504d9abd9e6802006 18b6f53a7504d9abd9073806
+# 0543: all off at the end of a sample.
+rev-a bytes 0x00003d26 c932b003 b632b103
+rev-a bytes 0x00003d2a 327c 327d
+# 0D63: all off when the channel is taken.
+rev-a bytes 0x00004546 c932b003 b632b103
+rev-a bytes 0x0000454a 327c 327d
+# 0A15: off at power on.
+rev-a bytes 0x000041f8 c932 b632
+rev-a bytes 0x000041fa b003 b103
+# 12E7: off while a sample is looked up.
+rev-a bytes 0x00004aca c932 b632
+rev-a bytes 0x00004acc b003 b103
+# 13BD: the refill on.
+rev-a bytes 0x00004ba0 7c04 7d04
+# 13D3: the pump on.
+rev-a bytes 0x00004bb6 d932b0033e0832b1033a b732b10300000000003a
+# 13E4: half rate or full rate.
+rev-a bytes 0x00004bc6 3e0030023ec9 3ed230023eb6
+rev-a bytes 0x00004bcc 32c8 32d0
+# 13F2: plain or packed samples.
+rev-a bytes 0x00004bd4 21000028112aae03 21c703281121e503
+rev-a bytes 0x00004bea 22bd 22c5
