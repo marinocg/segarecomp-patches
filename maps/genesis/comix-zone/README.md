@@ -6,15 +6,15 @@ An **experimental** [recompilation map](../../../docs/genesis-recompilation-maps
 |---|---|
 | Cartridge | Genesis / Mega Drive, USA, product MK-1569-00, 2 MiB |
 | Cartridge SHA-256 | `6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0` |
-| Map | [`usa.map.json`](usa.map.json): 2,081 code starts |
+| Map | [`usa.map.json`](usa.map.json): 1,804 code starts |
 
 It is independent of the [widescreen patch](../../../patches/genesis/comix-zone/widescreen/README.md), but the original image does not run in segarecomp by itself: use both together.
 
 ## How it was made and checked
 
 * The code starts were found by analysis of the image: the tables, pointers and registers the game jumps through, also those in code that only play reaches.
-* Recorded play adds the addresses the running game jumps to: all 84 panels, all six pages, the title and the story, with 22,756 different addresses.
-* With the finished map and the patch, every page is played again by a script.
+* Recorded play adds the addresses the running game jumps to: every one of the 84 panels, and 12 runs of random play over all six pages at two widths, with 21,871 different addresses.
+* With the finished map and the patch, every page was then played by a script twice more, with other random input: 12 runs of 11,000 frames. None stopped.
 
 ## Limits
 

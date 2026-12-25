@@ -13,8 +13,8 @@ It is independent of the [widescreen patch](../../../patches/genesis/earthworm-j
 ## How it was made and checked
 
 * The code starts were found by analysis of the image: the tables, pointers and registers the game jumps through, also those in code that only play reaches.
-* Recorded play adds the addresses the running game jumps to: all levels, with 17,781 different addresses.
-* With the finished map and the patch, every level is played again by a script.
+* Recorded play adds the addresses the running game jumps to: every level from its start, and 34 runs of random play over all seventeen levels at two widths, with 17,676 different addresses.
+* With the finished map and the patch, every level was then played by a script twice more, with other random input: 34 runs of 7,000 and 8,000 frames. None stopped.
 
 ## Limits
 

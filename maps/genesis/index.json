@@ -38,8 +38,8 @@
       "game": "comix-zone",
       "title": "Comix Zone",
       "cartridge_sha256": "6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0",
-      "map_sha256": "92711ad5e1efc86a33e9dd5942ce73bd043b84add454fa52996a4beef1f8b1ff",
-      "size": 23173,
+      "map_sha256": "1b9269a311b0685e92a6ca55c0bb800ed0b2d27303dc6f070483c58d0dc2926b",
+      "size": 20138,
       "path": "maps/genesis/comix-zone/usa.map.json"
     },
     {
@@ -62,8 +62,8 @@
       "game": "mega-man-the-wily-wars",
       "title": "Mega Man: The Wily Wars",
       "cartridge_sha256": "98f36274e4d73feefaba0e812024a6cecda2d864a2cbed7363b9d357f2e6a582",
-      "map_sha256": "0e77584e515eae912e5f4cf5b2dcaaf7d8f27bae2f9619ef875ffe6681e108bb",
-      "size": 34773,
+      "map_sha256": "b3ee193f2925cf62d6f0a8bdf57763537054f899c0ae5b1eaf6027363cc9bee2",
+      "size": 31704,
       "path": "maps/genesis/mega-man-the-wily-wars/europe.map.json"
     },
     {

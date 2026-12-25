@@ -72,10 +72,13 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 | Check | Result |
 |---|---|
-| Every panel entered at 2:1 and looked at | 84 panels, no stop, no fault |
+| Every panel of every page entered at 2:1 and looked at | 84 panels: no stop, no fault. Two have no scenery beside the picture, five have less than usual |
+| Every page played by a script with random input, 11,000 frames, on the final build | 6 runs at 2:1 and 6 at 16:9: no stop, no fault |
+| The sound program with the edits against the game's own, in an independent Z80 emulator: the same commands, every write to the two sound chips compared | 128 sequences, 40,000 passes of the pump each: the same writes in the same order |
+| Every option of the menu, the page chooser, 16:9 and the original aspect | used in the running game |
 | The provider's own tests, in [`tests/`](../../../../tests) | the options, the menu, the chooser, the walls, the status bar, the rumble and the edges of the view |
 
-**This is not a natural-play claim**: the player had full energy, and nobody played the game from start to end by hand. Not tested: a physical display, a gamepad or its rumble motor, Windows and macOS.
+**This is not a natural-play claim**: the player had full energy and a page was entered directly, and nobody played the game from start to end by hand. Not tested: a physical display, a gamepad or its rumble motor, Windows and macOS.
 
 ## Limitations
 

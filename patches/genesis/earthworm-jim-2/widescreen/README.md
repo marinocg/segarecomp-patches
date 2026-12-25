@@ -72,10 +72,13 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 | Check | Result |
 |---|---|
-| Every level played by a script | no stop |
+| Every level played by a script with random input at 2:1, 8,000 frames, twice | 34 runs, no stop, no fault |
+| The same at 16:9, 6,000 and 7,000 frames | 34 runs, no stop, no fault |
+| Pictures of these runs | a sample from every level looked at: no gap and no repeated scenery seen beside the picture |
+| Every option of the menu and the level chooser | used in the running game |
 | The provider's own tests, in [`tests/`](../../../../tests) | the options, the menu, the chooser, the walls, the status bar, the rumble and the edges of the view |
 
-**This is not a natural-play claim**: the player had full energy, and nobody played the game from start to end by hand. Not tested: a physical display, a gamepad or its rumble motor, Windows and macOS.
+**This is not a natural-play claim**: Jim had full energy and a level was entered directly, and nobody played the game from start to end by hand. Not tested: a physical display, a gamepad or its rumble motor, Windows and macOS.
 
 ## Limitations
 

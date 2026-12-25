@@ -70,10 +70,13 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 | Check | Result |
 |---|---|
-| Every stage played by a script | no stop |
+| Every stage played by a script with random input and every weapon, on the final build | 50 runs at 2:1 (7,000 frames) and 50 at 16:9 (6,000 frames): no stop, no fault |
+| Every stage entered at 2:1 and looked at | 50 stages: no gap seen beside the picture |
+| The seven stages of the Wily Tower from the chooser, with the weapon menu | the menu opened in all seven; weapons and tools chosen and used in two |
+| Every option of the menu, 16:9 and the original aspect | used in the running game |
 | The provider's own tests, in [`tests/`](../../../../tests) | the options, the menu, the chooser, the walls, the status bar, the rumble and the edges of the view |
 
-**This is not a natural-play claim**: the player had full energy, and nobody played the game from start to end by hand. Not tested: a physical display, a gamepad or its rumble motor, Windows and macOS.
+**This is not a natural-play claim**: the player had full energy and a stage was entered directly, and nobody played the game from start to end by hand. Not tested: a physical display, a gamepad or its rumble motor, Windows and macOS.
 
 ## Limitations
 
