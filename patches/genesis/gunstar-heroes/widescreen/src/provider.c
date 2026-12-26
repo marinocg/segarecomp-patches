@@ -146,7 +146,7 @@ static void game_events(const SegaModHost *h, uint32_t quiet) {
 #define NO_END 0x3FFFFFFF
 /* Where a part of a stage begins and ends in world pixels, when the map holds nothing behind it. */
 typedef struct End { uint8_t stage, from, to; int32_t left, right; } End;
-static const End k_ends[] = {{0U, 0U, 0xFFU, 0, 8192}, {12U, 0U, 0x17U, 0, NO_END}, {16U, 0U, 0xFFU, 0, NO_END}, {20U, 0x34U, 0x3BU, -NO_END, 2088}, {20U, 0x3CU, 0xFFU, 3072, 3488}, {24U, 0U, 0x13U, 512, NO_END}, {24U, 0x24U, 0x43U, 4832, 5552}};
+static const End k_ends[] = {{0U, 0U, 0xFFU, 0, 8192}, {12U, 0U, 0x17U, 0, NO_END}, {16U, 0U, 0xFFU, 0, NO_END}, {20U, 0x34U, 0x3BU, 512, 2088}, {20U, 0x3CU, 0xFFU, 3072, 3488}, {24U, 0U, 0x13U, 512, NO_END}, {24U, 0x24U, 0x43U, 4832, 5552}};
 /* Backdrops that end beside the picture: the first cell column and the one after the last; beyond them stands the mirror image. */
 typedef struct Mirror { uint8_t stage, from, to; int32_t first, end; } Mirror;
 static const Mirror k_mirrors[] = {{16U, 0U, 0xFFU, 0, 40}, {20U, 0x3CU, 0xFFU, 384, 436}, {24U, 0U, 0x43U, 60, 108}, {24U, 0x44U, 0xFFU, 256, 296}};

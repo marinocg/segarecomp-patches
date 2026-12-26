@@ -1,0 +1,255 @@
+# Sonic 3D Blast Director's Cut (Genesis): widescreen as ONE schema 3 / native ABI 2 package: the level drawn on beside the picture from its own map, blocks and tiles, the counters in the corners, a drawn garden beside the menus, a pause menu and a stage choice.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "sonic-3d-blast-directors-cut-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Sonic 3D Blast Director's Cut Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "860b8615a2c09e565efa91716c130289dc13cc801c7aff278d581791c8005fa1"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/mailbox.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "raster_none"
+revision = "usa"
+address = "0x5ef6"
+provenance = "verified"
+
+[[symbol]]
+name = "raster_words_own"
+revision = "usa"
+address = "0x5e96"
+provenance = "verified"
+
+[[symbol]]
+name = "raster_colour_own"
+revision = "usa"
+address = "0x5ed8"
+provenance = "verified"
+
+[[symbol]]
+name = "interrupt_end"
+revision = "usa"
+address = "0x5e94"
+provenance = "verified"
+
+[[symbol]]
+name = "play_interrupt_next"
+revision = "usa"
+address = "0x60b0"
+provenance = "verified"
+
+[[symbol]]
+name = "object_seen"
+revision = "usa"
+address = "0x1d5a8"
+provenance = "verified"
+
+[[symbol]]
+name = "object_unseen"
+revision = "usa"
+address = "0x1d60e"
+provenance = "verified"
+
+[[symbol]]
+name = "effect_seen"
+revision = "usa"
+address = "0x1b18a"
+provenance = "verified"
+
+[[symbol]]
+name = "effect_unseen"
+revision = "usa"
+address = "0x1b2b0"
+provenance = "verified"
+
+[[symbol]]
+name = "spark_seen"
+revision = "usa"
+address = "0x1b064"
+provenance = "verified"
+
+[[symbol]]
+name = "spark_unseen"
+revision = "usa"
+address = "0x1b08a"
+provenance = "verified"
+
+[[symbol]]
+name = "loose_seen"
+revision = "usa"
+address = "0xe446"
+provenance = "verified"
+
+# 0xFF0404: the vertical interrupt's routine, which tells play from the other screens.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1028
+length = 2
+access = "read"
+
+# 0xFF0412: the level editor plays.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1042
+length = 2
+access = "read"
+
+# 0xFF0440: a demonstration.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1088
+length = 2
+access = "read"
+
+# 0xFF06B2: the level, the stage, the lives and the way to a special stage; written by GO TO and INFINITE LIVES.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1714
+length = 14
+access = "read-write"
+
+# 0xFF06E6: what the game remembers of a stage across a lost life; cleared by GO TO.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1766
+length = 22
+access = "read-write"
+
+# 0xFF0A9E: the rings and the clock; written by TAKE 50 RINGS and ENDLESS TIME.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 2718
+length = 8
+access = "read-write"
+
+# 0xFF0B2C: the shield, felt as rumble.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 2860
+length = 2
+access = "read"
+
+# 0xFF0BB0: the game's own pause.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 2992
+length = 2
+access = "read"
+
+# 0xFF0C46: the cursor and the clock of the main menu.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 3142
+length = 6
+access = "read"
+
+# 0xFFC372: Sonic's vertical speed, felt as rumble.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 50034
+length = 2
+access = "read"
+
+# 0xFFC39A: Sonic is gone; written by GO TO.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 50074
+length = 2
+access = "read-write"
+
+# 0xFFC3D4: the time left of the invincibility; written by INVINCIBLE.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 50132
+length = 2
+access = "read-write"
+
+# 0xFFF180: not used by the game: a key and the address that the mailbox is asked for (see src/mailbox.asm).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 61824
+length = 8
+access = "read-write"
+
+# 0xFFF7F0: not used by the game: the stage that a new game starts with (see src/mailbox.asm).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 63472
+length = 2
+access = "read-write"
+
+# 0xFFF7FC: the first sprite of the main menu.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 63484
+length = 2
+access = "read"
+
+[[scene]]
+id = "level"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]
