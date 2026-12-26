@@ -1,0 +1,151 @@
+# Sonic the Hedgehog Spinball (Genesis, USA): widescreen as ONE schema 3 / native ABI 2 package: the table's own columns beside the picture, the scoreboard across the view, a drawn backglass where there is no table, a pause menu and a table choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "sonic-spinball-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Sonic Spinball Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "d64c3c6c8439e5e5fb899122025321bb3f33c7d343facfc21b93f0c62ca2dc16"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/streaming.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "wake_objects"
+revision = "usa"
+address = "0xd640c"
+provenance = "verified"
+
+[[symbol]]
+name = "clear_sprites"
+revision = "usa"
+address = "0xd86ca"
+provenance = "verified"
+
+[[symbol]]
+name = "clear_objects"
+revision = "usa"
+address = "0xd56c8"
+provenance = "verified"
+
+[[symbol]]
+name = "enter_table"
+revision = "usa"
+address = "0xd3fac"
+provenance = "verified"
+
+# 0xFF0006: the demonstration runs.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 6
+length = 2
+access = "read"
+
+# 0xFF3CB4: the mode of the game.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 15540
+length = 4
+access = "read"
+
+# 0xFF5736: the player whose turn it is.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 22326
+length = 2
+access = "read"
+
+# 0xFF5758: the two players: score, speed, balls and emeralds. The balls are written only by INFINITE BALLS and ONE MORE BALL.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 22360
+length = 152
+access = "read-write"
+
+# 0xFF5968: a piece of the buffer of unpacked art, which tells the title from the game's other screens.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 22888
+length = 4
+access = "read"
+
+# 0xFF75B0: the table.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 30128
+length = 2
+access = "read"
+
+# 0xFF7838: the game's own pause.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 30776
+length = 2
+access = "read"
+
+# 0xFFF900: not used by the game: the table that GO TO asks for, and the table of a new game (see src/streaming.asm).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 63744
+length = 4
+access = "read-write"
+
+[[scene]]
+id = "table"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]

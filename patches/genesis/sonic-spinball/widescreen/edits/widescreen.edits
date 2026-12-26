@@ -1,0 +1,33 @@
+# Sonic Spinball (Genesis, USA): typed edits of the widescreen package. The hooks are those of src/streaming.asm.
+# The streaming step of the two planes: JSR hook_old and JSR hook_new give the first column of the whole plane in place of the picture's own.
+usa bytes 0x000d4f6c 3d44fffe48c4e684 4eb9000ffad04e71
+usa bytes 0x000d4fb4 3a1448c5e685 4eb9000ffae0
+usa bytes 0x000d5068 3a1448c5e685 4eb9000ffae0
+# The column that enters on the right is the 64th, not the 41st; a row that enters is 64 cells long.
+usa bytes 0x000d4ff4 06430028 0643003f
+usa bytes 0x000d8da2 7a28 7a3f
+# A sprite is made up to 64 pixels right of the picture, and up to 126 pixels left of it (JSR hook_left).
+usa bytes 0x000d7ff6 0c6e013ffff6 0c6e017ffff6
+usa bytes 0x000d8008 48c1d281d081 4eb9000ffb00
+# An object is visible in the wide view: JSR hook_seen.
+usa bytes 0x000d660e 92400c4101406c1ed240d2406d18 4eb9000ffb106c1e4e714e714e71
+usa bytes 0x000d6690 92400c4101406c0ed240d2406d08 4eb9000ffb106c0e4e714e714e71
+# The sectors of the table whose objects are awake: 3 x 2 instead of the picture's 4 corners (JSR hook_awake for the left end, JMP hook_sectors for the list; the frame holds 6 entries instead of 4).
+usa bytes 0x000d61ea 4e56ffec 4e56ffe4
+usa bytes 0x000d6220 383900ff5754 4eb9000ffb40
+usa bytes 0x000d6230 0645013f 0645019f
+usa bytes 0x000d624c 300448c0223c00000168 4ef9000ffb504e714e71
+usa bytes 0x000d6412 41f600ec 41f600e4
+usa bytes 0x000d641e 3c3600f4 3c3600f0
+usa bytes 0x000d654e 0c430004 0c430006
+usa bytes 0x000d6556 4cee3cfcffc4 4cee3cfcffbc
+# Rings, targets and effects are kept 78 pixels further on each side.
+usa bytes 0x000d5786 0640ffce 0640ff80
+usa bytes 0x000d5796 06400172 064001c0
+usa bytes 0x000e2094 0640ffd8 0640ff8a
+usa bytes 0x000e20a2 0640015c 064001aa
+usa bytes 0x000ede34 0640ffe4 0640ff96
+usa bytes 0x000ede42 0640015c 064001aa
+# GO TO of the pause menu (JSR hook_go) and the table chosen on the title (JSR hook_start).
+usa bytes 0x000d52e0 301202408000 4eb9000ffc80
+usa bytes 0x000d43a6 42434a3900fff8f8 4eb9000ffd004e71

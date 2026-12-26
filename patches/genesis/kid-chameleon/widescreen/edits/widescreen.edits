@@ -1,0 +1,32 @@
+# Kid Chameleon (Genesis, Japan/USA/Europe): typed edits of the widescreen package. The hooks are those of src/streaming.asm.
+# The step that keeps the level's plane current becomes JMP hook_stream: the whole plane instead of the 41 columns of the picture.
+r bytes 0x00030194 3e38f81ce64f 4ef90001158e
+# The three loops that change blocks (the queue of changed blocks, the vanishing and the bursting blocks) take the blocks that the plane holds as visible: JSR hook_seen.
+r bytes 0x000015f8 3838f81ce84c3c0406460014 4eb9000117c04e714e714e71
+r bytes 0x0000ec3a 3838f81ce84c3c0406460014 4eb9000117c04e714e714e71
+r bytes 0x0000f25c 3838f81ce84c3c0406460014 4eb9000117c04e714e714e71
+# The same for the fire that runs along a row of blocks (its loop keeps the last block in the upper half): JSR hook_seen_swapped.
+r bytes 0x0000f73a 3838f81ce84c48463c04064600144846 4eb9000117f04e714e714e714e714e71
+# A bullet lives 64 pixels further on each side: JSR hook_bullets.
+r bytes 0x0000ede2 3838f81c3c04514406460140 4eb9000118004e714e714e71
+# The four pieces of a broken block are shown 64 pixels further on each side: JSR hook_debris moves the origin by 64 pixels, the four limits move with it.
+r bytes 0x00002a6e 3238f8203438f81c363c0080 4eb9000118204e714e714e71
+r bytes 0x00002a9a 0c46ff9c 0c46ffdc
+r bytes 0x00002aa2 0c4600e0 0c460120
+r bytes 0x00002ab6 0c450140 0c4501c0
+r bytes 0x00002b86 0c4501ef 0c45022f
+# A platform is shown up to 64 pixels beside the picture: its left limit, and JSR hook_platform for its right end.
+r bytes 0x0000245e 0c470140 0c470180
+r bytes 0x00002464 3c07302a001adc40 4eb9000118404e71
+# A sprite is made while its object stands up to 128 pixels left of the picture and 128 pixels right of it (before: 64 and 32).
+r bytes 0x00001208 0c460160 0c4601c0
+r bytes 0x00001210 0c46ffc0 0c46ff80
+# The spiked wall is drawn from 64 pixels before the picture on.
+r bytes 0x00005e4a 0c430030 0c430070
+# The lava geysers rise up to 64 pixels beside the picture.
+r bytes 0x000147da 04470020 04470060
+r bytes 0x000147e4 06470180 06470200
+r bytes 0x00014880 04470020 04470060
+r bytes 0x0001488a 06470180 06470200
+r bytes 0x00014a0e 04470010 04470050
+r bytes 0x00014a18 06470160 064701e0
