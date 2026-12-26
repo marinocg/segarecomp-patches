@@ -11,7 +11,7 @@ license = "MIT"
 platform = "genesis"
 
 [[target.revision]]
-label = "r"
+label = "world"
 sha256 = "bc08b0188fb715ae469806843a8418d4937d2098b66d04227668865b3d4d5baa"
 
 [[source]]
@@ -39,7 +39,7 @@ native = 2
 minor = 7
 
 [capabilities]
-required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.read.m68k.rom", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.rom", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
 optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
 
 [state]
@@ -56,19 +56,19 @@ dither_blending = "checkerboard"
 
 [[symbol]]
 name = "write_column"
-revision = "r"
+revision = "world"
 address = "0x302f6"
 provenance = "verified"
 
 [[symbol]]
 name = "write_row"
-revision = "r"
+revision = "world"
 address = "0x3034a"
 provenance = "verified"
 
 # the cartridge's table of the backdrop's pieces: a word for each, read while a frame is drawn.
 [[memory]]
-revision = "r"
+revision = "world"
 space = "m68k.rom"
 offset = 199096
 length = 512
@@ -76,7 +76,7 @@ access = "read"
 
 # 0xFFFA6C: the Kid is changing into a helmet (0xFFFA6D).
 [[memory]]
-revision = "r"
+revision = "world"
 space = "m68k.work_ram"
 offset = 64108
 length = 2
@@ -84,7 +84,7 @@ access = "read"
 
 # 0xFFFAD0: the pause flag and the cursor of the game's own pause. The cursor is written only by GO TO.
 [[memory]]
-revision = "r"
+revision = "world"
 space = "m68k.work_ram"
 offset = 64208
 length = 2
@@ -92,7 +92,7 @@ access = "read-write"
 
 # 0xFFFBCA: the mode of the game. Written only by GO TO.
 [[memory]]
-revision = "r"
+revision = "world"
 space = "m68k.work_ram"
 offset = 64458
 length = 2
@@ -100,7 +100,7 @@ access = "read-write"
 
 # 0xFFFBCE: a helmet to put on, and which one. Written only by HELMET.
 [[memory]]
-revision = "r"
+revision = "world"
 space = "m68k.work_ram"
 offset = 64462
 length = 4
@@ -108,7 +108,7 @@ access = "read-write"
 
 # 0xFFFC1C: the frames of a second of the clock. Written only by ENDLESS TIME.
 [[memory]]
-revision = "r"
+revision = "world"
 space = "m68k.work_ram"
 offset = 64540
 length = 2
@@ -116,7 +116,7 @@ access = "read-write"
 
 # 0xFFFC3E: the lives, the hit points, the diamonds and the level. Written only by INFINITE LIVES, INVINCIBLE, REFILL HIT POINTS and GO TO.
 [[memory]]
-revision = "r"
+revision = "world"
 space = "m68k.work_ram"
 offset = 64574
 length = 8
@@ -124,7 +124,7 @@ access = "read-write"
 
 # 0xFFFC46: the helmet, the continues and the extra hit points.
 [[memory]]
-revision = "r"
+revision = "world"
 space = "m68k.work_ram"
 offset = 64582
 length = 6
@@ -132,7 +132,7 @@ access = "read"
 
 # 0xFFFC5A: the level of player 1 for a new game. Written only after a choice on the title.
 [[memory]]
-revision = "r"
+revision = "world"
 space = "m68k.work_ram"
 offset = 64602
 length = 2
@@ -140,7 +140,7 @@ access = "read-write"
 
 # 0xFFFC70: the same for player 2.
 [[memory]]
-revision = "r"
+revision = "world"
 space = "m68k.work_ram"
 offset = 64624
 length = 2

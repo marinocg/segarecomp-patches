@@ -1,27 +1,27 @@
 # Sonic 3D Blast Director's Cut (Genesis): typed edits of the widescreen package. The hooks are those of src/mailbox.asm.
 # The horizontal interrupt goes to raster in the cartridge, not to a copy of a handler in work RAM.
-usa bytes 0x00000070 ffff0522 000f7770
+directors-cut bytes 0x00000070 ffff0522 000f7770
 # Every vertical interrupt also serves the mailbox (src/mailbox.asm).
-usa bytes 0x00005e8c 33fc0001ffff06fc 4ef9000f76604e71
-usa bytes 0x00005ef8 33fc0001ffff06fc 4ef9000f76604e71
-usa bytes 0x000060a8 33fc0001ffff06fc 4ef9000f76804e71
+directors-cut bytes 0x00005e8c 33fc0001ffff06fc 4ef9000f76604e71
+directors-cut bytes 0x00005ef8 33fc0001ffff06fc 4ef9000f76604e71
+directors-cut bytes 0x000060a8 33fc0001ffff06fc 4ef9000f76804e71
 # The stage that was chosen on the main menu.
-usa bytes 0x00000698 3039ffff06b8 4eb9000f76a0
+directors-cut bytes 0x00000698 3039ffff06b8 4eb9000f76a0
 # Objects, effects, sparks and loose things are seen 64 pixels further on both sides ...
-usa bytes 0x0001d5a0 9045b05e62000068 4ef9000f76d04e71
-usa bytes 0x0001b17a 9079ffff0896 4ef9000f7700
-usa bytes 0x0001b05e 9243b2446226 4ef9000f7730
-usa bytes 0x0000e440 37410012d24c 4ef9000f7750
-usa bytes 0x0000e3d0 04431000 04431040
-usa bytes 0x0000e3d6 383c0150 383c01ce
+directors-cut bytes 0x0001d5a0 9045b05e62000068 4ef9000f76d04e71
+directors-cut bytes 0x0001b17a 9079ffff0896 4ef9000f7700
+directors-cut bytes 0x0001b05e 9243b2446226 4ef9000f7730
+directors-cut bytes 0x0000e440 37410012d24c 4ef9000f7750
+directors-cut bytes 0x0000e3d0 04431000 04431040
+directors-cut bytes 0x0000e3d6 383c0150 383c01ce
 # ... and their pieces are dropped where the sprite hardware ends, not where the picture does.
-usa bytes 0x0001d7ee 387c01c0 387c0200
-usa bytes 0x0001b22c 0c4001c0 0c400200
-usa bytes 0x0001b27c 0c4001c0 0c400200
-usa bytes 0x0001d91e 0c450078 0c450038
-usa bytes 0x0001d968 0c450078 0c450038
-usa bytes 0x0001b244 0c450078 0c450038
-usa bytes 0x0001b294 0c450078 0c450038
+directors-cut bytes 0x0001d7ee 387c01c0 387c0200
+directors-cut bytes 0x0001b22c 0c4001c0 0c400200
+directors-cut bytes 0x0001b27c 0c4001c0 0c400200
+directors-cut bytes 0x0001d91e 0c450078 0c450038
+directors-cut bytes 0x0001d968 0c450078 0c450038
+directors-cut bytes 0x0001b244 0c450078 0c450038
+directors-cut bytes 0x0001b294 0c450078 0c450038
 # The name of the zone flies in and out through the margins.
-usa bytes 0x0001be9c 0c420070 0c420020
-usa bytes 0x0001beba 0c4201c0 0c420200
+directors-cut bytes 0x0001be9c 0c420070 0c420020
+directors-cut bytes 0x0001beba 0c4201c0 0c420200

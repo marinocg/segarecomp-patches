@@ -11,7 +11,7 @@ license = "MIT"
 platform = "genesis"
 
 [[target.revision]]
-label = "usa"
+label = "directors-cut"
 sha256 = "860b8615a2c09e565efa91716c130289dc13cc801c7aff278d581791c8005fa1"
 
 [[source]]
@@ -56,79 +56,79 @@ dither_blending = "checkerboard"
 
 [[symbol]]
 name = "raster_none"
-revision = "usa"
+revision = "directors-cut"
 address = "0x5ef6"
 provenance = "verified"
 
 [[symbol]]
 name = "raster_words_own"
-revision = "usa"
+revision = "directors-cut"
 address = "0x5e96"
 provenance = "verified"
 
 [[symbol]]
 name = "raster_colour_own"
-revision = "usa"
+revision = "directors-cut"
 address = "0x5ed8"
 provenance = "verified"
 
 [[symbol]]
 name = "interrupt_end"
-revision = "usa"
+revision = "directors-cut"
 address = "0x5e94"
 provenance = "verified"
 
 [[symbol]]
 name = "play_interrupt_next"
-revision = "usa"
+revision = "directors-cut"
 address = "0x60b0"
 provenance = "verified"
 
 [[symbol]]
 name = "object_seen"
-revision = "usa"
+revision = "directors-cut"
 address = "0x1d5a8"
 provenance = "verified"
 
 [[symbol]]
 name = "object_unseen"
-revision = "usa"
+revision = "directors-cut"
 address = "0x1d60e"
 provenance = "verified"
 
 [[symbol]]
 name = "effect_seen"
-revision = "usa"
+revision = "directors-cut"
 address = "0x1b18a"
 provenance = "verified"
 
 [[symbol]]
 name = "effect_unseen"
-revision = "usa"
+revision = "directors-cut"
 address = "0x1b2b0"
 provenance = "verified"
 
 [[symbol]]
 name = "spark_seen"
-revision = "usa"
+revision = "directors-cut"
 address = "0x1b064"
 provenance = "verified"
 
 [[symbol]]
 name = "spark_unseen"
-revision = "usa"
+revision = "directors-cut"
 address = "0x1b08a"
 provenance = "verified"
 
 [[symbol]]
 name = "loose_seen"
-revision = "usa"
+revision = "directors-cut"
 address = "0xe446"
 provenance = "verified"
 
 # 0xFF0404: the vertical interrupt's routine, which tells play from the other screens.
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 1028
 length = 2
@@ -136,7 +136,7 @@ access = "read"
 
 # 0xFF0412: the level editor plays.
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 1042
 length = 2
@@ -144,7 +144,7 @@ access = "read"
 
 # 0xFF0440: a demonstration.
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 1088
 length = 2
@@ -152,7 +152,7 @@ access = "read"
 
 # 0xFF06B2: the level, the stage, the lives and the way to a special stage; written by GO TO and INFINITE LIVES.
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 1714
 length = 14
@@ -160,7 +160,7 @@ access = "read-write"
 
 # 0xFF06E6: what the game remembers of a stage across a lost life; cleared by GO TO.
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 1766
 length = 22
@@ -168,7 +168,7 @@ access = "read-write"
 
 # 0xFF0A9E: the rings and the clock; written by TAKE 50 RINGS and ENDLESS TIME.
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 2718
 length = 8
@@ -176,7 +176,7 @@ access = "read-write"
 
 # 0xFF0B2C: the shield, felt as rumble.
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 2860
 length = 2
@@ -184,7 +184,7 @@ access = "read"
 
 # 0xFF0BB0: the game's own pause.
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 2992
 length = 2
@@ -192,7 +192,7 @@ access = "read"
 
 # 0xFF0C46: the cursor and the clock of the main menu.
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 3142
 length = 6
@@ -200,7 +200,7 @@ access = "read"
 
 # 0xFFC372: Sonic's vertical speed, felt as rumble.
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 50034
 length = 2
@@ -208,7 +208,7 @@ access = "read"
 
 # 0xFFC39A: Sonic is gone; written by GO TO.
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 50074
 length = 2
@@ -216,7 +216,7 @@ access = "read-write"
 
 # 0xFFC3D4: the time left of the invincibility; written by INVINCIBLE.
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 50132
 length = 2
@@ -224,7 +224,7 @@ access = "read-write"
 
 # 0xFFF180: not used by the game: a key and the address that the mailbox is asked for (see src/mailbox.asm).
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 61824
 length = 8
@@ -232,7 +232,7 @@ access = "read-write"
 
 # 0xFFF7F0: not used by the game: the stage that a new game starts with (see src/mailbox.asm).
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 63472
 length = 2
@@ -240,7 +240,7 @@ access = "read-write"
 
 # 0xFFF7FC: the first sprite of the main menu.
 [[memory]]
-revision = "usa"
+revision = "directors-cut"
 space = "m68k.work_ram"
 offset = 63484
 length = 2

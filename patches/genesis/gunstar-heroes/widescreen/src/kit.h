@@ -544,6 +544,7 @@ static void kit_forget(void) { g_rumble_cue = 0U; g_strong = 0U; game_forget(); 
 
 static int provider_init(void *state, const SegaModHost *host) {
   (void)state;
+  (void)s16; (void)cell_word; (void)serve_plane; (void)sprites; (void)hud_can_move; (void)hud_leave_out; (void)hud_move; (void)clamp0; (void)draw_side; (void)feel_lightly;   /* not every game needs all of them */
   if (host->platform != SEGA_MOD_PLATFORM || host->platform_features == NULL) return 1;
   state_reset();
   return 0;

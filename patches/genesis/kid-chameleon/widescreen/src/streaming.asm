@@ -4,8 +4,8 @@
 ; pixels right of the picture, and at an end of a level only the level's own columns. The cells are written by the game's own two routines (a row of blocks, a column of cells).
 ; hook_seen, hook_seen_swapped, hook_bullets, hook_debris and hook_platform widen what the game calls visible in the same way: a block that changes, a bullet, a broken block's pieces and a platform beside the picture.
 ; hook_park runs over the finished sprite list: a sprite outside VDP x 1..511 (never visible in a view up to 2:1) is parked above the picture, so that it neither comes around to the other side nor masks a line.
-free r 0x0001158e 0x000003a6 0xff
-org r 0x0001158e
+free world 0x0001158e 0x000003a6 0xff
+org world 0x0001158e
 hook_stream:
   bsr hook_park
   move.w #0x00ff,d4
@@ -182,7 +182,7 @@ first_even:
   move.w (sp)+,d1
   rts
 ; d4, d6 = the first and the last block that the plane holds
-org r 0x000117c0
+org world 0x000117c0
 hook_seen:
   move.w d0,-(sp)
   move.w 0xfff81c,d0
@@ -193,20 +193,20 @@ hook_seen:
   addi.w #31,d6
   move.w (sp)+,d0
   rts
-org r 0x000117f0
+org world 0x000117f0
 hook_seen_swapped:
   swap d6
   bsr hook_seen
   swap d6
   rts
-org r 0x00011800
+org world 0x00011800
 hook_bullets:
   move.w 0xfff81c,d4
   move.w d4,d6
   subi.w #72,d4
   addi.w #0x0180,d6
   rts
-org r 0x00011820
+org world 0x00011820
 hook_debris:
   move.w 0xfff820,d1
   subi.w #0x0040,d1
@@ -214,14 +214,14 @@ hook_debris:
   subi.w #0x0040,d2
   move.w #0x0040,d3
   rts
-org r 0x00011840
+org world 0x00011840
 hook_platform:
   move.w d7,d6
   move.w 26(a2),d0
   add.w d0,d6
   addi.w #0x0040,d6
   rts
-org r 0x00011858
+org world 0x00011858
 hook_park:
   move.l a0,-(sp)
   move.l d0,-(sp)
