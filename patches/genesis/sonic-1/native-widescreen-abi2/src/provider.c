@@ -8,6 +8,8 @@
 #define R_BLOCKS 0xB000U      /* four name words each */
 #define CHUNK_COUNT 0x52U
 #define R_PLAYER 0xD000U
+#define R_PLAYER_OBJECT 0xD000U
+#define R_SS_RESULTS_OBJECT 0xD5C0U
 #define R_HUD_OBJECT 0xD040U
 #define R_SHIELD_OBJECT 0xD180U
 #define R_STARS 0xD200U
@@ -51,7 +53,7 @@
 #define P_ROUTINE 0x24U
 #define P_LOCK 0x3EU
 
-enum { MODE_TITLE = 0x04, MODE_DEMO = 0x08, MODE_LEVEL = 0x0C, MODE_SPECIAL = 0x10, MODE_ENDING = 0x18, MODE_CREDITS = 0x1C };
+enum { MODE_TITLE = 0x04, MODE_DEMO = 0x08, MODE_LEVEL = 0x0C, MODE_SPECIAL = 0x10, MODE_ENDING = 0x18, MODE_CREDITS = 0x1C, MODE_SS_RESULTS = 0x7F /* this package's own number */ };
 
 /* ============================================================================================================ the menu */
 enum { M_RESUME, M_HUD, M_RUMBLE, M_SPIN, M_MONITOR, M_LIVES, M_INVINCIBLE, M_WARP, ROWS };
@@ -590,6 +592,16 @@ static const char *where_name(const SegaModHost *h) {
   return "PAUSED";
 }
 
+/* What the picture shows. The game writes the next mode's number first and then fades the old picture out under it: a giant ring's special stage starts over a level that still has its HUD object, and the way back
+ * into the level starts over the maze, whose player is the special stage's object. The special stage's results are a blank screen that runs under the level's number. */
+static unsigned scene_mode(void) {
+  const unsigned mode = g_ram[R_MODE] & 0x7FU;
+  if (mode == MODE_SPECIAL && g_ram[R_HUD_OBJECT] == 0x21U) return MODE_LEVEL;
+  if (mode == MODE_LEVEL && g_ram[R_PLAYER_OBJECT] == 0x09U) return MODE_SPECIAL;
+  if (mode == MODE_LEVEL && (g_ram[R_MODE] & 0x80U) == 0U && g_ram[R_SS_RESULTS_OBJECT] == 0x7EU) return MODE_SS_RESULTS;
+  return mode;
+}
+
 static void on_render(const SegaModHost *h) {
   const SegaGenesisFeatures *f = (const SegaGenesisFeatures *)h->platform_features;
   const SegaGenesisRenderApi *r;
@@ -599,7 +611,7 @@ static void on_render(const SegaModHost *h) {
   int margin, left, right;
   if (f == NULL || f->size < sizeof(SegaGenesisFeatures) || f->render == NULL || f->frame == NULL || f->vdp == NULL || f->frame->work_ram == NULL || f->frame->lines == NULL || f->frame->vram == NULL) return;
   r = f->render; v = f->frame; g_ram = v->work_ram;
-  mode = g_ram[R_MODE] & 0x7FU; zone = g_ram[R_ZONE]; act = g_ram[R_ACT];
+  mode = scene_mode(); zone = g_ram[R_ZONE]; act = g_ram[R_ACT];
   level = mode == MODE_LEVEL || mode == MODE_DEMO || mode == MODE_ENDING ? 1U : 0U; g_level = level != 0U && (g_ram[R_MODE] & 0x80U) == 0U ? 1U : 0U;
   scene = mode == MODE_LEVEL ? "level" : mode == MODE_DEMO ? "demo" : mode == MODE_ENDING ? "ending" : mode == MODE_SPECIAL ? "special-stage" : mode == MODE_TITLE ? "title" : "screen";
   while (scene[n] != 0) ++n;
@@ -608,7 +620,7 @@ static void on_render(const SegaModHost *h) {
   planes_read(v, f->vdp);
   margin = (int)v->side; left = margin;
   if (margin > 0 && pl.usable != 0) {
-    if (mode != MODE_SPECIAL && mode != MODE_TITLE) fg = world_plane(0U) >= 50 ? 1U : 0U;   /* also while a level fades out under the next mode's number */
+    if (mode != MODE_SPECIAL && mode != MODE_TITLE && mode != MODE_SS_RESULTS) fg = world_plane(0U) >= 50 ? 1U : 0U;   /* also while a level fades out under the next mode's number */
     if ((level != 0U || fg != 0U) && zone < 7U && act < 4U && k_range[zone][act] != 0U) left = placement((int)u16(g_ram, R_CAMX), (int)k_range[zone][act], margin);
     right = 2 * margin - left;
     if (mode == MODE_SPECIAL) {   /* two planes that wrap by design, and the maze the game leaves out beside its picture */
