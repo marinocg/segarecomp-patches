@@ -186,15 +186,14 @@ static void render(const SegaModHost *host, const SegaCdFeatures *f) {
     else if (room_right < side) left = 2 * side - room_right;
     if (left > SIDE_MAX) left = SIDE_MAX;
   }
-  right = 2 * side - left;
-  (void)right;
+  right = 2 * side - left; /* the view runs from -left to PICTURE_W + right */
 
   first_row = floor_div(vs, 8);
   last_row = floor_div(vs + PICTURE_H - 1, 8);
   first_col = 1 << 30;
   last_col = -(1 << 30);
   for (l = 0; l < PICTURE_H; ++l) {
-    const int from = floor_div(-left - g_hs[l], 8) + g_delta[l] - 1, to = floor_div(PICTURE_W - 1 + 2 * side - g_hs[l], 8) + g_delta[l] + 1;
+    const int from = floor_div(-left - g_hs[l], 8) + g_delta[l] - 1, to = floor_div(PICTURE_W - 1 + right - g_hs[l], 8) + g_delta[l] + 1;
     if (from < first_col) first_col = from;
     if (to > last_col) last_col = to;
   }

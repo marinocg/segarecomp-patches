@@ -25,6 +25,7 @@ required = ["frame.sub_ram", "frame.vdp", "overlay.rgba", "scenery.words"]
 [presentation]
 widescreen = "enhanced_gameplay"
 side_style = "raw"
+dither_blending = "checkerboard"
 
 # Word RAM: the level's block table, its block map and the camera.
 [[memory]]
