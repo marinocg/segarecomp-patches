@@ -241,6 +241,19 @@ static uint32_t status_pieces(const SegaGenesisFrameView *v, HudPiece *out) {
   return k;
 }
 
+static void draw_status(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t how) {
+  HudPiece list[40];
+  uint32_t n;
+  if (how == HUD_CLASSIC || hud_can_move(r) == 0U || ram16(v, MODE) != MODE_PLAY) return;
+  n = status_pieces(v, list);
+  if (how == HUD_WIDE) hud_move(r, v, vdp, list, n);
+  else if (n != 0U && layer_open(r, 0U, 0U, 0, 0, 1U, 1U, 2U) != 0U) {   /* sprites are only left out of a frame in which something is drawn: one clear pixel is */
+    static const uint8_t k_clear[4] = {0U, 0U, 0U, 0U};
+    (void)r->overlay_bitmap(0, 0, 1U, 1U, k_clear, 4U);
+    hud_leave_out(r, list, n);
+  }
+}
+
 static void draw_level(const SegaModHost *h, const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t m) {
   const int32_t wide = (int32_t)ram16(v, LEVEL_WIDTH), near = (int32_t)ram16(v, CAMERA_X);
   int32_t hs = 0, cam, left, cover[2];
@@ -253,11 +266,7 @@ static void draw_level(const SegaModHost *h, const SegaGenesisRenderApi *r, cons
   serve_plane(r, 0U);
   if (v->work_ram[DROP_LAID] != 0U || (v->lines[0].registers[4] & 7U) != 7U || backdrop_pieces(h, r, v, vdp, left) == 0U) serve_plane(r, 1U);
   if (cover[0] != 0 || cover[1] != 0) { lit = brightness(v, vdp); draw_side(r, hologram, 0U, cover[0], lit); draw_side(r, hologram, 1U, cover[1], lit); }
-  if (st.option[ITEM_HUD] != HUD_CLASSIC && hud_can_move(r) != 0U && ram16(v, MODE) == MODE_PLAY) {
-    HudPiece list[40];
-    const uint32_t n = status_pieces(v, list);
-    if (st.option[ITEM_HUD] == HUD_OFF) hud_leave_out(r, list, n); else hud_move(r, v, vdp, list, n);
-  }
+  draw_status(r, v, vdp, st.option[ITEM_HUD]);
 }
 
 /* A level that ends fades out while the game is already on its way to the next card: it stays the level until it is dark (or lit again). */
@@ -277,7 +286,10 @@ static void provider_render(const SegaModHost *h) {
   mode = ram16(v, MODE); wide = ram16(v, LEVEL_WIDTH); lit = brightness(v, f->vdp);
   if (st.menu != 0U) draw_menu(h, f->render);
   else if (mode == MODE_TITLE && lit > 128U) draw_pick(f->render, 4);
-  if (m == 0) return;
+  if (m == 0) {
+    if (st.option[ITEM_HUD] == HUD_OFF && v->work_ram[SCORE_BOARD] == 0U) draw_status(f->render, v, f->vdp, HUD_OFF);
+    return;
+  }
   if (still_level(mode == MODE_PLAY || mode == MODE_DEMO ? 1U : 0U, lit) != 0U && v->work_ram[SCORE_BOARD] == 0U && wide >= (uint32_t)PICTURE_W && wide <= 8192U && ram16(v, CAMERA_X) + (uint32_t)PICTURE_W <= wide) {
     (void)f->render->scene("level", 5U);
     draw_level(h, f->render, v, f->vdp, m);

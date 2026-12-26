@@ -187,6 +187,16 @@ class KidChameleon(Side):
         self.assertEqual(self.writes(self.paused() + ["echo MARK"] + self.select(self.item("HELMET"), RIGHT, RIGHT, A)), ["write fbd0 2 3", "write fbcf 1 ff"])
         self.assertFalse(self.writes(self.paused() + ram(_fa6d=(1, 1)) + ["echo MARK"] + self.select(self.item("HELMET"), A)), "not while he changes")
 
+    def test_the_status_sprites_move_to_the_ends_or_go(self):
+        lines = self.play() + sprites((16, 16, 5, 0x100), (280, 16, 5, 0x100), (100, 100, 5, 0x100))
+        shown = lambda how: self.after(self.run_script(how + ["echo MARK"] + self.frame(3000)))
+        wide, classic = shown(self.opened(margin=64, lines=lines)), shown(self.on("HUD", margin=64, lines=lines))
+        self.assertEqual((self.pick(wide, "suppress"), len(self.pick(wide, "lbitmap"))), (["suppress 0 1"], 2))
+        self.assertFalse(self.pick(classic, "suppress", "lbitmap"))
+        for margin in (0, 64):
+            off = shown(self.on("HUD", "HUD", margin=margin, lines=lines))
+            self.assertEqual((self.pick(off, "suppress"), [l.split()[6:8] for l in self.pick(off, "lbitmap")]), (["suppress 0 1"], [["1", "1"]]), "sprites are only left out where something is drawn")
+
     def test_a_level_as_wide_as_the_screen_has_sides(self):
         out = self.run_script(self.opened(margin=39, lines=self.play(cam=0) + ram(_f89a=(2, 320))))
         self.assertEqual([s[6] for s in self.sides(out)][:2], ["39", "39"])
@@ -418,6 +428,8 @@ class Ristar(Side):
         self.assertEqual((self.pick(wide, "suppress"), len(self.pick(wide, "lbitmap"))), (["suppress 0 1"], 2))
         self.assertFalse(self.pick(classic, "suppress", "lbitmap"))
         self.assertEqual((self.pick(off, "suppress"), [l.split()[6:8] for l in self.pick(off, "lbitmap")]), (["suppress 0 1"], [["1", "1"]]), "sprites are only left out where something is drawn")
+        old = shown(self.on("HUD", "HUD", margin=0, lines=lines))
+        self.assertEqual((self.pick(old, "suppress"), len(self.pick(old, "lbitmap"))), (["suppress 0 1"], 1), "at the original aspect too")
 
 
 del Side   # the base holds no game

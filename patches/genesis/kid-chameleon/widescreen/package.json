@@ -25,9 +25,9 @@
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "8679c9b8a7e425281ded3415b5a1c7074964ef123bb6755568722df526b0d55b",
-      "package_size": 64374,
-      "package_identity": "39ccbad5b85249b2d0edfe3937bef006c75e8490694a32bd9a8d4ffdf3c53277",
+      "package_sha256": "511bc5832db2fd518ecd73f1230520c94f457d2a7291c6e9254ff2215538122b",
+      "package_size": 64931,
+      "package_identity": "b45d46fb3d445b58d48de06df9d472ade58bae8640f54c0c5ee5acd536115646",
       "images": [
         {
           "label": "world",
