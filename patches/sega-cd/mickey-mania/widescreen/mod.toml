@@ -1,0 +1,45 @@
+# Mickey Mania (USA, Sega CD): widescreen levels. One native ABI 2 minor 8 provider (product ADRs 0358 and 0405); no disc edit, no guest write.
+[mod]
+id = "mickey-mania-widescreen"
+author = "segarecomp SEG-175"
+version = "0.1.0"
+name = "Mickey Mania Widescreen (USA, experimental)"
+license = "MPL-2.0"
+
+[target]
+platform = "sega-cd"
+disc_identity = "f641e9a40fd7fb75265e1627849d66ad50ef49be51261fcfc343b8e27df1057b"
+
+[bios]
+requirement = "digest"
+sha256s = ["b1c2036b79467514eaaa69c76e5ba83801621e821059caa53cb921a0b21e3af4"]
+native_firmware = "supported"
+
+[abi]
+native = 2
+minor = 8
+
+[capabilities]
+required = ["frame.sub_ram", "frame.vdp", "overlay.rgba", "scenery.words"]
+
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+
+# Word RAM: the level's block table, its block map and the camera.
+[[memory]]
+space = "sub.word_ram"
+offset = 0
+length = 262144
+access = "read"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[geometry]
+aspect_max = "16:9"
+
+[[scene]]
+id = "level"
+components = ["hud", "scenery"]
