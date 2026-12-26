@@ -1,0 +1,13 @@
+{
+  "title": "Ristar",
+  "product_code": "MK-1555",
+  "region": "USA, Europe, September 1994",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Not played from start to finish by a person: checked with scripted and random input.",
+    "Use it with the widescreen patch: with the segarecomp version tested, the game without it stops before the first stage, because the game runs a program from work memory.",
+    "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "For the one image it names only; other releases of the game need their own map."
+  ]
+}

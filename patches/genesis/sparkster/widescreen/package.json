@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Sparkster",
+  "packages": [
+    {
+      "id": "sparkster-widescreen",
+      "version": "0.1.0",
+      "name": "Sparkster Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "6d750d36edd3ae7d4ce77bc9840bc655cbd8e025855dcf52790d2c88b2319858",
+      "package_size": 58855,
+      "package_identity": "6f1b5a5df1415bd02b78fe48c419212b39263e814ccd347cfdf4137bfc04aaec",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "294a86923ca3aaeabcd8edcf27e428b7ace30d6774937e6db83563d80932b654"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, FULL LIFE, ENDLESS LIVES, REFILL LIFE and NINE LIVES. Only these and the stage chooser on the title write guest memory. Also the place of the status bar and rumble. Two waiting routines that a recompiled program cannot return from are made computed jumps.",
+      "supported_scope": "Widescreen up to 2:1 in every section, from the planes the game keeps beside its picture and its own maps, with the view placed inside the section and objects that live 64 pixels further out; the status bar across the view; a drawn airship hull beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Screens of one picture's width have a drawn hull beside them, not scenery: the game has none there.",
+        "The two halls at the end are mirrored beside the picture, not continued.",
+        "Section names in GO TO are this package's own.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "2eb04891ab5a2f5b188c0a13b4fb3d879fe2a51f",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

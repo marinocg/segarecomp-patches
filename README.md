@@ -39,6 +39,9 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Ecco the Dolphin**](maps/genesis/ecco-the-dolphin/README.md) (Genesis) | USA, Europe | experimental |
 | [**Ecco: The Tides of Time**](maps/genesis/ecco-the-tides-of-time/README.md) (Genesis) | USA | experimental |
 | [**Toy Story**](maps/genesis/toy-story/README.md) (Genesis) | USA | experimental |
+| [**Rocket Knight Adventures**](maps/genesis/rocket-knight-adventures/README.md) (Genesis) | USA | experimental |
+| [**Sparkster**](maps/genesis/sparkster/README.md) (Genesis) | USA | experimental |
+| [**Ristar**](maps/genesis/ristar/README.md) (Genesis) | USA, Europe, September 1994 | experimental |
 | [**Aladdin**](maps/genesis/aladdin/README.md) (Genesis) | USA | experimental |
 | [**The Lion King**](maps/genesis/the-lion-king/README.md) (Genesis) | USA, Europe, Japan | experimental |
 | [**Castle of Illusion starring Mickey Mouse**](maps/genesis/castle-of-illusion/README.md) (Genesis) | USA, Europe | experimental |

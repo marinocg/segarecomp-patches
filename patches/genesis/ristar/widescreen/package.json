@@ -1,0 +1,60 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Ristar",
+  "packages": [
+    {
+      "id": "ristar-widescreen",
+      "version": "0.1.0",
+      "name": "Ristar Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "cc9527d8d18c487407ef10e62d90089a31ffa8dd351eb7748b83f21edc216507",
+      "package_size": 61134,
+      "package_identity": "1ac9d6b31d9bcb3af6274a5160de3e10c7f0bf51001596f21865027fe2577252",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "1debdd6853a5630fb5602fbc2f5f03a4a929f833d00e072e733cac573414f05a"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, FULL LIFE, ENDLESS LIVES, REFILL LIFE and NINE LIVES. Only these and the stage chooser on the title write guest memory. Also the place of the display and rumble. A small program that the game unpacks into work memory and runs there, where a recompiled program has no code, is replaced by one in the cartridge.",
+      "supported_scope": "Widescreen up to 2:1 in all 21 stages, from the game's own map of the stage, with the view placed inside the stage and objects that live 64 pixels further out; points, lives and stars at the ends of the view; the whole sky of the title and the flight; a drawn night sky beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Cards, logos and the last stage have a drawn sky beside them, not scenery: the game has none there.",
+        "Continue and Game Over have dark sides: the drawn sky follows the brightness of the game's own palette.",
+        "As the flight to the next planet begins, the planet left behind is cut at the edge of the original picture for about a second: the game draws no more of it.",
+        "GO TO is not offered in the course of bosses alone.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "2eb04891ab5a2f5b188c0a13b4fb3d879fe2a51f",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

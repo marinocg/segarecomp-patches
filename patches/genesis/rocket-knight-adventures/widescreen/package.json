@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Rocket Knight Adventures",
+  "packages": [
+    {
+      "id": "rocket-knight-adventures-widescreen",
+      "version": "0.1.0",
+      "name": "Rocket Knight Adventures Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "b46826f33c5e37f0f6a9694a90a7de65191eab748c9a038c80625a2e18113818",
+      "package_size": 65663,
+      "package_identity": "75a6996e2f98408539858f2204361c640816d734aac6b99acd35682c51ea4a89",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "85831d4f7d35bf233b5581c3ed8c05bac64721f65713426bfa00d2f9a792a7aa"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, FULL LIFE, ENDLESS LIVES, REFILL LIFE and NINE LIVES. Only these and the stage chooser on the title write guest memory. Also the place of the status bar and rumble. Line effects and a calculation that the game runs from work memory, where a recompiled program has no code, run from the cartridge.",
+      "supported_scope": "Widescreen up to 2:1 in every section, from the planes the game keeps beside its picture and its own block map, with the view placed inside the section; the status bar across the view; drawn castle hangings beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Rooms and scenes of one screen have a drawn wall beside them, not scenery: the game has none there.",
+        "In the first fight with the machine of stage 5 the wall stands beside the picture for the whole fight.",
+        "The slope of light in stage 7 is mirrored beside the picture, not continued.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "2eb04891ab5a2f5b188c0a13b4fb3d879fe2a51f",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

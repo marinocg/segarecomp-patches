@@ -133,6 +133,18 @@
     "6f6557ad20811d377606264a9c616a88ffc72e0299b18dac1cb1f3388566d587": {
       "name": "USA",
       "size": 4194304
+    },
+    "85831d4f7d35bf233b5581c3ed8c05bac64721f65713426bfa00d2f9a792a7aa": {
+      "name": "USA",
+      "size": 1048576
+    },
+    "294a86923ca3aaeabcd8edcf27e428b7ace30d6774937e6db83563d80932b654": {
+      "name": "USA",
+      "size": 1048576
+    },
+    "1debdd6853a5630fb5602fbc2f5f03a4a929f833d00e072e733cac573414f05a": {
+      "name": "USA, Europe, September 1994",
+      "size": 2097152
     }
   },
   "packages": {
@@ -374,6 +386,21 @@
       "title": "Widescreen",
       "summary": "All 18 levels in widescreen, with a level choice, infinite lives, invincibility and rumble.",
       "screenshot": "toy-story-widescreen.png"
+    },
+    "rocket-knight-adventures-widescreen": {
+      "title": "Widescreen",
+      "summary": "Every section in widescreen, with a stage choice, optional helpers and rumble.",
+      "screenshot": "rocket-knight-adventures-widescreen.png"
+    },
+    "sparkster-widescreen": {
+      "title": "Widescreen",
+      "summary": "Every section in widescreen, with a stage choice, optional helpers and rumble.",
+      "screenshot": "sparkster-widescreen.png"
+    },
+    "ristar-widescreen": {
+      "title": "Widescreen",
+      "summary": "All 21 stages in widescreen, with a stage choice, optional helpers and rumble.",
+      "screenshot": "ristar-widescreen.png"
     }
   }
 }
