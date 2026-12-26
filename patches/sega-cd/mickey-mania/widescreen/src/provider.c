@@ -15,6 +15,8 @@
 #define CAMERA_X 0x5A4U
 #define CAMERA_Y 0x5AAU
 #define CAMERA_SLACK 48
+#define LIMIT_MIN_X 0x5DCU      /* the camera's limits in the current area: minimum X, minimum Y, maximum X, maximum Y */
+#define LIMIT_MAX_X 0x5E0U
 #define MAX_COLS 64
 #define MAX_ROWS 32
 #define SIDE_MAX 128
@@ -53,25 +55,18 @@ static uint16_t level_cell(Level *v, int cx, int cy) {
   return (uint16_t)rd(v, BLOCKS + map_block(v, cx / 4, cy / 4) * 32U + (uint32_t)((cy % 4) * 4 + cx % 4) * 2U, 2U);
 }
 
-/* A level is closed by a wall the camera never shows: the column of the map's first block, repeated over every visible row. */
-static int wall(Level *v, int bx, int top, int bottom, uint32_t block) {
-  int by;
-  for (by = top; by <= bottom; ++by)
-    if (map_block(v, bx, by) != block) return 0;
-  return 1;
-}
-
 /* ---------------------------------------------------------------------------------- sprites that belong to the screen's edges */
-#define GROUPS 3            /* the hands counter, and the film-reel frame the level intro lays over the two edges */
+#define GROUPS 4            /* the two counters, and the film-reel frame the level intro lays over the two edges */
 #define GROUP_W 72
 #define PARTS 40
 static uint8_t g_bitmap[GROUPS][GROUP_W * PICTURE_H * 4];
-static const int k_origin_x[GROUPS] = {0, 0, PICTURE_W - 16};
-static const int k_width[GROUPS] = {GROUP_W, 16, 16};
+static const int k_origin_x[GROUPS] = {0, 0, PICTURE_W - 16, PICTURE_W - GROUP_W};
+static const int k_width[GROUPS] = {GROUP_W, 16, 16, GROUP_W};
+static const int k_height[GROUPS] = {40, PICTURE_H, PICTURE_H, 40};
 
 static int group_of(int x, int y, int w, int h, uint32_t tile) {
   if (w == 16 && h == 32 && tile == 0x382U) return x == 0 ? 1 : x == PICTURE_W - 16 ? 2 : -1;
-  if (tile >= 0x680U && x >= 0 && y >= 0 && x + w <= GROUP_W && y + h <= 40) return 0;
+  if (tile >= 0x680U && y >= 0 && y + h <= 40) return x >= 0 && x + w <= GROUP_W ? 0 : x >= PICTURE_W - GROUP_W && x + w <= PICTURE_W ? 3 : -1;
   return -1;
 }
 
@@ -89,10 +84,10 @@ static void move_edges(const SegaGenesisRenderApi *r, const SegaGenesisFrameView
     if (i == 0U || i >= 80U) break;
   }
   for (g = 0; g < GROUPS; ++g) {
-    const int gw = k_width[g];
+    const int gw = k_width[g], gh = k_height[g];
     uint8_t *out = g_bitmap[g];
     int any = 0, x, y;
-    for (x = 0; x < gw * PICTURE_H * 4; ++x) out[x] = 0U;
+    for (x = 0; x < gw * gh * 4; ++x) out[x] = 0U;
     for (k = found; k-- > 0U;) { /* the first sprite of the table lies on top */
       const uint8_t *e = &view->vram[(table + part[k] * 8U) & 0xFFF8U];
       const uint32_t attr = (uint32_t)(e[4] << 8 | e[5]);
@@ -107,15 +102,15 @@ static void move_edges(const SegaGenesisRenderApi *r, const SegaGenesisFrameView
           const uint8_t two = view->vram[tile * 32U + (uint32_t)(sy % 8) * 4U + (uint32_t)(sx % 8) / 2U];
           const uint32_t ci = (sx & 1) != 0 ? two & 15U : (uint32_t)two >> 4U;
           uint8_t rgb[3];
-          if (px < 0 || px >= gw || py < 0 || py >= PICTURE_H || ci == 0U || vdp->cram_rgb(view->lines[py].cram, ((attr >> 13) & 3U) * 16U + ci, rgb) != 0) continue;
+          if (px < 0 || px >= gw || py < 0 || py >= gh || ci == 0U || vdp->cram_rgb(view->lines[py].cram, ((attr >> 13) & 3U) * 16U + ci, rgb) != 0) continue;
           out[(py * gw + px) * 4] = rgb[0], out[(py * gw + px) * 4 + 1] = rgb[1], out[(py * gw + px) * 4 + 2] = rgb[2], out[(py * gw + px) * 4 + 3] = 0xFFU;
         }
     }
     if (any == 0) continue;
     /* anchor 0 = top left, 2 = top right of the whole view */
-    if (r->overlay_layer_bitmap(layer + 1U, g == 2 ? 2U : 0U, 1U, 0, 0, (uint32_t)gw, PICTURE_H, 1U) != 0 || r->overlay_target(layer + 1U) != 0) continue;
+    if (r->overlay_layer_bitmap(layer + 1U, g >= 2 ? 2U : 0U, 1U, 0, 0, (uint32_t)gw, (uint32_t)gh, 1U) != 0 || r->overlay_target(layer + 1U) != 0) continue;
     ++layer;
-    if (r->overlay_bitmap(0, 0, (uint32_t)gw, PICTURE_H, out, (uint32_t)gw * 4U) != 0) continue;
+    if (r->overlay_bitmap(0, 0, (uint32_t)gw, (uint32_t)gh, out, (uint32_t)gw * 4U) != 0) continue;
     for (k = 0U; k < found; ++k)
       if (owner[k] == g) gone[count++] = part[k];
   }
@@ -128,8 +123,8 @@ static void render(const SegaModHost *host, const SegaCdFeatures *f) {
   const SegaGenesisVdpHelpers *vdp = f->vdp;
   const int side = (int)view->side;
   Level level;
-  int l, x, y, cam_x, cam_y, origin_x = 0, delta0 = 0, vs = 0, raise_y, left, right, first_col, last_col, first_row, last_row, rows, cols, c, r, bx, top, bottom;
-  uint32_t plane_base = 0U, total = 0U, wrong = 0U, border;
+  int l, x, y, cam_x, cam_y, origin_x = 0, delta0 = 0, vs = 0, raise_y, left, right, first_col, last_col, first_row, last_row, rows, cols, c, r, min_x, max_x;
+  uint32_t plane_base = 0U, total = 0U, wrong = 0U;
 
   if (side <= 0 || side > SIDE_MAX || view->width != PICTURE_W || view->height != PICTURE_H || view->line_count < PICTURE_H) goto decline;
   level.host = host;
@@ -173,27 +168,19 @@ static void render(const SegaModHost *host, const SegaCdFeatures *f) {
   }
   if (level.failed || wrong * 100U > total * 3U) goto decline;
 
-  /* Centred, but never showing the walls that close the level. */
-  top = (raise_y + vs) / 32;
-  bottom = (raise_y + vs + PICTURE_H - 1) / 32;
-  border = map_block(&level, 0, top);
+  /* Centred, but never showing what the camera itself cannot reach. A room narrower than the wide view stays in the middle. */
   left = side;
-  right = side;
-  if (border != 0U && wall(&level, 0, top, bottom, border)) {
-    int limit_left = origin_x - 32, limit_right = side * 2;
-    for (bx = (origin_x + PICTURE_W) / 32; bx < MAP_STRIDE && bx <= (origin_x + PICTURE_W + 2 * side) / 32; ++bx)
-      if (wall(&level, bx, top, bottom, border)) {
-        limit_right = bx * 32 - (origin_x + PICTURE_W);
-        break;
-      }
-    if (limit_left < 0) limit_left = 0;
-    if (limit_right < 0) limit_right = 0;
-    if (limit_left < side) left = limit_left, right = 2 * side - left;
-    else if (limit_right < side) right = limit_right, left = 2 * side - right;
-    if (left > limit_left) left = limit_left;
-    if (right > limit_right) right = limit_right;
+  min_x = (int)rd(&level, LIMIT_MIN_X, 2U);
+  max_x = (int)rd(&level, LIMIT_MAX_X, 2U);
+  if (min_x <= max_x && cam_x >= min_x - CAMERA_SLACK && cam_x <= max_x + CAMERA_SLACK) {
+    const int room_left = origin_x > min_x ? origin_x - min_x : 0, room_right = max_x > origin_x ? max_x - origin_x : 0;
+    if (room_left + room_right < 2 * side) left = room_left + (2 * side - room_left - room_right) / 2;
+    else if (room_left < side) left = room_left;
+    else if (room_right < side) left = 2 * side - room_right;
     if (left > SIDE_MAX) left = SIDE_MAX;
   }
+  right = 2 * side - left;
+  (void)right;
 
   first_row = floor_div(vs, 8);
   last_row = floor_div(vs + PICTURE_H - 1, 8);
