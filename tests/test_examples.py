@@ -53,7 +53,7 @@ class Projects(unittest.TestCase):
             position, previous = 0, 0
             for sample in s["expect_ram_frames"]:
                 b = bytes.fromhex(sample); frames, pos, speed, pad, step = int.from_bytes(b[:2], "big"), int.from_bytes(b[2:4], "big"), b[4], b[5], int.from_bytes(b[6:8], "big")
-                if frames == 0: self.assertEqual(b, bytes(10)); continue
+                if frames == 0: self.assertIn(b.hex(), ("0" * 20, "00000000010000010000"), "before the first counted frame: nothing, or the initial speed and step"); continue
                 self.assertEqual(frames, previous + 1, s["name"]); previous = frames
                 position += speed * step if pad & 0x08 else 0
                 self.assertEqual((step, pos), (1, position), f"{s['name']} frame {frames}")
