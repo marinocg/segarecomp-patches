@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Kid Chameleon",
+  "packages": [
+    {
+      "id": "kid-chameleon-widescreen",
+      "version": "0.1.0",
+      "name": "Kid Chameleon Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.rom",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "8679c9b8a7e425281ded3415b5a1c7074964ef123bb6755568722df526b0d55b",
+      "package_size": 64374,
+      "package_identity": "39ccbad5b85249b2d0edfe3937bef006c75e8490694a32bd9a8d4ffdf3c53277",
+      "images": [
+        {
+          "label": "world",
+          "sha256": "bc08b0188fb715ae469806843a8418d4937d2098b66d04227668865b3d4d5baa"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, HELMET, INFINITE LIVES, INVINCIBLE, ENDLESS TIME and REFILL HIT POINTS. Only these and the level chooser on the title write guest memory. Also the place of the status sprites and rumble. What moves just beside the original picture is visible in the wider view.",
+      "supported_scope": "Widescreen up to 2:1 in every level: the level's own columns and backdrop beside the picture, with the view placed inside the level; the status sprites at the ends of the view; a drawn hologram room beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every level with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Levels of one screen's width have the hologram beside them, not scenery: the game has none there.",
+        "Enemies wake by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "ef31ffca6ce372500680dc56f73a84d3f6142e4c",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
  *
  * The picture stays the game's native 320 pixels. Beside it this provider shows (up to 2:1):
  * (1) the table itself: the guest routines keep the whole of both planes current instead of the picture's 41 columns, so the VDP's own words are the table. The view stays inside the table;
- * (2) the scoreboard's empty display cell, repeated to the ends of the view (or, as an option, nothing: the table goes on beside the scoreboard);
+ * (2) the scoreboard's empty display cell, repeated to the ends of the view (or, as an option, black: the game does not keep the table current behind the scoreboard);
  * (3) a drawn BACKGLASS with bulbs (this package's own procedural art) where there is nothing beside the picture: the title, the options, the story, the bonus rooms and the score table;
  * (4) a pause menu over the game's own pause, and a table choice on the title.
  *
@@ -109,7 +109,7 @@ static void game_events(const SegaModHost *h, uint32_t quiet) {
 /* The scoreboard is the window plane over the first 24 lines. Its empty cell (one for each of its three rows) goes on to both ends of the view. */
 #define BOARD_LINES 24
 static uint8_t g_board[2][COVER_MAX * BOARD_LINES * 4];
-static void draw_board(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t left, int32_t right) {
+static void draw_board(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t left, int32_t right, uint32_t wide) {
   const uint32_t tiles = ram16(v, BOARD_TILES);
   const uint32_t blank[3] = {0xC000U | ((tiles + 0x26U) & 0x7FFU), 0xC000U | ((tiles + 0x2AU) & 0x7FFU), 0xC000U | ((tiles + 0x1EU) & 0x7FFU)};
   uint32_t side;
@@ -123,7 +123,7 @@ static void draw_board(const SegaGenesisRenderApi *r, const SegaGenesisFrameView
         const uint32_t px = (uint32_t)(side == 0U ? x - w + COVER_MAX : x) & 7U, c = tile_pixel(v->vram, blank[y / 8], px, (uint32_t)y & 7U);
         uint8_t rgb[3] = {0U, 0U, 0U};
         uint8_t *d = g_board[side] + (y * w + x) * 4;
-        (void)vdp->cram_rgb(v->lines[y].cram, c, rgb);
+        if (wide != 0U) (void)vdp->cram_rgb(v->lines[y].cram, c, rgb);
         d[0] = rgb[0]; d[1] = rgb[1]; d[2] = rgb[2]; d[3] = 0xFFU;
       }
     if (layer_open(r, side != 0U ? 2U : 0U, 1U, 0, 0, (uint32_t)w, BOARD_LINES, 1U) != 0U) (void)r->overlay_bitmap(0, 0, (uint32_t)w, BOARD_LINES, g_board[side], (uint32_t)w * 4U);
@@ -175,6 +175,6 @@ static void provider_render(const SegaModHost *h) {
     (void)f->render->scene("table", 5U);
     (void)f->render->view_left((uint32_t)left, (uint32_t)m);
     serve_plane(f->render, 0U); serve_plane(f->render, 1U);
-    if (st.option[ITEM_BOARD] == HUD_WIDE) draw_board(f->render, v, f->vdp, left, 2 * m - left);
+    draw_board(f->render, v, f->vdp, left, 2 * m - left, st.option[ITEM_BOARD] == HUD_WIDE ? 1U : 0U);
   } else { (void)f->render->scene("screen", 6U); draw_sides(f->render, backglass, m, brightness(v, f->vdp)); }
 }

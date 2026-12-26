@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Sonic 3D Blast Director's Cut",
+  "packages": [
+    {
+      "id": "sonic-3d-blast-directors-cut-widescreen",
+      "version": "0.1.0",
+      "name": "Sonic 3D Blast Director's Cut Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "11c8d5d58cc91b86211673b9ddac7f98bde01cdf9bed78d246eba9f1195e81b7",
+      "package_size": 75657,
+      "package_identity": "45547522265a31ba40a3f684302a07c0725bfddb26cceee8f74ac809e22fa42b",
+      "images": [
+        {
+          "label": "directors-cut",
+          "sha256": "860b8615a2c09e565efa91716c130289dc13cc801c7aff278d581791c8005fa1"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, INFINITE LIVES, INVINCIBLE, ENDLESS TIME and TAKE 50 RINGS. In widescreen the package also asks a guest routine for the level's art through memory the game does not use. Also the place of the counters and rumble. Line effects of the logos and the film, which a recompiled program loses, are back.",
+      "supported_scope": "Widescreen up to 2:1 in every stage: the level drawn beside the picture from its own map, blocks and tiles, with the view placed inside the level; the counters in the corners of the view; a drawn garden beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "At the start of a zone the margins stay dark until the level's art is there, about half a second.",
+        "The special stage has the garden beside it, not scenery: the game has none there.",
+        "The level editor and the original game of the main menu were not measured beyond their start.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "ef31ffca6ce372500680dc56f73a84d3f6142e4c",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

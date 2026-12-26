@@ -1,0 +1,58 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Sonic the Hedgehog Spinball",
+  "packages": [
+    {
+      "id": "sonic-spinball-widescreen",
+      "version": "0.1.0",
+      "name": "Sonic Spinball Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "38245b58690f2317b997f3289674fe054aa90fbf8a870773ed6736c7c1d62ac9",
+      "package_size": 57079,
+      "package_identity": "7933325235d3fcae2ba4e5f9d75ac47fea05ed60a093e10e9ba88c77a64d8ed3",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "d64c3c6c8439e5e5fb899122025321bb3f33c7d343facfc21b93f0c62ca2dc16"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Nearly unchanged by default: parts of a table up to 64 pixels beside the original picture are awake, so a machine can stand in another phase. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, INFINITE BALLS and ONE MORE BALL. Only these and the table chooser on the title write guest memory. Also the look of the scoreboard and rumble.",
+      "supported_scope": "Widescreen up to 2:1 on every table: the table's own columns beside the picture, with the view placed inside the table; the scoreboard across the view; a drawn backglass beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every table with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "The bonus rooms and the score table have the backglass beside them, not scenery: the game has none there.",
+        "Not frame for frame the original: parts of a table wake 64 pixels earlier.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "ef31ffca6ce372500680dc56f73a84d3f6142e4c",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

@@ -32,6 +32,10 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Golden Axe**](maps/genesis/golden-axe/README.md) (Genesis) | World, v1.1 | experimental |
 | [**Golden Axe II**](maps/genesis/golden-axe-2/README.md) (Genesis) | World | experimental |
 | [**Golden Axe III**](maps/genesis/golden-axe-3/README.md) (Genesis) | Japan, English | experimental |
+| [**Kid Chameleon**](maps/genesis/kid-chameleon/README.md) (Genesis) | Japan, USA, Europe | experimental |
+| [**Sonic the Hedgehog Spinball**](maps/genesis/sonic-spinball/README.md) (Genesis) | USA | experimental |
+| [**Gunstar Heroes**](maps/genesis/gunstar-heroes/README.md) (Genesis) | USA | experimental |
+| [**Sonic 3D Blast Director's Cut**](maps/genesis/sonic-3d-blast-directors-cut/README.md) (Genesis) | Director's Cut | experimental |
 | [**Aladdin**](maps/genesis/aladdin/README.md) (Genesis) | USA | experimental |
 | [**The Lion King**](maps/genesis/the-lion-king/README.md) (Genesis) | USA, Europe, Japan | experimental |
 | [**Castle of Illusion starring Mickey Mouse**](maps/genesis/castle-of-illusion/README.md) (Genesis) | USA, Europe | experimental |
