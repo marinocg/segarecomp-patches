@@ -1,0 +1,6 @@
+# Gunstar Heroes (Genesis, USA): typed edits of the widescreen package. The hook is that of src/raster.asm.
+# The horizontal interrupt goes to raster in the cartridge, not to a copy of a handler in work RAM.
+usa bytes 0x00000070 ffffee00 0007fb10
+# A loose object (a shot, a spark, a piece) is taken away 16 pixels beside the picture: now where the sprite hardware ends, 64 pixels right of it and 80 left of it.
+usa bytes 0x00018c2a 04400070 04400030
+usa bytes 0x00018c2e 0c400160 0c4001d0
