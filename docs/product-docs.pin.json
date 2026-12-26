@@ -1,8 +1,8 @@
 {
   "pin_format": 1,
   "repository": "marinocg/segarecomp",
-  "pinned_commit": "2eb04891ab5a2f5b188c0a13b4fb3d879fe2a51f",
-  "minimum_commit": "2eb04891ab5a2f5b188c0a13b4fb3d879fe2a51f",
+  "pinned_commit": "60d3cda2cbf266849c98c6a6a52cdfb5d8e3e760",
+  "minimum_commit": "60d3cda2cbf266849c98c6a6a52cdfb5d8e3e760",
   "authority": "The product repository is authoritative. Imported pages are mechanical copies at pinned_commit; fix wording upstream, then move the pin.",
   "executable_sample_tooling": {"segapatch_ref_file": "scripts/SEGAPATCH_REF", "cli_release": "v0.8.0"},
   "files": [
