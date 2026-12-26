@@ -240,8 +240,11 @@ static void provider_render(const SegaModHost *h) {
   v = f->frame;
   if (st.menu != 0U) draw_menu(h, f->render);
   else if (game_title(h) != 0U && ram16(v, CAMERA_Y) != OPTIONS_SHOWN && brightness(v, f->vdp) != 0U) draw_pick(f->render, 20);   /* between START and the maker's line */
-  if (m == 0) return;
   runs = ram16(v, RUNS); step = ram16(v, STEP); stage = v->work_ram[STAGE];
+  if (m == 0) {
+    if (st.option[ITEM_HUD] == HUD_OFF && (runs == GAME || runs == DEMO) && step >= FADES_IN && step <= PLAY + 1U && stage < STAGES) draw_display(f->render, v, f->vdp, HUD_OFF);
+    return;
+  }
   if ((runs == GAME || runs == DEMO) && step >= FADES_IN && step <= PLAY + 1U && v->width == (uint32_t)PICTURE_W && stage < STAGES) {
     const int32_t left = k_last[stage] == 0U ? m : placement(m, s16(ram16(v, CAMERA_X)), 0, (int32_t)k_last[stage] * 8 + PICTURE_W);
     (void)f->render->scene("stage", 5U);
