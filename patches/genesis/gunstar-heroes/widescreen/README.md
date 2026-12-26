@@ -31,7 +31,7 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 ## How it works
 
-**The stage beside the picture.** The game keeps its planes current for 64 pixels and more on both sides of the picture and draws its sprites there, so the viewer shows them. Where the view stands at the end of a stage and looks further, the columns come from the game's own map of the stage in memory. The view stays inside the stage.
+**The stage beside the picture.** The game keeps its planes current for 64 pixels and more on both sides of the picture and draws its sprites there, so the viewer shows them. Where the view stands at the end of a stage and looks further, and on the deck of the airship and in deep space, where the planes end with the picture, the columns come from the game's own map of the stage in memory. The view stays inside the stage.
 
 **Backdrops.** The sky of the space port and the halls of the last fortress are only as wide as the picture. They go on as their own mirror image.
 

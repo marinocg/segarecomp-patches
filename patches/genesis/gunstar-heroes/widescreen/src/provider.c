@@ -167,14 +167,16 @@ static uint32_t is_blank(const uint8_t *vram, uint32_t word) {
 #define WINDOW_COLS 60
 #define WINDOW_ROWS 64
 static uint16_t g_words[WINDOW_COLS * WINDOW_ROWS];
-#define VALID_LEFT 8           /* cells beside the picture that the VDP's own plane surely holds */
+#define VALID_LEFT 8           /* cells around the map's camera that the VDP's own plane surely holds */
 #define VALID_RIGHT 47
 
 /* One plane: a line that is scrolled by the map's camera shows the map, so its far columns are taken from there; every other line (a backdrop that repeats, clouds, ground) shows the VDP's own plane. */
 static void serve(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t plane, int32_t left, const Mirror *mirror) {
   const int32_t cx = (int32_t)ram16(v, plane == 0U ? 0xA920U : 0xA928U), cy = (int32_t)ram16(v, plane == 0U ? 0xA924U : 0xA92CU);
+  /* In two parts (the deck of the airship, deep space) the game keeps the map's camera of plane A 64 pixels behind the picture: the VDP's plane then ends with the picture, and what lies ahead is only in the map. */
+  const int32_t lead = plane == 0U && ram16(v, PICTURE_X) == (uint32_t)cx + 64U ? 64 : 0;
   uint8_t rows[PICTURE_H / 8];
-  int32_t y, hs0 = 0, vs, low = 0, high = 0, first_col, first_row, tall, c, i;
+  int32_t seen_from = 0, y, hs0 = 0, vs, low = 0, high = 0, first_col, first_row, tall, c, i;
   uint32_t any = 0U;
   if ((v->lines[100].registers[11] & 4U) != 0U) { serve_plane(r, plane); return; }
   for (y = 0; y < PICTURE_H / 8; ++y) rows[y] = 0U;
@@ -182,9 +184,9 @@ static void serve(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, 
     int32_t hs = 0, off;
     uint32_t fits = 0U;
     if (vdp->read_hscroll(v->vram, v->lines[y].registers, plane, (uint32_t)y, &hs) == 0) {
-      off = ((-hs - cx + 256) & 511) - 256;   /* the frame can be a few pixels behind the camera of the work RAM */
+      off = ((-hs - cx - lead + 256) & 511) - 256;   /* the frame can be a few pixels behind the camera of the work RAM */
       if (off >= -32 && off <= 32) {
-        if (any == 0U) hs0 = hs;
+        if (any == 0U) { hs0 = hs; seen_from = (cx + lead + off) >> 3; }
         fits = hs == hs0 && vdp->read_vscroll(v->lines[y].vsram, v->lines[y].registers, plane, 0U, &vs) == 0 ? 1U : 0U;   /* the game can scroll every line up and down on its own */
         if (fits != 0U) {
           const int32_t from = any == 0U || y + vs < low ? y + vs : low, to = any == 0U || y + vs > high ? y + vs : high;
@@ -201,12 +203,9 @@ static void serve(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, 
   for (i = 0; i < tall; ++i) {
     const int32_t row = first_row + i, map_row = (cy >> 3) + (((row - (cy >> 3) + 2) & 31) - 2);
     for (c = 0; c < WINDOW_COLS; ++c) {
-      const int32_t col = first_col + c, at = col - ((-hs0) >> 3), map_col = (cx >> 3) + ((col - (cx >> 3)) & 63);
-      int32_t world = map_col;   /* the plane repeats every 64 cells: the world column that belongs to this place of the view */
+      const int32_t col = first_col + c, world = seen_from + col - ((-hs0) >> 3), held = world - (cx >> 3);   /* the world column of this place of the view; the VDP's plane is current around the map's camera */
       uint32_t word;
-      while (world - (cx >> 3) > at + 32) world -= 64;
-      while (world - (cx >> 3) < at - 32) world += 64;
-      word = at >= -VALID_LEFT && at <= VALID_RIGHT ? cell_word(v, plane, row, col) : map_word(v->work_ram, plane, world, map_row);
+      word = held >= -VALID_LEFT && held <= VALID_RIGHT ? cell_word(v, plane, row, col) : map_word(v->work_ram, plane, world, map_row);
       if (mirror != NULL && (world < mirror->first || world >= mirror->end)) {
         const int32_t seen = world < mirror->first ? 2 * mirror->first - 1 - world : 2 * mirror->end - 1 - world;
         if (seen >= mirror->first && seen < mirror->end && is_blank(v->vram, word) != 0U) word = map_word(v->work_ram, plane, seen, map_row) ^ 0x0800U;

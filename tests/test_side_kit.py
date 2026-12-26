@@ -244,6 +244,16 @@ class GunstarHeroes(Side):
         return ["write a204 2 %x" % stage, "write %x 2 %x" % (0xA212 + stage // 2, start)] + ["write a208 1 f"] * (stage >= 16) + ["write a284 2 34", "write a286 2 0"]
     START = GO
 
+    def test_a_map_camera_behind_the_picture_still_shows_the_map_ahead(self):
+        """On the deck of the airship and in deep space the map's camera of plane A stands 64 pixels behind the picture: what is right of the picture is not in the plane, only in the map."""
+        def planes(behind, more=()):
+            lines = self.play(1600) + ram(_a920=(2, 1600 - behind)) + list(more)
+            return [l for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"]
+        ahead = ["ram 7007 1 1"] + ["ram %x 1 1" % (0x6040 + i) for i in range(64)] + ["ram %x 2 7ff" % (0x4020 + 2 * i) for i in range(16)]   # the screen from world pixel 1792 on, which reaches the right end of the view
+        self.assertTrue(planes(64), "the plane is served from the map")
+        self.assertNotEqual(planes(64), planes(64, ahead))
+        self.assertEqual(planes(200), [], "any other distance is a plane that moves on its own")
+
     def test_a_weapon_is_given_once_and_a_picked_one_stays(self):
         out = self.run_script(self.paused() + self.select(self.item("WEAPON_1"), RIGHT, RIGHT) + self.resumed(200) + self.frames(5, 300))
         self.assertEqual(self.pick(out, "write"), ["write a46e 2 4"])
