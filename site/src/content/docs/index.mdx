@@ -10,31 +10,54 @@ head:
       content: website
 template: splash
 hero:
-  tagline: Make, test and share mods for segarecomp, and find reviewed patches with the format, SDK and trust documentation behind them.
+  tagline: Play your Sega games as native programs with widescreen and other patches, or make and share your own mods.
   actions:
-    - text: Start modding
-      link: /modding/
+    - text: Get segarecomp
+      link: https://github.com/marinocg/segarecomp/releases/latest
       variant: primary
     - text: Browse the patch catalog
       link: /catalog/
       variant: secondary
-    - text: Security model
-      link: /security/
+    - text: Start modding
+      link: /modding/
       variant: secondary
 ---
 
 import Panel from '../../components/Panel.astro';
 
-<div class="mx-auto my-8 grid max-w-5xl grid-cols-1 gap-5 px-4 sm:grid-cols-2 sm:px-6 [&>section]:mt-0!">
+<div class="home">
+
+<h2 class="home-heading">Start playing</h2>
+
+<div class="home-grid">
+  <Panel title="1. GET SEGARECOMP">
+    [Download the latest version](https://github.com/marinocg/segarecomp/releases/latest) for Windows, macOS or Linux, extract it and open Segarecomp. No games are included.
+  </Panel>
+  <Panel title="2. ADD YOUR GAME">
+    Drop your game on the window. Segarecomp turns it into a program for your computer, then **Play** starts it.
+  </Panel>
+  <Panel title="3. PICK A PATCH">
+    Download a package from the [patch catalog](/catalog/) and drop it on the window too.
+  </Panel>
+</div>
+
+<h2 class="home-heading">Before you install a patch</h2>
+
+<div class="home-grid">
   <Panel title="EXACT IMAGES ONLY">
     A patch targets exact image SHA-256 digests, never a title or region. Nothing here contains a game image.
   </Panel>
   <Panel title="NATIVE CODE IS NOT SANDBOXED">
     A schema 2 patch is C source compiled into the Patched program. Read the [security page](/security/) before installing one.
   </Panel>
-  <Panel title="PATCH CATALOG">
-    The current packages, each with its SHA-256, source revision and the exact images it applies to: [browse the patch catalog](/catalog/).
+  <Panel title="WHAT IS SUPPORTED">
+    Support claims are made only by the product [compatibility ledger](/support/).
   </Panel>
+</div>
+
+<h2 class="home-heading">Make mods</h2>
+
+<div class="home-grid">
   <Panel title="WRITE A MOD">
     The [first-mod tutorial](/modding/first-mod/) goes from nothing to an installed gameplay mod on a generated program; CI runs every command in it. Check [availability](/modding/availability/) first.
   </Panel>
@@ -44,7 +67,6 @@ import Panel from '../../components/Panel.astro';
   <Panel title="AUDIO MODS">
     [Change a game's own sound](/modding/audio/) or trigger it from a mod, with synthetic examples.
   </Panel>
-  <Panel title="WHAT IS SUPPORTED">
-    Support claims are made only by the product [compatibility ledger](/support/).
-  </Panel>
+</div>
+
 </div>

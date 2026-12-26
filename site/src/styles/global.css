@@ -232,3 +232,10 @@ footer .meta a, footer .meta { font-size: 0.85rem; }
 .download-button--compact .download-button__meta { font-size: 0.72rem; }
 @media (max-width: 30rem) { .download-button { display: flex; width: 100%; justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { .download-button { transition: none; } }
+
+/* Home page: headed groups of equal-height panels. The columns follow the space available, so there is no lone card on a row. */
+.sl-markdown-content .home { max-width: 64rem; margin-inline: auto; }
+.sl-markdown-content .home-heading { text-align: center; margin: 2.5rem 0 1.25rem; }
+.sl-markdown-content .home-grid { display: grid; gap: 1.25rem; grid-template-columns: 1fr; margin-top: 0; }
+.sl-markdown-content .home-grid > * { margin-top: 0; }
+@media (min-width: 50rem) { .sl-markdown-content .home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
