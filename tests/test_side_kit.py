@@ -27,7 +27,7 @@ class Files(unittest.TestCase):
             self.assertEqual((m["mod"]["id"], m["mod"]["version"], len(m["target"]["revision"])), (g + "-widescreen", "0.1.0", 1))
             self.assertEqual([(s["kind"], s["path"]) for s in m["source"]], [("native-c11", "src/provider.c"), ("native-c11", "src/kit.h"), ("guest-asm", "src/%s.asm" % asm), ("rom-edit-set", "edits/widescreen.edits")])
             self.assertEqual((m["geometry"]["aspect_max"], m["abi"]), ("2:1", {"native": 2, "minor": 7}))
-            self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "raw", "dither_blending": "checkerboard"})
+            self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "raw", "dither_blending": "checkerboard", **({"processor_speed": "233"} if g == "sonic-spinball" else {})})
             self.assertEqual(m["capabilities"]["optional"], ["output.rumble"])
             self.assertEqual(len(m["scene"]), 2)
             for x in m["memory"]: self.assertTrue(x["access"] == "read" or x["space"] == "m68k.work_ram", (g, x))

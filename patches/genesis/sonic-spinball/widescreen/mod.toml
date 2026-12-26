@@ -53,6 +53,8 @@ aspect_max = "2:1"
 widescreen = "enhanced_gameplay"
 side_style = "raw"
 dither_blending = "checkerboard"
+# The game makes one step per refresh, 60 a second at most, and the console reaches about 35 to 41: 233 % reaches all 60.
+processor_speed = "233"
 
 [[symbol]]
 name = "wake_objects"

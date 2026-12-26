@@ -24,9 +24,9 @@
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "38245b58690f2317b997f3289674fe054aa90fbf8a870773ed6736c7c1d62ac9",
-      "package_size": 57079,
-      "package_identity": "7933325235d3fcae2ba4e5f9d75ac47fea05ed60a093e10e9ba88c77a64d8ed3",
+      "package_sha256": "ea1102d9ca04592f0be3f9187ab389f29566bafc95fc67416162f8f4d6021028",
+      "package_size": 57103,
+      "package_identity": "d457d776373a0c1073c1bcb876efe9d368249ead5bda4c91d0f8ff196bb76134",
       "images": [
         {
           "label": "usa",
