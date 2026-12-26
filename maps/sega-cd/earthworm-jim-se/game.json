@@ -1,0 +1,11 @@
+{
+  "title": "Earthworm Jim Special Edition",
+  "product_code": "T-125045",
+  "region": "USA",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Leaves out only files that are data: they were not seen to run in scripted play of the start of every level. The game was not played to its end.",
+    "If the game stops at an address this map left out, turn the map off (or build without it) and keep the report."
+  ]
+}

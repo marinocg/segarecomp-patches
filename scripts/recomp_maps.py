@@ -33,6 +33,7 @@ class Platform(NamedTuple):
 PLATFORMS = {
     "genesis": Platform({"cartridge": "cartridge_sha256"}),
     "saturn": Platform({"disc": "disc_sha256", "firmware": "firmware_sha256"}, {"stages", "derived", "sound", "dsp", "machine"}, {"firmware_label"}, 64),
+    "sega-cd": Platform({"disc": "disc_sha256"}),
 }
 
 

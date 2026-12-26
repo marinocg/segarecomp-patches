@@ -1,0 +1,120 @@
+# Earthworm Jim Special Edition (USA, Sega CD): widescreen levels, the status figures at the ends of the view, a pause menu, a level choice on the title and gamepad rumble. One native ABI 2 minor 8
+# provider (product ADRs 0358, 0405 and 0406); no disc edit. With the default options it writes no guest memory. Native code is host code: the user approves the exact package identity.
+[mod]
+id = "earthworm-jim-se-widescreen"
+author = "segarecomp SEG-174"
+version = "0.1.0"
+name = "Earthworm Jim Special Edition Widescreen (USA, experimental)"
+license = "MPL-2.0"
+
+# The exact disc: segarecomp.disc.v1 identity of the USA (RE) image. A title or region is never an identity.
+[target]
+platform = "sega-cd"
+disc_identity = "df37b55d74514b23eb755e5175795d5fe79a6c8c47b72f8184664de40fc52333"
+
+# The BIOS is a requirement, never packaged: the console BIOS this package was verified with (Sega-CD Model 2, V2.00W, USA).
+[bios]
+requirement = "digest"
+sha256s = ["b1c2036b79467514eaaa69c76e5ba83801621e821059caa53cb921a0b21e3af4"]
+
+[abi]
+native = 2
+minor = 8
+
+[capabilities]
+required = ["frame.sub_ram", "frame.vdp", "input.intercept", "input.read", "memory.read.sub.prg_ram", "memory.write.sub.prg_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+# The launcher's defaults for the Patched variant, below the player's own choices. The game shades with checkerboards, so dither blending starts on.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+# The loaded program (title, continue or a level).
+[[memory]]
+space = "sub.prg_ram"
+offset = 31234
+length = 4
+access = "read"
+
+# The level's block map and the variables below the level number.
+[[memory]]
+space = "sub.prg_ram"
+offset = 131072
+length = 41600
+access = "read"
+
+# The level. Written only by GO TO and the title's choice.
+[[memory]]
+space = "sub.prg_ram"
+offset = 172672
+length = 1
+access = "read-write"
+
+# The game's own invincibility flag. Written only by INVINCIBLE.
+[[memory]]
+space = "sub.prg_ram"
+offset = 172696
+length = 1
+access = "read-write"
+
+# Variables up to the lives (the block table address among them).
+[[memory]]
+space = "sub.prg_ram"
+offset = 172697
+length = 35
+access = "read"
+
+# The lives. Written only by INFINITE LIVES and GO TO.
+[[memory]]
+space = "sub.prg_ram"
+offset = 172732
+length = 1
+access = "read-write"
+
+# The ammunition. Written only by ENDLESS AMMO and REFILL.
+[[memory]]
+space = "sub.prg_ram"
+offset = 193562
+length = 4
+access = "read-write"
+
+# The energy. Written only by REFILL and GO TO.
+[[memory]]
+space = "sub.prg_ram"
+offset = 193570
+length = 4
+access = "read-write"
+
+# The pause flag.
+[[memory]]
+space = "sub.prg_ram"
+offset = 194084
+length = 1
+access = "read"
+
+# ... and Word RAM, where each level keeps its block table at its own address.
+[[memory]]
+space = "sub.word_ram"
+offset = 0
+length = 262144
+access = "read"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/art.c"
+
+[geometry]
+aspect_max = "16:9"
+
+[[scene]]
+id = "level"
+components = ["hud", "scenery"]

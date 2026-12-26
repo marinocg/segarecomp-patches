@@ -1,11 +1,11 @@
 ---
 title: "Audio mods (developer preview)"
-description: "Imported copy of the product document docs/product/audio-mods.md at revision c0f2cf5ff155."
+description: "Imported copy of the product document docs/product/audio-mods.md at revision 2eb04891ab5a."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/audio-mods.md`](https://github.com/marinocg/segarecomp/blob/c0f2cf5ff155460fdd14531bcd955341beb1ce5c/docs/product/audio-mods.md) at segarecomp revision `c0f2cf5ff155`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/audio-mods.md`](https://github.com/marinocg/segarecomp/blob/2eb04891ab5a2f5b188c0a13b4fb3d879fe2a51f/docs/product/audio-mods.md) at segarecomp revision `2eb04891ab5a`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 How to change a game's sound, per platform. Every method uses the game's **own** sound hardware and driver. The product knows no game's sound format, ids or driver protocol: you find and verify your own sites and declare your own interface. Everything here is proven on **synthetic, project-authored fixtures only**.
@@ -81,9 +81,9 @@ Runnable twins (Luau and C11) on synthetic programs with invented drivers:
 
 | Platform | Example |
 | --- | --- |
-| Genesis | [`platforms/genesis/sdk/examples/sound`](https://github.com/marinocg/segarecomp/blob/c0f2cf5ff155460fdd14531bcd955341beb1ce5c/platforms/genesis/sdk/examples/sound/README.md) |
-| Master System | [`platforms/master-system/sdk/examples/audio-api`](https://github.com/marinocg/segarecomp/blob/c0f2cf5ff155460fdd14531bcd955341beb1ce5c/platforms/master-system/sdk/examples/audio-api/README.md) |
-| Sega CD | [`platforms/sega-cd/sdk/examples/audio-api`](https://github.com/marinocg/segarecomp/blob/c0f2cf5ff155460fdd14531bcd955341beb1ce5c/platforms/sega-cd/sdk/examples/audio-api/README.md) |
+| Genesis | [`platforms/genesis/sdk/examples/sound`](https://github.com/marinocg/segarecomp/blob/2eb04891ab5a2f5b188c0a13b4fb3d879fe2a51f/platforms/genesis/sdk/examples/sound/README.md) |
+| Master System | [`platforms/master-system/sdk/examples/audio-api`](https://github.com/marinocg/segarecomp/blob/2eb04891ab5a2f5b188c0a13b4fb3d879fe2a51f/platforms/master-system/sdk/examples/audio-api/README.md) |
+| Sega CD | [`platforms/sega-cd/sdk/examples/audio-api`](https://github.com/marinocg/segarecomp/blob/2eb04891ab5a2f5b188c0a13b4fb3d879fe2a51f/platforms/sega-cd/sdk/examples/audio-api/README.md) |
 
 Limits: one mod per Master System or Sega CD audio program; a mod set cannot use the audio API (`E_SET_AUDIO_UNSUPPORTED`).
 
