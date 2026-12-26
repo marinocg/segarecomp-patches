@@ -1,0 +1,10 @@
+# Golden Axe (World, v1.1): 80 pixels of street on each side of the picture, drawn by the game itself.
+# The name table of the street is 512 pixels wide and the game fills a column of blocks at the picture's edge. The columns it fills while the camera moves, and those it fills when a stage begins, lie further out.
+world u16 0x00000f82 0x0178 0x0198
+world u16 0x00000fb6 0x7218 0x721a
+world u16 0x00000fba 0x0180 0x01a0
+# The first drawing of a stage begins 32 pixels left of the picture: a stage begins at its left end, where a wide view looks to the right.
+world u16 0x000010dc 0x72fa 0x72fe
+world u16 0x000010e0 0x01a0 0x01e0
+# The sprite builder dropped a piece whose anchor was more than 64 pixels left of the picture: now 96. Presentation only: movement, collision and the fighters' own state are unchanged.
+world u16 0x0000b84c 0x0020 0x0000

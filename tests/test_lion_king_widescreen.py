@@ -44,8 +44,8 @@ HARNESS = P.HARNESS.replace(
     "  if ((rows & 7U) != 0U && (mask[bytes - 1U] >> (rows & 7U)) != 0U) { printf(\"BAD-GENERIC\\n\"); return SEGA_MOD_E_RANGE; }\n"
     "  printf(\"generic %u %u\", plane, rows); for (i = 0; i < bytes; ++i) printf(\" %02x\", mask[i]); printf(\"\\n\"); return 0; }\n"
     "static uint8_t vram[65536]; static SegaGenesisFrameLine lines[224]; static SegaGenesisFrameView view; static SegaGenesisVdpHelpers vdph; static int frame_on;\n"
-    "static int32_t hscroll_a, hscroll_b, vscroll_b;\n"
-    "static int h_hscroll(const uint8_t v[65536], const uint16_t r[24], unsigned plane, unsigned line, int32_t *out) { (void)v; (void)r; (void)line; *out = plane == 0U ? hscroll_a : hscroll_b; return 0; }\n"
+    "static int32_t hscroll_a, hscroll_b, vscroll_b, still_b = 224;\n"
+    "static int h_hscroll(const uint8_t v[65536], const uint16_t r[24], unsigned plane, unsigned line, int32_t *out) { (void)v; (void)r; *out = plane == 0U ? hscroll_a : (int32_t)line < still_b ? hscroll_b : 0; return 0; }\n"
     "static int h_vscroll(const uint8_t vs[80], const uint16_t r[24], unsigned plane, unsigned col, int32_t *out) { (void)vs; (void)r; (void)col; *out = plane == 1U ? vscroll_b : 0; return 0; }\n"
     "static int h_percol(const uint16_t r[24]) { (void)r; return 0; }\n"
     "static int h_cram(const uint8_t cram[128], unsigned index, uint8_t rgb[3]) { if (index >= 64U) return -1; rgb[0] = cram[index * 2U]; rgb[1] = cram[index * 2U + 1U]; rgb[2] = (uint8_t)index; return 0; }\n"
@@ -68,6 +68,7 @@ HARNESS = P.HARNESS.replace(
     "    else if (sscanf(line, \"pad2 %x\", &a) == 1) pad2 = a;",
     "    else if (sscanf(line, \"vram %x %u %x\", &a, &b, &c) == 3) { unsigned k; for (k = 0; k < b; ++k) vram[(a + k) & 0xFFFFU] = (uint8_t)(c >> (8U * (b - 1U - k))); }\n"
     "    else if (sscanf(line, \"cram %u %x\", &a, &b) == 2) { unsigned k; for (k = 0; k < 224U; ++k) { lines[k].cram[a * 2U] = (uint8_t)(b >> 8); lines[k].cram[a * 2U + 1U] = (uint8_t)b; } }\n"
+    "    else if (sscanf(line, \"stillb %d\", (int *)&still_b) == 1) { frame_on = 1; }\n"
     "    else if (sscanf(line, \"hscrollb %d\", (int *)&a) == 1) { hscroll_b = (int32_t)(int)a; frame_on = 1; }\n"
     "    else if (sscanf(line, \"vscrollb %d\", (int *)&a) == 1) { vscroll_b = (int32_t)(int)a; frame_on = 1; }\n"
     "    else if (sscanf(line, \"hscroll %d\", (int *)&a) == 1) { hscroll_a = (int32_t)(int)a; frame_on = 1; }\n"

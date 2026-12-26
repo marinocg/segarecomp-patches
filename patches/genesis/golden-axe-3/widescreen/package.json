@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Golden Axe III",
+  "packages": [
+    {
+      "id": "golden-axe-3-widescreen",
+      "version": "0.1.0",
+      "name": "Golden Axe III Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "2e7ee95db9b825a4eae70e740469402d9306ecf4ab55aa113dd739ee9ec35346",
+      "package_size": 68260,
+      "package_identity": "2bb43a95f09477fa54b6b8e53bf6f58fbab88aed89e6999e57a1b8536b34631f",
+      "images": [
+        {
+          "label": "japan-en",
+          "sha256": "bee1df2f62794c14eedbf8bd0a61da5d9944c0a8e01807fdd3cad812e02638c7"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO STAGE, INFINITE LIVES, INVINCIBLE, MAGIC ALWAYS FULL and REFILL ENERGY. Only these and the stage chooser on the title write guest memory. Also a status bar position and rumble. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
+      "supported_scope": "Widescreen up to 2:1 in every stage of both routes and on the title, from the street the game itself draws a little further out, with the view placed inside the stage; no wall at the ends of a stage; stone walls beside one-screen pictures; the status bar at the two ends of the view.",
+      "limitations": [
+        "Requires a segarecomp newer than v0.13.0, with the VDP fixes of December 2026: without them the black loading screens show garbage.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input, with one and two players, not a full play-through by hand.",
+        "At the ends of a stage the view shows columns that the game drew before; those it never drew, and the sides of a room narrower than the view, are the cells beside them turned around.",
+        "Pictures of one screen have walls beside them, not scenery: the game has none there.",
+        "Enemies appear by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "c0f2cf5ff155460fdd14531bcd955341beb1ce5c",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.14.0"
+    }
+  ]
+}

@@ -129,6 +129,18 @@
       "state": "internal",
       "note": "New schema 3 / native ABI 2 widescreen package for Earthworm Jim 2 (USA). Internal until a maintainer selects it for publication."
     },
+    "genesis/golden-axe/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Golden Axe (World, v1.1). Internal until a maintainer selects it for publication."
+    },
+    "genesis/golden-axe-2/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Golden Axe II (World); it needs a segarecomp newer than v0.13.0 (VDP fixes). Internal until a maintainer selects it for publication."
+    },
+    "genesis/golden-axe-3/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Golden Axe III (Japan, English). Internal until a maintainer selects it for publication."
+    },
     "genesis/mega-man-the-wily-wars/widescreen": {
       "state": "internal",
       "note": "New schema 3 / native ABI 2 widescreen package for Mega Man: The Wily Wars (Europe). Internal until a maintainer selects it for publication."

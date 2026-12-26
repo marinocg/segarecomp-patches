@@ -1,0 +1,43 @@
+# Golden Axe III (Japan, English): 88 pixels of street on each side of the picture, drawn by the game itself.
+# The name table of the street is 512 pixels wide and the game fills a column of blocks at the picture's edge: here two blocks further out, on both sides, while the camera moves and when a stage begins.
+japan-en u16 0x0000ce30 0x003e 0x003a
+japan-en u16 0x0000ce5c 0x5501 0x5d01
+japan-en u16 0x0000d120 0x5501 0x5d01
+japan-en u16 0x0000d258 0x0010 0x0018
+# The first drawing of a stage begins four cells further right than that: a stage begins at its left end, where a wide view looks to the right. The place in the map is copied first, and moved on.
+# The place in the table moves on within its row: past the row's end it goes on at the row's beginning (a street drawn again after a magic can begin anywhere in the table).
+japan-en u16 0x0000d376 0x47f8 0x2768
+japan-en u16 0x0000d378 0xc408 0x0004
+japan-en u16 0x0000d37a 0x377c 0x004a
+japan-en u16 0x0000d37c 0x0001 0x5828
+japan-en u16 0x0000d37e 0x0074 0x0005
+japan-en u16 0x0000d380 0x2768 0x377c
+japan-en u16 0x0000d382 0x0010 0x0001
+japan-en u16 0x0000d384 0x006e 0x0074
+japan-en u16 0x0000d386 0x2768 0x3751
+japan-en u16 0x0000d388 0x0014 0x0046
+japan-en u16 0x0000d38a 0x005a 0x3769
+japan-en u16 0x0000d38c 0x2768 0x0010
+japan-en u16 0x0000d38e 0x0018 0x0048
+japan-en u16 0x0000d390 0x005e 0x3769
+japan-en u16 0x0000d392 0x3751 0x0020
+japan-en u16 0x0000d394 0x0046 0x004e
+japan-en u16 0x0000d396 0x3769 0x4251
+japan-en u16 0x0000d398 0x0010 0x4269
+japan-en u16 0x0000d39a 0x0048 0x0010
+japan-en u16 0x0000d39c 0x3769 0x4269
+japan-en u16 0x0000d3a0 0x004e 0x2f09
+japan-en u16 0x0000d3a2 0x4251 0x4eba
+japan-en u16 0x0000d3a4 0x4269 0xfe38
+japan-en u16 0x0000d3a6 0x0010 0x300e
+japan-en u16 0x0000d3a8 0x4269 0xe318
+japan-en u16 0x0000d3aa 0x0020 0x0600
+japan-en u16 0x0000d3ac 0x2768 0x0010
+japan-en u16 0x0000d3ae 0x0004 0xe218
+japan-en u16 0x0000d3b0 0x004a 0x3740
+japan-en u16 0x0000d3b2 0x2f09 0x003c
+japan-en u16 0x0000d3b4 0x4eba 0x4e71
+japan-en u16 0x0000d3b6 0xfe36 0x4e71
+# Small things and effects were dropped at the picture's edge: now 96 pixels beside it. Presentation only: movement, collision and the fighters' own state are unchanged.
+japan-en u16 0x00002d5a 0x0028 0x0060
+japan-en u16 0x00002d8a 0x0168 0x01a0
