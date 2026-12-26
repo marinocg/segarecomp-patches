@@ -136,10 +136,17 @@ static void render(const SegaModHost *host, const SegaCdFeatures *f) {
     int32_t hs = 0, v = 0;
     int delta;
     /* display on, H40, no interlace, 64 x 32 planes, one vertical scroll, no window */
-    if ((reg[1] & 0x40U) == 0U || (reg[12] & 0x87U) != 0x81U || (reg[16] & 0x33U) != 0x01U || (reg[17] & 0x9FU) != 0U || (reg[18] & 0x9FU) != 0U || vdp->vscroll_is_per_column(reg)) goto decline;
+    if ((reg[1] & 0x40U) == 0U || (reg[12] & 0x87U) != 0x81U || (reg[16] & 0x33U) != 0x01U || (reg[17] & 0x9FU) != 0U || (reg[18] & 0x9FU) != 0U) goto decline;
     if (vdp->read_hscroll(view->vram, reg, 0U, (unsigned)l, &hs) != 0 || vdp->read_vscroll(view->lines[l].vsram, reg, 0U, 0U, &v) != 0) goto decline;
     if (l == 0) vs = (int)v;
     else if ((int)v != vs) goto decline;
+    if (vdp->vscroll_is_per_column(reg)) { /* some rooms use the column mode with every column equal: anything else is not a level picture */
+      unsigned column;
+      for (column = 1U; column < 20U; ++column) {
+        int32_t other = 0;
+        if (vdp->read_vscroll(view->lines[l].vsram, reg, 0U, 2U * column, &other) != 0 || other != v) goto decline;
+      }
+    }
     g_hs[l] = (int)hs;
     delta = unwrap(-(int)hs, cam_x, 512) + (int)hs;
     if (l == 0) {
