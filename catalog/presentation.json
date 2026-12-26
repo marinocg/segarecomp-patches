@@ -106,6 +106,18 @@
     "860b8615a2c09e565efa91716c130289dc13cc801c7aff278d581791c8005fa1": {
       "name": "Director's Cut",
       "size": 4191682
+    },
+    "85831d4f7d35bf233b5581c3ed8c05bac64721f65713426bfa00d2f9a792a7aa": {
+      "name": "USA",
+      "size": 1048576
+    },
+    "294a86923ca3aaeabcd8edcf27e428b7ace30d6774937e6db83563d80932b654": {
+      "name": "USA",
+      "size": 1048576
+    },
+    "1debdd6853a5630fb5602fbc2f5f03a4a929f833d00e072e733cac573414f05a": {
+      "name": "USA, Europe, September 1994",
+      "size": 2097152
     }
   },
   "packages": {
@@ -313,6 +325,21 @@
       "title": "Widescreen",
       "summary": "All 22 stages in widescreen, with a stage choice, optional helpers and rumble.",
       "screenshot": "sonic-3d-blast-directors-cut-widescreen.png"
+    },
+    "rocket-knight-adventures-widescreen": {
+      "title": "Widescreen",
+      "summary": "Every section in widescreen, with a stage choice, optional helpers and rumble.",
+      "screenshot": "rocket-knight-adventures-widescreen.png"
+    },
+    "sparkster-widescreen": {
+      "title": "Widescreen",
+      "summary": "Every section in widescreen, with a stage choice, optional helpers and rumble.",
+      "screenshot": "sparkster-widescreen.png"
+    },
+    "ristar-widescreen": {
+      "title": "Widescreen",
+      "summary": "All 21 stages in widescreen, with a stage choice, optional helpers and rumble.",
+      "screenshot": "ristar-widescreen.png"
     }
   }
 }

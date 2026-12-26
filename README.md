@@ -36,6 +36,9 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Sonic the Hedgehog Spinball**](maps/genesis/sonic-spinball/README.md) (Genesis) | USA | experimental |
 | [**Gunstar Heroes**](maps/genesis/gunstar-heroes/README.md) (Genesis) | USA | experimental |
 | [**Sonic 3D Blast Director's Cut**](maps/genesis/sonic-3d-blast-directors-cut/README.md) (Genesis) | Director's Cut | experimental |
+| [**Rocket Knight Adventures**](maps/genesis/rocket-knight-adventures/README.md) (Genesis) | USA | experimental |
+| [**Sparkster**](maps/genesis/sparkster/README.md) (Genesis) | USA | experimental |
+| [**Ristar**](maps/genesis/ristar/README.md) (Genesis) | USA, Europe, September 1994 | experimental |
 | [**Aladdin**](maps/genesis/aladdin/README.md) (Genesis) | USA | experimental |
 | [**The Lion King**](maps/genesis/the-lion-king/README.md) (Genesis) | USA, Europe, Japan | experimental |
 | [**Castle of Illusion starring Mickey Mouse**](maps/genesis/castle-of-illusion/README.md) (Genesis) | USA, Europe | experimental |

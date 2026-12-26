@@ -1,0 +1,24 @@
+# Sparkster (Genesis, USA): typed edits of the widescreen package: the objects of a section live 64 pixels further beside the picture.
+# An object appears when the camera brings its place near: from 32 to 64 more pixels ahead on the right, 64 more behind on the left.
+usa bytes 0x00090f00 06400140 06400180
+usa bytes 0x00090f18 04400020 04400060
+# The same when the camera moves up or down: the list of columns starts one column of 256 pixels further left and is one longer, and the span of a row is 96 pixels left to 96 right of the picture.
+usa bytes 0x00090f68 3438ad00 60124e71
+usa bytes 0x00090f84 08380000cb90 600000844e71
+usa bytes 0x00090fee 7c01 7c02
+usa bytes 0x0009100a 7c02 7c03
+usa bytes 0x000910ca 04460020 04460060
+usa bytes 0x000910da 06460180 06460200
+# An object is put away 112 pixels beside the picture, not 32: the common check, then those of a few kinds.
+usa bytes 0x0009068c 04400020 04400070
+usa bytes 0x0009069a 06410020 06410070
+usa bytes 0x00098846 04400020 04400070
+usa bytes 0x00098854 06410020 06410070
+usa bytes 0x000a4a40 04400040 04400070
+usa bytes 0x000a4a4e 06410040 06410070
+usa bytes 0x00099c38 06400150 06400190
+usa bytes 0x000bed16 04400020 04400060
+usa bytes 0x000bed20 06400180 06400200
+# Two routines wait for a number of frames that stands behind their call and go back past it. They now go back the way of a computed jump, which a recompiled program can follow; the two empty instructions that go make room.
+usa bytes 0x00001c10 4e7108380004ad99660451c8fff24cdf01014e75 08380004ad99660451c8fff44cdf01012f1f4e75
+usa bytes 0x00001c34 4e7151c8fffa4cdf01014e75 51c8fffc4cdf01012f1f4e75

@@ -107,6 +107,22 @@
       "path": "maps/genesis/mega-man-the-wily-wars/europe.map.json"
     },
     {
+      "game": "ristar",
+      "title": "Ristar",
+      "cartridge_sha256": "1debdd6853a5630fb5602fbc2f5f03a4a929f833d00e072e733cac573414f05a",
+      "map_sha256": "0666f8589246ba138e6947a6ef936727f65b250278eae45bf7d9c2b36074720e",
+      "size": 56841,
+      "path": "maps/genesis/ristar/usa.map.json"
+    },
+    {
+      "game": "rocket-knight-adventures",
+      "title": "Rocket Knight Adventures",
+      "cartridge_sha256": "85831d4f7d35bf233b5581c3ed8c05bac64721f65713426bfa00d2f9a792a7aa",
+      "map_sha256": "4bb053592504418c0f00f2add1439ff3277ec7d7c4c723f30748eb4e45e0a9e8",
+      "size": 32265,
+      "path": "maps/genesis/rocket-knight-adventures/usa.map.json"
+    },
+    {
       "game": "sonic-1",
       "title": "Sonic the Hedgehog",
       "cartridge_sha256": "46160baa06362c711c9f1a5017cb7371026444936c8af5e93a78996cf32ff2a6",
@@ -145,6 +161,14 @@
       "map_sha256": "fb8e6e6493e1d72d373dedabc3423dda00a5a9e9314b7fa175526219c2af49ad",
       "size": 12473,
       "path": "maps/genesis/sonic-spinball/usa.map.json"
+    },
+    {
+      "game": "sparkster",
+      "title": "Sparkster",
+      "cartridge_sha256": "294a86923ca3aaeabcd8edcf27e428b7ace30d6774937e6db83563d80932b654",
+      "map_sha256": "9a56d1db5247745552cd04d4103bd48877946efbadef4755730daacd96c8c4c2",
+      "size": 31207,
+      "path": "maps/genesis/sparkster/usa.map.json"
     },
     {
       "game": "streets-of-rage",

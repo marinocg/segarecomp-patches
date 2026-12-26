@@ -1,4 +1,4 @@
-"""Kid Chameleon, Sonic Spinball, Gunstar Heroes and Sonic 3D Blast Director's Cut Widescreen (patches/genesis/<game>/widescreen): the contract of the kit they share (src/kit.h: pause menu, options, title chooser, side
+"""Kid Chameleon, Sonic Spinball, Gunstar Heroes, Sonic 3D Blast Director's Cut, Rocket Knight Adventures, Sparkster and Ristar Widescreen (patches/genesis/<game>/widescreen): the contract of the kit they share (src/kit.h: pause menu, options, title chooser, side
 pictures, rumble, state) and what each has of its own, on FABRICATED work RAM and VRAM (no ROM, no game data), through the mock ABI 2 host of streets_of_rage_provider.py.
 Needs SEGARECOMP_SDK_DIR and a C compiler for the provider tests; skipped otherwise, and CI (SEGARECOMP_REQUIRE_EXEC=1) turns a skip into a failure."""
 import pathlib, re, sys, unittest
@@ -7,7 +7,7 @@ import streets_of_rage_provider as S
 import test_castle_widescreen as W
 
 UP, DOWN, LEFT, RIGHT, B, C, A = S.UP, S.DOWN, S.LEFT, S.RIGHT, S.B, S.C, S.A
-GAMES = {"kid-chameleon": "streaming", "sonic-spinball": "streaming", "gunstar-heroes": "raster", "sonic-3d-blast-directors-cut": "mailbox"}
+GAMES = {"kid-chameleon": "streaming", "sonic-spinball": "streaming", "gunstar-heroes": "raster", "sonic-3d-blast-directors-cut": "mailbox", "rocket-knight-adventures": "ram_code", "sparkster": None, "ristar": "ranges"}
 PATCHES = S.P.ROOT / "patches/genesis"
 
 
@@ -25,14 +25,14 @@ class Files(unittest.TestCase):
             root = PATCHES / g / "widescreen"
             m = S.tomllib.loads((root / "mod.toml").read_text())
             self.assertEqual((m["mod"]["id"], m["mod"]["version"], len(m["target"]["revision"])), (g + "-widescreen", "0.1.0", 1))
-            self.assertEqual([(s["kind"], s["path"]) for s in m["source"]], [("native-c11", "src/provider.c"), ("native-c11", "src/kit.h"), ("guest-asm", "src/%s.asm" % asm), ("rom-edit-set", "edits/widescreen.edits")])
+            self.assertEqual([(s["kind"], s["path"]) for s in m["source"]], [("native-c11", "src/provider.c"), ("native-c11", "src/kit.h")] + [("guest-asm", "src/%s.asm" % asm)] * (asm is not None) + [("rom-edit-set", "edits/widescreen.edits")])
             self.assertEqual((m["geometry"]["aspect_max"], m["abi"]), ("2:1", {"native": 2, "minor": 7}))
             self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "raw", "dither_blending": "checkerboard", **({"processor_speed": "233"} if g == "sonic-spinball" else {})})
             self.assertEqual(m["capabilities"]["optional"], ["output.rumble"])
-            self.assertEqual(len(m["scene"]), 2)
+            self.assertEqual(len(m["scene"]), 3 if g == "ristar" else 2)
             for x in m["memory"]: self.assertTrue(x["access"] == "read" or x["space"] == "m68k.work_ram", (g, x))
             files = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
-            self.assertEqual([f for f in files if f != "package.json"], sorted(["README.md", "edits/widescreen.edits", "mod.toml", "src/kit.h", "src/%s.asm" % asm, "src/provider.c"]))
+            self.assertEqual([f for f in files if f != "package.json"], sorted(["README.md", "edits/widescreen.edits", "mod.toml", "src/kit.h", "src/provider.c"] + ["src/%s.asm" % asm] * (asm is not None)))
 
     def test_the_rom_edits_change_something_and_do_not_overlap(self):
         for g in GAMES:
@@ -68,6 +68,8 @@ class Side(unittest.TestCase):
     def opened(self, margin=39, n=3, lines=None): return ["init"] + self.registers() + self.MORE_REGISTERS + self.scene() + (self.play() if lines is None else lines) + ["margin %d" % margin] + self.frames(n)
     def paused(self, **kw): return self.opened(**kw) + ["pad 80"] + self.frame(10) + ["pad 0"] + self.PAUSE + self.frames(2, 11)
     def resumed(self, k=60): return self.press(B, k=k) + self.UNPAUSE + self.frames(2, k + 4)
+    @classmethod
+    def screen(cls): return cls.title()   # a picture with drawn sides
     def on(self, *names, **kw):
         out, at = self.paused(**kw), 0
         for n in names: out += self.press(*([DOWN] * (self.item(n) - at)), RIGHT, k=20 + 60 * at); at = self.item(n)
@@ -79,13 +81,13 @@ class Side(unittest.TestCase):
     def test_play_is_a_wide_scene_and_the_title_has_drawn_sides(self):
         for margin in (39, 64):
             self.assertIn("scene " + self.WORD, self.run_script(self.opened(margin=margin)))
-            out = self.after(self.run_script(self.opened(margin=margin, lines=self.title()) + ["echo MARK"] + self.frame(9)))
+            out = self.after(self.run_script(self.opened(margin=margin, lines=self.screen()) + ["echo MARK"] + self.frame(9)))
             self.assertIn("scene screen", out)
             self.assertEqual([s[6] for s in self.sides(out)], [str(margin)] * 2)
             self.assertTrue(all(int(l.split()[6]) > 100000 for l in self.pick(out, "bitmap") if l.split()[4] == "224"), "lit")
 
     def test_the_sides_are_black_while_the_picture_is(self):
-        out = self.after(self.run_script(["init"] + self.registers() + self.MORE_REGISTERS + self.title() + ["margin 39"] + self.frames(2) + ["echo MARK"] + self.frame(9)))
+        out = self.after(self.run_script(["init"] + self.registers() + self.MORE_REGISTERS + self.screen() + ["margin 39"] + self.frames(2) + ["echo MARK"] + self.frame(9)))
         self.assertEqual([int(l.split()[6]) for l in self.pick(out, "bitmap") if l.split()[4] == "224"], [0, 0])
 
     def test_nothing_is_drawn_at_the_original_aspect_and_nothing_written_by_default(self):
@@ -309,6 +311,116 @@ class Sonic3DBlast(Side):
         self.assertFalse(self.pick(self.run_script(still + W.Provider.frames(self, 0) + [x for k in range(20) for x in W.Provider.frame(k)] + ["pad 20"] + W.Provider.frame(30)), "setpad"))
 
 
+def sprites(*list_):
+    """The sprite table at 0xF800, linked in order: (x, y, size, cell)."""
+    return [l for n, (x, y, size, cell) in enumerate(list_) for l in ("vram %x 4 %04x%02x%02x" % (0xF800 + 8 * n, y + 128, size, (n + 1) % len(list_)), "vram %x 4 %04x%04x" % (0xF804 + 8 * n, cell, x + 128))]
+
+
+class RocketKnight(Side):
+    PROJECT = PATCHES / "rocket-knight-adventures/widescreen"
+    PLACES, WORD = 28, "stage"
+    PAUSE, UNPAUSE = ram(_b014=(1, 1)), ram(_b014=(1, 0))
+    PLACED = ((0, 0), (600, 64), (3776, 128))
+    FELT = [([], ram(_c040=(2, 0x35)), "rumble 1 44000 32000 200"), ([], ram(_c040=(2, 0)), "rumble 1 65535 50000 800"), ([], ram(_b3aa=(4, 0x10000)), "rumble 1 36000 18000 240")]
+    HELPERS = ("LIFE", "LIVES")
+    WORSE = ram(_c040=(2, 5), _fb0c=(2, 1))
+    KEPT = [(("LIFE",), ram(_c040=(2, 0x20)), ["write c040 2 3f"]), (("LIFE",), ram(_c040=(2, 0)), []), (("LIFE",), ram(_c040=(2, 0x20), _c002=(2, 0x24)), []), (("LIVES",), ram(_fb0c=(2, 2)), ["write fb0c 2 3"])]
+    START_NOW = ram(_b002=(2, 4), _b028=(2, 3), _fb12=(2, 0x2C))
+    SECTIONS = [0x01, 0x02, 0x03, 0x04, 0x05, 0x25, 0x06, 0x07, 0x0B, 0x0C, 0x28, 0x29, 0x2A, 0x2B, 0x0D, 0x0E, 0x0F, 0x17, 0x10, 0x12, 0x15, 0x19, 0x1A, 0x1B, 0x1C, 0x1F, 0x20, 0x22]
+
+    @staticmethod
+    def play(cam=600, section=1): return ["reg 17 0", "reg 18 4"] + ram(_b002=(2, 4), _b028=(2, 3), _fb12=(2, section), _b1d0=(2, 2), _b1ec=(2, 0x80), _b1e4=(2, 0xFE0), _b1d2=(2, cam), _c040=(2, 0x3F), _fb0c=(2, 3)) + scroll(cam, 512)
+    @staticmethod
+    def title(): return ["reg 18 0"] + ram(_b002=(2, 1), _b004=(2, 1))
+    def GO(self, n): return ["write fb12 2 %x" % self.SECTIONS[n], "write b05a 2 0", "write fb14 2 3f", "write e000 4 0", "write b028 4 0"]
+    START = GO
+
+    def test_the_status_bar_covers_the_whole_view(self):
+        for how in (self.opened(margin=64), self.on("HUD", margin=64)):
+            out = self.after(self.run_script(how + ["echo MARK"] + self.frame(3000)))
+            self.assertEqual([l.split()[6] for l in self.pick(out, "lbitmap") if l.split()[7] == "32"], ["224", "224"])
+
+    def test_what_the_games_mask_hides_stays_hidden(self):
+        """In a scene without the bar two sprites at the hardware's mask position hide what stands behind the bar. Those are left out of the picture, with one clear pixel drawn, at the original aspect too."""
+        lines = self.play(section=0x2C) + ["reg 18 0"] + sprites((-120, 0, 0xF, 0), (-128, 0, 0xF, 0), (0, -8, 0xD, 1), (100, 100, 0xF, 1))
+        for margin in (0, 64):
+            out = self.after(self.run_script(self.opened(margin=margin, lines=lines) + ["echo MARK"] + self.frame(9)))
+            self.assertEqual((self.pick(out, "suppress"), [l.split()[6:8] for l in self.pick(out, "lbitmap")]), (["suppress 2"], [["1", "1"]]))
+
+    def test_the_machine_of_the_throne_has_drawn_sides(self):
+        out = self.run_script(self.opened(margin=64, lines=self.play(section=0x16)))
+        self.assertEqual([s[6] for s in self.sides(out)][:2], ["64", "64"])
+
+
+class Sparkster(Side):
+    PROJECT = PATCHES / "sparkster/widescreen"
+    PLACES, WORD = 21, "stage"
+    PAUSE, UNPAUSE = ram(_ad44=(2, 0x8000)), ram(_ad44=(2, 0))
+    PLACED = ((0, 0), (600, 64), (6144, 128))
+    FELT = [([], ram(_d2a2=(2, 8)), "rumble 1 50000 34000 220"), ([], ram(_d280=(2, 4)), "rumble 1 65535 50000 800"), ([], ram(_cb01=(1, 0x80)), "rumble 1 36000 18000 260")]
+    HELPERS = ("LIFE", "LIVES")
+    WORSE = ram(_d2a2=(2, 1), _ad38=(2, 1))
+    KEPT = [(("LIFE",), ram(_d2a2=(2, 4)), ["write d2a2 2 a"]), (("LIFE",), ram(_d2a2=(2, 0)), []), (("LIFE",), ram(_d2a2=(2, 4), _d280=(2, 8)), []), (("LIVES",), ram(_ad38=(2, 2)), ["write ad38 2 3"])]
+    START_NOW = ram(_f0fe=(2, 0x6394), _f1fe=(2, 0x5BE8), _ad30=(2, 0x19))
+    SECTIONS = [2, 3, 4, 5, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+
+    @staticmethod
+    def play(cam=600): return ["reg 17 0", "reg 18 4"] + ram(_f0fe=(2, 0x6394), _f1fe=(2, 0x5BE8), _ad30=(2, 2), _ad00=(2, cam), _ae3c=(2, 0x200), _d2a2=(2, 10), _ad38=(2, 3)) + scroll(cam, 512)
+    @staticmethod
+    def title(): return ["reg 18 0"] + ram(_f0fe=(2, 0x637E), _f1fe=(2, 0x6700))
+    def GO(self, n): return ["write d2a2 2 a", "write ad52 4 0", "write ae42 2 %x" % self.SECTIONS[n], "write d2c2 1 20"]
+    START = GO
+
+    def test_the_status_bar_covers_the_whole_view(self):
+        for how in (self.opened(margin=64), self.on("HUD", margin=64)):
+            out = self.after(self.run_script(how + ["echo MARK"] + self.frame(3000)))
+            self.assertEqual([l.split()[6] for l in self.pick(out, "lbitmap") if l.split()[7] == "32"], ["224", "224"])
+
+
+class Ristar(Side):
+    PROJECT = PATCHES / "ristar/widescreen"
+    PLACES, WORD = 21, "stage"
+    PAUSE, UNPAUSE = ram(_e596=(1, 1)), ram(_e596=(1, 0))
+    PLACED = ((0, 0), (600, 64), (5816, 128))
+    FELT = [([], ram(_c038=(1, 3)), "rumble 1 52000 36000 260"), ([], ram(_aeec=(1, 1)), "rumble 1 65535 50000 800")]
+    HELPERS = ("LIFE", "LIVES")
+    WORSE = ram(_c038=(1, 1), _e578=(1, 1))
+    KEPT = [(("LIFE",), ram(_c038=(1, 2)), ["write c038 1 4"]), (("LIFE",), ram(_c038=(1, 0)), []), (("LIFE",), ram(_c038=(1, 2), _aeec=(1, 1)), []), (("LIVES",), ram(_e578=(1, 2)), ["write e578 1 3"])]
+    START_NOW = ram(_ea00=(2, 0xC), _ea02=(2, 1))
+
+    @staticmethod
+    def play(cam=600, stage=0): return ram(_ea00=(2, 0xC), _ea02=(2, 5), _e57d=(1, stage), _f020=(2, cam), _c038=(1, 4), _e578=(1, 3)) + scroll(cam, 512)
+    @staticmethod
+    def title(): return ram(_ea00=(2, 0x54), _ea02=(2, 1), _e57d=(1, 3))
+    @staticmethod
+    def screen(): return ram(_ea00=(2, 0x54), _ea02=(2, 1), _e57d=(1, 1))
+    def GO(self, n): return ["write e57d 1 %x" % n, "write e57e 2 %x" % n, "write fe98 2 %x" % n, "write e5bb 1 0", "write e5bd 1 0", "write ea02 2 1"]
+    START = GO
+
+    def test_the_title_and_the_flight_have_the_whole_sky(self):
+        for scene, left in ((3, "view_left 0 64"), (5, None)):
+            out = self.after(self.run_script(self.opened(margin=64, lines=self.title() + ram(_e57d=(1, scene))) + ["echo MARK"] + self.frame(9)))
+            self.assertIn("scene sky", out)
+            self.assertFalse(self.sides(out))
+            if left: self.assertIn(left, out)
+
+    def test_the_hint_waits_while_the_options_are_open(self):
+        hint = lambda more: [l for l in self.pick(self.after(self.run_script(self.opened(lines=self.title() + more) + ["echo MARK"] + self.frame(9))), "lbitmap") if l.split()[7] != "224"]
+        self.assertTrue(hint([])); self.assertFalse(hint(ram(_f024=(2, 0xF8))))
+
+    def test_the_course_of_bosses_has_no_go_to(self):
+        self.assertFalse(self.writes(self.paused() + ram(_fe04=(1, 0x40)) + ["echo MARK"] + self.select(self.item("GO"), RIGHT, A) + self.UNPAUSE + self.frames(3, 60)))
+
+    def test_the_display_moves_to_the_ends_or_goes(self):
+        lines = self.play() + sprites((80, 8, 5, 0x3B), (232, 8, 5, 0x84), (100, 100, 5, 0x3B))
+        shown = lambda how: self.after(self.run_script(how + ["echo MARK"] + self.frame(3000)))
+        wide, classic, off = shown(self.opened(margin=64, lines=lines)), shown(self.on("HUD", margin=64, lines=lines)), shown(self.on("HUD", "HUD", margin=64, lines=lines))
+        self.assertEqual((self.pick(wide, "suppress"), len(self.pick(wide, "lbitmap"))), (["suppress 0 1"], 2))
+        self.assertFalse(self.pick(classic, "suppress", "lbitmap"))
+        self.assertEqual((self.pick(off, "suppress"), [l.split()[6:8] for l in self.pick(off, "lbitmap")]), (["suppress 0 1"], [["1", "1"]]), "sprites are only left out where something is drawn")
+
+
 del Side   # the base holds no game
+
 
 if __name__ == "__main__": unittest.main()

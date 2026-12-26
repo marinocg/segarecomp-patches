@@ -168,6 +168,18 @@
     "genesis/sonic-3d-blast-directors-cut/widescreen": {
       "state": "internal",
       "note": "New schema 3 / native ABI 2 widescreen package for Sonic 3D Blast Director's Cut (Director's Cut). Internal until a maintainer selects it for publication."
+    },
+    "genesis/rocket-knight-adventures/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Rocket Knight Adventures (USA). Internal until a maintainer selects it for publication."
+    },
+    "genesis/sparkster/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Sparkster (USA). Internal until a maintainer selects it for publication."
+    },
+    "genesis/ristar/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Ristar (USA, Europe, September 1994). Internal until a maintainer selects it for publication."
     }
   }
 }

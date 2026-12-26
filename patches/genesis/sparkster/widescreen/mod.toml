@@ -1,0 +1,146 @@
+# Sparkster (Genesis, USA): widescreen as ONE schema 3 / native ABI 2 package: the stage's own columns beside the picture, the status bar across the view, a drawn airship hull where there is no stage, a pause menu and a stage choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "sparkster-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Sparkster Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "294a86923ca3aaeabcd8edcf27e428b7ace30d6774937e6db83563d80932b654"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+# 0xFFAD30: the section.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 44336
+length = 2
+access = "read"
+
+# 0xFFAD38: the lives; written by ENDLESS LIVES and NINE LIVES.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 44344
+length = 2
+access = "read-write"
+
+# 0xFFAD44: the game's own pause.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 44356
+length = 2
+access = "read"
+
+# 0xFFAD52: a word each scene uses in its own way; cleared by GO TO and the choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 44370
+length = 4
+access = "read-write"
+
+# 0xFFAE42: the next section; written by GO TO and the choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 44610
+length = 2
+access = "read-write"
+
+# 0xFFCB01: the ground shakes, felt as rumble.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 51969
+length = 2
+access = "read"
+
+# 0xFFD280: the state of the player (a death).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 53888
+length = 2
+access = "read"
+
+# 0xFFD2A2: the life of the player; written by FULL LIFE, REFILL LIFE and GO TO.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 53922
+length = 2
+access = "read-write"
+
+# 0xFFD2C2: the player leaves the section; written by GO TO and the choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 53954
+length = 1
+access = "read-write"
+
+# 0xFFF0FE: where the first task waits: logos, title, demonstration or game.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 61694
+length = 2
+access = "read"
+
+# 0xFFF1FE: where the second task waits: the title, or a section that runs.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 61950
+length = 2
+access = "read"
+
+[[scene]]
+id = "stage"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]
