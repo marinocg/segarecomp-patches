@@ -84,6 +84,9 @@ static uint32_t game_act(const SegaModHost *h, uint32_t row);   /* 1 = done */
 static void game_keep(const SegaModHost *h);               /* every frame of play: the options that hold something */
 static void game_events(const SegaModHost *h, uint32_t quiet);  /* the rumble; every frame */
 static void game_forget(void);                             /* a reset or a loaded state: what was remembered belongs to another moment */
+#ifdef GAME_EVERY_FRAME
+static void GAME_EVERY_FRAME(const SegaModHost *h);        /* before each frame, in play or not */
+#endif
 static uint32_t game_word_max(uint32_t i);                 /* the largest valid st.game[i] */
 
 /* The game's memory, and the words of the frame being shown. */
@@ -192,6 +195,9 @@ static void intercept(const SegaModHost *h) {
 
 static void post_input(const SegaModHost *h) {
   uint32_t i;
+#ifdef GAME_EVERY_FRAME
+  GAME_EVERY_FRAME(h);
+#endif
   if (st.start != 0U) game_start(h, st.start - 1U);
   if (st.in_play != 0U && game_in_play(h) != 0U) {
     for (i = 0U; i < MENU_ITEMS; ++i) if ((st.fire >> i & 1U) != 0U && game_act(h, i) != 0U) st.done |= 1U << i;
