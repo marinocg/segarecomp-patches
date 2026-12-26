@@ -1,6 +1,9 @@
 {
   "presentation_format": 1,
   "images": {
+    "f641e9a40fd7fb75265e1627849d66ad50ef49be51261fcfc343b8e27df1057b": {
+      "name": "USA"
+    },
     "df37b55d74514b23eb755e5175795d5fe79a6c8c47b72f8184664de40fc52333": {
       "name": "USA"
     },
@@ -313,6 +316,10 @@
       "title": "Widescreen",
       "summary": "All 22 stages in widescreen, with a stage choice, optional helpers and rumble.",
       "screenshot": "sonic-3d-blast-directors-cut-widescreen.png"
+    },
+    "mickey-mania-widescreen": {
+      "title": "Widescreen",
+      "summary": "Widescreen levels drawn from the game's own level data, with the counters at the screen edges."
     }
   }
 }
