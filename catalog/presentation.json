@@ -90,6 +90,22 @@
     "bee1df2f62794c14eedbf8bd0a61da5d9944c0a8e01807fdd3cad812e02638c7": {
       "name": "Japan (English text)",
       "size": 1048576
+    },
+    "bc08b0188fb715ae469806843a8418d4937d2098b66d04227668865b3d4d5baa": {
+      "name": "Japan, USA, Europe",
+      "size": 1048576
+    },
+    "d64c3c6c8439e5e5fb899122025321bb3f33c7d343facfc21b93f0c62ca2dc16": {
+      "name": "USA",
+      "size": 1048576
+    },
+    "f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87": {
+      "name": "USA",
+      "size": 1048576
+    },
+    "860b8615a2c09e565efa91716c130289dc13cc801c7aff278d581791c8005fa1": {
+      "name": "Director's Cut",
+      "size": 4191682
     }
   },
   "packages": {
@@ -277,6 +293,26 @@
     "earthworm-jim-se-widescreen": {
       "title": "Widescreen",
       "summary": "Widescreen levels with side art, a pause menu, a level choice and rumble."
+    },
+    "kid-chameleon-widescreen": {
+      "title": "Widescreen",
+      "summary": "All 103 levels in widescreen, with a level choice, any helmet, helpers and rumble.",
+      "screenshot": "kid-chameleon-widescreen.png"
+    },
+    "sonic-spinball-widescreen": {
+      "title": "Widescreen",
+      "summary": "All four tables in widescreen, with a table choice, optional helpers and rumble.",
+      "screenshot": "sonic-spinball-widescreen.png"
+    },
+    "gunstar-heroes-widescreen": {
+      "title": "Widescreen",
+      "summary": "Every stage in widescreen, with a stage choice, any weapon, helpers and rumble.",
+      "screenshot": "gunstar-heroes-widescreen.png"
+    },
+    "sonic-3d-blast-directors-cut-widescreen": {
+      "title": "Widescreen",
+      "summary": "All 22 stages in widescreen, with a stage choice, optional helpers and rumble.",
+      "screenshot": "sonic-3d-blast-directors-cut-widescreen.png"
     }
   }
 }

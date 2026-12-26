@@ -152,6 +152,22 @@
     "saturn/panzer-dragoon/widescreen-hud": {
       "state": "candidate",
       "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods (product ADR 0403). Installed from its file: the catalog formats up to 3 know no Saturn entry, and a released launcher refuses a whole catalog that holds one."
+    },
+    "genesis/kid-chameleon/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Kid Chameleon (Japan, USA, Europe). Internal until a maintainer selects it for publication."
+    },
+    "genesis/sonic-spinball/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Sonic the Hedgehog Spinball (USA). Internal until a maintainer selects it for publication."
+    },
+    "genesis/gunstar-heroes/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Gunstar Heroes (USA). Internal until a maintainer selects it for publication."
+    },
+    "genesis/sonic-3d-blast-directors-cut/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Sonic 3D Blast Director's Cut (Director's Cut). Internal until a maintainer selects it for publication."
     }
   }
 }

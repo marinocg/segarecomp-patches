@@ -1,0 +1,12 @@
+{
+  "title": "Sonic the Hedgehog Spinball",
+  "product_code": "MK-1537",
+  "region": "USA",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Not played from start to finish by a person: checked with scripted and random input.",
+    "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "For the one image it names only; other releases of the game need their own map."
+  ]
+}

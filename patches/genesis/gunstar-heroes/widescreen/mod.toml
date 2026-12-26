@@ -1,0 +1,193 @@
+# Gunstar Heroes (Genesis, USA): widescreen as ONE schema 3 / native ABI 2 package: the stage's own columns beside the picture, the status bar in the corners, drawn hangar doors where there is no stage, a pause menu and a stage choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "gunstar-heroes-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Gunstar Heroes Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/raster.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "lines_plane_a"
+revision = "usa"
+address = "0x1698"
+provenance = "verified"
+
+[[symbol]]
+name = "lines_plane_b"
+revision = "usa"
+address = "0x16b0"
+provenance = "verified"
+
+[[symbol]]
+name = "lines_colour"
+revision = "usa"
+address = "0x16c8"
+provenance = "verified"
+
+[[symbol]]
+name = "lines_both"
+revision = "usa"
+address = "0x16dc"
+provenance = "verified"
+
+[[symbol]]
+name = "lines_split"
+revision = "usa"
+address = "0x1704"
+provenance = "verified"
+
+[[symbol]]
+name = "lines_story"
+revision = "usa"
+address = "0x1782"
+provenance = "verified"
+
+[[symbol]]
+name = "lines_none"
+revision = "usa"
+address = "0x16ac"
+provenance = "verified"
+
+# 0xFFA010: the shaking of the picture, felt as rumble.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 40976
+length = 2
+access = "read"
+
+# 0xFFA204: the stage and the finished ones; written by GO TO and the choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 41476
+length = 6
+access = "read-write"
+
+# 0xFFA212: where each stage starts; written by GO TO and the choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 41490
+length = 14
+access = "read-write"
+
+# 0xFFA284: the state of the game and its step; written by GO TO and the choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 41604
+length = 4
+access = "read-write"
+
+# 0xFFA400: player 1 is there.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 41984
+length = 2
+access = "read"
+
+# 0xFFA424: the vitality of player 1; written by FULL VITALITY and REFILL VITALITY.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 42020
+length = 2
+access = "read-write"
+
+# 0xFFA46E: the two weapons of player 1; written by WEAPON 1 and WEAPON 2.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 42094
+length = 4
+access = "read-write"
+
+# 0xFFA600: player 2 is there.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 42496
+length = 2
+access = "read"
+
+# 0xFFA624: the vitality of player 2; written by FULL VITALITY and REFILL VITALITY.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 42532
+length = 2
+access = "read-write"
+
+# 0xFFF705: the game's own pause.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 63237
+length = 1
+access = "read"
+
+# 0xFFF75E: the fade.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 63326
+length = 2
+access = "read"
+
+[[scene]]
+id = "stage"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]

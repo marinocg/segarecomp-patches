@@ -83,6 +83,22 @@
       "path": "maps/genesis/golden-axe-3/japan-en.map.json"
     },
     {
+      "game": "gunstar-heroes",
+      "title": "Gunstar Heroes",
+      "cartridge_sha256": "f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87",
+      "map_sha256": "22935856f27d9fe05dbb3cf146f95e8c365c90f55ca806dfa71cc6e412a2fb0e",
+      "size": 39416,
+      "path": "maps/genesis/gunstar-heroes/usa.map.json"
+    },
+    {
+      "game": "kid-chameleon",
+      "title": "Kid Chameleon",
+      "cartridge_sha256": "bc08b0188fb715ae469806843a8418d4937d2098b66d04227668865b3d4d5baa",
+      "map_sha256": "ac770be61a7ca1059026bca3ff87e25e99ba598bc8b32fdc9961ce5a19da3223",
+      "size": 9665,
+      "path": "maps/genesis/kid-chameleon/world.map.json"
+    },
+    {
       "game": "mega-man-the-wily-wars",
       "title": "Mega Man: The Wily Wars",
       "cartridge_sha256": "98f36274e4d73feefaba0e812024a6cecda2d864a2cbed7363b9d357f2e6a582",
@@ -113,6 +129,22 @@
       "map_sha256": "e89fe789b25dfa5d130ea9d2ad8191f5c8f9af8ee5a6ec15070511ab92309c4e",
       "size": 99906,
       "path": "maps/genesis/sonic-3-and-knuckles/lock-on.map.json"
+    },
+    {
+      "game": "sonic-3d-blast-directors-cut",
+      "title": "Sonic 3D Blast Director's Cut",
+      "cartridge_sha256": "860b8615a2c09e565efa91716c130289dc13cc801c7aff278d581791c8005fa1",
+      "map_sha256": "556c8ac4ebcb2b7d28e7235f4edff85b5c10c199cf66076655873dd1e0ada45d",
+      "size": 10444,
+      "path": "maps/genesis/sonic-3d-blast-directors-cut/directors-cut.map.json"
+    },
+    {
+      "game": "sonic-spinball",
+      "title": "Sonic the Hedgehog Spinball",
+      "cartridge_sha256": "d64c3c6c8439e5e5fb899122025321bb3f33c7d343facfc21b93f0c62ca2dc16",
+      "map_sha256": "fb8e6e6493e1d72d373dedabc3423dda00a5a9e9314b7fa175526219c2af49ad",
+      "size": 12473,
+      "path": "maps/genesis/sonic-spinball/usa.map.json"
     },
     {
       "game": "streets-of-rage",
