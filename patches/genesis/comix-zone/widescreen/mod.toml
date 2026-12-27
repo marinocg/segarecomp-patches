@@ -3,7 +3,7 @@
 [mod]
 id = "comix-zone-widescreen"
 author = "segarecomp-patches contributors"
-version = "0.1.0"
+version = "0.1.1"
 name = "Comix Zone Widescreen"
 license = "MIT"
 
@@ -28,6 +28,16 @@ path = "src/page.asm"
 cpu = "m68k"
 
 # The game's own routines that src/page.asm calls or goes back to.
+[[symbol]]
+name = "line_end"
+revision = "rev-a"
+address = "0x00002402"
+provenance = "verified"
+[[symbol]]
+name = "line_split_rest"
+revision = "rev-a"
+address = "0x000025c6"
+provenance = "verified"
 [[symbol]]
 name = "page_columns"
 revision = "rev-a"

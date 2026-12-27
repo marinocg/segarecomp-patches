@@ -7,7 +7,7 @@
   "packages": [
     {
       "id": "mega-man-the-wily-wars-widescreen",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "name": "Mega Man: The Wily Wars Widescreen",
       "schema_version": 3,
       "native_abi": 2,
@@ -24,9 +24,9 @@
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "f168296ddced659b322c3a1ca0bb8a7890fdc3c273f5c35491b181c6618ec9a4",
-      "package_size": 61894,
-      "package_identity": "e4ac169a5d1daea847edf8d51a08c6defc340227c2b6ee26a0ca90efc0475b32",
+      "package_sha256": "661b02c7f90597d8773beabe32d80b223862a3b53f6b735eb297708e42891e95",
+      "package_size": 63008,
+      "package_identity": "a31fd0f922fbcce4a01c3d1a53ef7edbcbe8fac77a9ec0429ef15e317b1efed1",
       "images": [
         {
           "label": "europe",

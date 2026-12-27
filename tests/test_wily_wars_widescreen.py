@@ -17,7 +17,7 @@ TOWER_SET = [x for l in TOWER_SET for x in (l, *OWN(int(l.split()[3], 16)))]
 @S.needs_sdk
 class Provider(S.Common):
     PROJECT = S.P.ROOT / "patches/genesis/mega-man-the-wily-wars/widescreen"
-    IDENTITY = ("mega-man-the-wily-wars-widescreen", "0.1.0", ["98f36274e4d73feefaba0e812024a6cecda2d864a2cbed7363b9d357f2e6a582"])
+    IDENTITY = ("mega-man-the-wily-wars-widescreen", "0.1.1", ["98f36274e4d73feefaba0e812024a6cecda2d864a2cbed7363b9d357f2e6a582"])
     SOURCES = [("native-c11", "src/provider.c"), ("rom-edit-set", "edits/the-wily-wars.edits"), ("guest-asm", "src/world.asm")]
     FULL, STAGES, MENU_W = 0x1C, 50, 224
     SCENES = ["game-%d" % (i // 20 + 1) for i in IDS]
@@ -106,6 +106,17 @@ class Provider(S.Common):
         self.assertLessEqual(sum(int(l.split()[6]) * int(l.split()[7]) for l in self.pick(out, "lbitmap")), 65536)
         self.assertEqual(self.walls(out), {2: 96})
         self.assertTrue([w for w in self.pick(out, "bitmap") if "96 224" in w], "the left one")
+
+
+class Doors(S.unittest.TestCase):
+    def test_the_two_rooms_the_game_looks_at_are_looked_at_every_frame(self):
+        """A door and what starts its boss stand past the end of a section, where the line of figures is cut off. The game looks 24 pixels to the left and 264 to the right of its camera whether the picture moves or not."""
+        asm = (Provider.PROJECT / "src/world.asm").read_text()
+        code = [l.split(";")[0].strip() for l in asm[asm.index("\nframe:\n"):].splitlines()]
+        code = [l for l in code if l]
+        self.assertEqual(code[1:8], ["bsr limits", "move.w 0xffa220,d1", "subi.w #24,d1", "bsr specials", "move.w 0xffa220,d1", "addi.w #264,d1", "bsr specials"], "before anything can leave the routine")
+        body = code[code.index("specials:"):code.index("set_out_line:")]
+        self.assertFalse([l for l in body if "0xfff808" in l or "0xfff80a" in l or l.startswith("b")], "not cut off at the ends of the section")
 
 
 if __name__ == "__main__": S.unittest.main()

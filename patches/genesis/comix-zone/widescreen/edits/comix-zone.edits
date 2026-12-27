@@ -10,6 +10,9 @@ rev-a u32 0x00002254 0x4e754afc 0x225f4ed1
 # The page beside the picture: the routine that keeps the picture's cells goes on with the columns beside it (page in src/page.asm).
 rev-a bytes 0x001cc128 4bf900c00000 4ef9001fd160
 
+# The interrupt of the picture's lines leads into work RAM, where a build cannot follow it: the same routines from the image's own memory (line in src/page.asm).
+rev-a u32 0x00000070 0xffff0000 0x001fdb40
+
 # Figures beside the picture: drawn, unpacked and placed (figure, seen, piece in src/page.asm).
 rev-a bytes 0x001cd2d0 0803000b671a 4ef9001fda00
 rev-a bytes 0x001cd3a4 0803000b671c 4ef9001fda80

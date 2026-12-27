@@ -571,11 +571,20 @@ static uint32_t frame_title(const SegaGenesisFrameView *v) { return v->work_ram[
 static int32_t g_cover[2];
 static uint32_t g_new = 1U;   /* a page that begins: its walls stand until it is there */
 static int32_t ease(uint32_t side, int32_t to) { g_cover[side] = to < g_cover[side] - 2 ? g_cover[side] - 2 : to; return g_cover[side]; }
+/* Where the page stands. The game waves a band of lines (water, a page that trembles): what two of three lines agree on is the page. */
+static uint32_t page_scroll(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t *hs) {
+  static const uint32_t at[3] = {112U, 4U, 220U};
+  int32_t x[3] = {0, 0, 0};
+  uint32_t i;
+  for (i = 0U; i < 3U; ++i) if (vdp->read_hscroll(v->vram, v->lines[at[i]].registers, 1U, at[i], &x[i]) != 0) return 0U;
+  *hs = x[0] != x[1] && x[1] == x[2] ? x[1] : x[0];
+  return 1U;
+}
 static void draw_page(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t m) {
   const uint32_t page = rd16(v->work_ram + PAGE), lit = brightness(v, vdp);
   int32_t cam = (int32_t)rd16(v->work_ram + CAMERA), hs = 0, room_l, room_r, from, to, left, right, cover_l, cover_r;
   if (cam >= 0x8000) cam -= 0x10000;
-  if (vdp->read_hscroll(v->vram, v->lines[112].registers, 1U, 112U, &hs) == 0) { const int32_t d = wrap(-hs - cam, 512); if (d > -32 && d < 32) cam += d; }   /* where this very picture was taken */
+  if (page_scroll(v, vdp, &hs) != 0U) { const int32_t d = wrap(-hs - cam, 512); if (d > -32 && d < 32) cam += d; }   /* where this very picture was taken */
   room_l = (int32_t)rd16(v->work_ram + ROOM) * 8; room_r = (int32_t)rd16(v->work_ram + ROOM + 2U) * 8;
   if (rd16(v->work_ram + ROUND) == 0U) g_new = 0U;
   from = cam < 0 ? cam : cam - room_l >= 8 ? cam - room_l : 0;   /* less than a column missing: the page's first one is there */

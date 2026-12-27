@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in all fifty stages** of the three games and the Wily Tower, the energy at the left end of the view, steel walls beside a room that stands alone, a pause menu, a stage choice on the title and gamepad rumble. It also makes this European image **run**, on a console of any region.
 
-**Status: version 0.1.0, internal (see `publication.json`): not in a release yet.**
+**Status: version 0.1.1, internal (see `publication.json`): not in a release yet.**
 
 | | |
 |---|---|
@@ -33,6 +33,8 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **The rooms beside the picture.** A stage is a map of rooms of 256 pixels, and the picture is one room wide. The game fills only its picture. A guest routine sets out the blocks beside it in the same plane, up to 112 pixels at each side or 192 at one side near an end, through the game's own drawing routines: when the stage begins, column by column as the picture moves, and row by row when it climbs or falls into the next room.
 
+**Doors and bosses.** The game sets out a door, and what starts a boss behind the last one, as soon as an edge of its own picture is in the room of the door, also in the room past the end of a section. The guest routines ask for exactly those two rooms, every frame, as the game does.
+
 **The ends of a section.** The view stays inside the rooms that are open to each other. Near an end the picture moves sideways in the view, through a door it goes back to the middle, and on a ladder it stands still.
 
 **Figures beside the picture.** The game creates its enemies at the edge of the television picture and forgets them outside it. Edits move both borders out to the edge of the view, so an enemy walks in from there. Enemies therefore wake earlier than in the original, also at 4:3.
@@ -60,6 +62,11 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 The options are mod state: save states, rewind and replay carry them, and a reset restores the defaults.
 
+## Changes
+
+- **0.1.1**: the doors at the end of a section are there again, and a boss begins as in the original, with its entrance, its music and its energy filling up. In 0.1.0 nothing past the end of a section was set out: no door, and the fight began at once.
+- **0.1.0**: first version.
+
 ## Suggested enhancements
 
 The segarecomp viewer has an **Enhancements** section in Video & Display. They belong to the player; the package turns on **Dither Blending** (Checkerboard) by itself through `[presentation]`; a change in the menu wins and is saved for this package. In a wide view it needs a segarecomp with marinocg/segarecomp#352; up to v0.13.0 the viewer leaves this picture unblended there. The other enhancements start off and were not judged with this game.
@@ -70,9 +77,11 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 | Check | Result |
 |---|---|
-| Every stage played by a script with random input and every weapon, on the final build | 50 runs at 2:1 (7,000 frames) and 50 at 16:9 (6,000 frames): no stop, no fault |
+| Every stage played by a script with random input and every weapon | 0.1.1: 50 runs at 2:1 (6,000 frames); 0.1.0: 50 at 2:1 (7,000) and 50 at 16:9 (6,000): no stop, no fault |
 | Every stage entered at 2:1 and looked at | 50 stages: no gap seen beside the picture |
 | The seven stages of the Wily Tower from the chooser, with the weapon menu | the menu opened in all seven; weapons and tools chosen and used in two |
+| From the last checkpoint before a boss, random input at 4:3 | 29 stages in which the script went through the boss's door; the door scroll ran in all of them |
+| Two bosses side by side with a build that keeps the game's own routines for figures | the door, the entrance, the energy filling up and the music are there; in one of the two the pictures looked at are the same |
 | Every option of the menu, 16:9 and the original aspect | used in the running game |
 | The provider's own tests, in [`tests/`](../../../../tests) | the options, the menu, the chooser, the walls, the status bar, the rumble and the edges of the view |
 

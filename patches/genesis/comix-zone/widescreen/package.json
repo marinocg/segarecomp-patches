@@ -7,7 +7,7 @@
   "packages": [
     {
       "id": "comix-zone-widescreen",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "name": "Comix Zone Widescreen",
       "schema_version": 3,
       "native_abi": 2,
@@ -24,9 +24,9 @@
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "5917f10ffa3291c808bc7a4c0760a1d7275baba32b752c8875d3a3954a5d0b4f",
-      "package_size": 64224,
-      "package_identity": "f63e2e53b195ea509851a7a72319a6f2f906413b2871c274f2561607aabd179b",
+      "package_sha256": "90e160a1577d59127b62bc68749888dba6f767650ce8e90c54e669121fe17c0c",
+      "package_size": 66290,
+      "package_identity": "921732ba46e54d5f4bab6c6fe443a4c728f6737516fb2c285f7c8f61041d7436",
       "images": [
         {
           "label": "rev-a",
@@ -36,7 +36,7 @@
       "license": "MIT",
       "author": "segarecomp-patches contributors",
       "evidence_tier": "synthetic-only",
-      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO PAGE, INFINITE LIVES, INVINCIBLE, ENDLESS ITEMS and REFILL. Only these and the page chooser on the title write guest memory. Also a status bar position and rumble. The typed edits also correct the task switch and the sound program's switches, so that the image runs and is heard.",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO PAGE, INFINITE LIVES, INVINCIBLE, ENDLESS ITEMS and REFILL. Only these and the page chooser on the title write guest memory. Also a status bar position and rumble. The typed edits also correct the task switch, the sound program's switches and the interrupt of the picture's lines, so that the image runs, is heard and shows its rolling page and hero meter.",
       "supported_scope": "Widescreen up to 2:1 on all six pages, from the game's own maps and tiles, with the view placed inside the page; printer's dots past the end of a page, beside the title, the cards and the story; the inventory and the energy at the end of the view.",
       "limitations": [
         "Requires segarecomp v0.13.0 or later.",
