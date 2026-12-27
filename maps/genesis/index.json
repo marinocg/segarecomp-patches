@@ -59,6 +59,22 @@
       "path": "maps/genesis/earthworm-jim-2/usa.map.json"
     },
     {
+      "game": "ecco-the-dolphin",
+      "title": "Ecco the Dolphin",
+      "cartridge_sha256": "48b280520c4f1b36d43a252d4a137443a714f78832e17b729811ac0d28eefef7",
+      "map_sha256": "f53340d895cfb58e02bb68444e2235b4ec6879477aee567f92017ee50cebd5f0",
+      "size": 8858,
+      "path": "maps/genesis/ecco-the-dolphin/world.map.json"
+    },
+    {
+      "game": "ecco-the-tides-of-time",
+      "title": "Ecco: The Tides of Time",
+      "cartridge_sha256": "f185a304522cb3dddb7459c85d429d61ac15f11760fa057d3f8857b717164df7",
+      "map_sha256": "f5db47362ceda0ccc96a596c382abf9344f3c38b42cb266be75f1b7761465d7c",
+      "size": 23103,
+      "path": "maps/genesis/ecco-the-tides-of-time/usa.map.json"
+    },
+    {
       "game": "golden-axe",
       "title": "Golden Axe",
       "cartridge_sha256": "e9f5340ecf8151253eb6fcda136c4d4d8940e373340ce2eeb2bf24f9f6c1004d",
@@ -177,6 +193,14 @@
       "map_sha256": "af9e0d9fa34f36854fd42dfa40f522cae11c6e3bd1aa073895504541995ee074",
       "size": 9118,
       "path": "maps/genesis/the-lion-king/world.map.json"
+    },
+    {
+      "game": "toy-story",
+      "title": "Toy Story",
+      "cartridge_sha256": "6f6557ad20811d377606264a9c616a88ffc72e0299b18dac1cb1f3388566d587",
+      "map_sha256": "687b78a1294aa1733ddbb071040e855128fc88d55d48b995982ae5c22eec2985",
+      "size": 13327,
+      "path": "maps/genesis/toy-story/usa.map.json"
     }
   ]
 }

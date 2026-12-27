@@ -1,0 +1,117 @@
+# Ecco the Dolphin (Genesis, USA/Europe): widescreen as ONE schema 3 / native ABI 2 package: the level's own columns beside the picture, the health and air bars at the end of the view, the picture's own water beside pages without a level, a pause menu and a level choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "ecco-the-dolphin-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Ecco the Dolphin Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "world"
+sha256 = "48b280520c4f1b36d43a252d4a137443a714f78832e17b729811ac0d28eefef7"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/widescreen.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "password"
+revision = "world"
+address = "0x67392"
+provenance = "verified"
+
+# 0xFFA450: the graphics in use, which tell a level from the title and the pages of text.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 42064
+length = 4
+access = "read"
+
+# 0xFFA582: the frames since the level began.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 42370
+length = 2
+access = "read"
+
+# 0xFFA61C: the level, and a place in it to begin at. Written only by GO TO and the title's chooser.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 42524
+length = 6
+access = "read-write"
+
+# 0xFFB5F6: a demonstration runs.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 46582
+length = 2
+access = "read"
+
+# 0xFFB632: the state of the dolphin, its health and its air. Written only by GO TO, the title's chooser, ENDLESS HEALTH, ENDLESS AIR and REFILL.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 46642
+length = 6
+access = "read-write"
+
+# 0xFFB818: the pause.
+[[memory]]
+revision = "world"
+space = "m68k.work_ram"
+offset = 47128
+length = 2
+access = "read"
+
+[[scene]]
+id = "level"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]

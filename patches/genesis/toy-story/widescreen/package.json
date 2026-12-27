@@ -1,0 +1,58 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Toy Story",
+  "packages": [
+    {
+      "id": "toy-story-widescreen",
+      "version": "0.1.0",
+      "name": "Toy Story Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "f35364a87b263c287d9c038bd1b1db9e84325c029d4f46ee6c9b5da29d113891",
+      "package_size": 80550,
+      "package_identity": "6c92bb382ec645c10377a52018ae3337599a0170fb942f806178da903d0ec047",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "6f6557ad20811d377606264a9c616a88ffc72e0299b18dac1cb1f3388566d587"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default, except that toys wake up to 64 pixels earlier beside the picture. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, INFINITE LIVES, INVINCIBLE and REFILL HEALTH. Only these and the level chooser on the title write guest memory. Also the place of the status sprites and rumble.",
+      "supported_scope": "Widescreen up to 2:1 in every level: the level's own map and backdrop beside the picture, with the view placed inside the level; the race's own road, sky and houses; the status sprites at the ends of the view; a drawn cabinet beside the maze and a drawn sky beside the title, the story and the cards.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every level with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Toys wake up to 64 pixels earlier than in the original, so what they do can differ from it.",
+        "The maze has a drawn cabinet beside it and the title, story and cards a drawn sky, not scenery: the game has none there.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

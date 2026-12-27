@@ -1,4 +1,4 @@
-"""Kid Chameleon, Sonic Spinball, Gunstar Heroes and Sonic 3D Blast Director's Cut Widescreen (patches/genesis/<game>/widescreen): the contract of the kit they share (src/kit.h: pause menu, options, title chooser, side
+"""Kid Chameleon, Sonic Spinball, Gunstar Heroes, Sonic 3D Blast Director's Cut, Ecco the Dolphin, Ecco: The Tides of Time and Toy Story Widescreen (patches/genesis/<game>/widescreen): the contract of the kit they share (src/kit.h: pause menu, options, title chooser, side
 pictures, rumble, state) and what each has of its own, on FABRICATED work RAM and VRAM (no ROM, no game data), through the mock ABI 2 host of streets_of_rage_provider.py.
 Needs SEGARECOMP_SDK_DIR and a C compiler for the provider tests; skipped otherwise, and CI (SEGARECOMP_REQUIRE_EXEC=1) turns a skip into a failure."""
 import pathlib, re, sys, unittest
@@ -7,8 +7,14 @@ import streets_of_rage_provider as S
 import test_castle_widescreen as W
 
 UP, DOWN, LEFT, RIGHT, B, C, A = S.UP, S.DOWN, S.LEFT, S.RIGHT, S.B, S.C, S.A
-GAMES = {"kid-chameleon": "streaming", "sonic-spinball": "streaming", "gunstar-heroes": "raster", "sonic-3d-blast-directors-cut": "mailbox"}
+GAMES = {"kid-chameleon": "streaming", "sonic-spinball": "streaming", "gunstar-heroes": "raster", "sonic-3d-blast-directors-cut": "mailbox",
+         "ecco-the-dolphin": "widescreen", "ecco-the-tides-of-time": "widescreen", "toy-story": "widescreen"}
 PATCHES = S.P.ROOT / "patches/genesis"
+HARNESS = S.HARNESS.replace("static int a_suppress(",   # a line's own origin (ABI minor 3)
+    "static int a_origin(uint32_t p, const int16_t *d, uint32_t rows, uint32_t bytes) { uint32_t i; if (p > 1U || d == NULL || bytes != rows * 2U) { printf(\"BAD-ORIGIN\\n\"); return SEGA_MOD_E_RANGE; }\n"
+    "  printf(\"origin %u\", p); for (i = 0; i < rows; ++i) printf(\" %d\", d[i]); printf(\"\\n\"); return 0; }\n"
+    "static int a_suppress(", 1).replace("api.scene = a_scene;", "api.scene = a_scene; api.scenery_row_origin = a_origin;", 1)
+assert "scenery_row_origin = a_origin" in HARNESS and "static int a_origin" in HARNESS
 
 
 def ram(**at): return ["ram %s %d %x" % (k[1:], n, v) for k, (n, v) in at.items()]
@@ -29,7 +35,7 @@ class Files(unittest.TestCase):
             self.assertEqual((m["geometry"]["aspect_max"], m["abi"]), ("2:1", {"native": 2, "minor": 7}))
             self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "raw", "dither_blending": "checkerboard", **({"processor_speed": "233"} if g == "sonic-spinball" else {})})
             self.assertEqual(m["capabilities"]["optional"], ["output.rumble"])
-            self.assertEqual(len(m["scene"]), 2)
+            self.assertEqual(len(m["scene"]), 3 if g == "ecco-the-tides-of-time" else 2)
             for x in m["memory"]: self.assertTrue(x["access"] == "read" or x["space"] == "m68k.work_ram", (g, x))
             files = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
             self.assertEqual([f for f in files if f != "package.json"], sorted(["README.md", "edits/widescreen.edits", "mod.toml", "src/kit.h", "src/%s.asm" % asm, "src/provider.c"]))
@@ -50,7 +56,7 @@ class Side(unittest.TestCase):
     """A game's class sets PROJECT and the names below; `play` and `title` are its fabricated memory."""
     maxDiff = 2000
     PROJECT = None
-    HARNESS = S.HARNESS
+    HARNESS = HARNESS
     frame, after, pick = map(staticmethod, (W.Provider.frame, W.Provider.after, W.Provider.pick))
     frames, press, select, run_script = W.Provider.frames, W.Provider.press, W.Provider.select, S.Common.run_script
     scene, registers, writes, item = staticmethod(S.Common.scene), S.Common.registers, S.Common.writes, S.Common.item
@@ -307,6 +313,145 @@ class Sonic3DBlast(Side):
     def test_the_main_menu_is_known_by_its_running_clock(self):
         still = ["init"] + self.registers() + self.scene() + self.title() + ["margin 39"]
         self.assertFalse(self.pick(self.run_script(still + W.Provider.frames(self, 0) + [x for k in range(20) for x in W.Provider.frame(k)] + ["pad 20"] + W.Provider.frame(30)), "setpad"))
+
+
+class EccoTheDolphin(Side):
+    PROJECT = PATCHES / "ecco-the-dolphin/widescreen"
+    PLACES = 23
+    MORE_REGISTERS = ["reg 16 1"]
+    PAUSE, UNPAUSE = ram(_b818=(2, 0x80)), ram(_b818=(2, 0))
+    PLACED = ((0, 0), (600, 64), (2240, 128))
+    HP, AIR = "_b634", "_b636"
+    WORLD = {"_a450": (4, 0x71C8C), "_a582": (2, 0x20)}
+    HELPERS = ("HEALTH", "AIR")
+    IDS = [0, 1, 2, 3, 5, 8, 26, 25, 24, 4, 6, 21, 22, 20, 23, 12, 13, 14, 15, 16, 18, 17, 27]
+    START_NOW = ram(_a61c=(1, 0xFF), _a450=(4, 0x71C8C), _a582=(2, 0x20))
+    FELT = [([], ram(_b634=(2, 0)), "rumble 1 65535 32000 700"), ([], ram(_b634=(2, 0x20)), "rumble 1 40000 52000 220"), ([], ram(_b634=(2, 0x2F)), "rumble 1 26000 12000 120"), ([], ram(_b634=(2, 0x38)), "rumble 1 0 24000 70"),
+            ([], ram(_b636=(2, 0x380)), "rumble 1 12000 20000 110"), ([], ram(_b636=(2, 0x2FF)), None), ([], ram(_b5f6=(2, 0x100), _b634=(2, 0)), None)]
+    WORSE = ram(_b634=(2, 5), _b636=(2, 5))
+    KEPT = [(("HEALTH",), ram(_b634=(2, 9)), ["write b634 2 38"]), (("AIR",), ram(_b636=(2, 9)), ["write b636 2 380"]), (("HEALTH", "AIR"), ram(_b634=(2, 0), _b636=(2, 9)), [])]
+
+    @classmethod
+    def play(cls, cam=600): return ram(**cls.WORLD, _a61c=(1, 0), _b5f6=(2, 0), _b634=(2, 0x30), _b636=(2, 0x300), _b6d0=(4, cam), _b876=(2, 20)) + scroll(cam, 512)
+    @staticmethod
+    def title(): return ram(_a450=(4, 0xCB55C))
+    def GO(self, n): return ["write a61c 1 %x" % self.IDS[n], "write a61e 4 ffffffff", "write b632 2 3000"]
+    def START(self, n): return ["write a61c 1 ff", "write a61e 4 %x" % ((0x4000 | self.IDS[n]) << 16 | 0xFFFF), "write b632 2 3000"]
+
+    def test_the_refill_never_revives(self):
+        act = lambda *more: self.writes(self.paused() + list(more) + ["echo MARK"] + self.select(self.item("REFILL"), A))
+        self.assertEqual(act(), ["write %s 2 38" % self.HP[1:], "write %s 2 380" % self.AIR[1:]])
+        self.assertFalse(act(*ram(**{self.HP: (2, 0)})))
+        dead = self.paused() + ["echo MARK"] + self.select(self.item("GO"), RIGHT, A) + ram(**{self.HP: (2, 0)}) + self.UNPAUSE + self.frames(3, 60)
+        self.assertFalse(self.writes(dead), "GO TO waits for the next try")
+        self.assertEqual(self.writes(dead + ram(**{self.HP: (2, 0x38)}) + self.frames(2, 70)), self.GO(1))
+
+
+class EccoTheTidesOfTime(Side):
+    PROJECT = PATCHES / "ecco-the-tides-of-time/widescreen"
+    PLACES = 37
+    MORE_REGISTERS = ["reg 16 1"]
+    PAUSE, UNPAUSE = ram(_add7=(1, 1)), ram(_add7=(1, 0))
+    PLACED = ((0, 0), (600, 64), (2240, 128))
+    HP, AIR = "_aa16", "_aa18"
+    HELPERS = ("HEALTH", "AIR")
+    IDS = [14, 16, 17, 9, 20, 28, 25, 24, 23, 22, 21, 13, 12, 15, 11, 18, 3, 29, 2, 46, 1, 5, 4, 38, 26, 37, 7, 39, 40, 45, 35, 30, 27, 33, 34, 31, 32]
+    HERE = 0
+    # the cave of the title, whose clock runs from one frame to the next
+    START_NOW = ram(_a7d0=(1, 8), _a570=(4, 0x10B946), _ae50=(1, 1), _a7c8=(2, 0x20)) + W.Provider.frame(38) + ram(_a7c8=(2, 0x21))
+    FELT = [([], ram(_aa16=(2, 0)), "rumble 1 65535 32000 700"), ([], ram(_aa16=(2, 0x20)), "rumble 1 40000 52000 220"), ([], ram(_aa16=(2, 0x2F)), "rumble 1 26000 12000 120"), ([], ram(_aa16=(2, 0x38)), "rumble 1 0 24000 70"),
+            ([], ram(_aa18=(2, 0x380)), "rumble 1 12000 20000 110"), ([], ram(_aa18=(2, 0x2FF)), None), ([], ram(_ae50=(1, 1), _aa16=(2, 0)), None)]
+    WORSE = ram(_aa16=(2, 5), _aa18=(2, 5))
+    KEPT = [(("HEALTH",), ram(_aa16=(2, 9)), ["write aa16 2 38"]), (("AIR",), ram(_aa18=(2, 9)), ["write aa18 2 380"]), (("HEALTH", "AIR"), ram(_aa16=(2, 0), _aa18=(2, 9)), [])]
+    STAGE = ram(_a58a=(4, 0xD87CC), _d62a=(2, 0x100))
+
+    @staticmethod
+    def scene(plane=S.TABLE_A, tile=1): return S.Common.scene(plane, tile) + S.Common.scene(S.TABLE_B, tile)   # one-screen pictures stand on the backdrop's plane
+    @staticmethod
+    def play(cam=600): return ram(_a570=(4, 0x100000), _a7d0=(1, 14), _a7e6=(1, 0), _ae50=(1, 0), _aa16=(2, 0x30), _aa18=(2, 0x300), _ad9c=(2, cam), _dce0=(2, 20)) + scroll(cam, 512)
+    @staticmethod
+    def title(): return ram(_a570=(4, 0))
+    @staticmethod
+    def leave(level): return ["write a7d0 1 %x" % level, "write adcc 4 ffffffff", "write add0 4 ffffffff", "write add4 2 ffff"]
+    def GO(self, n): return self.leave(self.IDS[n]) + ["write aa14 2 3000"]
+    def START(self, n): return ["write a7ee 2 %x" % (0x4000 | self.IDS[n])] + self.leave(0xFE) + ["write aa14 2 3000"]
+
+    test_the_refill_never_revives = EccoTheDolphin.test_the_refill_never_revives
+
+    def test_a_stage_has_its_own_health(self):
+        """Seen from behind the dolphin: 1024 pixels of sea on the plane, another health, and a way out of the stage into any level."""
+        stage = self.play() + self.STAGE + ["reg 16 3"]
+        self.assertIn("scene stage", self.run_script(self.opened(lines=stage)))
+        self.assertEqual(self.writes(self.paused(lines=stage) + ["echo MARK"] + self.select(self.item("REFILL"), A)), ["write d62a 2 140", "write aa18 2 380"])
+        self.assertEqual(self.writes(self.paused(lines=stage) + ["echo MARK"] + self.select(self.item("GO"), RIGHT, A) + self.UNPAUSE + self.frames(3, 60)),
+                         self.leave(16) + ["write a7e0 1 10", "write d30e 2 1010", "write d62a 2 0"])
+
+    def test_the_echo_map_goes_on_with_its_own_edge(self):
+        """Its picture is on the front plane; the backdrop behind it is hidden and must not show beside it."""
+        front = ["vram %x 4 22222222" % (2 * 32 + 4 * k) for k in range(8)] + ["vram %x 4 20002" % (S.TABLE_A + a) for a in range(0, 0x1000, 4)] + ["cram 2 0", "reg 5 54"]
+        def sides(more):
+            out = self.after(self.run_script(self.opened(lines=self.play() + ["hscroll 0"] + more) + ["echo MARK"] + self.frame(9)))
+            return "scene screen" in out, [l.split()[6] for l in self.pick(out, "bitmap") if l.split()[4] == "224"]
+        self.assertEqual(sides([]), (False, []), "the level itself")
+        self.assertEqual(sides(front), (True, ["17472"] * 2), "its own dark colour (2 in each of 39 x 224 pixels for this host), not the bright one behind it")
+        self.assertFalse(sides(front[:-1])[0], "a level behind a wall of rock is no map")
+
+    def test_the_wide_sea_is_a_title_after_a_demonstration_too(self):
+        sea = self.play() + ram(_ae50=(1, 1)) + ["reg 16 3"]
+        self.assertIn("setpad 1 0", self.after(self.run_script(self.opened(lines=sea) + ["echo MARK"] + self.press(C, RIGHT))))
+
+
+class ToyStory(Side):
+    PROJECT = PATCHES / "toy-story/widescreen"
+    PLACES = 18
+    PAUSE, UNPAUSE = ram(_650=(2, 0x8000)), ram(_650=(2, 0))
+    PLACED = ((0, 0), (600, 64), (2240, 128))
+    HELPERS = ("LIVES", "INVINCIBLE")
+    FELT = [([], ram(_4a0=(2, 2)), "rumble 1 65535 32000 700"), ([], ram(_4a2=(2, 2)), "rumble 1 42000 52000 220"), ([], ram(_4a0=(2, 4)), "rumble 1 12000 40000 160"), ([], ram(_4a2=(2, 4)), "rumble 1 8000 26000 100"),
+            ([], ram(_49e=(2, 1)), "rumble 1 0 18000 45"), ([], ram(_416=(2, 1), _4a0=(2, 2)), None)]
+    WORSE = ram(_4a0=(2, 1), _4a2=(2, 1))
+    KEPT = [(("LIVES",), ram(_4a0=(2, 2)), ["write 4a0 2 3"]), (("INVINCIBLE",), ram(_4a2=(2, 1)), ["write 4a2 2 4", "write 4a4 2 4000"])]
+
+    def run_script(self, lines, raw=False): return [l for l in S.Common.run_script(self, lines) if raw or not l.startswith("write 686 ")]
+    @staticmethod
+    def play(cam=600): return ram(_400=(4, 0x23DE), _404=(4, 0x23A4), _498=(2, 1), _49a=(2, 1), _4a0=(2, 3), _4a2=(2, 3), _4a4=(2, 0x4000), _5b4=(2, cam), _5c2=(2, 80), _5ec=(2, 0), _5f0=(2, 2240)) + scroll(cam, 512)
+    @staticmethod
+    def title(): return ram(_400=(4, 0x2392), _404=(4, 0x23AE), _498=(4, 0), _4a0=(2, 0), _686=(2, 0x100), _69a=(2, 1))
+    @staticmethod
+    def GO(n): return ["write 49a 2 %x" % (0x4000 | n), "write 61e 2 1"]
+    @staticmethod
+    def START(n): return ["write 410 2 %x" % n]
+
+    def test_the_title_waits_while_the_chooser_is_open(self):
+        title = self.opened(lines=self.title())
+        self.assertIn("write 686 2 200", self.run_script(title + self.press(C), raw=True))
+        self.assertFalse(self.pick(self.run_script(title, raw=True), "write"))
+
+    def test_go_to_waits_for_a_scene_to_end(self):
+        self.assertFalse(self.writes(self.paused() + ram(_634=(2, 1)) + ["echo MARK"] + self.select(self.item("GO"), RIGHT, A) + self.UNPAUSE + self.frames(3, 60)))
+
+    def test_a_level_fades_out_with_its_own_sides(self):
+        """The page routine is back before the fade: the sides stay the level's until the picture is dark, and no longer than a second."""
+        lit = ["vram %x 4 22222222" % (2 * 32 + 4 * k) for k in range(8)] + ["vram %x 4 20002" % (S.TABLE_A + a) for a in range(0, 0x1000, 4)] + ["cram 2 eee"]
+        page = ram(_400=(4, 0x2392))
+        scenes = lambda lines: [l.split()[1] for l in self.pick(self.after(self.run_script(lines)), "scene")]
+        level = self.opened(lines=self.play() + lit) + ["echo MARK"] + page
+        self.assertEqual(scenes(level + self.frames(3, 10) + ["cram 2 0"] + self.frames(2, 13) + ["cram 2 eee"] + self.frame(15)), ["level"] * 3 + ["screen"] * 3)
+        out = scenes(level + self.frames(70, 10))
+        self.assertEqual((out[59], out[60]), ("level", "screen"))
+        self.assertEqual(scenes(level + ram(_498=(2, 2)) + self.frame(10)), ["screen"], "the next level's page")
+
+    def test_the_level_is_read_from_the_games_map(self):
+        """Beside the picture stands what the map in work memory says, not what the plane still holds there."""
+        def plane(block):
+            lines = self.play(0) + ["ram 58dc 1 0"] + ["ram %x 4 10001" % (0x38DC + 2 * i) for i in range(0, 16, 2)] + ["ram %x 4 20002" % (0x38DC + 32 + 2 * i) for i in range(0, 16, 2)] + ["ram %x 1 %x" % (0x58DC + row * 80 + 11, block) for row in range(8)]
+            return [l.split()[6:] for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"]
+        self.assertTrue(plane(0)); self.assertNotIn("0002", plane(0)[0]); self.assertIn("0002", plane(1)[0])
+
+    def test_the_race_and_the_maze_have_their_own_pause(self):
+        for level, at in ((0x32, "_774"), (0x3C, "_b14")):
+            self.assertFalse(self.menu(self.run_script(self.opened(lines=self.play() + ram(_498=(2, level))) + ["pad 80"] + self.frame(10) + ["pad 0"] + self.PAUSE + self.frames(2, 11))))
+            self.assertTrue(self.menu(self.run_script(self.opened(lines=self.play() + ram(_498=(2, level))) + ["pad 80"] + self.frame(10) + ["pad 0"] + ram(**{at: (2, 1)}) + self.frames(2, 11))))
 
 
 del Side   # the base holds no game
