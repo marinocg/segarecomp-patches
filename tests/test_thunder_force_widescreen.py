@@ -128,6 +128,42 @@ class ThunderForce4(ThunderForce):
         self.assertEqual(self.writes(self.paused() + ["echo MARK"] + self.select(self.item("SHIELD"), A)), ["write 8004 2 3"])
         self.assertEqual(self.writes(self.paused() + ["echo MARK"] + self.select(self.item("CLAW"), A)), ["write 8002 2 1"])
 
+    GATE = 0x182   # the first tile of the gate's six sprites (32 pixels wide and high each; the two in the middle begin 8 pixels further right)
+
+    def last_stage(self, camera, across, *more, margin=39):
+        """the last stage with plane B scrolled `across` to the right"""
+        lines = ["reg 16 1", "hscrollb %d" % across] + ram(_f0b8=(2, 9), _f27c=(2, camera)) + list(more) + ["echo MARK"] + self.frame(9)
+        return self.after(self.run_script(self.opened(margin=margin) + lines))
+
+    def gate(self, *args, **kw):
+        out = self.last_stage(*args, "cram 33 e0e0", *("vram %x 4 11111111" % (t * 32 + 4 * k) for t in range(self.GATE, self.GATE + 48) for k in range(8)), **kw)
+        return [int(l.split()[5]) for l in self.pick(out, "bitmap") if l.split()[4] == "192"]
+
+    def test_the_gate_stands_whole_beside_the_picture(self):
+        whole = 32 * 192 - 2 * 8 * 32   # one half
+        self.assertEqual(self.gate(0x1100, 376, margin=64), [whole + 16 * 192], "its middle at 368: the last 16 pixels lie beyond the view")
+        self.assertEqual(self.gate(0x1100, 328), [whole], "its middle at the edge of the picture: the right half, turned over")
+        for camera, across in ((0x1000, 376), (0x1200, 376), (0x1100, 100)): self.assertFalse(self.gate(camera, across, margin=64), "not yet, the game's own by now, or out of the view")
+
+    def test_the_last_room_is_the_same_on_both_sides(self):
+        """The game fills the strip left of the picture in part (cells 32 .. 39 of plane B) and nothing right of it (16 .. 23)."""
+        plane = 0xE000
+        def cells(rows, filled):
+            put = lambda c, l, w: "vram %x 2 %x" % (plane + 2 * (l * 64 + c), w)
+            return [put(c, l, 0x4000) for l in range(32) for c in [*range(16, 24), *range(32, 40)] if l not in filled or c < 32] + [put(32 + x, l, 0x6100 + 16 * (l % 4) + x) for l in filled for x in range(8)] + \
+                [put(40 + x, l, 0x6200 + 16 * (l % 4) + x) for l in rows for x in range(8)]
+        def seen(out):
+            (w,) = [l.split() for l in self.pick(out, "window") if l.split()[1] == "1"]
+            col, row, wide = int(w[2]), int(w[3]), int(w[4])
+            return lambda c, l: int(w[6 + ((l - row) % 32) * wide + (c - col) % 64], 16)
+        for filled, strip in ((range(8), lambda x, l: 0x6100 + 16 * (l % 4) + x), ((), lambda x, l: 0x6A00 + 16 * (l % 4) + 7 - x)):
+            at = seen(self.last_stage(0x2444, 191, *cells(range(32), filled), margin=64))
+            for l in range(32):
+                for x in range(8):
+                    self.assertEqual(at(32 + x, l), strip(x, l), "shown once, known in every row; never shown, the wall beside it")
+                    self.assertEqual(at(23 - x, l), strip(x, l) ^ 0x0800, "the right side is the left one, turned over")
+        self.assertFalse([l for l in self.pick(self.last_stage(0x1000, 191), "window") if l.split()[1] == "1"], "not before that room")
+
 
 del Side, ThunderForce   # the bases hold no game
 
