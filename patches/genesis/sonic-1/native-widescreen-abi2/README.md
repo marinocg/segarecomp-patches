@@ -52,7 +52,7 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or 2:1, 21:9,
 | INVINCIBLE | OFF (default), ON | badniks and spikes do no harm; falling, drowning and being crushed still count. **Changes gameplay** |
 | WARP TO | all 19 acts in play order, SPECIAL STAGE | A goes there at once. **Changes gameplay** |
 
-**The spin dash** follows Sonic 2: it starts at 8 pixels a frame and reaches up to 12 after a few quick presses, and the charge fades while nothing is pressed. Winding up counts as rolling, so badniks are destroyed, not Sonic. Their shots, and the spiked parts of a caterkiller or an orbinaut, do no harm to him from the first press until he stops rolling; those he passes stay harmless. Spikes, lava and other traps still hurt. Afterwards the speed runs down by itself instead of being cut to the game's top speed as soon as he stands up or steers in the air.
+**The spin dash** follows Sonic 2: it starts at 8 pixels a frame and reaches up to 12 after a few quick presses, and the charge fades while nothing is pressed. Winding up counts as rolling: badniks are destroyed, while their shots, spiked parts, spikes and other traps hurt, as in Sonic 2. Afterwards the speed runs down by itself instead of being cut to the game's top speed as soon as he stands up or steers in the air.
 
 **Stage select.** On the title, **A** opens the game's own hidden level select (a small sign says so). Without that press the title behaves as always.
 
@@ -73,7 +73,7 @@ They belong to the player (viewer, Video & Display, **Enhancements**) and need a
 
 * **On the real image**, with the SDL3 viewer and no display: all 19 acts from Green Hill 1 to the Final Zone, the special stage, the title, the demos, the ending and the credits. A private explorer entered each of them and moved through it, and the pictures were looked at by eye, not measured frame by frame. No run of the final version stopped, and the provider was never switched off.
 * **Every option** was used in the running game and its result looked at.
-* **The spin dash** was wound up and let go beside enemies at 40 places in all six zones, with the work memory read after every frame. In the 30 runs that reached a full wind-up no badnik and no enemy shot hurt Sonic while he wound up or rolled; stage traps did. Speed, jump, steering and the return to the game's own top speed were followed the same way in Green Hill 1.
+* **The spin dash** was wound up and let go beside enemies at 40 places in all six zones, with the work memory read after every frame. In the 31 runs in which he wound up, no badnik he touched hurt him while he wound up or rolled; shots, spiked parts and stage traps did. Speed, jump, steering and the return to the game's own top speed were followed the same way in Green Hill 1.
 * 16:9, 2:1, 21:9 and 32:9 were looked at; 16:9 in every act, the others in a sample of acts and the title.
 * **Dither Blending**: the viewer's own filter was run on frames of every act; the frames it changes most were looked at with and without it. A few solid striped surfaces (grilles, shutters) are smoothed too.
 * **On a fabricated level** (`tests/test_sonic_widescreen.py`, no game data): every word beside the picture at four ratios, the scenes, every row and value of the menu, the warp, the spin dash, the saved state, rumble and the manifest.

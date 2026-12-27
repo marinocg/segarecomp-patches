@@ -9,8 +9,6 @@
 #define CHUNK_COUNT 0x52U
 #define R_PLAYER 0xD000U
 #define R_PLAYER_OBJECT 0xD000U
-#define R_LEVEL_OBJECTS 0xD800U /* 96 of 64 bytes */
-#define R_LEVEL_OBJECTS_END 0xF000U
 #define R_SS_RESULTS_OBJECT 0xD5C0U
 #define R_HUD_OBJECT 0xD040U
 #define R_SHIELD_OBJECT 0xD180U
@@ -44,9 +42,7 @@
 #define R_EMERALDS 0xFE57U
 #define R_SELECT_ON 0xFFE0U
 
-#define P_XPOS 0x08U
 #define P_XVEL 0x10U
-#define P_TOUCH 0x20U         /* how the object is touched: 0 = not at all, bit 7 = it hurts */
 #define P_YPOS 0x0CU          /* of the player's object */
 #define P_YVEL 0x12U
 #define P_INERTIA 0x14U
@@ -109,19 +105,6 @@ static uint32_t spin_pad(const SegaModHost *h, uint32_t pad, uint32_t edge, uint
   return out & ~(jump | BTN_LEFT | BTN_RIGHT);
 }
 
-/* The game lets an enemy's shot hurt a rolling Sonic too. Not a spin dash: shots (and the caterkiller's spiked segments) within reach of it lose their touch. Spikes, fire and other traps keep theirs. */
-static void spin_guard(const SegaModHost *h) {
-  static const uint8_t shots[] = {0x1FU /* crabmeat */, 0x20U /* ball hog's ball */, 0x23U /* buzz bomber, newtron */, 0x5FU /* bomb */, 0x60U /* orbinaut */, 0x78U /* caterkiller */};
-  const uint32_t px = get(h, R_PLAYER + P_XPOS, 2U), py = get(h, R_PLAYER + P_YPOS, 2U);
-  uint32_t o, k;
-  for (o = R_LEVEL_OBJECTS; o < R_LEVEL_OBJECTS_END; o += 0x40U) {
-    const uint32_t id = get(h, o, 1U);
-    if (id == 0U || (get(h, o + P_TOUCH, 1U) & 0x80U) == 0U) continue;
-    for (k = 0U; k < sizeof shots && shots[k] != id; ++k) {}
-    if (k < sizeof shots && ((get(h, o + P_XPOS, 2U) - px + 0x40U) & 0xFFFFU) < 0x80U && ((get(h, o + P_YPOS, 2U) - py + 0x40U) & 0xFFFFU) < 0x80U) (void)wr(h, o + P_TOUCH, 1U, 0U);
-  }
-}
-
 static uint32_t magnitude(uint32_t v) { return (v & 0x8000U) != 0U ? 0x10000U - v : v; }
 
 static void dash_end(const SegaModHost *h) {
@@ -137,7 +120,6 @@ static void dash_follow(const SegaModHost *h) {
   if (get(h, R_PLAYER + P_ROUTINE, 1U) != 2U || (speed <= st.game[S_TOP] && (status & 4U) == 0U)) { dash_end(h); return; }
   st.game[S_RAISED] = speed > st.game[S_TOP] ? speed : st.game[S_TOP];
   if (st.game[S_RAISED] != now) (void)wr(h, R_SPEEDS, 2U, st.game[S_RAISED]);
-  if ((status & 4U) != 0U) spin_guard(h);
 }
 
 static void spin_write(const SegaModHost *h) {
@@ -150,7 +132,6 @@ static void spin_write(const SegaModHost *h) {
     (void)wr(h, R_PLAYER + P_ANIM, 1U, 2U); (void)wr(h, R_PLAYER + P_LOCK, 2U, 2U);
     if ((h->frame & 1U) == 0U) (void)wr(h, R_PLAYER + P_ANIM_TIME, 1U, 0U);
     if (g_cue == CUE_REV) (void)wr(h, R_SOUND2, 1U, 0xBEU);
-    spin_guard(h);
     return;
   }
   st.game[S_SPIN] = SPIN_NONE;
@@ -161,7 +142,6 @@ static void spin_write(const SegaModHost *h) {
     (void)wr(h, R_PLAYER + P_INERTIA, 2U, (status & 1U) != 0U ? (0x10000U - v) & 0xFFFFU : v);
     (void)wr(h, R_SOUND2, 1U, 0xBCU);
     st.game[S_DASH] = 1U;
-    spin_guard(h);
     g_cue = CUE_GO;
   } else if (get(h, R_PLAYER + P_HEIGHT, 1U) == 0x0EU && (status & 4U) == 0U) {   /* interrupted: standing again */
     (void)wr(h, R_PLAYER + P_HEIGHT, 1U, 0x13U); (void)wr(h, R_PLAYER + P_WIDTH, 1U, 9U); (void)wr(h, R_PLAYER + P_YPOS, 2U, (get(h, R_PLAYER + P_YPOS, 2U) - 5U) & 0xFFFFU);

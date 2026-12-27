@@ -77,14 +77,6 @@ offset = 53248
 length = 768
 access = "read-write"
 
-# 0xFFD800..0xFFEFFF: the level's objects. Only the touch byte of enemies' shots beside a spin-dashing Sonic is written, by SPIN DASH.
-[[memory]]
-revision = "usa-europe-rev00"
-space = "m68k.work_ram"
-offset = 55296
-length = 6144
-access = "read-write"
-
 # 0xFFF00A: the sound requests. Written with SPIN DASH and MONITOR.
 [[memory]]
 revision = "usa-europe-rev00"

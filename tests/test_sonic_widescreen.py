@@ -317,14 +317,6 @@ class Sonic1(Game, unittest.TestCase):
         charge, go, _ = self.go(self.spin(1))
         for x in ("write d01c 1 2", "write d016 1 e", "write d017 1 7", "write d00c 2 305", "write d03e 2 2"): self.assertIn(x, charge)
         self.assertEqual(charge.count("write d00c 2 305"), 1); self.assertIn("write d022 1 4", go); self.assertIn("write d01c 1 2", go); self.assertIn("write d03e 2 0", go)
-    SHOT = ["ram d800 1 23", "ram d808 2 210", "ram d80c 2 2f0", "ram d820 1 87"]
-    def test_an_enemys_shot_does_not_hurt_the_spin_dash(self):
-        touch = "write d820 1 0"
-        self.assertIn(touch, self.go(self.spin(1, between=self.SHOT + self.frames(1)))[0], "while it winds up")
-        self.assertIn(touch, self.go(self.spin(1, between=self.SHOT))[1], "as it starts")
-        self.assertIn(touch, self.go(self.spin(1), self.SHOT + self.frames(1))[2], "while it rolls")
-        self.assertNotIn(touch, self.go(self.spin(1), self.SHOT + ["ram d022 1 0", "ram d014 2 100"] + self.frames(2))[2], "not once Sonic runs again")
-        for change in ("ram d800 1 36", "ram d808 2 290", "ram d820 1 6"): self.assertNotIn(touch, self.go(self.spin(1, between=self.SHOT + [change] + self.frames(1)))[0], "a spike, a far shot, a badnik")
     def test_the_dash_is_not_cut_to_the_top_speed_and_gives_it_back(self):
         _, _, after = self.go(self.spin(5), self.frames(1) + ["ram d022 1 0", "ram d014 2 900"] + self.frames(1) + ["echo SLOW", "ram d014 2 5f0"] + self.frames(3))
         k = after.index("SLOW"); fast = [int(l.split()[3], 16) for l in self.pick(after[:k], "write f760 2 ")]
