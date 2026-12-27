@@ -110,24 +110,24 @@
       "game": "sonic-1",
       "title": "Sonic the Hedgehog",
       "cartridge_sha256": "46160baa06362c711c9f1a5017cb7371026444936c8af5e93a78996cf32ff2a6",
-      "map_sha256": "5ba9939f92a39f2c4dad0fb408f0de69a8c99bd0ada0f23045d854fffb379247",
-      "size": 10534,
+      "map_sha256": "7fc0a45985c42c2f11e7a22f2383c499a177c478880bc70a71d2e8671b3a2bf7",
+      "size": 10681,
       "path": "maps/genesis/sonic-1/usa-europe-rev00.map.json"
     },
     {
       "game": "sonic-2",
       "title": "Sonic the Hedgehog 2",
       "cartridge_sha256": "07329f4561044a504923eb0742894485c61fc42ebb0891eebff247ca2e086d61",
-      "map_sha256": "603c143decd99a2e6ca3a02fcb973f315477dd514a5d866a019ebf6941bc0d5e",
-      "size": 24106,
+      "map_sha256": "2ed73c411a7e34030424e4b5850a7ca6e8301067ac467701e13e49ce6753f896",
+      "size": 24521,
       "path": "maps/genesis/sonic-2/world-rev00.map.json"
     },
     {
       "game": "sonic-3-and-knuckles",
       "title": "Sonic 3 & Knuckles",
       "cartridge_sha256": "fba0677fde9f76df93f3e98d6310d8af68b9847bde16e253d73cd4dd8134ed23",
-      "map_sha256": "e89fe789b25dfa5d130ea9d2ad8191f5c8f9af8ee5a6ec15070511ab92309c4e",
-      "size": 99906,
+      "map_sha256": "b872570cff29515dc3420c95ca54023a2edcccd62d4d0c9b96f1045dac00640c",
+      "size": 95598,
       "path": "maps/genesis/sonic-3-and-knuckles/lock-on.map.json"
     },
     {

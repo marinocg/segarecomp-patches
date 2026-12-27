@@ -6,7 +6,7 @@
 |---|---|
 | Platform | Sega CD (Mega-CD) |
 | Disc | Sonic CD (USA), single-BIN image: `segarecomp.disc.v1` identity `f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92` |
-| BIOS | required, never packaged: Sega-CD Model 2 V2.00W (USA), SHA-256 `b1c2036b79467514eaaa69c76e5ba83801621e821059caa53cb921a0b21e3af4` |
+| Firmware | the built-in segarecomp firmware (no BIOS), from version 0.1.1, or Sega-CD Model 2 V2.00W (USA), SHA-256 `b1c2036b79467514eaaa69c76e5ba83801621e821059caa53cb921a0b21e3af4`. With the built-in firmware only the start of the first stage was looked at. |
 | Package schema / ABI | schema 3, native ABI 2 minor 7 (`native-c11`; capabilities `frame.vdp`, `frame.work_ram`, `frame.word_ram`, `memory.read.main.word_ram` (two declared main Word RAM ranges, 65,044 bytes), `overlay.rgba`, `scenery.words`) |
 | Product | needs a segarecomp with Sega CD presentation output and presentation-side sprite suppression (product ADRs 0358 and 0360, ABI 2 minor 7). Per-line approximate provenance needs product ADR 0362; the product revision this repository pins (`scripts/PRODUCT_REF`) has all of these |
 | Scope | running ordinary stages (7 zones x acts 1-2 x past, present, good and bad future; act 3 x good and bad future): the foreground (plane A), the background (plane B) beside the picture and the HUD; verified at 16:9 only (`aspect_max = "16:9"`) |

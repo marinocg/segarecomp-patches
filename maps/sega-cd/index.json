@@ -9,6 +9,14 @@
       "map_sha256": "9cc51dee4df1bc5ad15a983a01d47c0375a48e3565a3fae4d47d6aa786e37bd0",
       "size": 20678,
       "path": "maps/sega-cd/earthworm-jim-se/usa.map.json"
+    },
+    {
+      "game": "mickey-mania",
+      "title": "Mickey Mania",
+      "disc_sha256": "4f049eaf5cce1b90f240382f3925b93743211f4d4e11e0d2a125c6907a5a83c6",
+      "map_sha256": "9500ee7ceb1d715b8ee714a7e6d358c5941dfe7c8c5af6949d67514df242a9b3",
+      "size": 2141,
+      "path": "maps/sega-cd/mickey-mania/usa.map.json"
     }
   ]
 }

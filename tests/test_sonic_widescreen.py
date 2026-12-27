@@ -285,6 +285,14 @@ class Sonic1(Game, unittest.TestCase):
     def lay(self, level, ram, words): self.layout_rows(level, ram, self.LAYOUT, self.LAYOUT + 0x40, 0x80); words.update({0xF708: words[0xF700], 0xF70C: words[0xF704], 0xF710: words[0xF700], 0xF714: words[0xF704]})
     def test_special_stage_by_warp(self): self.assertIn("write f600 1 10", self.warp(-1))
     def test_shield(self): self.assertIn("write fe2c 1 1", self.monitor("SHIELD"))
+    def after(self, lines, change): out = self.run_script(lines + ["echo MARK", change] + self.frames(1)); return out[out.index("MARK"):]
+    def test_the_level_fades_out_under_the_special_stages_number(self):   # a giant ring: the next mode is written first, the old picture is still there
+        level = Level(self.CHUNK, self.BLOCKS, 7); a, b = (self.after(self.play(level=level, mode=m), "ram d040 1 21") for m in (0x0C, 0x10))
+        self.assertTrue(self.pick(a, "window")); self.assertEqual(a, b)
+    def test_the_maze_fades_out_under_the_levels_number(self): self.assertIn("scene special-stage", self.run_script(self.play() + ["ram d000 1 9"] + self.frames(1)))
+    def test_nothing_is_read_from_the_old_level_beside_the_special_stages_results(self):
+        out = self.after(self.play(level=Level(self.CHUNK, self.BLOCKS, 7)), "ram d5c0 1 7e"); self.assertIn("scene screen", out); self.assertFalse(self.pick(out, "view_left"))
+        self.assertEqual({x for l in self.pick(out, "window") for x in l.split()[6:]}, {"0000"})
 
 @NEEDS
 class Sonic2(Game, unittest.TestCase):

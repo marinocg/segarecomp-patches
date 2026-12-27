@@ -140,12 +140,14 @@ def _disc_edit(d, platform, where, path, src, errs):
     if platform != "sega-cd": errs.append(f"layout: {w}: only Sega CD projects may patch disc code")
     extra = sorted(set(src) - DISC_EDIT_KEYS)
     if extra: errs.append(f"layout: {w}: key(s) {', '.join(extra)} are not accepted (no original bytes, no track replacement: {', '.join(sorted(DISC_EDIT_KEYS))})")
-    if src.get("code_cpu") != "main": errs.append(f"layout: {w}: only main-M68K code patches (code_cpu = \"main\"): no sub-CPU, Z80 or plain data edit")
+    cpu = src.get("code_cpu")
+    if cpu not in ("main", "sub"): errs.append(f"layout: {w}: only M68K code patches (code_cpu = \"main\" or \"sub\"): no Z80 or plain data edit")
     iso = src.get("iso_file")
     if not (isinstance(iso, str) and re.fullmatch(r"(/[A-Z0-9_.]+)+;1", iso)): errs.append(f"layout: {w}: iso_file names the ISO9660 stage file (\"/NAME.EXT;1\")")
     load = src.get("load_address")
     at = int(load, 16) if isinstance(load, str) and re.fullmatch(r"0x[0-9a-f]{1,8}", load) else None
-    if at is None or at % 2 or not (0x200000 <= at < 0x240000 or 0xFF0000 <= at < 0x1000000): errs.append(f"layout: {w}: load_address is an even address in Word RAM or work RAM (\"0x...\")")
+    ram = ((0x0, 0xE0000),) if cpu == "sub" else ((0x200000, 0x240000), (0xFF0000, 0x1000000))   # sub: program RAM and Word RAM as that processor sees them
+    if at is None or at % 2 or not any(lo <= at < hi for lo, hi in ram): errs.append(f"layout: {w}: load_address is an even address in that processor's program, Word or work RAM (\"0x...\")")
     for k in ("target", "start"):
         if type(src.get(k)) is not int or src[k] < 0: errs.append(f"layout: {w}: {k} is a non-negative integer")
     if type(src.get("start")) is int and src["start"] % 2: errs.append(f"layout: {w}: a code patch starts at an even offset")
