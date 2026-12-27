@@ -109,6 +109,18 @@
     "860b8615a2c09e565efa91716c130289dc13cc801c7aff278d581791c8005fa1": {
       "name": "Director's Cut",
       "size": 4191682
+    },
+    "48b280520c4f1b36d43a252d4a137443a714f78832e17b729811ac0d28eefef7": {
+      "name": "USA, Europe",
+      "size": 1048576
+    },
+    "f185a304522cb3dddb7459c85d429d61ac15f11760fa057d3f8857b717164df7": {
+      "name": "USA",
+      "size": 2097152
+    },
+    "6f6557ad20811d377606264a9c616a88ffc72e0299b18dac1cb1f3388566d587": {
+      "name": "USA",
+      "size": 4194304
     }
   },
   "packages": {
@@ -320,6 +332,21 @@
     "mickey-mania-widescreen": {
       "title": "Widescreen",
       "summary": "Widescreen levels drawn from the game's own level data, with the counters at the screen edges."
+    },
+    "ecco-the-dolphin-widescreen": {
+      "title": "Widescreen",
+      "summary": "All 23 levels in widescreen, with a level choice, endless health or air and rumble.",
+      "screenshot": "ecco-the-dolphin-widescreen.png"
+    },
+    "ecco-the-tides-of-time-widescreen": {
+      "title": "Widescreen",
+      "summary": "Every level and the stages seen from behind in widescreen, with a level choice, helpers and rumble.",
+      "screenshot": "ecco-the-tides-of-time-widescreen.png"
+    },
+    "toy-story-widescreen": {
+      "title": "Widescreen",
+      "summary": "All 18 levels in widescreen, with a level choice, infinite lives, invincibility and rumble.",
+      "screenshot": "toy-story-widescreen.png"
     }
   }
 }

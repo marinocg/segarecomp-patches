@@ -1,0 +1,257 @@
+# Ecco: The Tides of Time (Genesis, USA): widescreen as ONE schema 3 / native ABI 2 package: the level's own columns beside the picture, the sea of the title and of the stages seen from behind, the bars at the end of the view, a pause menu and a level choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "ecco-the-tides-of-time-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Ecco: The Tides of Time Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "f185a304522cb3dddb7459c85d429d61ac15f11760fa057d3f8857b717164df7"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/widescreen.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "password"
+revision = "usa"
+address = "0xd2920"
+provenance = "verified"
+
+[[symbol]]
+name = "line_end"
+revision = "usa"
+address = "0x734"
+provenance = "verified"
+
+[[symbol]]
+name = "page_colours"
+revision = "usa"
+address = "0xc72f4"
+provenance = "verified"
+
+[[symbol]]
+name = "page_1a_body"
+revision = "usa"
+address = "0xc7310"
+provenance = "verified"
+
+[[symbol]]
+name = "page_48_body"
+revision = "usa"
+address = "0xc733e"
+provenance = "verified"
+
+[[symbol]]
+name = "page_4a_body"
+revision = "usa"
+address = "0xc7340"
+provenance = "verified"
+
+[[symbol]]
+name = "page_4c_body"
+revision = "usa"
+address = "0xc7342"
+provenance = "verified"
+
+[[symbol]]
+name = "page_4e_body"
+revision = "usa"
+address = "0xc7344"
+provenance = "verified"
+
+[[symbol]]
+name = "stage_colours"
+revision = "usa"
+address = "0xd8816"
+provenance = "verified"
+
+[[symbol]]
+name = "stage_2c_body"
+revision = "usa"
+address = "0xd8844"
+provenance = "verified"
+
+[[symbol]]
+name = "stage_2e_body"
+revision = "usa"
+address = "0xd8846"
+provenance = "verified"
+
+[[symbol]]
+name = "stage_30_body"
+revision = "usa"
+address = "0xd8848"
+provenance = "verified"
+
+[[symbol]]
+name = "stage_32_body"
+revision = "usa"
+address = "0xd884a"
+provenance = "verified"
+
+# 0xFFA200: the first entry of the sprite table's copy, which tells the pause of a stage.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 41472
+length = 8
+access = "read"
+
+# 0xFFA570: the level's list of graphics, 0 on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 42352
+length = 4
+access = "read"
+
+# 0xFFA58A: what a frame does after its interrupt, which tells a stage seen from behind the dolphin.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 42378
+length = 4
+access = "read"
+
+# 0xFFA7C8: the frames since the level began.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 42952
+length = 2
+access = "read"
+
+# 0xFFA7D0: the level. Written only by GO TO and the title's chooser.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 42960
+length = 1
+access = "read-write"
+
+# 0xFFA7E0: the level the game goes back to after a lost stage. Written only by GO TO in a stage.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 42976
+length = 1
+access = "read-write"
+
+# 0xFFA7E6: a demonstration runs.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 42982
+length = 1
+access = "read"
+
+# 0xFFA7EE: the level of the title's chooser, for the guest routine at the password screen. No code of the game uses this word.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 42990
+length = 2
+access = "read-write"
+
+# 0xFFAA14: the state of the dolphin, its health and its air. Written only by GO TO, the title's chooser, ENDLESS HEALTH, ENDLESS AIR and REFILL.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 43540
+length = 6
+access = "read-write"
+
+# 0xFFADCC: a place in the level to begin at. Written only by GO TO and the title's chooser.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 44492
+length = 10
+access = "read-write"
+
+# 0xFFADD7: the pause.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 44503
+length = 1
+access = "read"
+
+# 0xFFAE50: nothing hurts the dolphin.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 44624
+length = 1
+access = "read"
+
+# 0xFFD30E: the copy of the level and of the one before it that a stage puts back at its end. Written only by GO TO in a stage.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 54030
+length = 2
+access = "read-write"
+
+# 0xFFD62A: the health in a stage seen from behind the dolphin. Written only by GO TO, ENDLESS HEALTH and REFILL.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 54826
+length = 2
+access = "read-write"
+
+[[scene]]
+id = "level"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "stage"
+components = ["scenery", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]
