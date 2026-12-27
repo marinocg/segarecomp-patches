@@ -36,6 +36,9 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Sonic the Hedgehog Spinball**](maps/genesis/sonic-spinball/README.md) (Genesis) | USA | experimental |
 | [**Gunstar Heroes**](maps/genesis/gunstar-heroes/README.md) (Genesis) | USA | experimental |
 | [**Sonic 3D Blast Director's Cut**](maps/genesis/sonic-3d-blast-directors-cut/README.md) (Genesis) | Director's Cut | experimental |
+| [**Ecco the Dolphin**](maps/genesis/ecco-the-dolphin/README.md) (Genesis) | USA, Europe | experimental |
+| [**Ecco: The Tides of Time**](maps/genesis/ecco-the-tides-of-time/README.md) (Genesis) | USA | experimental |
+| [**Toy Story**](maps/genesis/toy-story/README.md) (Genesis) | USA | experimental |
 | [**Aladdin**](maps/genesis/aladdin/README.md) (Genesis) | USA | experimental |
 | [**The Lion King**](maps/genesis/the-lion-king/README.md) (Genesis) | USA, Europe, Japan | experimental |
 | [**Castle of Illusion starring Mickey Mouse**](maps/genesis/castle-of-illusion/README.md) (Genesis) | USA, Europe | experimental |

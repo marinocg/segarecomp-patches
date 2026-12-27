@@ -1,0 +1,32 @@
+# Toy Story (Genesis, USA): typed edits of the widescreen package. The hooks are those of src/widescreen.asm.
+# The horizontal interrupt enters hook_line.
+usa bytes 0x00000070 0000239c 003fd010
+# The two loops over the things of a level ask hook_awake which of them are awake.
+usa bytes 0x00002624 3039ffff05b4b0426d0000b4b068 4eb9003fd0c04a40660000b4601c
+usa bytes 0x000027b8 3039ffff05b4b0426d0000a4b068 4eb9003fd0c04a40660000a4601c
+# The sprite list: a wider window, and the player's own place in it.
+usa bytes 0x000025ae 4eb900014804 4eb9003fd1a0
+usa bytes 0x0001490e 387c01603a7c0100 4eb9003fd1b06018
+usa bytes 0x0001497e 387c01583a7c00f8 4eb9003fd1d06018
+usa bytes 0x00014ba2 d246 d24a
+usa bytes 0x00014be6 d246 d24a
+usa bytes 0x000035e4 d246 d24a
+usa bytes 0x0000363c d246 d24a
+usa bytes 0x00014a52 3039ffff06869044 4eb9003fd2206008
+# Flags and small things are shown 64 pixels further on each side.
+usa bytes 0x00009b4c 0444003c 0444007c
+usa bytes 0x00009b56 0644017c 064401fc
+usa bytes 0x0001114a 06420160 064201a0
+usa bytes 0x00011154 044201a0 04420220
+usa bytes 0x0001149e 06420140 06420180
+usa bytes 0x000114a8 04420240 04420280
+usa bytes 0x000116b2 06420160 064201a0
+usa bytes 0x000116bc 044201a0 04420220
+# The side faces go through hook_sides_small and hook_sides_large.
+usa bytes 0x0000a110 3e193239ffff 4ef9003fd280
+usa bytes 0x0000a20c 3e193239ffff 4ef9003fd290
+# The end of a level goes through hook_done.
+usa bytes 0x00000588 4eb90001f800 4eb9003fd250
+# The dog runs at the edge of the view: hook_dog gives its place, hook_bite the player's distance.
+usa bytes 0x000177ac 3a39ffff05b4da6c 4eb9003fd7a06002
+usa bytes 0x00017a82 3039ffff06869079 4eb9003fd7c06004

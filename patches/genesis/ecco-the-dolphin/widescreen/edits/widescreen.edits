@@ -1,0 +1,58 @@
+# Ecco the Dolphin (Genesis, USA/Europe): typed edits of the widescreen package. The hooks are those of src/widescreen.asm.
+# The vertical and the horizontal interrupt enter work memory, where the game puts a copy of a few instructions at its start and never changes it. They enter the originals in the cartridge instead, so that no code runs from work memory.
+world bytes 0x00000078 ffffff00 000003a2
+world bytes 0x00000070 ffffffc0 000003aa
+# The step that scrolls a plane reads its y through hook_window, which keeps the plane's window inside the level.
+world bytes 0x00001f78 342f00363002 4eb900006930
+# The plane's column under the picture's first one comes from the scroll itself, not from the window's first column.
+world bytes 0x00002498 302800040640000c 302800204440e648
+# The finished sprite list passes hook_park, which also sets the flag that hands it to the vertical interrupt.
+world bytes 0x00002ce8 08f80000a427 4eb900006a50
+# The password screen is reached through hook_go.
+world bytes 0x00046a54 4eb900067392 4eb900006aa0
+# The level's things are made ready 96 pixels before they reach the picture instead of 32 (when a level starts, and on the way)
+world bytes 0x0004d7b6 04470020 04470060
+world bytes 0x0004d9c2 04450020 04450060
+world bytes 0x0004d7be 06460160 064601a0
+world bytes 0x0004d9c6 06430160 064301a0
+# and are let go 64 pixels later.
+world bytes 0x00052674 048300000030 048300000070
+world bytes 0x00052708 048300000030 048300000070
+world bytes 0x000527c0 048300000030 048300000070
+world bytes 0x0005287a 048300000030 048300000070
+world bytes 0x00052686 068300000170 0683000001b0
+world bytes 0x0005271a 068300000170 0683000001b0
+world bytes 0x000527d2 068300000170 0683000001b0
+world bytes 0x0005288c 068300000170 0683000001b0
+# What has a size is shown 64 pixels further on each side: hook_left_* and hook_right.
+world bytes 0x0004ba36 30044440ba40 4eb9000069b0
+world bytes 0x0004bae2 30044440ba40 4eb9000069b0
+world bytes 0x000534dc 30064440b640 4eb9000069c0
+world bytes 0x00053690 30054440b640 4eb9000069d0
+world bytes 0x0004ba42 068000000140 4eb9000069e0
+world bytes 0x0004baee 068000000140 4eb9000069e0
+world bytes 0x000534e8 068000000140 4eb9000069e0
+world bytes 0x0005369e 068000000140 4eb9000069e0
+# Small things: their limits, or hook_small_* where one register holds the limit of both axes.
+world bytes 0x00056a98 0c44fff0 0c44ffb0
+world bytes 0x00056a9e 0c440150 0c440190
+world bytes 0x00056b08 0c44ffe0 0c44ffa0
+world bytes 0x00056b10 0c440160 0c4401a0
+world bytes 0x0005d116 0c44fff0 0c44ffb0
+world bytes 0x0005d11c 0c440150 0c440190
+world bytes 0x00066e94 0c43ffe0 0c43ffa0
+world bytes 0x00066e9a 0c430160 0c4301a0
+world bytes 0x0005d544 70f0b880 4eb86a00
+world bytes 0x0005d54a 0c8400000150 0c8400000190
+world bytes 0x0005dc76 70e0b880 4eb86a30
+world bytes 0x0005dc7c 0c8400000160 0c84000001a0
+world bytes 0x0005dd7a 70f0b880 4eb86a00
+world bytes 0x0005dd80 0c8400000150 0c8400000190
+world bytes 0x0005de8e 70f0ba80 4eb86a10
+world bytes 0x0005de94 0c8500000150 0c8500000190
+world bytes 0x0005dfc2 70f0ba80 4eb86a10
+world bytes 0x0005dfc8 0c8500000150 0c8500000190
+world bytes 0x0005e03e 70e0b880 4eb86a30
+world bytes 0x0005e044 0c8400000160 0c84000001a0
+world bytes 0x0005e14c 70f0ba80 4eb86a10
+world bytes 0x0005e152 0c8500000150 0c8500000190

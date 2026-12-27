@@ -1,0 +1,249 @@
+# Toy Story (Genesis, USA): widescreen as ONE schema 3 / native ABI 2 package: the level's own map beside the picture, the floor of the rooms, clouds beside pictures without scenery, the counts at the end of the view, a pause menu and a level choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "toy-story-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Toy Story Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "6f6557ad20811d377606264a9c616a88ffc72e0299b18dac1cb1f3388566d587"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/widescreen.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "line_end"
+revision = "usa"
+address = "0x23ae"
+provenance = "verified"
+
+[[symbol]]
+name = "line_scroll_body"
+revision = "usa"
+address = "0x23a4"
+provenance = "verified"
+
+[[symbol]]
+name = "line_story_a_body"
+revision = "usa"
+address = "0x2518e"
+provenance = "verified"
+
+[[symbol]]
+name = "line_story_b_body"
+revision = "usa"
+address = "0x251a8"
+provenance = "verified"
+
+[[symbol]]
+name = "line_story_c_body"
+revision = "usa"
+address = "0x251ac"
+provenance = "verified"
+
+[[symbol]]
+name = "line_story_d_body"
+revision = "usa"
+address = "0x251b4"
+provenance = "verified"
+
+[[symbol]]
+name = "line_maze_body"
+revision = "usa"
+address = "0x7a964"
+provenance = "verified"
+
+[[symbol]]
+name = "line_road_body"
+revision = "usa"
+address = "0x7d958"
+provenance = "verified"
+
+[[symbol]]
+name = "build"
+revision = "usa"
+address = "0x14804"
+provenance = "verified"
+
+[[symbol]]
+name = "count_stars"
+revision = "usa"
+address = "0x1f800"
+provenance = "verified"
+
+[[symbol]]
+name = "send_patterns"
+revision = "usa"
+address = "0xa66e"
+provenance = "verified"
+
+# 0xFF0400: the routines of the two interrupts, which tell a level from a page.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1024
+length = 8
+access = "read"
+
+# 0xFF0410: the level before the one a new game starts with, 0 since the game was switched on. Written only by the title's chooser.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1040
+length = 2
+access = "read-write"
+
+# 0xFF0416: a demonstration runs.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1046
+length = 2
+access = "read"
+
+# 0xFF0498: the level, and its place in the order of the levels. Written only by GO TO.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1176
+length = 4
+access = "read-write"
+
+# 0xFF049E: the stars of this level.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1182
+length = 2
+access = "read"
+
+# 0xFF04A0: the lives, the health and its picture. Written only by INFINITE LIVES, INVINCIBLE and REFILL HEALTH.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1184
+length = 6
+access = "read-write"
+
+# 0xFF061E: the level is over. Written only by GO TO.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1566
+length = 2
+access = "read-write"
+
+# 0xFF0634: a scene runs by itself.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1588
+length = 2
+access = "read"
+
+# 0xFF0650: the pause.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1616
+length = 2
+access = "read"
+
+# 0xFF0686: on the title, the time until the demonstration. Written only while the chooser is open.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1670
+length = 2
+access = "read-write"
+
+# 0xFF069A: on the title, the buttons it has seen last.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1690
+length = 2
+access = "read"
+
+# 0xFF0774: the pause of the road.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 1908
+length = 2
+access = "read"
+
+# 0xFF0B14: the pause of the maze.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 2836
+length = 2
+access = "read"
+
+# 0xFF0ADE: how long the dog of ROLLER BOB has been running.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 2782
+length = 2
+access = "read"
+
+# 0xFF0AF4: how far the view reaches beyond the picture on the left, for the dog.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 2804
+length = 2
+access = "read-write"
+
+[[scene]]
+id = "level"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]

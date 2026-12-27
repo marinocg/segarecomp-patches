@@ -1,0 +1,58 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Ecco the Dolphin",
+  "packages": [
+    {
+      "id": "ecco-the-dolphin-widescreen",
+      "version": "0.1.0",
+      "name": "Ecco the Dolphin Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "f0d76c7bcbef0600ca23310439471d075cfc696314dad89f84ef499f4bc19bbf",
+      "package_size": 58584,
+      "package_identity": "20d4adb5b68c06f4964267656cec92ad835cf94abfd0302104e697c534695477",
+      "images": [
+        {
+          "label": "world",
+          "sha256": "48b280520c4f1b36d43a252d4a137443a714f78832e17b729811ac0d28eefef7"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default, except that things wake up to 64 pixels earlier beside the picture. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, ENDLESS HEALTH, ENDLESS AIR and REFILL HEALTH AND AIR. Only these and the level chooser on the title write guest memory. Also the place of the status bars and rumble.",
+      "supported_scope": "Widescreen up to 2:1 in every level: the level's own columns and backdrop beside the picture, with the view placed inside the level; the health and air bars at the end of the view; the picture's own water or colours beside pages without a level.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every level with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Things wake up to 64 pixels earlier than in the original, so what they do can differ from it.",
+        "Around the title and the echo map there are the colours of the picture's edges, not scenery: the game has none there.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "acaa10baa368caaebe6f503a078d9a82251d1870",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}
