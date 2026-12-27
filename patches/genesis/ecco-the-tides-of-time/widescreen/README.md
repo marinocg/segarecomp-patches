@@ -33,6 +33,8 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **The level beside the picture.** The game keeps 96 pixels of its level and of its backdrop ready on each side of the picture. Beside a picture in the middle of the view that is enough; the view stays inside the level, so near an end the picture moves sideways in it, and a guest routine keeps the ready part inside the level too. A backdrop that is no wider than the screen goes on as in a mirror.
 
+**Levels that scroll in strips.** Eight levels scroll in strips of 16 pixels. The console has no scroll of its own for the strip that is only partly in the picture at the left edge, and the game hides it behind plain sprites. In the wide view these sprites are left out and the strip goes on with its neighbour.
+
 **The stages seen from behind.** The sea bed of these stages, and of the title, is 1,024 pixels wide in the game itself: a wide view shows it. The water above, the surf and the night sky are 320 pixels wide and go on as in a mirror.
 
 **What moves.** Edits and guest routines make fish, shells, crystals, bubbles and enemies visible up to 64 pixels beside the picture, and as far as the view goes at the right end of a level. A sprite that would come around to the other side of a wide view is parked out of sight.

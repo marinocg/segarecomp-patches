@@ -14,7 +14,7 @@ HARNESS = S.HARNESS.replace("static int a_suppress(",   # a line's own origin (A
     "static int a_origin(uint32_t p, const int16_t *d, uint32_t rows, uint32_t bytes) { uint32_t i; if (p > 1U || d == NULL || bytes != rows * 2U) { printf(\"BAD-ORIGIN\\n\"); return SEGA_MOD_E_RANGE; }\n"
     "  printf(\"origin %u\", p); for (i = 0; i < rows; ++i) printf(\" %d\", d[i]); printf(\"\\n\"); return 0; }\n"
     "static int a_suppress(", 1).replace("api.scene = a_scene;", "api.scene = a_scene; api.scenery_row_origin = a_origin;", 1)
-assert "scenery_row_origin = a_origin" in HARNESS and "static int a_origin" in HARNESS
+assert "scenery_row_origin = a_origin" in HARNESS and "static int a_origin" in HARNESS and "static int a_columns" in HARNESS and "nocolumns" in HARNESS
 
 
 def ram(**at): return ["ram %s %d %x" % (k[1:], n, v) for k, (n, v) in at.items()]
@@ -395,6 +395,14 @@ class EccoTheTidesOfTime(Side):
         self.assertEqual(sides([]), (False, []), "the level itself")
         self.assertEqual(sides(front), (True, ["17472"] * 2), "its own dark colour (2 in each of 39 x 224 pixels for this host), not the bright one behind it")
         self.assertFalse(sides(front[:-1])[0], "a level behind a wall of rock is no map")
+
+    def test_the_strip_at_the_edge_scrolls_like_its_neighbour(self):
+        """A level that scrolls in strips: the VDP has no scroll for the strip partly shown at the left edge, which the game hides behind plain sprites."""
+        def columns(more):
+            return self.pick(self.after(self.run_script(self.opened(lines=self.play() + more) + ["echo MARK"] + self.frame(9))), "columns")
+        strips = ["column 0 0 328", "column 0 1 7", "column 0 19 9", "column 1 0 310"]
+        self.assertEqual(columns(strips), ["columns 0 -1 328", "columns 1 -1 310"])
+        self.assertFalse(columns([]), "a level that scrolls as a whole"); self.assertFalse(columns(strips + ["nocolumns"]), "a host that cannot be told")
 
     def test_the_wide_sea_is_a_title_after_a_demonstration_too(self):
         sea = self.play() + ram(_ae50=(1, 1)) + ["reg 16 3"]

@@ -279,6 +279,19 @@ static void draw_bars(const SegaGenesisRenderApi *r, const SegaGenesisFrameView 
   if (n > bars) hud_leave_out(r, list + bars, n - bars);
 }
 
+/* Where a level scrolls in strips, the VDP has no scroll of its own for the strip that is partly shown at the picture's left edge. Without the plain sprites before it, it goes on with its neighbour's. */
+static void serve_edge_strip(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
+  uint32_t plane;
+  if (vdp->vscroll_is_per_column(v->lines[8].registers) == 0 || r->size < offsetof(SegaGenesisRenderApi, scenery_column_scroll) + sizeof r->scenery_column_scroll || r->scenery_column_scroll == NULL) return;
+  for (plane = 0U; plane < 2U; ++plane) {
+    int32_t vs = 0;
+    int16_t value;
+    if (vdp->read_vscroll(v->lines[8].vsram, v->lines[8].registers, plane, 0U, &vs) != 0) return;
+    value = (int16_t)vs;
+    (void)r->scenery_column_scroll(plane, -1, &value, 1U);
+  }
+}
+
 static void draw_level(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t m) {
   const int32_t wide = (int32_t)ram16(v, LEVEL_PLANE + 0x1AU) * 128, near = (int32_t)ram16(v, CAMERA_X), cols = backdrop_cols(v);
   int32_t hs = 0, cam, left;
@@ -288,6 +301,7 @@ static void draw_level(const SegaGenesisRenderApi *r, const SegaGenesisFrameView
   (void)r->view_left((uint32_t)(left < 0 ? 0 : left > 2 * m ? 2 * m : left), (uint32_t)m);
   serve_plane(r, 0U);
   if (cols == 64 || serve_backdrop(r, v, vdp, cols) == 0U) serve_plane(r, 1U);
+  serve_edge_strip(r, v, vdp);
   draw_bars(r, v, vdp, 0U);
 }
 
