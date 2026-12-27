@@ -224,6 +224,22 @@ offset = 2836
 length = 2
 access = "read"
 
+# 0xFF0ADE: how long the dog of ROLLER BOB has been running.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 2782
+length = 2
+access = "read"
+
+# 0xFF0AF4: how far the view reaches beyond the picture on the left, for the dog.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 2804
+length = 2
+access = "read-write"
+
 [[scene]]
 id = "level"
 components = ["scenery", "actors", "hud"]

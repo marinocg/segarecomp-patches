@@ -24,9 +24,9 @@
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "f35364a87b263c287d9c038bd1b1db9e84325c029d4f46ee6c9b5da29d113891",
-      "package_size": 80550,
-      "package_identity": "6c92bb382ec645c10377a52018ae3337599a0170fb942f806178da903d0ec047",
+      "package_sha256": "51b257e65212fc96cb2a2acd2bef58c7835a9e7013079818a203d98ac598fa38",
+      "package_size": 82230,
+      "package_identity": "1064c29bdd115ed96091017c0749de9800c3083446ccddce6f0d8bbb7d965939",
       "images": [
         {
           "label": "usa",
@@ -36,7 +36,7 @@
       "license": "MIT",
       "author": "segarecomp-patches contributors",
       "evidence_tier": "synthetic-only",
-      "gameplay": "Unchanged by default, except that toys wake up to 64 pixels earlier beside the picture. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, INFINITE LIVES, INVINCIBLE and REFILL HEALTH. Only these and the level chooser on the title write guest memory. Also the place of the status sprites and rumble.",
+      "gameplay": "Unchanged by default, except that toys wake up to 64 pixels earlier beside the picture. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, INFINITE LIVES, INVINCIBLE and REFILL HEALTH. In the wide view the dog of ROLLER BOB runs, and bites, further left, at the edge of the view. Only these options, the level chooser on the title and the place of the dog write guest memory. Also the place of the status sprites and rumble.",
       "supported_scope": "Widescreen up to 2:1 in every level: the level's own map and backdrop beside the picture, with the view placed inside the level; the race's own road, sky and houses; the status sprites at the ends of the view; a drawn cabinet beside the maze and a drawn sky beside the title, the story and the cards.",
       "limitations": [
         "Requires segarecomp v0.13.0 or later.",

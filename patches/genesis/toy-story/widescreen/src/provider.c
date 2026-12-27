@@ -54,6 +54,8 @@ enum { ITEM_RESUME, ITEM_GO, ITEM_HUD, ITEM_RUMBLE, ITEM_LIVES, ITEM_INVINCIBLE,
 #define TITLE_PAD 0x69AU
 #define ROAD_PAUSED 0x774U
 #define MAZE_PAUSED 0xB14U
+#define DOG_TIME 0xADEU
+#define DOG_REACH 0xAF4U         /* for hook_dog and hook_bite */
 #define BLOCKS 0x38DCU
 #define MAP 0x58DCU
 #define MAP_BYTES 0x2000U
@@ -63,6 +65,7 @@ enum { ITEM_RESUME, ITEM_GO, ITEM_HUD, ITEM_RUMBLE, ITEM_LIVES, ITEM_INVINCIBLE,
 #define LEVEL_ROAD 0x32U
 #define LEVEL_MAZE 0x3CU
 #define LEVEL_CLAW 0x0EU
+#define LEVEL_DOG 0x0CU
 #define HEALTH_FULL 4U
 #define HEALTH_SHOWN_FULL 0x4000U
 #define LIVES_MAX 9U
@@ -127,11 +130,18 @@ static void game_keep(const SegaModHost *h) {
 /* ------------------------------------------------------------------------------------------------------------ rumble */
 static uint32_t g_health = UNKNOWN, g_lives = UNKNOWN, g_stars = UNKNOWN, g_level = UNKNOWN;
 static int32_t g_left = -1;
-static void game_forget(void) { g_health = g_lives = g_stars = g_level = UNKNOWN; g_left = -1; }
+static uint32_t g_reach;   /* how far the view of the last frame reaches beyond the level's picture on the left */
+static void game_forget(void) { g_health = g_lives = g_stars = g_level = UNKNOWN; g_left = -1; g_reach = 0U; }
+/* The dog is drawn only from its shoulders on: it runs at the left edge of the view, not at the one of the picture. */
+static void keep_dog(const SegaModHost *h) {
+  const uint32_t reach = get(h, DOG_TIME, 2U) != 0U ? g_reach : 0U;
+  if (get(h, DOG_REACH, 2U) != reach) (void)wr(h, DOG_REACH, 2U, reach);
+}
 static void game_events(const SegaModHost *h, uint32_t quiet) {
   const uint32_t play = game_in_play(h), health = get(h, HEALTH, 2U), lives = get(h, LIVES, 2U), stars = get(h, STARS, 2U), level = get(h, LEVEL, 2U);
   if (st.pick != 0U && game_title(h) != 0U) (void)wr(h, TITLE_TIME, 2U, 0x200U);   /* the title waits while the chooser is open */
   if (play == 0U) { g_health = g_stars = UNKNOWN; return; }
+  if (level == LEVEL_DOG) keep_dog(h);
   if (quiet == 0U && g_health != UNKNOWN && level == g_level) {
     if (lives < g_lives || (health > HEALTH_FULL && g_health <= HEALTH_FULL)) feel(h, 65535U, 32000U, 700U);   /* a try is over */
     else if (health < g_health) feel(h, 42000U, 52000U, 220U);                                                 /* a hit */
@@ -478,6 +488,7 @@ static void draw_level(const SegaGenesisRenderApi *r, const SegaGenesisFrameView
   left = claw != 0U ? claw_left(hs, m) : to - from > PICTURE_W ? placement(m, cam, from, to) : m;
   if (g_left >= 0 && st.menu == 0U) { if (left > g_left + 8) left = g_left + 8; if (left < g_left - 8) left = g_left - 8; }   /* limits that change on the way move the picture, step by step */
   g_left = left;
+  g_reach = (uint32_t)left;
   (void)r->view_left((uint32_t)left, (uint32_t)m);
   if (claw != 0U || serve_level(r, v, vdp, left, m) == 0U) serve_plane(r, 0U);
   if (claw != 0U) serve_claw(r, v, vdp); else serve_backdrop(r, v, vdp, first);
@@ -506,6 +517,7 @@ static void provider_render(const SegaModHost *h) {
   const SegaGenesisFrameView *v;
   uint32_t level, hook;
   if (f == NULL) return;
+  g_reach = 0U;
   v = f->frame;
   level = ram16(v, LEVEL); hook = ram16(v, FRAME_HOOK) << 16U | ram16(v, FRAME_HOOK + 2U);
   if (st.menu != 0U) draw_menu(h, f->render);

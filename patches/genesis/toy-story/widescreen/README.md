@@ -11,7 +11,7 @@
 | Package schema / ABI | schema 3, native ABI 2 (minor 7), an exact-frame provider (`frame.vdp`). Trusted native C11 source: executable, **not sandboxed**. The user approves this exact package identity |
 | Sources | `src/provider.c` and `src/kit.h` (native-c11), `src/widescreen.asm` (guest-asm) and `edits/widescreen.edits` (typed edits) |
 | Capabilities | required: `frame.vdp`, `frame.work_ram`, `input.intercept`, `input.read`, `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram`, `overlay.rgba`, `scenery.words`, `state.mod`. Optional: `output.rumble` |
-| Guest memory | reads: the level and its place in the order, the stars, the lives, the health, a demonstration, a scene that runs by itself and the pauses. **Writes only what the player chooses**: a level, the lives and the health; and the title's countdown while the chooser is open |
+| Guest memory | reads: the level and its place in the order, the stars, the lives, the health, a demonstration, a scene that runs by itself and the pauses. **Writes only what the player chooses**: a level, the lives and the health; the title's countdown while the chooser is open; and, for the dog, how far the view reaches beyond the picture, in a word that the game does not use there |
 | Geometry claim | `aspect_max = 2:1` |
 | Launcher defaults | `[presentation]`: Enhanced Widescreen, side style Raw, Dither Blending `checkerboard` |
 
@@ -34,6 +34,8 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 **The level beside the picture.** The game keeps only the columns of its own picture in video memory. The provider reads the others from the game's own map of the level in work memory, line by line where a rug or a road lies in perspective. The view stays inside the level: near an end the picture moves sideways in it.
 
 **The backdrop.** A wall or a sky comes around by itself. The floor of a room repeats a short pattern on each line, and the provider goes on with it.
+
+**The dog.** The dog of ROLLER BOB is drawn only from its shoulders on; the original keeps the flat end at the left edge of its picture. In the wide view it runs at the edge of the view instead, and it bites where its nose is seen. At 4:3 nothing changes.
 
 **What moves.** Guest routines wake the toys 64 pixels earlier on each side and show them there, as long as their patterns have their place in video memory for themselves. The sides of posts, shelves and boxes are loaded further out as well.
 
@@ -71,6 +73,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 |---|---|
 | Every one of the 18 levels started at 2:1 and walked through by a script with health kept full, 4,300 frames each | 18 runs, no stop, no fault; a picture of each looked at |
 | The game left alone at 2:1 for 6,600 frames: title, story and a demonstration | no stop, no fault |
+| The dog of ROLLER BOB at 4:3, 16:9 and 2:1, the same scripted play | at 4:3 the same 1,501 frames as before this change; wider, its flat end stands at the edge of the view, and it bites within 3 pixels of its nose |
 | GO TO, REFILL HEALTH and the status sprites used in the running game, in a level and in the race | the chosen levels were reached, among them the race, the maze and the last level |
 | The patched game against the unpatched one at 4:3 in a reference emulator, the same random play, 1,200 frames of every level | the same frames in 12 of the 18 levels; in the others toys that wake up earlier make the play differ |
 | The provider's own tests, in [`tests/`](../../../../tests) | the menu, every option, the chooser, the side pictures, the view's place, the rumble and the saved state |

@@ -7,6 +7,8 @@
 ; hook_sides_small and hook_sides_large load the patterns of the side faces that posts, shelves and boxes show in perspective. Two lists (8 bytes a face: the x in the level, the place in video memory, the patterns) name
 ; the faces whose left and whose right side is seen. The faces are loaded further out than the game does, as far as the view shows; many of them share a place in video memory, and there one inside the game's own window goes first.
 ; A step is kept with 4 added to it: the game's list starts with zeros, which would tell that step 0 is loaded.
+; hook_dog and hook_bite: the dog of ROLLER BOB is drawn only from its shoulders on, and the game keeps the flat end at the left edge of its picture. The provider writes how far the wide view reaches beyond that edge to
+; the word at 30(a4), which the level's own block does not use; the dog runs that much further left, and so does the line at which it bites.
 ; hook_done lets GO TO leave a level without the count of its stars.
 free usa 0x003fd010 0x00000800 0xff
 org usa 0x003fd010
@@ -340,4 +342,17 @@ side_free:
   rts
 side_wanted:
   moveq #1,d0
+  rts
+; a4 = the block of the level: 6 = how far the dog's nose is in the picture, 30 = the reach of the view on the left
+org usa 0x003fd7a0
+hook_dog:
+  move.w 0xff05b4,d5
+  add.w 6(a4),d5
+  sub.w 30(a4),d5
+  rts
+org usa 0x003fd7c0
+hook_bite:
+  move.w 0xff0686,d0
+  sub.w 0xff05b4,d0
+  add.w 30(a4),d0
   rts

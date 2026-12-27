@@ -27,3 +27,6 @@ usa bytes 0x0000a110 3e193239ffff 4ef9003fd280
 usa bytes 0x0000a20c 3e193239ffff 4ef9003fd290
 # The end of a level goes through hook_done.
 usa bytes 0x00000588 4eb90001f800 4eb9003fd250
+# The dog runs at the edge of the view: hook_dog gives its place, hook_bite the player's distance.
+usa bytes 0x000177ac 3a39ffff05b4da6c 4eb9003fd7a06002
+usa bytes 0x00017a82 3039ffff06869079 4eb9003fd7c06004

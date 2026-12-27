@@ -441,6 +441,15 @@ class ToyStory(Side):
         self.assertEqual((out[59], out[60]), ("level", "screen"))
         self.assertEqual(scenes(level + ram(_498=(2, 2)) + self.frame(10)), ["screen"], "the next level's page")
 
+    def test_the_dog_runs_at_the_edge_of_the_view(self):
+        """The game's drawing of the dog ends flat: hook_dog and hook_bite read how far the view reaches beyond the picture. No reach at 4:3, without the dog or in another level."""
+        def reach(margin, level=12, time=2, old=0):
+            lines = self.play() + ram(_498=(2, level), _ade=(2, time), _af4=(2, old))
+            return [l for l in self.pick(self.run_script(self.opened(margin=margin, lines=lines) + self.frames(3, 20)), "write") if l.startswith("write af4 ")]
+        self.assertEqual(reach(39)[-1], "write af4 2 27"); self.assertEqual(reach(64)[-1], "write af4 2 40")
+        self.assertFalse(reach(0)); self.assertFalse(reach(39, time=0)); self.assertFalse(reach(39, level=1))
+        self.assertEqual(reach(39, time=0, old=39)[-1], "write af4 2 0", "the dog is gone")
+
     def test_the_level_is_read_from_the_games_map(self):
         """Beside the picture stands what the map in work memory says, not what the plane still holds there."""
         def plane(block):
