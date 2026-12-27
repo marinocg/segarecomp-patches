@@ -294,6 +294,40 @@ class Sonic1(Game, unittest.TestCase):
         out = self.after(self.play(level=Level(self.CHUNK, self.BLOCKS, 7)), "ram d5c0 1 7e"); self.assertIn("scene screen", out); self.assertFalse(self.pick(out, "view_left"))
         self.assertEqual({x for l in self.pick(out, "window") for x in l.split()[6:]}, {"0000"})
 
+    # SPIN DASH. The mock host keeps what is written; the object the player's own code would change is moved by the script.
+    DUCK = ["ram d01c 1 8", "ram d016 1 13", "ram d017 1 9", "ram d00c 2 300", "ram d008 2 200", "ram f760 2 600"]
+    def spin(self, presses, gap=0, between=(), facing=0, on=True):
+        """Option on, Down held, `presses` presses of B with `gap` further frames after each."""
+        menu = self.paused() + self.row(3) + self.press(A) + ["pad 80"] + self.frames(1) + ["ram f63a 2 0", "pad 0"] + self.frames(12) if on else []
+        out = self.play() + menu + self.DUCK + ["ram d022 1 %x" % facing, "pad 2"] + self.frames(1) + ["echo CHARGE"]
+        for _ in range(presses): out += ["pad 12"] + self.frames(1) + ["pad 2"] + self.frames(1 + gap)
+        return out + list(between)
+    def go(self, script, after=()):
+        out = self.run_script(script + ["echo GO", "pad 0"] + self.frames(1) + ["echo AFTER"] + list(after)); k, n = out.index("GO"), out.index("AFTER")
+        return out[out.index("CHARGE"):k], out[k:n], out[n:]
+    def speed(self, script): return [int(l.split()[3], 16) for l in self.pick(self.go(script)[1], "write d014 2 ")]
+    def test_the_spin_dash_is_off_until_it_is_chosen(self): self.assertFalse(self.pick(self.go(self.spin(3, on=False))[0], "write", "setpad"))
+    def test_the_spin_dash_is_as_fast_as_the_later_games(self):
+        self.assertEqual(self.speed(self.spin(1)), [0x800]); self.assertEqual(self.speed(self.spin(1, facing=1)), [0xF800])
+        got = [self.speed(self.spin(n))[0] for n in range(1, 8)]
+        self.assertEqual(got, sorted(got)); self.assertGreaterEqual(got[4], 0xB00, "nearly full after five presses"); self.assertLessEqual(max(got), 0xC00)
+    def test_a_charge_that_is_only_held_fades(self):
+        self.assertLess(self.speed(self.spin(5, between=self.frames(30)))[0], self.speed(self.spin(5))[0]); self.assertEqual(self.speed(self.spin(5, between=self.frames(200))), [0x800])
+    def test_the_charge_is_a_rolling_sonic_from_its_first_frame(self):
+        charge, go, _ = self.go(self.spin(1))
+        for x in ("write d01c 1 2", "write d016 1 e", "write d017 1 7", "write d00c 2 305", "write d03e 2 2"): self.assertIn(x, charge)
+        self.assertEqual(charge.count("write d00c 2 305"), 1); self.assertIn("write d022 1 4", go); self.assertIn("write d01c 1 2", go); self.assertIn("write d03e 2 0", go)
+    def test_the_dash_is_not_cut_to_the_top_speed_and_gives_it_back(self):
+        _, _, after = self.go(self.spin(5), self.frames(1) + ["ram d022 1 0", "ram d014 2 900"] + self.frames(1) + ["echo SLOW", "ram d014 2 5f0"] + self.frames(3))
+        k = after.index("SLOW"); fast = [int(l.split()[3], 16) for l in self.pick(after[:k], "write f760 2 ")]
+        self.assertGreater(fast[0], 0xA00); self.assertEqual(fast[-1], 0x900); self.assertEqual(self.pick(after[k:], "write f760 2 "), ["write f760 2 600"])
+    def test_the_dash_leaves_a_top_speed_the_game_has_changed(self):   # into the water while it rolls
+        _, _, after = self.go(self.spin(5), self.frames(1) + ["ram f760 2 300"] + self.frames(1) + ["echo SLOW", "ram d022 1 0", "ram d014 2 200"] + self.frames(3))
+        self.assertEqual(self.pick(after[after.index("SLOW"):], "write f760 2 "), ["write f760 2 300"])
+    def test_a_hit_ends_the_charge(self):
+        out = self.go(self.spin(1, between=["echo HIT", "ram d024 1 4"] + self.frames(4)))[0]; hit = out[out.index("HIT"):]
+        self.assertIn("write d016 1 13", hit); self.assertIn("write d00c 2 300", hit); self.assertFalse(self.pick(hit, "write d014"))
+
 @NEEDS
 class Sonic2(Game, unittest.TestCase):
     PROJECT = S2; SECOND_ACT, INVINCIBLE, TITLE, SELECT = 1, (0xB02B, 2), ["ram b06f 1 1"], ["write ffd0 1 1"]

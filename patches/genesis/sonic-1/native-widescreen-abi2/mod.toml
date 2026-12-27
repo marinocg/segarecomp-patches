@@ -109,7 +109,7 @@ offset = 63034
 length = 2
 access = "read"
 
-# 0xFFF760..0xFFF765: Sonic's speeds. Written by MONITOR (SPEED SHOES) only.
+# 0xFFF760..0xFFF765: Sonic's speeds. Written by MONITOR (SPEED SHOES) and SPIN DASH only.
 [[memory]]
 revision = "usa-europe-rev00"
 space = "m68k.work_ram"
