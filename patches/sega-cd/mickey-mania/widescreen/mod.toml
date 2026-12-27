@@ -1,4 +1,5 @@
-# Mickey Mania (USA, Sega CD): widescreen levels. One native ABI 2 minor 8 provider (product ADRs 0358 and 0405); no disc edit, no guest write.
+# Mickey Mania (USA, Sega CD): widescreen levels. One native ABI 2 minor 8 provider (product ADRs 0358 and 0405), and screen-test edits of the level programs (ADR 0361) so that actors are drawn beside the
+# original picture. No guest memory write.
 [mod]
 id = "mickey-mania-widescreen"
 author = "segarecomp SEG-175"
@@ -44,3 +45,929 @@ aspect_max = "16:9"
 [[scene]]
 id = "level"
 components = ["hud", "scenery"]
+
+# BEGIN GENERATED (scripts/gen_mickey_mania_widescreen.py; do not edit below this line)
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/micmain-1.bps"
+target = 0
+iso_file = "/COMPILED/MICMAIN.BIN;1"
+start = 7752
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff2e48"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/micmain-2.bps"
+target = 0
+iso_file = "/COMPILED/MICMAIN.BIN;1"
+start = 16296
+length = 952
+original_sha256 = "5d903943bf5e7b5029cbab5003143cd42e0696eddc59a985c53cf3f1338995c6"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff4fa8"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain1-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN1.BIN;1"
+start = 13628
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff453c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain1-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN1.BIN;1"
+start = 23842
+length = 1006
+original_sha256 = "fb23dbc90016d4ca18dbbcc76ae7e95595f544b16ec2a59bee53201e573c22bd"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6d22"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain1-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN1.BIN;1"
+start = 50728
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd628"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain10-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN10.BIN;1"
+start = 13628
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff453c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain10-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN10.BIN;1"
+start = 23842
+length = 1006
+original_sha256 = "fb23dbc90016d4ca18dbbcc76ae7e95595f544b16ec2a59bee53201e573c22bd"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6d22"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain10-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN10.BIN;1"
+start = 51260
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd83c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain11-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN11.BIN;1"
+start = 12640
+length = 1006
+original_sha256 = "dfe50ee1a0070ab93f0770de24686937be68a27241356c169646019d45b430cc"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff4160"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain11-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN11.BIN;1"
+start = 24958
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff717e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain12-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN12.BIN;1"
+start = 13628
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff453c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain12-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN12.BIN;1"
+start = 24278
+length = 1006
+original_sha256 = "1f5bf13e937b6d67168e45df9bd6a8867e7edd1a8bc051a4996cad9fd2abf2a6"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6ed6"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain12-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN12.BIN;1"
+start = 51070
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd77e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain13-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN13.BIN;1"
+start = 14624
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff4920"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain13-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN13.BIN;1"
+start = 25022
+length = 1006
+original_sha256 = "17d05df03deea7645cf4b9ec22ab54bbc1a41371a3f8f4d87a9426eb4035f992"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff71be"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain13-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN13.BIN;1"
+start = 51496
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd928"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain14-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN14.BIN;1"
+start = 14764
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff49ac"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain14-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN14.BIN;1"
+start = 25162
+length = 1006
+original_sha256 = "17d05df03deea7645cf4b9ec22ab54bbc1a41371a3f8f4d87a9426eb4035f992"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff724a"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain14-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN14.BIN;1"
+start = 50658
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd5e2"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain15-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN15.BIN;1"
+start = 13628
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff453c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain15-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN15.BIN;1"
+start = 24108
+length = 1006
+original_sha256 = "d886a99e3b9e0130cce5968c4f7ea50eb0f27b533aec54d821bc263faeff7751"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6e2c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain15-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN15.BIN;1"
+start = 51294
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd85e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain16-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN16.BIN;1"
+start = 13648
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff4550"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain16-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN16.BIN;1"
+start = 24322
+length = 1006
+original_sha256 = "014fbeae46c89f15d11ad540683fe14075f8344ad43e250c8c751e4610ddfe2d"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6f02"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain16-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN16.BIN;1"
+start = 51878
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffdaa6"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain17-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN17.BIN;1"
+start = 13628
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff453c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain17-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN17.BIN;1"
+start = 24272
+length = 1006
+original_sha256 = "3afcd33392fba80bd81fc9a9e7ae0bba1f821ddd34d8c206e2a0ec5e6597db03"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6ed0"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain17-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN17.BIN;1"
+start = 50268
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd45c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain18-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN18.BIN;1"
+start = 13628
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff453c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain18-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN18.BIN;1"
+start = 24272
+length = 1006
+original_sha256 = "3afcd33392fba80bd81fc9a9e7ae0bba1f821ddd34d8c206e2a0ec5e6597db03"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6ed0"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain18-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN18.BIN;1"
+start = 50588
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd59c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain19-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN19.BIN;1"
+start = 14764
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff49ac"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain19-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN19.BIN;1"
+start = 25168
+length = 1006
+original_sha256 = "aca0423d10af856128bd0ffcaace96b5d417784d4220d21b2f93068846325b44"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff7250"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain19-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN19.BIN;1"
+start = 51666
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd9d2"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain2-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN2.BIN;1"
+start = 14762
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff49aa"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain2-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN2.BIN;1"
+start = 25344
+length = 1006
+original_sha256 = "4052aa18d66f08a1248c9046d3f8a32e9818d7da129e583580831269d1dce530"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff7300"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain2-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN2.BIN;1"
+start = 52322
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffdc62"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain20-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN20.BIN;1"
+start = 14764
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff49ac"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain20-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN20.BIN;1"
+start = 25598
+length = 1006
+original_sha256 = "a9a6bcfadfbe04859db76057268913b6fb806b30943b83deaa317b30f5dc98ed"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff73fe"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain20-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN20.BIN;1"
+start = 51932
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffdadc"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain21-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN21.BIN;1"
+start = 14764
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff49ac"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain21-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN21.BIN;1"
+start = 25548
+length = 1006
+original_sha256 = "27096d7f4d9d7504bddb9a948ba8882f8b9df73cfd2feaafbcda88a307514fd9"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff73cc"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain21-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN21.BIN;1"
+start = 52218
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffdbfa"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain22-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN22.BIN;1"
+start = 12640
+length = 1006
+original_sha256 = "016c1c7e6aa5887e11a601bf61fb1060d14556f5e743db87fe9f6eac97cc22d0"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff4160"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain22-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN22.BIN;1"
+start = 25538
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff73c2"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain23-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN23.BIN;1"
+start = 14764
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff49ac"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain23-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN23.BIN;1"
+start = 25598
+length = 1006
+original_sha256 = "a9a6bcfadfbe04859db76057268913b6fb806b30943b83deaa317b30f5dc98ed"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff73fe"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain23-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN23.BIN;1"
+start = 51704
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd9f8"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain24-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN24.BIN;1"
+start = 13628
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff453c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain24-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN24.BIN;1"
+start = 23696
+length = 1006
+original_sha256 = "18864acd473d009e67ae82e1c6a6667c49a116f71f3a0a8c81f7a4211e5fc623"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6c90"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain24-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN24.BIN;1"
+start = 49380
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd0e4"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain25-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN25.BIN;1"
+start = 13628
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff453c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain25-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN25.BIN;1"
+start = 24302
+length = 1006
+original_sha256 = "014fbeae46c89f15d11ad540683fe14075f8344ad43e250c8c751e4610ddfe2d"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6eee"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain25-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN25.BIN;1"
+start = 50822
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd686"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain26-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN26.BIN;1"
+start = 14158
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff474e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain26-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN26.BIN;1"
+start = 24586
+length = 1006
+original_sha256 = "8389f69cea8d06c43f8c801c8d827334cc1ff95e10956b077fb733dc6e56b8cb"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff700a"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain26-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN26.BIN;1"
+start = 51690
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd9ea"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain3-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN3.BIN;1"
+start = 13628
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff453c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain3-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN3.BIN;1"
+start = 24278
+length = 1006
+original_sha256 = "1f5bf13e937b6d67168e45df9bd6a8867e7edd1a8bc051a4996cad9fd2abf2a6"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6ed6"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain3-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN3.BIN;1"
+start = 50744
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd638"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain4-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN4.BIN;1"
+start = 13628
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff453c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain4-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN4.BIN;1"
+start = 24272
+length = 1006
+original_sha256 = "3afcd33392fba80bd81fc9a9e7ae0bba1f821ddd34d8c206e2a0ec5e6597db03"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6ed0"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain4-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN4.BIN;1"
+start = 50520
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd558"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain5-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN5.BIN;1"
+start = 13628
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff453c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain5-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN5.BIN;1"
+start = 24272
+length = 1006
+original_sha256 = "3afcd33392fba80bd81fc9a9e7ae0bba1f821ddd34d8c206e2a0ec5e6597db03"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6ed0"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain5-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN5.BIN;1"
+start = 51148
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd7cc"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain6-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN6.BIN;1"
+start = 12640
+length = 1006
+original_sha256 = "016c1c7e6aa5887e11a601bf61fb1060d14556f5e743db87fe9f6eac97cc22d0"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff4160"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain6-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN6.BIN;1"
+start = 25538
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff73c2"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain7-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN7.BIN;1"
+start = 13628
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff453c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain7-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN7.BIN;1"
+start = 24272
+length = 1006
+original_sha256 = "3afcd33392fba80bd81fc9a9e7ae0bba1f821ddd34d8c206e2a0ec5e6597db03"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6ed0"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain7-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN7.BIN;1"
+start = 50500
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd544"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain8-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN8.BIN;1"
+start = 13628
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff453c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain8-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN8.BIN;1"
+start = 23696
+length = 1006
+original_sha256 = "18864acd473d009e67ae82e1c6a6667c49a116f71f3a0a8c81f7a4211e5fc623"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff6c90"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain8-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN8.BIN;1"
+start = 50812
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd67c"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain9-1.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN9.BIN;1"
+start = 14624
+length = 2
+original_sha256 = "32444d1ca2314b6449d98ed53575e1d1dca3e826e1d622fee4502e355a21dd85"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff4920"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain9-2.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN9.BIN;1"
+start = 25022
+length = 1006
+original_sha256 = "17d05df03deea7645cf4b9ec22ab54bbc1a41371a3f8f4d87a9426eb4035f992"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xff71be"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/mmain9-3.bps"
+target = 0
+iso_file = "/COMPILED/MMAIN9.BIN;1"
+start = 50196
+length = 32
+original_sha256 = "2ff6ed20186d8c565b92ac00115d0d37a4ca1955fa8326f1c229610b5cead249"
+replacement = "bps"
+code_cpu = "main"
+load_address = "0xffd414"

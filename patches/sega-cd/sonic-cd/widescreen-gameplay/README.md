@@ -6,7 +6,7 @@
 |---|---|
 | Platform | Sega CD (Mega-CD) |
 | Disc | Sonic CD (USA), single-BIN image: `segarecomp.disc.v1` identity `f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92` |
-| BIOS | required, never packaged: Sega-CD Model 2 V2.00W (USA), SHA-256 `b1c2036b79467514eaaa69c76e5ba83801621e821059caa53cb921a0b21e3af4` |
+| Firmware | the built-in segarecomp firmware (no BIOS), from version 0.1.1, or Sega-CD Model 2 V2.00W (USA), SHA-256 `b1c2036b79467514eaaa69c76e5ba83801621e821059caa53cb921a0b21e3af4`. With the built-in firmware only the start of the first stage was looked at. Published version 0.1.0 needs the BIOS. |
 | Package schema / ABI | schema 3: the presentation provider in its gameplay variant (native ABI 2 minor 7) and 72 `disc-extent-edit` main-CPU code patches, each a BPS1 delta under `disc/` (3,232 new instruction bytes in all) |
 | Product | product ADRs 0328, 0361 (main-CPU code patches of file-first stage files), 0358 and 0360, and `sega-cd build` accepting up to 256 named stage files (this package patches 70; product pull requests 299 and 303). The product builds File-first by default and keeps no patched copy of the disc (ADR 0363) |
 | Scope | the 70 stage program files; the three demo files are not patched; presentation scope as in the presentation-only package |

@@ -94,9 +94,9 @@ class Layout(unittest.TestCase):
     def test_disc_extent_edit_accepted_for_sega_cd(self): self.assertEqual(self.errs(self.disc()), [])
     def test_disc_extent_edit_shared_payload_and_exact_length(self): self.assertEqual(self.errs(self.disc(edits=3, length=6)), [])
     def test_disc_extent_edit_other_platform(self): self.expect(self.disc(platform="genesis"), "only Sega CD projects")
-    def test_disc_extent_edit_sub_cpu(self): self.expect(self.disc(code_cpu="sub"), "only main-M68K code patches")
-    def test_disc_extent_edit_z80(self): self.expect(self.disc(code_cpu="z80"), "only main-M68K code patches")
-    def test_disc_extent_edit_plain_data(self): self.expect(self.disc(code_cpu=None, load_address=None), "only main-M68K code patches")
+    def test_disc_extent_edit_sub_cpu_address(self): self.expect(self.disc(code_cpu="sub"), "load_address is an even address")   # a main-CPU address
+    def test_disc_extent_edit_z80(self): self.expect(self.disc(code_cpu="z80"), "only M68K code patches")
+    def test_disc_extent_edit_plain_data(self): self.expect(self.disc(code_cpu=None, load_address=None), "only M68K code patches")
     def test_disc_extent_edit_needs_iso_file(self): self.expect(self.disc(iso_file=None), "iso_file names")
     def test_disc_extent_edit_needs_load_address(self): self.expect(self.disc(load_address=None), "load_address is an even address")
     def test_disc_extent_edit_load_address_outside_ram(self): self.expect(self.disc(load_address="0x000200"), "load_address is an even address")

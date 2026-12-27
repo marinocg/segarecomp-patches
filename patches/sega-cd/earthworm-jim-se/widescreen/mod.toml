@@ -1,5 +1,5 @@
 # Earthworm Jim Special Edition (USA, Sega CD): widescreen levels, the status figures at the ends of the view, a pause menu, a level choice on the title and gamepad rumble. One native ABI 2 minor 8
-# provider (product ADRs 0358, 0405 and 0406); no disc edit. With the default options it writes no guest memory. Native code is host code: the user approves the exact package identity.
+# provider (product ADRs 0358, 0405 and 0406), and sprite-limit edits of the level programs (ADR 0409) so that actors are drawn beside the original picture. With the default options the provider writes no guest memory. Native code is host code: the user approves the exact package identity.
 [mod]
 id = "earthworm-jim-se-widescreen"
 author = "segarecomp SEG-174"
@@ -12,10 +12,11 @@ license = "MPL-2.0"
 platform = "sega-cd"
 disc_identity = "df37b55d74514b23eb755e5175795d5fe79a6c8c47b72f8184664de40fc52333"
 
-# The BIOS is a requirement, never packaged: the console BIOS this package was verified with (Sega-CD Model 2, V2.00W, USA).
+# The built-in segarecomp firmware (no BIOS), or the console BIOS below, never packaged (Sega-CD Model 2, V2.00W, USA).
 [bios]
 requirement = "digest"
 sha256s = ["b1c2036b79467514eaaa69c76e5ba83801621e821059caa53cb921a0b21e3af4"]
+native_firmware = "supported"
 
 [abi]
 native = 2
@@ -118,3 +119,221 @@ aspect_max = "16:9"
 [[scene]]
 id = "level"
 components = ["hud", "scenery"]
+
+# BEGIN GENERATED (scripts/gen_earthworm_jim_se_widescreen.py; do not edit below this line)
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-1.bps"
+target = 0
+iso_file = "/CODEA_1.BIN;1"
+start = 18090
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00c0aa"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-11.bps"
+target = 0
+iso_file = "/CODEA_11.BIN;1"
+start = 17822
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00bf9e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-12.bps"
+target = 0
+iso_file = "/CODEA_12.BIN;1"
+start = 17978
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00c03a"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-2.bps"
+target = 0
+iso_file = "/CODEA_2.BIN;1"
+start = 18534
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00c266"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-2b.bps"
+target = 0
+iso_file = "/CODEA_2B.BIN;1"
+start = 17878
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00bfd6"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-2c.bps"
+target = 0
+iso_file = "/CODEA_2C.BIN;1"
+start = 18106
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00c0ba"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-3.bps"
+target = 0
+iso_file = "/CODEA_3.BIN;1"
+start = 16586
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00baca"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-4.bps"
+target = 0
+iso_file = "/CODEA_4.BIN;1"
+start = 17822
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00bf9e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-5.bps"
+target = 0
+iso_file = "/CODEA_5.BIN;1"
+start = 17938
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00c012"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-6.bps"
+target = 0
+iso_file = "/CODEA_6.BIN;1"
+start = 18566
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00c286"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-7.bps"
+target = 0
+iso_file = "/CODEA_7.BIN;1"
+start = 17886
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00bfde"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-8.bps"
+target = 0
+iso_file = "/CODEA_8.BIN;1"
+start = 18066
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00c092"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-9.bps"
+target = 0
+iso_file = "/CODEA_9.BIN;1"
+start = 38634
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x0110ea"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-9p.bps"
+target = 0
+iso_file = "/CODEA_9P.BIN;1"
+start = 18046
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00c07e"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-cn.bps"
+target = 0
+iso_file = "/CODEA_CN.BIN;1"
+start = 15402
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00b62a"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-en.bps"
+target = 0
+iso_file = "/CODEA_EN.BIN;1"
+start = 17522
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00be72"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-in.bps"
+target = 0
+iso_file = "/CODEA_IN.BIN;1"
+start = 17014
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00bc76"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/codea-sn.bps"
+target = 0
+iso_file = "/CODEA_SN.BIN;1"
+start = 15058
+length = 438
+original_sha256 = "a595ee298ffa4e5cc7928ef4b0daa73552f47e833d710c48bc73d7b40676d36b"
+replacement = "bps"
+code_cpu = "sub"
+load_address = "0x00b4d2"
