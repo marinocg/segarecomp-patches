@@ -33,13 +33,21 @@ load:
   move.l d2,-(sp)
   moveq #14,d2
 load_column:
-  bsr.s frame_hi
+  bsr.w frame_hi
   dbra d2,load_column
   move.w #0xffff,0xfff810
   move.l (sp)+,d2
   rts
 frame:
   bsr limits
+  ; The doors, what starts a boss behind the last one, and the other things a room starts have no place on the line: the game sets them out as soon as an edge of its picture is in their room, and looks again every frame,
+  ; also past the end of a section and when nothing moves. So the two rooms its own routine would look at are looked at here, at a place where no stage has a figure.
+  move.w 0xffa220,d1
+  subi.w #24,d1
+  bsr specials
+  move.w 0xffa220,d1
+  addi.w #264,d1
+  bsr specials
   ; figures at the edges of the view, when it has moved
   move.w 0xfff806,d1
   cmp.w 0xfff80e,d1
@@ -156,6 +164,34 @@ set_out_l:
 set_out_r:
   cmp.w d1,d0
   ble.s set_out_end
+  move.l d2,-(sp)
+  move.l d3,-(sp)
+  move.w d1,d2
+  move.w d0,d3
+; room by room: the game's routine looks into a room at every 256th place from the first one, and would miss the last room of a line that starts inside one
+set_out_room:
+  move.w d2,d1
+  ori.w #255,d2
+  addq.w #1,d2
+  move.w d2,d0
+  cmp.w d3,d0
+  ble.s set_out_piece
+  move.w d3,d0
+set_out_piece:
+  bsr.s set_out_line
+  cmp.w d3,d2
+  blt.s set_out_room
+  move.l (sp)+,d3
+  move.l (sp)+,d2
+set_out_end:
+  rts
+; What a room starts, without its figures: d1 is any place in the room.
+specials:
+  andi.w #0xff00,d1
+  addq.w #1,d1
+  move.w d1,d0
+  addq.w #1,d0
+set_out_line:
   move.l 0xfff814,-(sp)
   ext.l d0
   move.l d0,-(sp)
@@ -164,7 +200,6 @@ set_out_r:
   jsr @set_out_range
   addq.l #8,sp
   addq.l #4,sp
-set_out_end:
   rts
 ; The picture goes up or down into the next row of rooms, and the game draws one more line of blocks (its arguments: the place in the plane, the line, the room): the same line of the rooms beside it is drawn too.
 row:

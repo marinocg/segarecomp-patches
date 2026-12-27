@@ -770,3 +770,37 @@ start:
   jsr (a1)
 finish:
   jmp @task_exit
+
+; The interrupt of the picture's lines. The game's vector leads to 32 words of work RAM into which it copies one of three short routines, and a build cannot follow it there: the interrupt was never served, so the hero meter of the score
+; stayed empty and a page did not roll. The vector now leads here: the first word in work RAM says which routine the game has copied, and the two places the game itself writes over in the copy (0xFF000A, 0xFF0010) are read from there.
+free rev-a 0x001fdb40 0x000000a0 0xff
+org rev-a 0x001fdb40
+line:
+  cmpi.w #0x007c,0xff0000
+  beq.s line_split
+  cmpi.w #0x46fc,0xff0000
+  beq.s line_scroll
+  cmpi.w #0x50f8,0xff0000
+  bne.s line_none
+  move.b #0xff,0xff801a
+line_none:
+  jmp @line_end
+; something that is to happen at one line of the picture: the colours of the meter, the band of paper that waves
+line_split:
+  move.l a1,-(sp)
+  move.l a0,-(sp)
+  move.l d0,-(sp)
+  movea.l 0xff000a,a0
+  jmp @line_split_rest
+; the height of every line, from a list: a page rolls
+line_scroll:
+  move.l a0,-(sp)
+  move.l a1,-(sp)
+  lea 0xc00000,a1
+  movea.l 0xff0010,a0
+  move.l #0x40020010,4(a1)
+  move.w (a0)+,(a1)
+  move.l a0,0xff0010
+  movea.l (sp)+,a1
+  movea.l (sp)+,a0
+  jmp @line_end

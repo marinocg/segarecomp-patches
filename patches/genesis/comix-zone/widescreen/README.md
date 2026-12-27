@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 on all six pages of the comic**, the inventory at the end of the view, printer's dots where a page ends, a pause menu, a page choice on the title and gamepad rumble. It also makes the game **run** and brings its **music and sound effects** back.
 
-**Status: version 0.1.0, internal (see `publication.json`): not in a release yet.**
+**Status: version 0.1.1, internal (see `publication.json`): not in a release yet.**
 
 | | |
 |---|---|
@@ -45,6 +45,8 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **The sound.** The game's sound program switches its sample pump on and off by writing over its own instructions. A build isolates a sound processor that does so, and the game was silent. The edits turn these four switches into jumps, and only where they lead is written over. The game's own program plays its own music, effects and voices.
 
+**The interrupt of the picture's lines.** The game's vector leads into work RAM, where the game copies one of three short routines. A build cannot follow it there, so it was never served: the page did not roll out over the title, the logo did not turn, and the hero meter of the score stayed empty. The vector now leads to a routine that does the same from the image's own memory.
+
 **Pause menu.** Start pauses the game as always; once the game's own pause flag is set a menu opens over the picture. While it is open the game receives no button. Up and Down choose a row, Left and Right change a value, A or C confirms, B or Start resumes with the game's own Start press.
 
 | Option | Values | Effect |
@@ -62,6 +64,11 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 The options are mod state: save states, rewind and replay carry them, and a reset restores the defaults.
 
+## Changes
+
+- **0.1.1**: the interrupt of the picture's lines is served: the rolling page, the turning logo and the hero meter at the end of a page work.
+- **0.1.0**: first version.
+
 ## Suggested enhancements
 
 The segarecomp viewer has an **Enhancements** section in Video & Display. They belong to the player; the package turns on **Dither Blending** (Checkerboard) by itself through `[presentation]`, because the game shades with checkerboards; a change in the menu wins and is saved for this package. The other enhancements start off and were not judged with this game.
@@ -73,8 +80,9 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 | Check | Result |
 |---|---|
 | Every panel of every page entered at 2:1 and looked at | 66 panels: no stop, no fault. A few have little or no scenery beside the picture |
-| Every page played by a script with random input, 11,000 frames, on the final build | 6 runs at 2:1 and 6 at 16:9: no stop, no fault |
+| Every page played by a script with random input, 11,000 frames, with the guest code of 0.1.1 | 6 runs at 2:1 and 6 at 16:9: no stop, no fault |
 | The sound program with the edits against the game's own, in an independent Z80 emulator: the same commands, every write to the two sound chips compared | 128 sequences, 40,000 passes of the pump each: the same writes in the same order |
+| The opening and the score at the end of a page, 0.1.0 and 0.1.1 side by side | in 0.1.1 the logo turns, the page rolls out over the title, the meter fills with the percentage; no interrupt is lost any more (hundreds of thousands were) |
 | Every option of the menu, the page chooser, 16:9 and the original aspect | used in the running game |
 | The provider's own tests, in [`tests/`](../../../../tests) | the options, the menu, the chooser, the walls, the status bar, the rumble and the edges of the view |
 

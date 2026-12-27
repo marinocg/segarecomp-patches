@@ -18,8 +18,12 @@ UP, DOWN, LEFT, RIGHT, B, C, A, START = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40
 SAT, TABLE_A, TABLE_B = 0xF800, 0xC000, 0xE000
 HARNESS = (D.HARNESS
     .replace("static int a_suppress(", "static int a_bound(uint32_t c) { (void)c; return 0; }\nstatic int a_suppress(", 1)
-    .replace("api.suppress_sprites = a_suppress;", "api.suppress_sprites = a_suppress; api.view_bound = a_bound;", 1))
-assert "a_bound;" in HARNESS
+    .replace("api.suppress_sprites = a_suppress;", "api.suppress_sprites = a_suppress; api.view_bound = a_bound;", 1)
+    # "waveb FROM TO BY": plane B of those lines stands BY pixels further to the left than the rest
+    .replace("static int h_hscroll(", "static int32_t wave_from, wave_to, wave_by;\nstatic int h_hscroll(", 1)
+    .replace("(int32_t)line < still_b ? hscroll_b : 0;", "(int32_t)line < still_b ? hscroll_b - ((int32_t)line >= wave_from && (int32_t)line < wave_to ? wave_by : 0) : 0;", 1)
+    .replace("    else if (sscanf(line, \"hscrollb %d\"", "    else if (sscanf(line, \"waveb %d %d %d\", (int *)&wave_from, (int *)&wave_to, (int *)&wave_by) == 3) { }\n    else if (sscanf(line, \"hscrollb %d\"", 1))
+assert "a_bound;" in HARNESS and "? wave_by :" in HARNESS and "waveb %d" in HARNESS
 
 
 class Common(unittest.TestCase):

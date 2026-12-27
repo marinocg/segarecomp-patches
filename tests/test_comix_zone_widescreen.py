@@ -10,7 +10,7 @@ SAT = 0xF800
 @S.needs_sdk
 class Provider(S.Common):
     PROJECT = S.P.ROOT / "patches/genesis/comix-zone/widescreen"
-    IDENTITY = ("comix-zone-widescreen", "0.1.0", ["6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0"])
+    IDENTITY = ("comix-zone-widescreen", "0.1.1", ["6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0"])
     SOURCES = [("native-c11", "src/provider.c"), ("rom-edit-set", "edits/comix-zone.edits"), ("guest-asm", "src/page.asm")]
     FULL, STAGES, MENU_W = 0x4FF, 6, 224
     SCENES = ["page-%d" % i for i in range(1, 7)]
@@ -38,6 +38,13 @@ class Provider(S.Common):
             self.assertEqual((self.left(out), self.walls(out)), (left, {}), cam)
         self.assertEqual(self.walls(self.view(cam=200, rooms=(8, 5))), {2: 24}, "where the tile cache is full")
         self.assertEqual(self.walls(self.view(cam=200, rooms=(0, 0))), {0: 64, 2: 64})
+
+    def test_a_band_of_lines_that_waves_does_not_move_the_view(self):
+        """Near an end of the page every pixel of the page's place counts for the view."""
+        still = self.left(self.view(cam=30))
+        for wave in (-8, 5):
+            self.assertEqual(self.left(self.view("waveb 90 140 %d" % wave, cam=30)), still, wave)
+            self.assertEqual(self.left(self.view("waveb 0 224 %d" % wave, cam=30)), still + wave, "the whole picture has moved")
 
     def test_the_walls_give_way_slowly(self):
         before = self.opened(margin=64, rooms=(8, 0)) + ["hscrollb %d" % S.D.L.sx(-200)] + self.frames(80, 100) + ["ram 44 2 8", "echo MARK"]
@@ -78,6 +85,16 @@ class Sources(S.unittest.TestCase):
         mine, other = self.edits(self.P), self.edits(self.P.parent / "scheduler-compat")
         self.assertTrue(other)
         for at, line in other.items(): self.assertEqual(mine.get(at), line, hex(at))
+
+    def test_the_interrupt_of_the_lines_is_served_from_the_image(self):
+        """The game's vector leads into work RAM, where a build cannot follow it: then no page rolls and the hero meter stays empty. Each of the three routines the game copies there has its counterpart."""
+        asm = (self.P / "src/page.asm").read_text()
+        at = int(re.search(r"^org rev-a (0x\w+)\nline:$", asm, re.M).group(1), 16)
+        self.assertEqual(self.edits(self.P)[0x70][1:], ["0x00000070", "0xffff0000", "0x%08x" % at])
+        body = asm[asm.index("\nline:\n"):]
+        self.assertEqual(re.findall(r"cmpi\.w #(0x\w+),0xff0000", body), ["0x007c", "0x46fc", "0x50f8"])
+        self.assertLess(body.index("0xff000a"), body.index("@line_split_rest"), "what comes at the next line is read where the game writes it")
+        self.assertEqual(body.count("0xff0010"), 2, "the list goes on by one line")
 
     def test_the_sound_programs_switches_are_jumps(self):
         """The sites the program wrote over are at 03B0, 03BD, 03C8 and 047C of it. Now the second byte of a jump is written, and every place a switch can lead to is there."""
