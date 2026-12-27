@@ -6,7 +6,7 @@
 [mod]
 id = "sonic-cd-widescreen-gameplay"
 author = "segarecomp SEG-148"
-version = "0.1.0"
+version = "0.1.1"
 name = "Sonic CD Widescreen + margin objects (USA, experimental)"
 license = "MPL-2.0"
 
@@ -15,10 +15,11 @@ license = "MPL-2.0"
 platform = "sega-cd"
 disc_identity = "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92"
 
-# The BIOS is a requirement, never packaged: the console BIOS this package was verified with (Sega-CD Model 2, V2.00W, USA).
+# The built-in segarecomp firmware (no BIOS), or the console BIOS below, never packaged (Sega-CD Model 2, V2.00W, USA).
 [bios]
 requirement = "digest"
 sha256s = ["b1c2036b79467514eaaa69c76e5ba83801621e821059caa53cb921a0b21e3af4"]
+native_firmware = "supported"
 
 # ABI 2 minor 7: the Genesis VDP render API and exact-frame view on the Sega CD, and frame.word_ram (ADR 0358).
 [abi]

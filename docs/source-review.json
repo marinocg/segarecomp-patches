@@ -751,8 +751,8 @@
     },
     {
       "path": "patches/sega-cd/sonic-cd/widescreen-gameplay/mod.toml",
-      "sha256": "7454b2585bdef760ba77db575ac90eef2b93c1ffff4e147fcec7fe9975e5da29",
-      "size": 23055,
+      "sha256": "d198d212e109d0c33aaab1bfda6dded9be0b5e4704d4de264cfba2cf3fc4b921",
+      "size": 23080,
       "longest_byte_literal_run": 0,
       "class": "mod-manifest-source",
       "decision": "published",
