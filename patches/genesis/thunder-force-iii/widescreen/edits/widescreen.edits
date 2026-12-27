@@ -1,0 +1,74 @@
+# Thunder Force III (Genesis, USA): the typed edits of this one exact image. "bytes <address> <what stands there> <what comes there>". The routines they lead to are in src/stage.asm.
+# The interrupt routine that the game puts together in work RAM is chosen in ROM (vectors of the vertical and the horizontal interrupt).
+usa bytes 0x00000078 00fff1dc 00044600
+usa bytes 0x00000070 00fff1cc 00005fa2
+# Two instructions that the game calls in work RAM: the write that starts a DMA.
+usa bytes 0x000055b0 4eb900fff1f8 4eb900044640
+usa bytes 0x000055ce 4eb900fff1f8 4eb900044640
+usa bytes 0x000055f4 4eb900fff1f8 4eb900044640
+usa bytes 0x00005618 4eb900fff1f8 4eb900044640
+usa bytes 0x000056c2 4eb900fff1f8 4eb900044640
+usa bytes 0x00060472 4eb900ff8b00 4eb900044650
+usa bytes 0x00060648 4eb900ff8b00 4eb900044650
+usa bytes 0x000606a8 4eb900ff8b00 4eb900044650
+usa bytes 0x00060700 4eb900ff8b00 4eb900044650
+usa bytes 0x0006074e 4eb900ff8b00 4eb900044650
+usa bytes 0x0006079c 4eb900ff8b00 4eb900044650
+usa bytes 0x000607fa 4eb900ff8b00 4eb900044650
+usa bytes 0x00060822 4eb900ff8b00 4eb900044650
+# Texts stand behind the call that prints them: the way back past them.
+usa bytes 0x00004ccc 2f4800104cdf03034e75 4ef9000446704e714e71
+usa bytes 0x00004ba8 2f480004205f4e75 4ef9000446904e71
+usa bytes 0x00004bc6 2f4800084cdf01014e75 4ef9000446a04e714e71
+# This image: one wrong bit in the packed title logo, and a company logo whose data is gone (the game goes on to its title).
+usa bytes 0x0006f183 01 05
+usa bytes 0x0006003a 6100096a 4e714e71
+# START AT and GO TO.
+usa bytes 0x00000af4 4eb900060000 4eb9000446b0
+usa bytes 0x00000b62 427900fff2a0 4ef9000446e0
+usa bytes 0x00000b7c 4278f35e610001ca 4eb9000447004e71
+usa bytes 0x00000bb8 21f8f2a4f2b0 4ef900044750
+usa bytes 0x00000d66 61003b2c4a4267024e75 4eb90004478067024e75
+# The pause is known by a word of its own.
+usa bytes 0x00001244 61000006600040c4 4ef9000447e04e71
+# Enemies come in from the end of the wide view.
+usa bytes 0x000010ba 48e72080610063444cdf0104 4eb9000448004e714e714e71
+usa bytes 0x00000e0c 610065f261003072 4eb9000449104e71
+# What flies on beside the picture: shots, enemies and their bullets live until they have left the wide view.
+usa bytes 0x000021de 01d0 01f8
+usa bytes 0x0000232e 01c0 01f8
+usa bytes 0x000023c2 01c0 01f8
+usa bytes 0x0000241a 01c0 01f8
+usa bytes 0x0000242e 01c0 01f8
+usa bytes 0x00002452 01c0 01f8
+usa bytes 0x00002476 01c0 01f8
+usa bytes 0x00002712 01c0 01f8
+usa bytes 0x000029be 01d0 01f8
+usa bytes 0x00002a56 01c0 01f8
+usa bytes 0x000095e0 01c0 01f8
+usa bytes 0x00009c78 01c0 01f8
+usa bytes 0x0000f08c 01c0 01f8
+usa bytes 0x00015476 01c0 01f8
+usa bytes 0x00002bfe 01c0 01f8
+usa bytes 0x0000230a 0070 0030
+usa bytes 0x00002352 0060 0030
+usa bytes 0x00002482 0070 0030
+usa bytes 0x0000271e 0070 0030
+usa bytes 0x000029f0 0070 0030
+usa bytes 0x00002a4c 0070 0030
+usa bytes 0x00002bf6 0070 0030
+usa bytes 0x00008336 0070 0020
+usa bytes 0x00009558 0060 0020
+usa bytes 0x00009848 0060 0020
+usa bytes 0x00009916 0060 0020
+usa bytes 0x000099e6 0060 0020
+usa bytes 0x00009c52 0070 0020
+usa bytes 0x00009cd8 0060 0020
+usa bytes 0x0000f06e 0060 0020
+usa bytes 0x00010b82 0050 0020
+usa bytes 0x000150b8 0060 0020
+usa bytes 0x00015252 0070 0020
+usa bytes 0x0001529e 0060 0020
+usa bytes 0x0001545a 0078 0020
+usa bytes 0x00003eb4 0078 0038
+usa bytes 0x00003ec0 01c0 01f8

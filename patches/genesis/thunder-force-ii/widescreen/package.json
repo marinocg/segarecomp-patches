@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Thunder Force II",
+  "packages": [
+    {
+      "id": "thunder-force-ii-widescreen",
+      "version": "0.1.0",
+      "name": "Thunder Force II Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "bc17ad911666d9a2140132cc809b1cfb902a6c73e444871c9b0d057367054e85",
+      "package_size": 64450,
+      "package_identity": "5d0d024072681986c94adfc1f713385deeb308f102559d9a3a4a5b48f70cfa5d",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "d7015bd489cd6168d300f80f219d24007e590cbb1b7455fa2ef6ec7b734c4173"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Enemies come in from the end of the wide view and act at the moment the game has for them; they live up to 64 pixels outside the original picture, at 4:3 too. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, ENDLESS SHIPS, ALL WEAPONS, NO DAMAGE and CLAWS. Only these and the stage chooser on the title write the game's own memory. The header of this image does not match its content (its checksum is wrong, and the game refuses it with ROM ERROR); the package repairs the checksum.",
+      "supported_scope": "Widescreen up to 2:1 in all nine stages, from the game's own maps of the stage; the status bar in two halves at the ends of the view; a hangar's walls, drawn, beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region, revision or copy is refused by digest.",
+        "Measured in every stage with scripted and random input, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Title, options and texts have a hangar's walls beside them, not scenery: the game has none there.",
+        "An overhead stage was not finished by destroying its last base in a test run: the routine that ends it is the game's own and is not changed.",
+        "The last columns of the far plane are repeated at the end of the side stages of areas 1 to 3: the game's maps end there.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

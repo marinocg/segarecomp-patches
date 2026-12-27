@@ -1,0 +1,14 @@
+{
+  "title": "Thunder Force III",
+  "product_code": "T-18033",
+  "region": "USA",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Not played from start to finish by a person: checked with scripted and random input.",
+    "Use it with the widescreen patch: with the segarecomp version tested, the game without it stays black, because it runs an interrupt routine from work memory.",
+    "This image is damaged: the data of its SEGA logo is destroyed, and one bit of the title's logo is wrong. The package leaves the SEGA logo out and corrects that bit.",
+    "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "For the one image it names only; other releases of the game need their own map."
+  ]
+}

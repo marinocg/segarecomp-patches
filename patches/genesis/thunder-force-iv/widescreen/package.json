@@ -1,0 +1,57 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Thunder Force IV",
+  "packages": [
+    {
+      "id": "thunder-force-iv-widescreen",
+      "version": "0.1.0",
+      "name": "Thunder Force IV Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "9135dde58943a828042651b3ad01652f0283fe0a8953e8bb5efd2ed338f7a76c",
+      "package_size": 64960,
+      "package_identity": "56f0cd480c8abd211249a519630f81efb8b87800dd8bb3faff0bfb3377e405b7",
+      "images": [
+        {
+          "label": "japan",
+          "sha256": "1950560594416d2bba700c05c6ce21591647c59863fa4afe2d10f871f290679d"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Enemies come in from the end of the wide view and act at the moment the game has for them; they live up to 64 pixels outside the original picture, at 4:3 too. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, ENDLESS SHIPS, ALL WEAPONS, SHIELD and CLAW. Only these and the stage chooser on the title write the game's own memory. This is the Japanese release. The American one, Lightening Force, is another program.",
+      "supported_scope": "Widescreen up to 2:1 in all ten stages, from the game's own maps of the stage; the status bar in three parts over the whole view; a ship's hull, drawn, beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region, revision or copy is refused by digest.",
+        "Measured in every stage with scripted and random input, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Title, options and texts have a ship's hull beside them, not scenery: the game has none there.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

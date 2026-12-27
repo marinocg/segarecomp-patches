@@ -1,0 +1,212 @@
+# Thunder Force IV (Mega Drive, Japan): widescreen as ONE schema 3 / native ABI 2 package: the stage's own columns beside the picture, enemies that come in from the end of the wide view, the status bar in three parts, a
+# pause menu and a stage choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "thunder-force-iv-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Thunder Force IV Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "japan"
+sha256 = "1950560594416d2bba700c05c6ce21591647c59863fa4afe2d10f871f290679d"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/stage.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "module"
+revision = "japan"
+address = "0xc200"
+provenance = "verified"
+
+[[symbol]]
+name = "new_ships"
+revision = "japan"
+address = "0x8de"
+provenance = "verified"
+
+[[symbol]]
+name = "new_things"
+revision = "japan"
+address = "0x934"
+provenance = "verified"
+
+[[symbol]]
+name = "frame_goes_on"
+revision = "japan"
+address = "0x2fca"
+provenance = "verified"
+
+[[symbol]]
+name = "music_ends"
+revision = "japan"
+address = "0x6cca"
+provenance = "verified"
+
+[[symbol]]
+name = "fade_out"
+revision = "japan"
+address = "0x29be"
+provenance = "verified"
+
+[[symbol]]
+name = "screen_off"
+revision = "japan"
+address = "0x1522"
+provenance = "verified"
+
+[[symbol]]
+name = "letters"
+revision = "japan"
+address = "0x595a"
+provenance = "verified"
+
+[[symbol]]
+name = "things"
+revision = "japan"
+address = "0xa60"
+provenance = "verified"
+
+[[symbol]]
+name = "screen_on"
+revision = "japan"
+address = "0x173a"
+provenance = "verified"
+
+[[symbol]]
+name = "play_stage"
+revision = "japan"
+address = "0x2d72"
+provenance = "verified"
+
+[[symbol]]
+name = "fill_ends"
+revision = "japan"
+address = "0x12182"
+provenance = "verified"
+
+[[symbol]]
+name = "spawn"
+revision = "japan"
+address = "0x30004"
+provenance = "verified"
+
+[[symbol]]
+name = "enemies_move"
+revision = "japan"
+address = "0x30000"
+provenance = "verified"
+
+# 0xFF8000: the ship's state, its claw and its shield; written by CLAW and SHIELD.
+[[memory]]
+revision = "japan"
+space = "m68k.work_ram"
+offset = 32768
+length = 6
+access = "read-write"
+
+# 0xFFF05C: the order of the first four stages.
+[[memory]]
+revision = "japan"
+space = "m68k.work_ram"
+offset = 61532
+length = 4
+access = "read"
+
+# 0xFFF08E: the score, felt as rumble.
+[[memory]]
+revision = "japan"
+space = "m68k.work_ram"
+offset = 61582
+length = 4
+access = "read"
+
+# 0xFFF0B8: the stage, the finished stages, the count in the order.
+[[memory]]
+revision = "japan"
+space = "m68k.work_ram"
+offset = 61624
+length = 6
+access = "read"
+
+# 0xFFF2DC: the weapons the ship has; written by ALL WEAPONS.
+[[memory]]
+revision = "japan"
+space = "m68k.work_ram"
+offset = 62172
+length = 2
+access = "read-write"
+
+# 0xFFF2F0: the ships that are left; written by ENDLESS SHIPS.
+[[memory]]
+revision = "japan"
+space = "m68k.work_ram"
+offset = 62192
+length = 2
+access = "read-write"
+
+# 0xFFF2FA: the game is over; a demonstration runs; the pause.
+[[memory]]
+revision = "japan"
+space = "m68k.work_ram"
+offset = 62202
+length = 8
+access = "read"
+
+# 0xFFF380: the package's own words in work RAM that the game never uses.
+[[memory]]
+revision = "japan"
+space = "m68k.work_ram"
+offset = 62336
+length = 14
+access = "read-write"
+
+[[scene]]
+id = "stage"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]

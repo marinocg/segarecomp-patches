@@ -1,0 +1,81 @@
+# Thunder Force II (Genesis, USA): the typed edits of this one exact image. "bytes <address> <what stands there> <what comes there>". The routines they lead to are in src/stage.asm.
+# The interrupt routine that the game puts together in work RAM is chosen in ROM, and two instructions that it calls in work RAM.
+usa bytes 0x00000078 00ffa806 00061480
+usa bytes 0x00000070 00ffa800 0006147e
+usa bytes 0x000601dc 3e3c0013 3e3c0012
+usa bytes 0x00061554 4eb900ffb460 4eb90000d700
+usa bytes 0x00061578 4eb900ffb460 4eb90000d700
+usa bytes 0x000615ce 4eb900ffb460 4eb90000d700
+usa bytes 0x00061604 4eb900ffb460 4eb90000d700
+# Texts stand behind the call that prints them: the way back past them.
+usa bytes 0x00005ba6 2f4800104cdf03034e75 4ef90000d7104e714e71
+# The title, the choice of a stage, GO TO, the pause.
+usa bytes 0x00000244 4eb900060000 4eb90000d730
+usa bytes 0x000002ec 4a789a3866000096 4ef90000d7604e71
+usa bytes 0x00000344 610008c061006012 4ef90000d7b04e71
+usa bytes 0x000003cc 61000a3261005f8a 4ef90000d7e04e71
+usa bytes 0x00000c06 21f89808980c 4ef90000d830
+usa bytes 0x00000e00 21f89808980c6100308a 4ef90000d8584e714e71
+usa bytes 0x00000f5c 61526100535a 4ef90000d890
+# The maps are drawn as far as the wide view reaches.
+usa bytes 0x000016a2 740a 740c
+usa bytes 0x00001712 740a 740c
+usa bytes 0x000016aa d042c07c007f 4eb90000d8c0
+usa bytes 0x0000171a d042c07c003f 4eb90000d8d0
+usa bytes 0x00001b38 700a 700f
+usa bytes 0x00001bb4 700a 700f
+usa bytes 0x00001796 323900ff99c6d041 4eb90000d8e04e71
+usa bytes 0x00001804 323900ff99cad041 4eb90000d8f04e71
+usa bytes 0x0000185e 00000140 00000180
+usa bytes 0x000018d0 00000140 00000180
+usa bytes 0x00001868 323900ff999e 4eb90000d900
+usa bytes 0x000018da 323900ff99a2 4eb90000d920
+usa bytes 0x00001150 00ffe000 00ffe070
+usa bytes 0x0000115c 00ff3000 00ff303e
+usa bytes 0x0000117c 00ffc000 00ffc070
+usa bytes 0x00001188 00ff4000 00ff407e
+usa bytes 0x000010ce 7e0b 7e0f
+usa bytes 0x000010ee 7e0b 7e0f
+usa bytes 0x000013b6 740a 740c
+usa bytes 0x000013f8 740a 740c
+usa bytes 0x0000143a 7450 7460
+usa bytes 0x00001470 7450 7460
+# Seen from above: enemies live and come in beside the picture.
+usa bytes 0x00003acc 323899a2e6495d01343899a4e64a5d02 4eb90000d9404e714e714e714e714e71
+usa bytes 0x00003af4 0030 0040
+usa bytes 0x00003b6e 0080 0070
+usa bytes 0x00003b76 0080 0070
+usa bytes 0x00010a98 0440004031400010 4eb90000d9604e71
+usa bytes 0x00003a58 ffb0 ff70
+usa bytes 0x00003a64 0150 0190
+usa bytes 0x00010832 207c00ff86006100ff6c 4ef90000d9904e714e71
+# Seen from the side: enemies come in from the end of the wide view and leave at its other end.
+usa bytes 0x00000eb6 61002efa61002ea4 4ef90000d9e04e71
+usa bytes 0x00003dea 0160 0190
+usa bytes 0x0000ae90 0150 0190
+usa bytes 0x000094e0 ffe0 ff90
+usa bytes 0x0000ab0c ffe8 ff90
+usa bytes 0x0000d19a ffc0 ff90
+usa bytes 0x0000d1d0 ffd0 ff90
+usa bytes 0x0000d28e ffe0 ff90
+usa bytes 0x0000d2e4 ffc0 ff90
+usa bytes 0x0000d5a8 ffc0 ff90
+# Shots and bullets fly on beside the picture.
+usa bytes 0x00002a9a fff0 ffb0
+usa bytes 0x00002c0e fff0 ffb0
+usa bytes 0x0000379a fff0 ffb0
+usa bytes 0x00002aa6 0140 0180
+usa bytes 0x00002c1c 0140 0180
+usa bytes 0x0000376e 0140 0180
+usa bytes 0x00003838 0140 0180
+usa bytes 0x0000388c 0140 0180
+usa bytes 0x00004f2a fff0 ffb0
+usa bytes 0x00005026 fff0 ffb0
+usa bytes 0x00004f3a 0140 0180
+usa bytes 0x00005036 0140 0180
+usa bytes 0x00002dcc 0130 0170
+usa bytes 0x00003906 012c 016c
+usa bytes 0x000037c6 0c6801400010 4eb90000d9c0
+usa bytes 0x000038e8 0c6801400010 4eb90000d9c0
+# A wide enemy is put together from sprites up to the end of the wide view.
+usa bytes 0x000052fe 01c0 01ff

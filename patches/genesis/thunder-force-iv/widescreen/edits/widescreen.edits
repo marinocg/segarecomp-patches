@@ -1,0 +1,24 @@
+# Thunder Force IV (Mega Drive, Japan): the typed edits of this one exact image. "bytes <address> <what stands there> <what comes there>". The routines they lead to are in src/stage.asm.
+# The game adds up its own first bytes, and its whole image as it starts, and stops when they are changed. The four tests are left out.
+japan bytes 0x00000368 6700 6000
+japan bytes 0x00001e94 66003ab4 4e714e71
+japan bytes 0x0000615a 6600b792 4e714e71
+japan bytes 0x00009ae0 6600a36e 4e714e71
+# The game wants a Japanese console, and segarecomp is an overseas one: it is told that it runs on a Japanese one.
+japan bytes 0x0000048a 0080 0000
+japan bytes 0x0000c3a8 6b0a 4e71
+japan bytes 0x0000d02a 6a26 6026
+# The title fills its planes with plain writes.
+japan bytes 0x000120ee 53423f02d442 4ef900069200
+# START AT and GO TO.
+japan bytes 0x00002d26 4eb90000c200 4eb900065fc0
+japan bytes 0x00002d50 4eb90000c200 4eb900065ff0
+japan bytes 0x00002d5a 6100db826100dbd4 4eb9000660104e71
+japan bytes 0x00000acc 4278f33431fcfffff31e 4eb9000660404e714e71
+japan bytes 0x00002fc2 52b8f1524a78f2fa 4ef9000660804e71
+# Enemies come in from the end of the wide view.
+japan bytes 0x0000563e 4eb900030004 4eb900066130
+japan bytes 0x00002e04 4eb900030000 4eb900068d00
+# An enemy lives until it has left the wide view.
+japan bytes 0x00033cf2 0040 0020
+japan bytes 0x00033cf8 01c1 01e1

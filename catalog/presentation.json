@@ -94,6 +94,18 @@
       "name": "Japan (English text)",
       "size": 1048576
     },
+    "d7015bd489cd6168d300f80f219d24007e590cbb1b7455fa2ef6ec7b734c4173": {
+      "name": "USA",
+      "size": 524288
+    },
+    "ca2db5bca57f09f0c4d81ba0d4785adb35af7b4e84e3d6efe5fb0e7cd88bb048": {
+      "name": "USA",
+      "size": 524288
+    },
+    "1950560594416d2bba700c05c6ce21591647c59863fa4afe2d10f871f290679d": {
+      "name": "Japan",
+      "size": 1048576
+    },
     "bc08b0188fb715ae469806843a8418d4937d2098b66d04227668865b3d4d5baa": {
       "name": "Japan, USA, Europe",
       "size": 1048576
@@ -301,6 +313,21 @@
       "title": "Widescreen",
       "summary": "All 103 levels in widescreen, with a level choice, any helmet, helpers and rumble.",
       "screenshot": "kid-chameleon-widescreen.png"
+    },
+    "thunder-force-ii-widescreen": {
+      "title": "Widescreen",
+      "summary": "All nine stages in widescreen, with a stage choice, optional helpers and rumble.",
+      "screenshot": "thunder-force-ii-widescreen.png"
+    },
+    "thunder-force-iii-widescreen": {
+      "title": "Widescreen",
+      "summary": "All eight stages in widescreen, with a stage choice, optional helpers and rumble.",
+      "screenshot": "thunder-force-iii-widescreen.png"
+    },
+    "thunder-force-iv-widescreen": {
+      "title": "Widescreen",
+      "summary": "All ten stages in widescreen, with a stage choice, optional helpers and rumble.",
+      "screenshot": "thunder-force-iv-widescreen.png"
     },
     "sonic-spinball-widescreen": {
       "title": "Widescreen",

@@ -1,0 +1,14 @@
+{
+  "title": "Thunder Force IV",
+  "product_code": "T-18063",
+  "region": "Japan",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Not played from start to finish by a person: checked with scripted and random input.",
+    "Use it with the widescreen patch: with the segarecomp version tested, the game without it shows only its notice that it is for consoles sold in Japan, because segarecomp presents an overseas console.",
+    "This is the Japanese release. The American one, Lightening Force, is another program.",
+    "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "For the one image it names only; other releases of the game need their own map."
+  ]
+}
