@@ -9,6 +9,8 @@
 #define CHUNK_COUNT 0x52U
 #define R_PLAYER 0xD000U
 #define R_PLAYER_OBJECT 0xD000U
+#define R_LEVEL_OBJECTS 0xD800U /* 96 of 64 bytes */
+#define R_LEVEL_OBJECTS_END 0xF000U
 #define R_SS_RESULTS_OBJECT 0xD5C0U
 #define R_HUD_OBJECT 0xD040U
 #define R_SHIELD_OBJECT 0xD180U
@@ -42,6 +44,9 @@
 #define R_EMERALDS 0xFE57U
 #define R_SELECT_ON 0xFFE0U
 
+#define P_XPOS 0x08U
+#define P_XVEL 0x10U
+#define P_TOUCH 0x20U         /* how the object is touched: 0 = not at all, bit 7 = it hurts */
 #define P_YPOS 0x0CU          /* of the player's object */
 #define P_YVEL 0x12U
 #define P_INERTIA 0x14U
@@ -70,12 +75,12 @@ static const Row k_rows[ROWS] = {{"RESUME", ROW_RESUME, 0U, 0U, NULL},          
                                  {"INVINCIBLE", ROW_TOGGLE, 0U, 0U, NULL},      {"WARP TO", ROW_LEAVE, WARPS, 0U, k_warp_names}};
 static const Theme k_theme = {"SONIC 1", 0x0838B0FFU, 0x58B8F0FFU, 0xF8C020FFU, 0x603800FFU, 0xD88830FFU, 0x884818FFU, 0xFFE040FFU, 0x902000FFU, 0xFFFFFFFFU, 0xFFF060FFU, 0xD8F0FFFFU};
 
-/* st.game: the spin dash (0 = none, 1..9 = the charge, SPIN_UNDO, SPIN_GO + charge = let go); the invincible flag was written; the stage select was asked for on this title. */
-enum { S_SPIN, S_INVINCIBLE_ON, S_SELECTED };
-#define SPIN_MAX 9U
-#define SPIN_UNDO 10U
-#define SPIN_GO 10U
-static const uint32_t k_game_max[GAME_WORDS] = {SPIN_GO + SPIN_MAX, 1U, 1U, 0U, 0U, 0U, 0U, 0U};
+/* st.game: the spin dash's step (SPIN_*); the invincible flag was written; the stage select was asked for on this title; the charge (0 .. SPIN_FULL); a dash is under way;
+ * the top speed as the game set it and as the dash raised it (0 = not raised). */
+enum { S_SPIN, S_INVINCIBLE_ON, S_SELECTED, S_CHARGE, S_DASH, S_TOP, S_RAISED };
+enum { SPIN_NONE, SPIN_CHARGE, SPIN_UNDO, SPIN_GO };
+#define SPIN_FULL 0x800U
+static const uint32_t k_game_max[GAME_WORDS] = {SPIN_GO, 1U, 1U, SPIN_FULL, 1U, 0xFFFFU, 0xFFFFU, 0U};
 enum { CUE_REV = 2, CUE_GO, CUE_WARP };   /* g_cue: what this frame's input did */
 
 static uint32_t mode_of(const SegaModHost *h) { return get(h, R_MODE, 1U); }
@@ -83,41 +88,80 @@ static uint32_t in_play(const SegaModHost *h) { return mode_of(h) == MODE_LEVEL 
 static uint32_t paused(const SegaModHost *h) { return get(h, R_PAUSE, 2U) != 0U ? 1U : 0U; }
 static uint32_t title_waits(const SegaModHost *h) { const uint32_t t = get(h, R_TITLE_TIME, 2U); return mode_of(h) == MODE_TITLE && t > 8U && t < 0x15AU && get(h, R_HUD_OBJECT, 1U) == 0x0EU && st.game[S_SELECTED] == 0U ? 1U : 0U; }
 
-/* SPIN DASH, as the later games have it: Down on the ground, then a jump button charges and each further press adds speed; letting go of Down starts it. While it charges the game sees Down only. */
+/* SPIN DASH, as Sonic 2 has it: Down on the ground, then a jump button winds up. Each further press adds a quarter of the full charge, which fades while nothing is pressed; letting go of Down starts it, at 8 to 12 pixels
+ * a frame. While it winds up the game sees Down only. */
 static uint32_t spin_pad(const SegaModHost *h, uint32_t pad, uint32_t edge, uint32_t out) {
   const uint32_t jump = BTN_A | BTN_B | BTN_C;
-  uint32_t *s = &st.game[S_SPIN];
+  uint32_t *s = &st.game[S_SPIN], *charge = &st.game[S_CHARGE];
   if (*s >= SPIN_UNDO) return out & ~jump;
-  if (*s == 0U) {
+  if (*s == SPIN_NONE) {
     if (st.opt[M_SPIN] == 0U || (edge & jump) == 0U || (pad & BTN_DOWN) == 0U || paused(h) != 0U || get(h, R_PLAYER + P_ANIM, 1U) != 8U || get(h, R_PLAYER + P_ROUTINE, 1U) != 2U || (get(h, R_PLAYER + P_STATUS, 1U) & 6U) != 0U || get(h, R_PLAYER + P_INERTIA, 2U) != 0U)
       return out;
-    *s = 1U;
+    *s = SPIN_CHARGE; *charge = 0U;
   } else if (get(h, R_PLAYER + P_ROUTINE, 1U) != 2U || (get(h, R_PLAYER + P_STATUS, 1U) & 2U) != 0U) { *s = SPIN_UNDO; return out & ~jump; }
-  else if ((pad & BTN_DOWN) == 0U) { *s += SPIN_GO; return out & ~jump; }
-  else if ((edge & jump) != 0U && *s < SPIN_MAX) ++*s;
+  else if ((pad & BTN_DOWN) == 0U) { *s = SPIN_GO; return out & ~jump; }
+  else if (paused(h) == 0U) {
+    *charge -= *charge >> 5;
+    if ((edge & jump) != 0U) *charge = *charge + 0x200U < SPIN_FULL ? *charge + 0x200U : SPIN_FULL;
+  }
   if ((edge & jump) != 0U && paused(h) == 0U) g_cue = CUE_REV;
   st.suppress |= pad & jump;
   return out & ~(jump | BTN_LEFT | BTN_RIGHT);
 }
 
+/* The game lets an enemy's shot hurt a rolling Sonic too. Not a spin dash: shots (and the caterkiller's spiked segments) within reach of it lose their touch. Spikes, fire and other traps keep theirs. */
+static void spin_guard(const SegaModHost *h) {
+  static const uint8_t shots[] = {0x1FU /* crabmeat */, 0x20U /* ball hog's ball */, 0x23U /* buzz bomber, newtron */, 0x5FU /* bomb */, 0x60U /* orbinaut */, 0x78U /* caterkiller */};
+  const uint32_t px = get(h, R_PLAYER + P_XPOS, 2U), py = get(h, R_PLAYER + P_YPOS, 2U);
+  uint32_t o, k;
+  for (o = R_LEVEL_OBJECTS; o < R_LEVEL_OBJECTS_END; o += 0x40U) {
+    const uint32_t id = get(h, o, 1U);
+    if (id == 0U || (get(h, o + P_TOUCH, 1U) & 0x80U) == 0U) continue;
+    for (k = 0U; k < sizeof shots && shots[k] != id; ++k) {}
+    if (k < sizeof shots && ((get(h, o + P_XPOS, 2U) - px + 0x40U) & 0xFFFFU) < 0x80U && ((get(h, o + P_YPOS, 2U) - py + 0x40U) & 0xFFFFU) < 0x80U) (void)wr(h, o + P_TOUCH, 1U, 0U);
+  }
+}
+
+static uint32_t magnitude(uint32_t v) { return (v & 0x8000U) != 0U ? 0x10000U - v : v; }
+
+static void dash_end(const SegaModHost *h) {
+  if (st.game[S_RAISED] != 0U && get(h, R_SPEEDS, 2U) == st.game[S_RAISED]) (void)wr(h, R_SPEEDS, 2U, st.game[S_TOP]);
+  st.game[S_DASH] = st.game[S_TOP] = st.game[S_RAISED] = 0U;
+}
+
+/* The game cuts whatever is faster than its top speed the moment Sonic stands up, or steers in the air. After a dash the top speed follows him down instead, until he is no faster than the game's own. */
+static void dash_follow(const SegaModHost *h) {
+  const uint32_t status = get(h, R_PLAYER + P_STATUS, 1U), now = get(h, R_SPEEDS, 2U);
+  const uint32_t speed = magnitude(get(h, R_PLAYER + ((status & 2U) != 0U ? P_XVEL : P_INERTIA), 2U));
+  if (st.game[S_RAISED] == 0U || now != st.game[S_RAISED]) st.game[S_TOP] = now;   /* the game's own: also when water or speed shoes have just changed it */
+  if (get(h, R_PLAYER + P_ROUTINE, 1U) != 2U || (speed <= st.game[S_TOP] && (status & 4U) == 0U)) { dash_end(h); return; }
+  st.game[S_RAISED] = speed > st.game[S_TOP] ? speed : st.game[S_TOP];
+  if (st.game[S_RAISED] != now) (void)wr(h, R_SPEEDS, 2U, st.game[S_RAISED]);
+  if ((status & 4U) != 0U) spin_guard(h);
+}
+
 static void spin_write(const SegaModHost *h) {
   const uint32_t s = st.game[S_SPIN], status = get(h, R_PLAYER + P_STATUS, 1U);
-  if (s == 0U || in_play(h) == 0U) { st.game[S_SPIN] = 0U; return; }
+  if (in_play(h) == 0U) { st.game[S_SPIN] = SPIN_NONE; st.game[S_DASH] = st.game[S_TOP] = st.game[S_RAISED] = 0U; return; }   /* the next act sets its own speeds */
   if (paused(h) != 0U) return;
-  if (s < SPIN_UNDO) {
+  if (s == SPIN_NONE) { if (st.game[S_DASH] != 0U) dash_follow(h); return; }
+  if (s == SPIN_CHARGE) {
     if (get(h, R_PLAYER + P_HEIGHT, 1U) == 0x13U) { (void)wr(h, R_PLAYER + P_HEIGHT, 1U, 0x0EU); (void)wr(h, R_PLAYER + P_WIDTH, 1U, 7U); (void)wr(h, R_PLAYER + P_YPOS, 2U, get(h, R_PLAYER + P_YPOS, 2U) + 5U); }
     (void)wr(h, R_PLAYER + P_ANIM, 1U, 2U); (void)wr(h, R_PLAYER + P_LOCK, 2U, 2U);
     if ((h->frame & 1U) == 0U) (void)wr(h, R_PLAYER + P_ANIM_TIME, 1U, 0U);
     if (g_cue == CUE_REV) (void)wr(h, R_SOUND2, 1U, 0xBEU);
+    spin_guard(h);
     return;
   }
-  st.game[S_SPIN] = 0U;
+  st.game[S_SPIN] = SPIN_NONE;
   (void)wr(h, R_PLAYER + P_LOCK, 2U, 0U);
-  if (s > SPIN_GO) {   /* go: the game's own rolling state */
-    const uint32_t v = 0x800U + 0x80U * (s - SPIN_GO - 1U);
+  if (s == SPIN_GO) {   /* go: the game's own rolling state */
+    const uint32_t v = 0x800U + 0x80U * (st.game[S_CHARGE] >> 8);
     (void)wr(h, R_PLAYER + P_STATUS, 1U, status | 4U); (void)wr(h, R_PLAYER + P_ANIM, 1U, 2U);
     (void)wr(h, R_PLAYER + P_INERTIA, 2U, (status & 1U) != 0U ? (0x10000U - v) & 0xFFFFU : v);
     (void)wr(h, R_SOUND2, 1U, 0xBCU);
+    st.game[S_DASH] = 1U;
+    spin_guard(h);
     g_cue = CUE_GO;
   } else if (get(h, R_PLAYER + P_HEIGHT, 1U) == 0x0EU && (status & 4U) == 0U) {   /* interrupted: standing again */
     (void)wr(h, R_PLAYER + P_HEIGHT, 1U, 0x13U); (void)wr(h, R_PLAYER + P_WIDTH, 1U, 9U); (void)wr(h, R_PLAYER + P_YPOS, 2U, (get(h, R_PLAYER + P_YPOS, 2U) - 5U) & 0xFFFFU);
