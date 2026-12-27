@@ -73,7 +73,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 | Check | Result |
 |---|---|
 | Every one of the 21 stages started by number and walked at 2:1, pictures looked at | no stop, no fault |
-| Random play in all 21 stages at 2:1, 4 runs through all stages with each of 3 random seeds, stars and lives kept | 12 runs, no stop, no fault |
+| Random play in all 21 stages at 2:1, 4 runs through all stages with each of 2 random seeds, stars and lives kept | 8 runs, no stop, no fault |
 | GO TO, the stage chooser, DISPLAY and the pause menu used in the running game; the end of a stage, the flight, Continue and the whole credits | as described |
 | The package at 4:3 against the original game in an emulator, the untouched title and demonstrations to frame 5,300 | the same pictures but for the hint on the title and some small animated sprites; loading takes some frames more or less |
 | The map read for the columns against the cells the game itself drew, 25 seconds of play in each of 10 stages at 16:9 | the same cells, in the picture and 8 columns to its right; on the slide the view does not move |

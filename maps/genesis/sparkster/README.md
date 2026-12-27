@@ -15,7 +15,7 @@ An **experimental** [recompilation map](../../../docs/genesis-recompilation-maps
 | Build | Generated C |
 |---|---|
 | Compatibility | 220.7 MB |
-| **Map** | **65.3 MB** |
+| **Map** | **65.4 MB** |
 
 3.4 times less C, without a patch. Program sizes and build times were not compared.
 
