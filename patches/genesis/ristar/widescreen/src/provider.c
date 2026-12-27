@@ -63,6 +63,7 @@ enum { ITEM_RESUME, ITEM_GO, ITEM_HUD, ITEM_RUMBLE, ITEM_LIFE, ITEM_LIVES, ITEM_
 #define PLAY 5U
 #define STAGES 0x16U
 #define LIFE_FULL 4U
+#define SLIDE 0x0CU            /* begins with a slide of snow that goes around: the camera falls back by 512 pixels, across and down, about once a second */
 #define LONE_ROOM 0x12U        /* one room of the picture's width with nothing around it */
 
 static const char *const k_places[GO_CHOICES] = {
@@ -123,6 +124,11 @@ static void game_events(const SegaModHost *h, uint32_t quiet) {
 }
 
 /* ------------------------------------------------------------------------------------------------------------ the stage beside the picture */
+/* The slide's map is one chunk after another down the diagonal; the stage behind it, with a map of its own, is not. */
+static uint32_t on_slide(const SegaGenesisFrameView *v) {
+  const uint8_t *map = &v->work_ram[MAP];
+  return v->work_ram[STAGE] == SLIDE && map[0] != 0U && map[0] == map[65] && map[0] == map[130] ? 1U : 0U;
+}
 /* The word of world cell (c, r). Where the map has nothing the game draws block 0. */
 static uint32_t map_word(const SegaGenesisFrameView *v, int32_t c, int32_t r) {
   uint32_t block = 0U, word, x = (uint32_t)c & 1U, y = (uint32_t)r & 1U;
@@ -146,6 +152,7 @@ static void serve_map(const SegaGenesisRenderApi *r, const SegaGenesisFrameView 
   uint8_t rows[PICTURE_H / 8];
   int32_t seen_from = 0, y, hs0 = 0, vs = 0, low = 0, high = 0, first_col, first_row, tall, c, i;
   uint32_t any = 0U;
+  const int32_t around = on_slide(v) != 0U ? 32 : 0;   /* left of the slide's map: the same slope, one chunk further down it */
   for (y = 0; y < PICTURE_H / 8; ++y) rows[y] = 0U;
   for (y = 0; y < PICTURE_H; ++y) {
     int32_t hs = 0, off;
@@ -171,7 +178,7 @@ static void serve_map(const SegaGenesisRenderApi *r, const SegaGenesisFrameView 
     const int32_t row = first_row + i, map_row = (cy >> 3) + (((row - (cy >> 3) + 2) & 31) - 2);
     for (c = 0; c < WINDOW_COLS; ++c) {
       const int32_t col = first_col + c, world = seen_from + col - ((-hs0) >> 3), held = world - (cx >> 3);   /* the plane is current in the picture */
-      g_words[i * WINDOW_COLS + c] = (uint16_t)(held >= 0 && held < 40 ? cell_word(v, 0U, row, col) : map_word(v, world, map_row));
+      g_words[i * WINDOW_COLS + c] = (uint16_t)(held >= 0 && held < 40 ? cell_word(v, 0U, row, col) : world < 0 ? map_word(v, world + around, map_row + around) : map_word(v, world, map_row));
     }
   }
   (void)r->scenery_window(0U, first_col, first_row, WINDOW_COLS, (uint32_t)tall, g_words);
@@ -246,7 +253,7 @@ static void provider_render(const SegaModHost *h) {
     return;
   }
   if ((runs == GAME || runs == DEMO) && step >= FADES_IN && step <= PLAY + 1U && v->width == (uint32_t)PICTURE_W && stage < STAGES) {
-    const int32_t left = k_last[stage] == 0U ? m : placement(m, s16(ram16(v, CAMERA_X)), 0, (int32_t)k_last[stage] * 8 + PICTURE_W);
+    const int32_t left = k_last[stage] == 0U || on_slide(v) != 0U ? m : placement(m, s16(ram16(v, CAMERA_X)), 0, (int32_t)k_last[stage] * 8 + PICTURE_W);
     (void)f->render->scene("stage", 5U);
     (void)f->render->view_left((uint32_t)left, (uint32_t)m);
     serve_map(f->render, v, f->vdp, left);

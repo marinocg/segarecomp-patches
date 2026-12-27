@@ -581,6 +581,16 @@ class Ristar(Side):
         hint = lambda more: [l for l in self.pick(self.after(self.run_script(self.opened(lines=self.title() + more) + ["echo MARK"] + self.frame(9))), "lbitmap") if l.split()[7] != "224"]
         self.assertTrue(hint([])); self.assertFalse(hint(ram(_f024=(2, 0xF8))))
 
+    def test_the_view_stands_still_on_the_slide_that_goes_around(self):
+        """The slide's camera falls back to 0 about once a second. The view does not follow it to the end of the map: left of it stands the same slope, one chunk further down."""
+        slope = ram(_a400=(1, 1), _a441=(1, 1), _a482=(1, 1), _a440=(1, 2)) + ram(**{"_%x" % (512 + 15 * 2): (2, 1)}) + ram(_800a=(2, 0x77))   # beside the first chunk the second one's block 1, whose upper right cell is 0x77
+        on = lambda stage, cam: self.run_script(self.opened(margin=64, lines=self.play(cam=cam, stage=stage) + slope))
+        cells = lambda out: " ".join(self.pick(out, "window")).lower().split()
+        for cam in (0, 8, 504): self.assertIn("view_left 64 64", on(12, cam), cam)
+        self.assertIn("view_left 0 64", on(9, 0), "the start of every other stage")
+        self.assertIn("view_left 0 64", self.run_script(self.opened(margin=64, lines=self.play(cam=0, stage=12) + slope + ram(_a482=(1, 3)))), "the stage behind the slide has a map of its own")
+        self.assertTrue([w for w in cells(on(12, 0)) if w.endswith("77")]); self.assertFalse([w for w in cells(on(9, 0)) if w.endswith("77")])
+
     def test_the_course_of_bosses_has_no_go_to(self):
         self.assertFalse(self.writes(self.paused() + ram(_fe04=(1, 0x40)) + ["echo MARK"] + self.select(self.item("GO"), RIGHT, A) + self.UNPAUSE + self.frames(3, 60)))
 

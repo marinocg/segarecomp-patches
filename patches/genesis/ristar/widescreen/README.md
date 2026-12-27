@@ -31,7 +31,7 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 ## How it works
 
-**The stage beside the picture.** The columns come from the game's own map of the stage in memory. Far backgrounds are whole planes that go around. The view stays inside the stage.
+**The stage beside the picture.** The columns come from the game's own map of the stage in memory. Far backgrounds are whole planes that go around. The view stays inside the stage. The slide of snow that FREON begins with goes around: its camera falls back by 512 pixels about once a second. The view stands still there, and the slope goes on at both sides.
 
 **Objects.** The edits and `src/ranges.asm` bring objects in 64 pixels earlier, put them away 64 pixels later and draw them there, so nothing appears or vanishes in the picture's new columns. Four kinds of shots and pieces fly 64 pixels further.
 
@@ -76,6 +76,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 | Random play in all 21 stages at 2:1, 4 runs through all stages with each of 3 random seeds, stars and lives kept | 12 runs, no stop, no fault |
 | GO TO, the stage chooser, DISPLAY and the pause menu used in the running game; the end of a stage, the flight, Continue and the whole credits | as described |
 | The package at 4:3 against the original game in an emulator, the untouched title and demonstrations to frame 5,300 | the same pictures but for the hint on the title and some small animated sprites; loading takes some frames more or less |
+| The map read for the columns against the cells the game itself drew, 25 seconds of play in each of 10 stages at 16:9 | the same cells, in the picture and 8 columns to its right; on the slide the view does not move |
 | Dither Blending on against off, 7 pictures | fine patterns are smoother, figures stay sharp |
 | The provider's own tests, in [`tests/`](../../../../tests) | the menu, every option, the chooser, the side pictures, the view's place, the rumble and the saved state |
 
