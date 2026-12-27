@@ -1,0 +1,207 @@
+# Rocket Knight Adventures (Genesis, USA): widescreen as ONE schema 3 / native ABI 2 package: the stage's own columns beside the picture, the status bar across the view, drawn castle hangings where there is no stage, a pause menu and a stage choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "rocket-knight-adventures-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Rocket Knight Adventures Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "85831d4f7d35bf233b5581c3ed8c05bac64721f65713426bfa00d2f9a792a7aa"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/ram_code.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "all_colours"
+revision = "usa"
+address = "0x226a0"
+provenance = "verified"
+
+[[symbol]]
+name = "most_colours"
+revision = "usa"
+address = "0x22710"
+provenance = "verified"
+
+[[symbol]]
+name = "lava_colours"
+revision = "usa"
+address = "0x4092"
+provenance = "verified"
+
+[[symbol]]
+name = "no_lines"
+revision = "usa"
+address = "0x2270c"
+provenance = "verified"
+
+# 0xFFB002: the state of the game.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45058
+length = 2
+access = "read"
+
+# 0xFFB004: the step of a state.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45060
+length = 2
+access = "read"
+
+# 0xFFB008: a demonstration plays.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45064
+length = 2
+access = "read"
+
+# 0xFFB014: the game's own pause.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45076
+length = 1
+access = "read"
+
+# 0xFFB018: the fade.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45080
+length = 2
+access = "read"
+
+# 0xFFB028: the step of a section; written by GO TO and the choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45096
+length = 4
+access = "read-write"
+
+# 0xFFB05A: a section starts without its stage card; written by GO TO.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45146
+length = 2
+access = "read-write"
+
+# 0xFFB3AA: the shaking of the picture, felt as rumble.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45994
+length = 4
+access = "read"
+
+# 0xFFB3B4: the shaking of the picture, felt as rumble.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 46004
+length = 4
+access = "read"
+
+# 0xFFC002: what the player does (a death).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 49154
+length = 2
+access = "read"
+
+# 0xFFC040: the life of the player; written by FULL LIFE and REFILL LIFE.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 49216
+length = 2
+access = "read-write"
+
+# 0xFFFB0C: the lives; written by ENDLESS LIVES and NINE LIVES.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 64268
+length = 2
+access = "read-write"
+
+# 0xFFFB12: the section; written by GO TO and the choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 64274
+length = 2
+access = "read-write"
+
+# 0xFFFB14: the life the next section starts with; written by GO TO.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 64276
+length = 2
+access = "read-write"
+
+# 0xFFE000: which line effect a section has; cleared by GO TO, as the game does at the end of one.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 57344
+length = 4
+access = "read-write"
+
+[[scene]]
+id = "stage"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]

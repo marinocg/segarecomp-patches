@@ -1,0 +1,25 @@
+# Ristar (Genesis, USA / Europe, September 1994): typed edits of the widescreen package. The called code is src/ranges.asm.
+# Objects of the stage's list come 64 pixels further beside the picture: the three places that bring them, then the one that puts them away.
+usa bytes 0x000055f0 3c2c001298416a024444 4eb9000622004e714e71
+usa bytes 0x000057c4 3c2c001298416a024444 4eb9000622004e714e71
+usa bytes 0x00005810 3c2c001298416a024444 4eb9000622004e714e71
+usa bytes 0x000058aa 362c001292446a024441 4eb9000622404e714e71
+# Objects are drawn further beside the picture.
+usa bytes 0x000054de 3228002092456b26b2446e22 4eb90006228062264e714e71
+# The horizontal place of a sprite, plain and mirrored.
+usa bytes 0x000050c0 d043024001ff6710 4eb9000622a04e71
+usa bytes 0x00005128 d043024001ff6710 4eb9000622a04e71
+# "Is this object in the picture?" allows 64 pixels more on each side.
+usa bytes 0x000058d2 0c400060 0c400020
+usa bytes 0x000058d8 0c4001e0 0c400220
+# The program that the game unpacks into work RAM and runs there, to place the camera and the player of a stage, is replaced by a routine of this package.
+usa bytes 0x00008a90 43f890004eb900004bbe4ef89000 4ef9000623004e714e714e714e71
+# Four kinds of shots and pieces go away at the edge of the picture: 64 pixels further out.
+usa bytes 0x00013292 04400080 04400040
+usa bytes 0x00013298 0c400140 0c4001c0
+usa bytes 0x0002bf38 0c4001e0 0c400220
+usa bytes 0x0002bf40 0c400060 0c400020
+usa bytes 0x0003be40 0c6800800028 0c6800400028
+usa bytes 0x0003be48 0c6801c00028 0c6802000028
+usa bytes 0x0003c998 0c400070 0c400030
+usa bytes 0x0003c99e 0c4001d0 0c400210

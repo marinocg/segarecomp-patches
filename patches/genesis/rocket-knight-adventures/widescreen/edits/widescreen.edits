@@ -1,0 +1,19 @@
+# Rocket Knight Adventures (Genesis, USA): typed edits of the widescreen package. The hooks are those of src/ram_code.asm.
+# The horizontal interrupt goes to raster in the cartridge, not to a copy of a handler in work RAM.
+usa bytes 0x00000070 ffffe010 000fa152
+# The five places that turn a block row into its place in the level map call stride in the cartridge, not the shift in work RAM.
+usa bytes 0x00002db2 4eb900ffb1f2 4eb9000fa110
+usa bytes 0x00002e70 4eb900ffb1f2 4eb9000fa110
+usa bytes 0x000032be 4eb900ffb1f2 4eb9000fa110
+usa bytes 0x00011db6 4eb900ffb1f2 4eb9000fa110
+usa bytes 0x000166d8 4eb900ffb1f2 4eb9000fa110
+# The game keeps its plane current from 32 pixels left of the picture to 32 right of it, one column and one row of blocks a frame. Now from 96 left to 96 right, the whole width of the plane: first the column (which
+# blocks, then where in the plane), then the row (its first block, how many), then the same row when a section is drawn for the first time.
+usa bytes 0x00002d98 04400020 04400060
+usa bytes 0x00002d9e 06400140 06400180
+usa bytes 0x00002f12 04400020 04400060
+usa bytes 0x00002f18 06400140 06400180
+usa bytes 0x00002e7a 04400020 04400060
+usa bytes 0x00002ea8 740b 740f
+usa bytes 0x000032c4 04400020 04400060
+usa bytes 0x000032f4 740b 740f
