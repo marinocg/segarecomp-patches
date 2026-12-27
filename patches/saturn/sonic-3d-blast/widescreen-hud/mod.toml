@@ -1,0 +1,25 @@
+[mod]
+id = "sonic3d-wide-hud"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Sonic 3D Blast: widescreen with the status display at the edges"
+license = "MIT"
+
+[target]
+platform = "saturn"
+disc_identity = "f76c7a303fb99c8ef300a6e89bcb517ced896921af2d2cfd1d07b81485d7141e"
+
+[bios]
+requirement = "digest"
+sha256s = ["96e106f740ab448cf89f0dd49dfbac7fe5391cb6bd6e14ad5e3061c13330266f"]
+
+[capabilities]
+required = ["drawing.edit", "drawing.read"]
+
+[[source]]
+kind = "luau-source"
+path = "scripts/main.luau"
+
+[presentation]
+widescreen = "enhanced_gameplay"
+renderer = "hardware"

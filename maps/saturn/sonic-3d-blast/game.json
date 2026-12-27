@@ -1,0 +1,16 @@
+{
+  "title": "Sonic 3D Blast",
+  "product_code": "MK-81062",
+  "region": "USA",
+  "firmware_label": "Saturn BIOS 1.01a (USA)",
+  "evidence_tier": "maintainer-attested",
+  "status": "experimental",
+  "limitations": [
+    "Needs a segarecomp newer than v0.13.0.",
+    "Experimental: nobody has played it from start to finish.",
+    "Tested with automatic input: Act 1 from the title screen; the other 21 acts, the special stage and the ending were started directly for the test. None of them stopped.",
+    "The pictures were looked at but not compared with an emulator reference or a console.",
+    "Widescreen is filled by the game up to 18:9; wider choices show black at the sides.",
+    "Needs Saturn BIOS 1.01a (USA) and a North American machine profile, which the map states."
+  ]
+}

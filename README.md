@@ -59,6 +59,7 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Magical Night Dreams: Cotton 2**](maps/saturn/cotton-2/README.md) (Saturn) | Japan, T-9904G | experimental |
 | [**NiGHTS into Dreams...**](maps/saturn/nights-into-dreams/README.md) (Saturn) | USA and Brazil, MK-81020 | experimental, needs a segarecomp newer than v0.13.0 |
 | [**Panzer Dragoon**](maps/saturn/panzer-dragoon/README.md) (Saturn) | Japan, GS-9015 | experimental, needs a segarecomp newer than v0.13.0 |
+| [**Sonic 3D Blast**](maps/saturn/sonic-3d-blast/README.md) (Saturn) | USA, MK-81062 | experimental, needs a segarecomp newer than v0.13.0 |
 
 ## Generic widescreen versus game-specific patches
 

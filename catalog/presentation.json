@@ -314,6 +314,10 @@
       "title": "Status at the edges",
       "summary": "In widescreen the energy bars and the radar move to the edges of the window."
     },
+    "sonic3d-wide-hud": {
+      "title": "Widescreen",
+      "summary": "In widescreen the rings, the lives and the Flickies move to the edges of the window."
+    },
     "golden-axe-widescreen": {
       "title": "Widescreen",
       "summary": "All eight stages in widescreen, with a stage choice, optional helpers and rumble.",

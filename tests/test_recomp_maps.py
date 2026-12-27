@@ -49,6 +49,14 @@ class Maps(unittest.TestCase):
         self.refused(GENESIS, lambda d: d["identity"].update(firmware=D("x")), "identity needs")
         self.refused(SATURN, lambda d: d["sound"][0]["segments"][0].update(words=["0x1"] * 65), "literal words (at most 64)")
 
+    def test_edges_of_the_screen(self):
+        def edge(**more): return lambda d: d["code"][0].update(wide=[{"offset": "0x10", "register": "r4", "scale": "-65536", **more}])
+        good = copy.deepcopy(SATURN); edge(per="32")(good)
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(any("not a number" in e for e in recomp_maps.problems(self.repo(tmp, good))))
+        for bad in ({"per": "0"}, {"per": "0x20"}, {"scale": "65536"}, {"scale": "+10000000"}, {"register": "r16"}):
+            self.refused(SATURN, edge(**bad), "not a number, a name or a digest")
+
     def test_form_and_identity(self):
         with tempfile.TemporaryDirectory() as tmp: self.assertTrue(any("canonical" in e for e in recomp_maps.problems(self.repo(tmp, text=json.dumps(GENESIS)))))
         with tempfile.TemporaryDirectory() as tmp:
