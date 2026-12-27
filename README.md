@@ -42,6 +42,9 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Aladdin**](maps/genesis/aladdin/README.md) (Genesis) | USA | experimental |
 | [**The Lion King**](maps/genesis/the-lion-king/README.md) (Genesis) | USA, Europe, Japan | experimental |
 | [**Castle of Illusion starring Mickey Mouse**](maps/genesis/castle-of-illusion/README.md) (Genesis) | USA, Europe | experimental |
+| [**Thunder Force II**](maps/genesis/thunder-force-ii/README.md) (Genesis) | USA, one image (see its README) | experimental |
+| [**Thunder Force III**](maps/genesis/thunder-force-iii/README.md) (Genesis) | USA, one image (see its README) | experimental |
+| [**Thunder Force IV**](maps/genesis/thunder-force-iv/README.md) (Genesis) | Japan, one image (see its README) | experimental |
 | [**Castlevania: Bloodlines**](maps/genesis/castlevania-bloodlines/README.md) (Genesis) | USA | experimental |
 | [**Beyond Oasis**](maps/genesis/beyond-oasis/README.md) (Genesis) | USA | experimental |
 | [**Comix Zone**](maps/genesis/comix-zone/README.md) (Genesis) | USA | experimental |

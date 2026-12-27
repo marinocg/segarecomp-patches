@@ -1,0 +1,336 @@
+# Thunder Force II (Genesis, USA): widescreen as ONE schema 3 / native ABI 2 package: the stage's own columns beside the picture, enemies that come in from the end of the wide view, the status bar in two halves, a
+# pause menu and a stage choice on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "thunder-force-ii-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Thunder Force II Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "d7015bd489cd6168d300f80f219d24007e590cbb1b7455fa2ef6ec7b734c4173"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/stage.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "title_part"
+revision = "usa"
+address = "0x60000"
+provenance = "verified"
+
+[[symbol]]
+name = "over_start"
+revision = "usa"
+address = "0x2f4"
+provenance = "verified"
+
+[[symbol]]
+name = "side_start"
+revision = "usa"
+address = "0x388"
+provenance = "verified"
+
+[[symbol]]
+name = "over_loop"
+revision = "usa"
+address = "0xc06"
+provenance = "verified"
+
+[[symbol]]
+name = "quiet"
+revision = "usa"
+address = "0x635c"
+provenance = "verified"
+
+[[symbol]]
+name = "over_left"
+revision = "usa"
+address = "0x34c"
+provenance = "verified"
+
+[[symbol]]
+name = "side_left"
+revision = "usa"
+address = "0x3d4"
+provenance = "verified"
+
+[[symbol]]
+name = "side_loop"
+revision = "usa"
+address = "0xe00"
+provenance = "verified"
+
+[[symbol]]
+name = "over_goes_on"
+revision = "usa"
+address = "0xc0c"
+provenance = "verified"
+
+[[symbol]]
+name = "side_rank"
+revision = "usa"
+address = "0x3e92"
+provenance = "verified"
+
+[[symbol]]
+name = "side_goes_on"
+revision = "usa"
+address = "0xe0a"
+provenance = "verified"
+
+[[symbol]]
+name = "pause_bar"
+revision = "usa"
+address = "0xfb0"
+provenance = "verified"
+
+[[symbol]]
+name = "sound_hold"
+revision = "usa"
+address = "0x62ba"
+provenance = "verified"
+
+[[symbol]]
+name = "pause_loop"
+revision = "usa"
+address = "0xf62"
+provenance = "verified"
+
+[[symbol]]
+name = "free_place"
+revision = "usa"
+address = "0x107a6"
+provenance = "verified"
+
+[[symbol]]
+name = "fires"
+revision = "usa"
+address = "0x1083c"
+provenance = "verified"
+
+[[symbol]]
+name = "enemies_move"
+revision = "usa"
+address = "0x3db2"
+provenance = "verified"
+
+[[symbol]]
+name = "enemies_done"
+revision = "usa"
+address = "0xec4"
+provenance = "verified"
+
+[[symbol]]
+name = "free_enemy"
+revision = "usa"
+address = "0x5428"
+provenance = "verified"
+
+[[symbol]]
+name = "no_sprites"
+revision = "usa"
+address = "0x5924"
+provenance = "verified"
+
+[[symbol]]
+name = "no_scroll"
+revision = "usa"
+address = "0x583e"
+provenance = "verified"
+
+[[symbol]]
+name = "scroll_out"
+revision = "usa"
+address = "0x5834"
+provenance = "verified"
+
+[[symbol]]
+name = "fade_out"
+revision = "usa"
+address = "0x76c8"
+provenance = "verified"
+
+[[symbol]]
+name = "letters"
+revision = "usa"
+address = "0x5dba"
+provenance = "verified"
+
+[[symbol]]
+name = "clear_planes"
+revision = "usa"
+address = "0x57c4"
+provenance = "verified"
+
+[[symbol]]
+name = "good_luck"
+revision = "usa"
+address = "0x6a5c"
+provenance = "verified"
+
+[[symbol]]
+name = "colours_get"
+revision = "usa"
+address = "0x6472"
+provenance = "verified"
+
+[[symbol]]
+name = "colours_put"
+revision = "usa"
+address = "0x6478"
+provenance = "verified"
+
+# 0xFF8000: the ship's state.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 32768
+length = 2
+access = "read"
+
+# 0xFF9808: the score, felt as rumble.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 38920
+length = 4
+access = "read"
+
+# 0xFF981A: the area.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 38938
+length = 2
+access = "read"
+
+# 0xFF981C: the ships that are left; written by ENDLESS SHIPS.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 38940
+length = 2
+access = "read-write"
+
+# 0xFF99EA: the weapons seen from above; written by ALL WEAPONS.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 39402
+length = 6
+access = "read-write"
+
+# 0xFF99F6: the weapons seen from the side; written by ALL WEAPONS.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 39414
+length = 6
+access = "read-write"
+
+# 0xFF9A00: the claws seen from above; written by CLAWS.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 39424
+length = 2
+access = "read-write"
+
+# 0xFF9A04: the claws seen from the side; written by CLAWS.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 39428
+length = 2
+access = "read-write"
+
+# 0xFF9A38: the area's second part.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 39480
+length = 2
+access = "read"
+
+# 0xFF9A82: nothing hits the ship; written by NO DAMAGE.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 39554
+length = 2
+access = "read-write"
+
+# 0xFF9BAC: a demonstration runs.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 39852
+length = 2
+access = "read"
+
+# 0xFFA000: the package's own words in work RAM that the game never uses.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 40960
+length = 10
+access = "read-write"
+
+# 0xFFB382: the title shows its logo.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45954
+length = 2
+access = "read"
+
+[[scene]]
+id = "stage"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]

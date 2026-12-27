@@ -195,6 +195,30 @@
       "path": "maps/genesis/the-lion-king/world.map.json"
     },
     {
+      "game": "thunder-force-ii",
+      "title": "Thunder Force II",
+      "cartridge_sha256": "d7015bd489cd6168d300f80f219d24007e590cbb1b7455fa2ef6ec7b734c4173",
+      "map_sha256": "381210c8d05d72de9aba356d74a8073f3cff4424a2b8a571b3c6bf62b2fdfc0a",
+      "size": 5241,
+      "path": "maps/genesis/thunder-force-ii/usa.map.json"
+    },
+    {
+      "game": "thunder-force-iii",
+      "title": "Thunder Force III",
+      "cartridge_sha256": "ca2db5bca57f09f0c4d81ba0d4785adb35af7b4e84e3d6efe5fb0e7cd88bb048",
+      "map_sha256": "4eaf682cac84b2dcb4c08f623136c2c684d5de158be3cd5512061369a2d4b02d",
+      "size": 7235,
+      "path": "maps/genesis/thunder-force-iii/usa.map.json"
+    },
+    {
+      "game": "thunder-force-iv",
+      "title": "Thunder Force IV",
+      "cartridge_sha256": "1950560594416d2bba700c05c6ce21591647c59863fa4afe2d10f871f290679d",
+      "map_sha256": "52f51aff9598f9e7641df1ff5fc8dba6fe4416f2bc07a2eb9fa30eb1a4502d2a",
+      "size": 17299,
+      "path": "maps/genesis/thunder-force-iv/japan.map.json"
+    },
+    {
       "game": "toy-story",
       "title": "Toy Story",
       "cartridge_sha256": "6f6557ad20811d377606264a9c616a88ffc72e0299b18dac1cb1f3388566d587",
