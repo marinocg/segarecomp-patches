@@ -32,6 +32,8 @@ no gameplay, no timing table, no option.
 
 ## Limits
 
-* Without the package nearly every line interrupt of the race is lost under segarecomp; with it none was in the measured run. The measurements are local and aggregate.
-* One interrupt takes a few processor cycles more or less than the game's own. No difference in play was found; it was not compared cycle by cycle with a console.
+* Measured against an independent emulator that runs the unchanged cartridge, with the same scripted input, on the first stage: of 243 race pictures, 208 are the same pixel for pixel and the others differ
+  in fewer than 1 % of their pixels. The two may be a few frames apart. The measurements are local and aggregate; later stages were looked at, not compared.
+* One interrupt takes a few processor cycles more or less than the game's own.
+* The sky that turns dark green for a moment after the start is the game's own; the emulator shows it too.
 * The header checksum is not repaired. The game does not check it.
