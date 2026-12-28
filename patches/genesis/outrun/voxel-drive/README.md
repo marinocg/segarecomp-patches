@@ -1,0 +1,67 @@
+# OutRun (Genesis): Voxel Drive
+
+> One schema 3 / native ABI 2 mod. **The race drawn anew as a voxel world on the graphics processor**, at the window's own resolution: every car, tree, sign and stretch of road is a model, with sun, shadows,
+> reflections, weather and night. One key switches to the original picture and back at any time. The game underneath is unchanged.
+
+**Status: version 0.1.0, not released yet. It needs a segarecomp newer than v0.14.0 with `render.canvas` (native ABI 2 minor 9) and a graphics processor with Vulkan or Metal.**
+
+| | |
+|---|---|
+| Platform | Sega Genesis / Mega Drive |
+| Revision | the one image below (World). A title, region or file name is never an identity |
+| Package schema / ABI | schema 3, native ABI 2 (minor 9). Trusted native C11 source: executable, **not sandboxed**. The user approves this exact package identity |
+| Sources | `src/provider.c` (the race, the cameras, the light, the display), `src/world.c` (road, land, hills, water), `src/models.c` (the models), `src/voxel.c` (from blocks to meshes), and `edits/raster.edits` (the [road fix](../road-fix/README.md) for the original picture) |
+| Capabilities | required: `frame.vdp`, `frame.work_ram`, `render.canvas`. Optional: `output.rumble` |
+| Guest memory | read only. The mod writes nothing |
+| Licence | MIT |
+
+| Original image | SHA-256 |
+|---|---|
+| OutRun (World) | `231f528443989b5a3792c9ff70465a5bcec69267f9ef6e722f3188aafc51941a` |
+
+You must supply the original image yourself. No game data is in this repository. All models are made by the package's own code when the game starts; none is taken from the game.
+
+```sh
+segarecomp mod check patches/genesis/outrun/voxel-drive
+segarecomp mod pack patches/genesis/outrun/voxel-drive --out outrun-voxel-drive.segapatch
+```
+
+## Keys
+
+| Key | Gamepad | |
+|---|---|---|
+| **F2** | right stick click | the voxel world or the original picture |
+| **Shift+F2** | | both, side by side |
+| **F4** | left stick click | the next camera |
+| **F6** | | photo mode: the race stands still; turn, move, zoom and take a picture |
+
+## Options
+
+In **Video & Display → Mod Picture Options**, saved for the game:
+
+| Option | Values |
+|---|---|
+| Camera | Chase, Original (where the game's own stands), Low, Driver, Aerial, Film |
+| Time of Day | By stage, Day, Sunset, Night (headlamps, street lamps, stars) |
+| Weather | Clear, After rain (the wet road mirrors the world), Rain, Snow |
+| Paint | seven colours for the car |
+| Display | Full, Small, Off |
+| Original in a Corner | Off, On: the game's own picture, live |
+
+The same page has what the program offers every such mod: a preset, resolution, anti-aliasing, shadows, reflections, detail, glow, field of view, colours and Smooth Motion.
+
+## How it works
+
+The mod reads the state of the race from the game's memory for each frame: the road's bends and hills, the place of the car, the traffic and what stands at the roadside. It builds the same place from
+its own models. What the game decides stays the game's: where a car is, when you crash, what the time is. Six kinds of land follow the stages; which one is seen from the colours that the game uses.
+
+Menus, the music choice, the map and the ending are the original pictures. The world fades in when the race begins.
+
+Extras: a live picture of the original on a board by the road, smoke, dust and sparks, confetti at a checkpoint, balloons and gulls, and gamepad rumble for the roadside and a crash.
+
+## Limits
+
+* Tested with a software Vulkan and scripted input only. No graphics card, no Metal device and no full play-through by hand yet.
+* The models are made in small steps while the title is shown. A race that starts sooner shows the original picture for a moment.
+* What the game does not place, such as lamps, houses far away and litter, is decoration. It never stands on the road.
+* The package holds the road fix, so do not install it together with OutRun Road Fix.

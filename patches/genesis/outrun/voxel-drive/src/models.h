@@ -1,0 +1,62 @@
+/* Every model of the drive, made of blocks by code. Units are the game's: a lane is about 137 wide, the player's car 84. */
+#ifndef VOXEL_DRIVE_MODELS_H
+#define VOXEL_DRIVE_MODELS_H
+#include "src/voxel.h"
+enum {
+  M_CAR,
+  M_WHEEL,
+  M_HAIR0,
+  M_HAIR1,
+  M_COUPE,
+  M_SALOON,
+  M_BEETLE,
+  M_JEEP,
+  M_TRUCK,
+  M_PALM,
+  M_PALM2,
+  M_PALM3,
+  M_BUSH,
+  M_FLOWER,
+  M_SIGNL,
+  M_SIGNR,
+  M_BOARD1,
+  M_BOARD2,
+  M_BOARD3,
+  M_SCREEN,
+  M_SHACK,
+  M_BOAT,
+  M_STAND,
+  M_START,
+  M_CHECK,
+  M_FORK,
+  M_FAN0,
+  M_FAN1,
+  M_FAN2,
+  M_FAN3,
+  M_FLAG,
+  M_FLAG2,
+  M_CACTUS,
+  M_DEAD,
+  M_DEAD2,
+  M_ROCK,
+  M_ROCK2,
+  M_STONE,
+  M_PILLAR,
+  M_BEAM,
+  M_MILL,
+  M_SAILS,
+  M_LAMPPOST,
+  M_TENT,
+  M_PINE,
+  M_GULL0,
+  M_GULL1,
+  M_BALLOON,
+  M_COUNT
+};
+#define MODEL_ID 1U
+uint32_t model_id(int m, int level, int part);
+int model_has(int m, int level, int part);
+int models_step(const SegaModCanvasApi *c); /* makes the next model; 0 when all are there */
+int models_total(void);
+void models_forget(void);
+#endif
