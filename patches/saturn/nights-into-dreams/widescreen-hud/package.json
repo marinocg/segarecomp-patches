@@ -1,0 +1,47 @@
+{
+  "package_format": 1,
+  "platform": "saturn",
+  "source_identity_kind": "disc-image-identity",
+  "bios_requirement": "required",
+  "game": "NiGHTS into Dreams...",
+  "packages": [
+    {
+      "id": "nights-wide-hud",
+      "version": "0.1.0",
+      "name": "NiGHTS into Dreams: status display at the edges",
+      "schema_version": 3,
+      "capabilities": [
+        "drawing.edit",
+        "drawing.read"
+      ],
+      "trust": "trusted-luau-source",
+      "executable_code": true,
+      "package_sha256": "b6c773365d3e32acb54ab4184138919b1dccb93f3940c9451f49c7e4620e175e",
+      "package_size": 2762,
+      "package_identity": "8fde5ce078afb5fec9cb90fc51344a70cf4c7147ac771b334689a841d70f9b2d",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "2d968b2f2d7b86c23d2d5b19d471bf2f7975864958013642aab772bab024acbc"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged: the script reads and writes no game memory and touches no controls. Only where the picture shows the display changes.",
+      "supported_scope": "In widescreen the panel with the spheres and the Ideya and the drill bar go to the left edge of the window, the score to the right edge. The time stays in the middle.",
+      "limitations": [
+        "Requires segarecomp v0.14.0 or later, and the hardware renderer.",
+        "Applies only to the one disc this entry lists, by the digest of its data track; any other release is refused.",
+        "Every dream and every boss was started directly and looked at in 21:9 on Windows with an AMD card, and the first dream in 16:9. The two-player mode, macOS and Linux were not tested.",
+        "The package is a script that the user confirms before it is installed. It gets no file, network or process functions, but that is not a security boundary."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.14.0"
+    }
+  ]
+}

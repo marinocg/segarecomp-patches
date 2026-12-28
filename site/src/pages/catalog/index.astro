@@ -70,7 +70,7 @@ const games = [...new Set(entries.map((e) => `${e.platform}|${e.game}`))];
     <details>
       <summary>Superseded packages ({older.length})</summary>
       <ul>
-        {older.map((e) => <li><a href={`${base}/catalog/${e.id}/${e.version}/`}>{e.name} {e.version}</a> (<code>{ref(e)}</code>), superseded by <code>{e.superseded_by}</code>{onlyFormat3(e) && ' (listed only in the format 3 catalog)'}</li>)}
+        {older.map((e) => <li><a href={`${base}/catalog/${e.id}/${e.version}/`}>{e.name} {e.version}</a> (<code>{ref(e)}</code>), superseded by <code>{e.superseded_by}</code>{onlyFormat3(e) && ' (not listed in the format 2 catalog)'}</li>)}
       </ul>
     </details>
   )}

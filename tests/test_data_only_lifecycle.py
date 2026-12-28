@@ -76,7 +76,7 @@ class DataOnlyLifecycle(unittest.TestCase):
     def test_website_lists_it_with_its_page_and_requirement(self):
         if not (shutil.which("npx") and (SITE / "node_modules").is_dir()): self.skipTest("Node and `npm ci` in site/ are needed for the website build")
         out = self.life.repo.tmp / "site"
-        env = dict(os.environ, CATALOG_PATH=str(self.life.document("index.json")), CATALOG3_PATH=str(self.life.document("index-3.json")))
+        env = dict(os.environ, CATALOG_PATH=str(self.life.document("index.json")), CATALOG3_PATH=str(self.life.document("index-3.json")), CATALOG4_PATH=str(self.life.document("index-4.json")))
         r = subprocess.run(["npx", "astro", "build", "--outDir", str(out)], cwd=SITE, env=env, capture_output=True, text=True, timeout=900)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         for check in ("check_site_links.py", "check_site_a11y.py", "check_site_seo.py"):

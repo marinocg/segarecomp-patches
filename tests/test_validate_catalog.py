@@ -155,6 +155,37 @@ class FormatThree(unittest.TestCase):
         self.assertTrue(vc.validate_package(dict(meta, packages=[dict(data, executable_code=True)])))
 
 
+class FormatFour(unittest.TestCase):
+    """catalog/index-4.json alone lists Luau packages and Saturn packages (product ADR 0415): readers of the older formats refuse a whole document that holds one."""
+    def entry(self, **over):
+        e = {k: v for k, v in copy.deepcopy(EXAMPLE_3["packages"][LATE]).items() if k not in ("native_abi", "superseded_by")}
+        e.update(id="synthetic-luau", platform="saturn", source_identity_kind="disc-image-identity", bios_requirement="required", trust="trusted-luau-source", capabilities=["drawing.read"],
+                 package_sha256="a1" * 32, package_identity="a2" * 32, asset={"name": "synthetic-luau.segapatch", "url": e["asset"]["url"].rsplit("/", 1)[0] + "/synthetic-luau.segapatch"})
+        return {**e, **over}
+    def errors(self, fmt=4, **over): return vc.validate_catalog({"catalog_format": fmt, "packages": EXAMPLE_3["packages"] + [self.entry(**over)]})
+
+    def test_a_luau_package_is_listed_only_in_format_4(self):
+        self.assertEqual(self.errors(), []); self.assertEqual(self.errors(native_abi=None), []); self.assertTrue(self.errors(3)); self.assertTrue(self.errors(2))
+    def test_it_says_what_it_is(self):
+        for over, needle in (({"native_abi": 2}, "native_abi"), ({"executable_code": False}, "executable"), ({"capabilities": []}, "fewer than 1"), ({"trust": "from-the-future"}, "not one of"), ({"bps_sha256": "0" * 64}, "unknown field")):
+            self.assertTrue(any(needle in x for x in self.errors(**over)), (over, self.errors(**over)))
+    def test_a_saturn_entry_needs_format_4_whatever_its_trust(self):
+        native = self.entry(trust="trusted-native-source", native_abi=2)
+        self.assertEqual(vc.validate_catalog({"catalog_format": 4, "packages": [native]}), []); self.assertTrue(vc.validate_catalog({"catalog_format": 3, "packages": [native]}))
+    def test_the_older_documents_leave_it_out(self):
+        import build_catalog
+        old = {**copy.deepcopy(EXAMPLE_3["packages"][LATE]), "superseded_by": f"synthetic-luau@{self.entry()['version']}"}
+        self.assertEqual(build_catalog.format_3_view([old, self.entry()]), [{k: v for k, v in old.items() if k != "superseded_by"}])
+        self.assertEqual(build_catalog.format_2_view([self.entry()]), [])
+        doc4 = {"packages": EXAMPLE_3["packages"] + [self.entry()]}
+        self.assertEqual(vc.presentation_errors(EXAMPLE_3, doc4), [])
+        self.assertTrue(vc.presentation_errors({"packages": doc4["packages"]}, doc4), "a Luau entry in index-3.json")
+    def test_a_published_one_never_changes(self):
+        base = {"catalog/index-3.json": {"packages": []}, "catalog/index-4.json": {"packages": [{**self.entry(), "presentation": {"title": "Old"}}]}}
+        self.assertEqual(vc._baseline_errors(base, "catalog/index-4.json", {"packages": [{**self.entry(), "presentation": {"title": "New"}}]}), [])
+        self.assertTrue(vc._baseline_errors(base, "catalog/index-4.json", {"packages": []}))
+
+
 class Immutability(unittest.TestCase):
     def test_additive_supersession_is_allowed(self):
         old = mutated(lambda d: d["packages"][0].pop("superseded_by"))

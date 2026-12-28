@@ -2,7 +2,7 @@
 
 > Starts the game in widescreen. The rings and the lives go to the left edge of the window, the five Flickies to the right edge.
 
-**Status: version 0.1.0, not in the catalog. It needs a segarecomp newer than v0.13.0 and is installed from its file.**
+**Status: version 0.1.0, not released yet. It needs a segarecomp newer than v0.13.0. Once it is in a patches release, the launcher offers it on the game's Mods tab and on the Mods page.**
 
 | | |
 |---|---|
@@ -19,7 +19,7 @@ The ground, scenery and enemies at the sides are drawn by the game itself, throu
 segarecomp mod pack patches/saturn/sonic-3d-blast/widescreen-hud --out sonic3d-wide-hud.segapatch
 ```
 
-Open the game in the launcher, choose the file on its **Mods** tab, and build it.
+To install the file yourself, open the game in the launcher, choose the file on its **Mods** tab, and build it.
 
 ## What it changes
 
