@@ -41,7 +41,8 @@
         "writer_ref": "5403e4e7888f35d9680d75bc3f53cb04a4ddea7b",
         "deterministic": true
       },
-      "minimum_product_version": "0.11.0"
+      "minimum_product_version": "0.11.0",
+      "superseded_by": "comix-zone-widescreen@0.1.1"
     }
   ]
 }

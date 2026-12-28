@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in every stage of both routes**, the title's water across the whole view, the status bar at the two ends of the view, stone walls where the game has only one screen, a pause menu, a stage choice on the title and gamepad rumble. One native provider and 38 typed 16-bit edits; with the default options no guest memory is written.
 
-**Status: version 0.1.0, internal (see `publication.json`): not in a release yet.**
+**Status: version 0.1.0, published in patches release v0.9.0; it needs segarecomp v0.14.0 or later.**
 
 | | |
 |---|---|

@@ -58,7 +58,8 @@
       "bps": {
         "path": "source/sonic3k-native-widescreen.bps",
         "sha256": "0a6067e3824b1870f184c9559fa26258fa3c502036584da30e9bfc8724e00640"
-      }
+      },
+      "superseded_by": "sonic3k-native-widescreen-abi2@0.3.0"
     }
   ]
 }

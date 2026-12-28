@@ -1,5 +1,7 @@
 # Castle of Illusion: object activation with deferral for 32:9 (GAMEPLAY-CHANGING)
 
+> **Replaced** by [`castle-of-illusion-widescreen`](../widescreen/README.md) in patches release v0.9.0, which goes up to 21:9. For a 32:9 screen this package remains the only one. It stays published and unchanged.
+
 An opt-in variant, separate from the presentation-only package [`castle-of-illusion`](../widescreen-practice/README.md), which stays available as the **unmodified-gameplay** alternative (its effective image is the original image) and is never modified by this one. It shares that package's provider byte for byte and, with the 16:9 and 21:9 variants, ONE generated guest routine (`scripts/gen_castle_retry.py`); the aspects differ only in the section lookaheads (right 0x2c0 / left 0x180 here). It **changes which layout objects exist and when**: explicitly gameplay-changing. The original object pools, initialization routines and game logic are used as they are; no pool is enlarged, no object is evicted or suppressed.
 
 ## The activation policy (final)

@@ -210,6 +210,60 @@
       "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
     },
     {
+      "path": "patches/genesis/castle-of-illusion/widescreen/mod.toml",
+      "sha256": "a0b28acc70652eb18bb7284526d73b181f194a9aae2a8f8633e9189a7e971cf9",
+      "size": 6718,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/castle-of-illusion/widescreen/edits/activation.edits",
+      "sha256": "2a36956539a187e76d71a9dabaa00a924c19e9631617dbe9cf84e9485efcc91a",
+      "size": 519,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/castle-of-illusion/widescreen/src/provider.c",
+      "sha256": "62406401c017e0611a30c45026b708d357337595f1e6d22f75781d24b8d1b21d",
+      "size": 65644,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/castle-of-illusion/widescreen/src/retry.asm",
+      "sha256": "b1152ec30cf0d9218a206356def16ca5501b8d62c29e10a50dba4dcc6bd72ac1",
+      "size": 10324,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/castlevania-bloodlines/widescreen/mod.toml",
+      "sha256": "a1bc9031186fc65883140216e44766419b0a9bb4218100409b7464d2e41d16c4",
+      "size": 2938,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/castlevania-bloodlines/widescreen/src/provider.c",
+      "sha256": "1512a263baeebc6a99cad2a09c8d37b0e7a1b1e5546bd3fbbbf188fd905edeb1",
+      "size": 57733,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
       "path": "patches/genesis/comix-zone/scheduler-compat/mod.toml",
       "sha256": "07e672fc952a3a8056e9546b3651ed9bba04a11acbf87608fec8fbdae1d03d1b",
       "size": 1085,
@@ -237,6 +291,42 @@
       "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
     },
     {
+      "path": "patches/genesis/comix-zone/widescreen/mod.toml",
+      "sha256": "3848bc7072e110d5e29e863848e002829a588bebdff6fc3fe67f4f379fdf2d32",
+      "size": 5468,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/comix-zone/widescreen/edits/comix-zone.edits",
+      "sha256": "bab93ef0d43fbc6b0ea114144869dcb531133c3afa007fd97e9887a22fe074e7",
+      "size": 2849,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/comix-zone/widescreen/src/page.asm",
+      "sha256": "d79a69346b2f9e25728a90a33c9e1c0901e0465abe0e6d41bd712bf575b25a34",
+      "size": 17536,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/comix-zone/widescreen/src/provider.c",
+      "sha256": "7eb072b1a5e4d423e5813a12764b6a233875a81955d254e9e25274252702b0d4",
+      "size": 41280,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
       "path": "patches/genesis/dynamite-headdy/widescreen/mod.toml",
       "sha256": "26137e6a77cde5b287add472e68e68d56cdc5c51f4bd3df35dde78b7b4737822",
       "size": 3675,
@@ -253,6 +343,429 @@
       "class": "native-provider-source",
       "decision": "published",
       "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/earthworm-jim-2/widescreen/mod.toml",
+      "sha256": "58105d21c9f63e7af8b73806bb010eb13d8010947b074c41984cef45e884e247",
+      "size": 4345,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/earthworm-jim-2/widescreen/edits/earthworm-jim-2.edits",
+      "sha256": "fac51a6b75bc6d0f3a3df0995364f7445fe10263c8af43e6ba6bb7752e7482e0",
+      "size": 2355,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/earthworm-jim-2/widescreen/src/provider.c",
+      "sha256": "e0158f84c113f1cf28c289dce92dfecfaaca02381ace23843197126c8779d7ab",
+      "size": 47177,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/earthworm-jim-2/widescreen/src/streaming.asm",
+      "sha256": "22f753d3d069320ddf13a37f07cce02a2f5b2dc2cd5e4b4f329489626306b9d8",
+      "size": 2877,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/ecco-the-dolphin/widescreen/mod.toml",
+      "sha256": "c0605f968f36b314bbd9adda56622a8f48243cd52c6078e6dba90fa2e228a78b",
+      "size": 2750,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/ecco-the-dolphin/widescreen/edits/widescreen.edits",
+      "sha256": "135016955cad7b3be320f9881d4285f3d979decbf1452f522c2364a42d879121",
+      "size": 3289,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/ecco-the-dolphin/widescreen/src/kit.h",
+      "sha256": "35f6e5c712382578983c9e424a761d10298ad142225ebee5396ad293a695865c",
+      "size": 35601,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/ecco-the-dolphin/widescreen/src/provider.c",
+      "sha256": "6d6161d5f70e1fade1cfd1064db3ff92883e97cffe1afbb19c88a59cd0b06c4b",
+      "size": 13160,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/ecco-the-dolphin/widescreen/src/widescreen.asm",
+      "sha256": "bff8f48d676a891ad999f10fe628dbcb79fdb69a78e49b6a3787e9b3df02d886",
+      "size": 3744,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/ecco-the-tides-of-time/widescreen/mod.toml",
+      "sha256": "4f4c5e4215b1ef47e4cb5f31ae5a9a8e69e15b0fbfa9b9e4d68b5b2f67df3081",
+      "size": 5449,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/ecco-the-tides-of-time/widescreen/edits/widescreen.edits",
+      "sha256": "67415a268c7848a8667bad26facbebddd8eabfa510745009a1aaa28453306d61",
+      "size": 10989,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/ecco-the-tides-of-time/widescreen/src/kit.h",
+      "sha256": "35f6e5c712382578983c9e424a761d10298ad142225ebee5396ad293a695865c",
+      "size": 35601,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/ecco-the-tides-of-time/widescreen/src/provider.c",
+      "sha256": "b7ed5f98a6a02202366f07fc8d79935357e11bdbc4eca5c65a7fbf0021717e29",
+      "size": 22813,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/ecco-the-tides-of-time/widescreen/src/widescreen.asm",
+      "sha256": "4c6a4700383c4ac2440acb96adba56bf5195dc89b5f1a27f5194308a87f55d1b",
+      "size": 4679,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/golden-axe/widescreen/mod.toml",
+      "sha256": "baf0401295937b9deea56139ea6a0d504a2c05131ee9a18264a948a163c21566",
+      "size": 3416,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/golden-axe/widescreen/edits/scenery.edits",
+      "sha256": "7ee77c76b59a63e1e758db03c8acf95edb3e8746cdcaacdcf5900fb608d42bfa",
+      "size": 850,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/golden-axe/widescreen/src/provider.c",
+      "sha256": "c644a7d72b552843f20e272e5307c031d5ccffca094c98b456cc0f5783f02636",
+      "size": 65134,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/golden-axe-2/widescreen/mod.toml",
+      "sha256": "af8e72da4ea77d59cfdafc6d4e70daf24d04f2e0d16fe657f07309739e02a11e",
+      "size": 3450,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/golden-axe-2/widescreen/edits/scenery.edits",
+      "sha256": "2cffa2e71fe53f94509886fdd6421f95fc54ce6dfee8eab2dd444c56e56e3dba",
+      "size": 1931,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/golden-axe-2/widescreen/src/provider.c",
+      "sha256": "8e2957836e52bf6842a004c008e98d76b013951c9be087fe43af7e2577ca1267",
+      "size": 62929,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/golden-axe-3/widescreen/mod.toml",
+      "sha256": "197a22f028e6fb1ce365de3c23dc5499e74859e690ce4246209336b0dcbb918e",
+      "size": 3849,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/golden-axe-3/widescreen/edits/scenery.edits",
+      "sha256": "ae60524e09a92ffe29d4af21338a9719b2ba2dacb948ee4a0b0ddd6f126d34e1",
+      "size": 2296,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/golden-axe-3/widescreen/src/provider.c",
+      "sha256": "86b870160df6eceecd3ffce03a78230ff6c353280b0b7f0a2eef10eb31262ec5",
+      "size": 62767,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/gunstar-heroes/widescreen/mod.toml",
+      "sha256": "9332f44406f7ef921f673e4b0361301b68e64f7f9af48eb45a6d5f958c211313",
+      "size": 3998,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/gunstar-heroes/widescreen/edits/widescreen.edits",
+      "sha256": "015e862018128e744cd1acbf82e72df2c58f86b4171cbef013568f6d148f7f09",
+      "size": 490,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/gunstar-heroes/widescreen/src/kit.h",
+      "sha256": "35f6e5c712382578983c9e424a761d10298ad142225ebee5396ad293a695865c",
+      "size": 35601,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/gunstar-heroes/widescreen/src/provider.c",
+      "sha256": "602a12777c23d420d7aa0853d2c929bab4def2b23b668527e323a0977aba4ac8",
+      "size": 20566,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/gunstar-heroes/widescreen/src/raster.asm",
+      "sha256": "159502806049733fe7bf745e943e7354b93812fd194d64a146e6964acf01d49d",
+      "size": 1229,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/kid-chameleon/widescreen/mod.toml",
+      "sha256": "6c96999e314b10b75f0dcfa9e9399a123057f2fc3a3862c2977639ae46b6b163",
+      "size": 3624,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/kid-chameleon/widescreen/edits/widescreen.edits",
+      "sha256": "05ac62f67d21d503448cf5599ffeb32483b076ac5b5bb747cc9c66c284a66014",
+      "size": 2281,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/kid-chameleon/widescreen/src/kit.h",
+      "sha256": "35f6e5c712382578983c9e424a761d10298ad142225ebee5396ad293a695865c",
+      "size": 35601,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/kid-chameleon/widescreen/src/provider.c",
+      "sha256": "885f5043ce7ddcc5ba41efb2ff612f65595cd57a79aa0b6b1bd51e21529c009f",
+      "size": 18641,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/kid-chameleon/widescreen/src/streaming.asm",
+      "sha256": "95259f802ffc1a6b3f21421bd96fb977a489ea1c19ab7dba728dceeadb4f997b",
+      "size": 5143,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/mega-man-the-wily-wars/widescreen/mod.toml",
+      "sha256": "c2dd4ec6359b03933395aab45183462ce7c755e991c0ca3351be181302cbee36",
+      "size": 5243,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/mega-man-the-wily-wars/widescreen/edits/the-wily-wars.edits",
+      "sha256": "81a3756ff82bbdd26e788ff0ab693ddef50a8c7833a381853da069604c30a5a6",
+      "size": 2263,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/mega-man-the-wily-wars/widescreen/src/provider.c",
+      "sha256": "a8082bae62b327eeeb4bd982b787c8968f09100b2db3ff9c0fd47f593ba894b2",
+      "size": 47043,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/mega-man-the-wily-wars/widescreen/src/world.asm",
+      "sha256": "915ad65d435c0fd7885c6cfc49c9e425498ab24764b9ddc8369ea40497f09454",
+      "size": 9613,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/ristar/widescreen/mod.toml",
+      "sha256": "2968eb423d556a937c496e7507cbed0697cb6d0cdac26dc074d7d2941fb2c9dc",
+      "size": 3235,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/ristar/widescreen/edits/widescreen.edits",
+      "sha256": "b46622db29a3bc76ef721859aa71e9c72d264e31dbba392fd83c56c180931e6e",
+      "size": 1605,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/ristar/widescreen/src/kit.h",
+      "sha256": "35f6e5c712382578983c9e424a761d10298ad142225ebee5396ad293a695865c",
+      "size": 35601,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/ristar/widescreen/src/provider.c",
+      "sha256": "01340d0271d677b18549451a26525f4bf46494018bb04438da9ea6be77b90355",
+      "size": 17692,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/ristar/widescreen/src/ranges.asm",
+      "sha256": "082da614551e97dd6952f27c597a25ae529c102a68c00440f593c244b643c0b3",
+      "size": 4070,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/rocket-knight-adventures/widescreen/mod.toml",
+      "sha256": "0095f66f3da7794b853a9f5c894deaa7ff2b4dd769a58b6cea014b1b467dd803",
+      "size": 4298,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/rocket-knight-adventures/widescreen/edits/widescreen.edits",
+      "sha256": "0f0859ea6297c19aeaa8b5b0d84d870986ad250c5a2c2290a846e12e90c684c9",
+      "size": 1277,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/rocket-knight-adventures/widescreen/src/kit.h",
+      "sha256": "35f6e5c712382578983c9e424a761d10298ad142225ebee5396ad293a695865c",
+      "size": 35601,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/rocket-knight-adventures/widescreen/src/provider.c",
+      "sha256": "54c0c1095c8955f43d2cb5fc938cf2301b605c95ec70f4aa45b973d0aae5ae7a",
+      "size": 22140,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/rocket-knight-adventures/widescreen/src/ram_code.asm",
+      "sha256": "01b9c109a462d8732fb62c816db1709d7f2756a940c470ddb87a03779467a677",
+      "size": 2822,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
     },
     {
       "path": "patches/genesis/shinobi-iii/enhanced/mod.toml",
@@ -298,6 +811,42 @@
       "class": "package-manifest",
       "decision": "published",
       "rationale": "The exact manifest shipped inside the package: identifiers, digests and declared presentation defaults; no image content."
+    },
+    {
+      "path": "patches/genesis/sonic-1/native-widescreen-abi2/mod.toml",
+      "sha256": "5da5d42acbea5862064dd0bee9ea382f3e357f768cdf77310047fdb56fd27633",
+      "size": 3809,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/sonic-1/native-widescreen-abi2/bps/game.bps",
+      "sha256": "d621b3f75fb7fdb5341243d142135162896428c35aba7514d125e2b3a758bd9d",
+      "size": 73,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/genesis/sonic-1/native-widescreen-abi2/src/deluxe.h",
+      "sha256": "8755cae5fb48be59d389572685211801da0083f150ba565d5200d8572aaa4716",
+      "size": 32984,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sonic-1/native-widescreen-abi2/src/provider.c",
+      "sha256": "b5f3069f9070e08f7e3961f218f1c7712d3f54dfe8d6905326550cae2d556a84",
+      "size": 44823,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
     },
     {
       "path": "patches/genesis/sonic-2/native-widescreen/source/provider.c",
@@ -462,6 +1011,177 @@
       "rationale": "The exact manifest shipped inside the package: identifiers, digests and declared presentation defaults; no image content."
     },
     {
+      "path": "patches/genesis/sonic-3-and-knuckles/native-widescreen-abi2/mod.toml",
+      "sha256": "ac6d6383a6bac9c6db44a10bc12f4f6cbf34beb22bf009eb45f3f58c63a86ac3",
+      "size": 5077,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/sonic-3-and-knuckles/native-widescreen-abi2/bps/game.bps",
+      "sha256": "0a6067e3824b1870f184c9559fa26258fa3c502036584da30e9bfc8724e00640",
+      "size": 172,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/genesis/sonic-3-and-knuckles/native-widescreen-abi2/src/canvas.h",
+      "sha256": "28b89183214a586733010c87bde23cca441fb077ba53e5b1d2cafcb24e26c9f8",
+      "size": 7641,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sonic-3-and-knuckles/native-widescreen-abi2/src/deluxe.h",
+      "sha256": "8755cae5fb48be59d389572685211801da0083f150ba565d5200d8572aaa4716",
+      "size": 32984,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sonic-3-and-knuckles/native-widescreen-abi2/src/provider.c",
+      "sha256": "6f9324681d821a229a255d882c04594337106320719147537a0f1defb27d8396",
+      "size": 42277,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sonic-3d-blast-directors-cut/widescreen/mod.toml",
+      "sha256": "6b55c4d35d4c00e1ffbe9ef0289727f7c31d2c6579618e3887bc637804ed35e2",
+      "size": 5485,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/sonic-3d-blast-directors-cut/widescreen/edits/widescreen.edits",
+      "sha256": "a5bfe3a1ad719bc71eeadf32e268c198b92c475a2f003edec87dc87300d2a9c3",
+      "size": 1659,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/sonic-3d-blast-directors-cut/widescreen/src/kit.h",
+      "sha256": "35f6e5c712382578983c9e424a761d10298ad142225ebee5396ad293a695865c",
+      "size": 35601,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sonic-3d-blast-directors-cut/widescreen/src/mailbox.asm",
+      "sha256": "2fcfe9c318e9d8e7a31a70eb1b9a4ae3d03d287a85eaa6c283a74cf3a2025262",
+      "size": 3595,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sonic-3d-blast-directors-cut/widescreen/src/provider.c",
+      "sha256": "ed51d5c0087be3797c96a85d17f334924520d03cd8e9d4f1770fed3f0ee98488",
+      "size": 30032,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sonic-spinball/widescreen/mod.toml",
+      "sha256": "f25f03ae5942ed5ef018269ab7fbded3e7fa6909ec4676a9b09ef6c030d02cd4",
+      "size": 3407,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/sonic-spinball/widescreen/edits/widescreen.edits",
+      "sha256": "c2dc6c21966f9fc851880a86af5da67eed936d8254bd169460a18f8d204799ad",
+      "size": 2039,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/sonic-spinball/widescreen/src/kit.h",
+      "sha256": "35f6e5c712382578983c9e424a761d10298ad142225ebee5396ad293a695865c",
+      "size": 35601,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sonic-spinball/widescreen/src/provider.c",
+      "sha256": "568df2ef31ef40ab59ba60bb3622ff2389e390d257d6ebf78f97f7a4c787548d",
+      "size": 11527,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sonic-spinball/widescreen/src/streaming.asm",
+      "sha256": "80cd49b237f7961d34b6c694eaa5339bdf70690ed294c1eac10abd032a7ad2fd",
+      "size": 4726,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sparkster/widescreen/mod.toml",
+      "sha256": "e89fa233691ee5b6442450ce38f9f6ca5497abaaa65c25e25eba01101d7e9a7d",
+      "size": 3285,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/sparkster/widescreen/edits/widescreen.edits",
+      "sha256": "82fe22138cda6d31e919dd01a3aced1a98ef40c96dee376401eb7719b152ba5d",
+      "size": 1626,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/sparkster/widescreen/src/kit.h",
+      "sha256": "35f6e5c712382578983c9e424a761d10298ad142225ebee5396ad293a695865c",
+      "size": 35601,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/sparkster/widescreen/src/provider.c",
+      "sha256": "e8bf377446b8c3596188729872fdf643c6f7b20a62345820564f531c9d6af54a",
+      "size": 18794,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
       "path": "patches/genesis/streets-of-rage/widescreen/mod.toml",
       "sha256": "d567fc56dff305d747dc5c6a2580d8dc56b761d7f606156dccf61b686081ccde",
       "size": 3733,
@@ -489,6 +1209,33 @@
       "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
     },
     {
+      "path": "patches/genesis/streets-of-rage-2/native-widescreen/mod.toml",
+      "sha256": "b25b6111c7be2732f44ebfc5dc27f567c5345d1407779fe2240df47e45d00a80",
+      "size": 4196,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/streets-of-rage-2/native-widescreen/edits/sprites.edits",
+      "sha256": "d8add15aec06777e7fc5d3d5d32dfa54c9ac90df51e0d7136c037acd8984100d",
+      "size": 770,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/streets-of-rage-2/native-widescreen/src/provider.c",
+      "sha256": "de7bc809358e8065dc409e1a11358151fd5e41947b5d3fe2a45325b45e44bb8b",
+      "size": 53676,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
       "path": "patches/genesis/streets-of-rage-2/widescreen/source/sor2-widescreen.bps",
       "sha256": "79786e7c19d938e87b7378d349261f8976e10937b56f1fc2859a9fb67dcc95ca",
       "size": 50,
@@ -505,6 +1252,33 @@
       "class": "package-manifest",
       "decision": "published",
       "rationale": "The exact manifest shipped inside the package: identifiers, digests and declared presentation defaults; no image content."
+    },
+    {
+      "path": "patches/genesis/streets-of-rage-3/widescreen/mod.toml",
+      "sha256": "3012e2e9c4e401a3b0ad0d3c8ab4d0baa4ce981dadbc97504b398d3c5ff0c956",
+      "size": 3604,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/streets-of-rage-3/widescreen/edits/sprites.edits",
+      "sha256": "489813880f9140f75be756827647acf740cf12d5c692783241093f470f87acc5",
+      "size": 692,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/streets-of-rage-3/widescreen/src/provider.c",
+      "sha256": "8be3570e7d35943db92b64596bc366a20cb1dba8fd2eb9974b1d6799727d7381",
+      "size": 59090,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
     },
     {
       "path": "patches/genesis/synthetic-fixture/gameplay-example/mod.toml",
@@ -732,6 +1506,141 @@
       "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
     },
     {
+      "path": "patches/genesis/thunder-force-ii/widescreen/mod.toml",
+      "sha256": "846163c4736f29eb3f7f3e52b6eea30777a57a528cbd145c42551621b598db5c",
+      "size": 6069,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/thunder-force-ii/widescreen/edits/widescreen.edits",
+      "sha256": "28ec226570be13ad513bc9006e6d29e2ceb24e1f360e2adf867fe7db37f2df2b",
+      "size": 3607,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/thunder-force-ii/widescreen/src/kit.h",
+      "sha256": "35f6e5c712382578983c9e424a761d10298ad142225ebee5396ad293a695865c",
+      "size": 35601,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/thunder-force-ii/widescreen/src/provider.c",
+      "sha256": "aebe6d6884a2df373954ff0b67d0ace53f46a4c0f2d3c8bb4037cc42964d7edd",
+      "size": 10946,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/thunder-force-ii/widescreen/src/stage.asm",
+      "sha256": "c4cea987fa51f595b9905596b67ca7c34d0fbded53dc2a0b0e96d9ef8eb055a7",
+      "size": 8802,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/thunder-force-iii/widescreen/mod.toml",
+      "sha256": "0b625538bba13d0d85dbeb62236b986f7fcd7b6fd2108b60265e302f8a12d23b",
+      "size": 4252,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/thunder-force-iii/widescreen/edits/widescreen.edits",
+      "sha256": "856af94c751e86951afe50fdf8364589a66b7e610d2a57a9a673ed6e011876ba",
+      "size": 3345,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/thunder-force-iii/widescreen/src/kit.h",
+      "sha256": "35f6e5c712382578983c9e424a761d10298ad142225ebee5396ad293a695865c",
+      "size": 35601,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/thunder-force-iii/widescreen/src/provider.c",
+      "sha256": "1069e291e19fe6c87e757d1ead93908ca5515c63e8a1f8f35062671346c72914",
+      "size": 15637,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/thunder-force-iii/widescreen/src/stage.asm",
+      "sha256": "96010ca0d405e0b35acbb87b6a9e1b2e31bdd05466fae944c4fd50a2a2752fac",
+      "size": 8598,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/toy-story/widescreen/mod.toml",
+      "sha256": "d327f033a66e9291f6099e13312df9bb5d78e5cda117f6aeb774a6dd42addf03",
+      "size": 5057,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/genesis/toy-story/widescreen/edits/widescreen.edits",
+      "sha256": "24a67054e7e83c3b6aaa3abfc0f2ad133bd1bbad598f2f157c39cd43e43f045d",
+      "size": 1681,
+      "longest_byte_literal_run": 0,
+      "class": "rom-edit-set",
+      "decision": "published",
+      "rationale": "A typed edit set (offsets and a few asserted values) applied by the product tool to an image the user owns; it carries no image content."
+    },
+    {
+      "path": "patches/genesis/toy-story/widescreen/src/kit.h",
+      "sha256": "35f6e5c712382578983c9e424a761d10298ad142225ebee5396ad293a695865c",
+      "size": 35601,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/toy-story/widescreen/src/provider.c",
+      "sha256": "a09086fae0f04cbca89a8f3591ecfb75c724b9c7b4aa50d84e43143148fded21",
+      "size": 32275,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/genesis/toy-story/widescreen/src/widescreen.asm",
+      "sha256": "3eb44257c54da38d7866f6d3190152419959abb330c13535452df6b8a8db9c4b",
+      "size": 8304,
+      "longest_byte_literal_run": 0,
+      "class": "guest-asm-source",
+      "decision": "published",
+      "rationale": "Original assembly text assembled by the product tool; it contains no embedded image, table dump or asset data."
+    },
+    {
       "path": "patches/master-system/synthetic-fixture/gameplay-example/mod.toml",
       "sha256": "a6ccc064cdc33538f646d9ed2575273a27f34b168555f49c5d9e83beb0b7665b",
       "size": 1135,
@@ -744,6 +1653,915 @@
       "path": "patches/master-system/synthetic-fixture/gameplay-example/src/main.c",
       "sha256": "31e45b87b4eb62d92901280fa866b2158f77b1b5ac07f1fe6a256b0b2be6c56c",
       "size": 4951,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/mod.toml",
+      "sha256": "7162f92336bd45ab958c0a0a5981eb8064a587da65cba8c6e9f09a4401d20a10",
+      "size": 8413,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/artwork/provenance.json",
+      "sha256": "5cdcb7342ef3bdfc1a8d7d453c0219da6f5e0c17825b8f59062768095a21cebc",
+      "size": 1388,
+      "longest_byte_literal_run": 0,
+      "class": "artwork-source",
+      "decision": "published",
+      "rationale": "Retained source artwork (authored, AI-generated or adapted for this patch) or its provenance record; not packaged; documented in artwork/provenance.json, which does not by itself establish permission."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-1.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-11.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-12.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-2.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-2b.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-2c.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-3.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-4.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-5.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-6.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-7.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-8.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-9.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-9p.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-cn.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-en.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-in.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/disc/codea-sn.bps",
+      "sha256": "cbf240d490473127667330119bac18b4b80ee7f2afef799898edf24445213be2",
+      "size": 39,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/src/art.c",
+      "sha256": "d25cafdc7191f590d5cb14b3a595eb5ec216fbebcd5d60ab70a662a2c83148ab",
+      "size": 184941,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Side art made for this package, as C data: eight 64 x 224 panels of 4-bit pixels and their palettes, new pixels with AI-generated textures; documented in artwork/provenance.json, which does not by itself establish permission. No original game image."
+    },
+    {
+      "path": "patches/sega-cd/earthworm-jim-se/widescreen/src/provider.c",
+      "sha256": "a0383a37c4a5fc66d071afc67d5d15264e7cc9a16083e640435a8e65bb62d6b1",
+      "size": 48218,
+      "longest_byte_literal_run": 0,
+      "class": "native-provider-source",
+      "decision": "published",
+      "rationale": "Original provider code written for the public SDK ABI (C11 text); it contains no embedded image, table dump or asset data."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/mod.toml",
+      "sha256": "62369a7b1797dfa4e0ce2b43d232c05a8eaa6032fcf0d62c96bca7aced4f73b6",
+      "size": 23487,
+      "longest_byte_literal_run": 0,
+      "class": "mod-manifest-source",
+      "decision": "published",
+      "rationale": "The schema 3 project manifest: identifiers, capabilities, declared memory ranges and image digests; no image content."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/micmain-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/micmain-2.bps",
+      "sha256": "3d949f09b55dd29ebb5472baf123af90effc8e52030c9025ba86e00e796010fe",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain1-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain1-2.bps",
+      "sha256": "67bd2e3f26c45900513d3d7807e0dac31365061db00ff8d9fbea362f785e956d",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain1-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain10-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain10-2.bps",
+      "sha256": "67bd2e3f26c45900513d3d7807e0dac31365061db00ff8d9fbea362f785e956d",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain10-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain11-1.bps",
+      "sha256": "978af1943cad9e047e1c2d094f08cf1c0ea79c897e363044f4f226444e4234cb",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain11-2.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain12-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain12-2.bps",
+      "sha256": "8e69dfe3475de560431535bdcc1c8a1991ad6be810294dc482c5b9cd13e052d6",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain12-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain13-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain13-2.bps",
+      "sha256": "0ae69bab498f3c787d6e463e432d5af12ec30eec2fca0b755b0a2a45fda25d31",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain13-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain14-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain14-2.bps",
+      "sha256": "0ae69bab498f3c787d6e463e432d5af12ec30eec2fca0b755b0a2a45fda25d31",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain14-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain15-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain15-2.bps",
+      "sha256": "af63e9d8e4f391432c1cfcab4bbd70c60ac6926d94ac2ad28643569a73a9a8b9",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain15-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain16-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain16-2.bps",
+      "sha256": "fe6d8febfdf838cee398328405568c03723238ca47a9d7912047607b2a84ed5d",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain16-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain17-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain17-2.bps",
+      "sha256": "0f6520721c4fdedbf71f422d00baad7e72bfb2704e34dfa74ce0986d12c41e35",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain17-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain18-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain18-2.bps",
+      "sha256": "0f6520721c4fdedbf71f422d00baad7e72bfb2704e34dfa74ce0986d12c41e35",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain18-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain19-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain19-2.bps",
+      "sha256": "8ac501a7258559e10890e31d3cef9ab0069f67fdb34906095bd755826182758f",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain19-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain2-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain2-2.bps",
+      "sha256": "5157fa7cef30a60e62bbee877f9848f621e7fa9e04dc533eb44f677dfaa06ccd",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain2-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain20-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain20-2.bps",
+      "sha256": "d436f05b61cf279b415f15176ff19024d2da3ee986225f7699f7a7007aebbf30",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain20-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain21-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain21-2.bps",
+      "sha256": "043f0c4a5762ce029182b891b9d7e144c50e80959d674b98227990e8af1b998d",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain21-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain22-1.bps",
+      "sha256": "1fcd7977f1f526c76efd22f083e2d40052807dd5c3a3e5b68497e4d80011b50c",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain22-2.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain23-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain23-2.bps",
+      "sha256": "d436f05b61cf279b415f15176ff19024d2da3ee986225f7699f7a7007aebbf30",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain23-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain24-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain24-2.bps",
+      "sha256": "0d82ab62b9e4e1881754cf5475e3c02950572b7fe7977eb267c28cc444ed7f7c",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain24-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain25-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain25-2.bps",
+      "sha256": "fe6d8febfdf838cee398328405568c03723238ca47a9d7912047607b2a84ed5d",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain25-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain26-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain26-2.bps",
+      "sha256": "150bf1e4f7453d54e321c8a8deb2c7922a635aaf5f057d89f4ff21a0c9449830",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain26-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain3-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain3-2.bps",
+      "sha256": "8e69dfe3475de560431535bdcc1c8a1991ad6be810294dc482c5b9cd13e052d6",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain3-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain4-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain4-2.bps",
+      "sha256": "0f6520721c4fdedbf71f422d00baad7e72bfb2704e34dfa74ce0986d12c41e35",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain4-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain5-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain5-2.bps",
+      "sha256": "0f6520721c4fdedbf71f422d00baad7e72bfb2704e34dfa74ce0986d12c41e35",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain5-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain6-1.bps",
+      "sha256": "1fcd7977f1f526c76efd22f083e2d40052807dd5c3a3e5b68497e4d80011b50c",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain6-2.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain7-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain7-2.bps",
+      "sha256": "0f6520721c4fdedbf71f422d00baad7e72bfb2704e34dfa74ce0986d12c41e35",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain7-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain8-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain8-2.bps",
+      "sha256": "0d82ab62b9e4e1881754cf5475e3c02950572b7fe7977eb267c28cc444ed7f7c",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain8-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain9-1.bps",
+      "sha256": "751eaeb93a8dd5d20f5bca87165f8b25c36690b694eb10815ea624da9189f785",
+      "size": 22,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain9-2.bps",
+      "sha256": "0ae69bab498f3c787d6e463e432d5af12ec30eec2fca0b755b0a2a45fda25d31",
+      "size": 79,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/disc/mmain9-3.bps",
+      "sha256": "470807eccf3a8c8de385eb7c11ad73ab413590ce52df156635d4fd94aca2842b",
+      "size": 38,
+      "longest_byte_literal_run": 0,
+      "class": "bps-delta",
+      "decision": "published",
+      "rationale": "BPS delta of at most 4 KiB: opcodes and a few literal bytes, no copy of the original image; useless without the exact source image."
+    },
+    {
+      "path": "patches/sega-cd/mickey-mania/widescreen/src/provider.c",
+      "sha256": "caab70730afa39100fa14c7a9681f8ad358026c2c9858b50e6dd3d74da69a03b",
+      "size": 11683,
       "longest_byte_literal_run": 0,
       "class": "native-provider-source",
       "decision": "published",

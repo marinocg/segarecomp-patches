@@ -1,0 +1,54 @@
+{
+  "package_format": 1,
+  "platform": "sega-cd",
+  "source_identity_kind": "disc-image-identity",
+  "bios_requirement": "required",
+  "game": "Mickey Mania",
+  "packages": [
+    {
+      "id": "mickey-mania-widescreen",
+      "version": "0.1.0",
+      "name": "Mickey Mania Widescreen (USA, experimental)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.sub_ram",
+        "frame.vdp",
+        "overlay.rgba",
+        "scenery.words"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "48f71508912f3b1b6de7ad6fcf8648a6385e96f5215cfd883ef3d29edd4d3cf6",
+      "package_size": 54412,
+      "package_identity": "722594ad88dfb199cb70703b0985ea432a2ccbc0a7655581cffbec64e26b95c0",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "f641e9a40fd7fb75265e1627849d66ad50ef49be51261fcfc343b8e27df1057b"
+        }
+      ],
+      "license": "MPL-2.0",
+      "author": "segarecomp SEG-175",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged: the package writes no game memory. The game's own screen tests reach further, so actors are drawn beside the original picture.",
+      "supported_scope": "Experimental widescreen at 16:9 in the levels, drawn from the game's own level data, with actors beside the picture and the two counters at the ends of the view.",
+      "limitations": [
+        "Requires segarecomp v0.14.0 or later.",
+        "Applies only to the one disc this entry lists; any other release is refused by its identity.",
+        "Section 21 stops the program, with or without this package.",
+        "Sections 6, 11, 13 and 22 stay at 4:3; sections 5, 8 and 23 are wide only part of the time. Title, menus and cut scenes are not widened.",
+        "Each of the 26 sections was started directly and played by a fixed input pattern with the built-in firmware, not to its end. With the actor patches only the start of the first section was looked at.",
+        "The game still decides when an object exists, and not every sprite routine was widened: some things can stop at the original edges.",
+        "No pause menu, level choice or rumble.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.14.0"
+    }
+  ]
+}

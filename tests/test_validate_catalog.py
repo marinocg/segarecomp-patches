@@ -103,10 +103,15 @@ class FormatThree(unittest.TestCase):
     def test_published_document_validates(self): self.assertEqual(vc.validate_catalog(REAL_3), [])
     def test_published_documents_agree(self): self.assertEqual(vc.cross_format_errors(REAL, REAL_3), [])
     def test_today_index_3_is_index_plus_the_format_3_only_entries(self):
-        # Since patches v0.7.0 some published entries need format 3 (data-only or minimum_product_version): index-3.json lists every index.json entry unchanged and in order, plus exactly those.
-        self.assertEqual([p for p in REAL_3["packages"] if p in REAL["packages"]], REAL["packages"], "every format-2 entry is in index-3.json, unchanged and in the same order")
-        only_3 = sorted(f"{p['id']}@{p['version']}" for p in REAL_3["packages"] if p not in REAL["packages"])
-        self.assertEqual(only_3, ["aladdin-widescreen@0.1.0", "comix-zone-scheduler-compat@0.1.0", "dynamite-headdy-widescreen@0.1.0", "lion-king-widescreen@0.1.0", "sonic-cd-widescreen-gameplay@0.1.0", "streets-of-rage-widescreen@0.1.0"], "the format-3-only entries are exactly the published ones that need format 3")
+        # Since patches v0.7.0 some published entries need format 3 (data-only or minimum_product_version): index-3.json lists every index.json entry in order, plus exactly those.
+        # Since v0.9.0 a shared entry may differ in superseded_by alone: index.json never names a successor that only format 3 can list.
+        ids = {(p["id"], p["version"]) for p in REAL["packages"]}; bare = lambda p: {k: v for k, v in p.items() if k != "superseded_by"}
+        shared = [p for p in REAL_3["packages"] if (p["id"], p["version"]) in ids]
+        self.assertEqual([bare(p) for p in shared], [bare(p) for p in REAL["packages"]], "every format-2 entry is in index-3.json, unchanged and in the same order")
+        only_3 = sorted(f"{p['id']}@{p['version']}" for p in REAL_3["packages"] if (p["id"], p["version"]) not in ids)
+        for new, old in zip(shared, REAL["packages"]):
+            if new != old: self.assertNotIn("superseded_by", old); self.assertIn(new["superseded_by"], only_3)
+        self.assertEqual(only_3, ["aladdin-widescreen@0.1.0", "beyond-oasis-enhanced@0.2.0", "castle-of-illusion-widescreen@0.1.0", "castlevania-bloodlines-widescreen@0.1.0", "comix-zone-scheduler-compat@0.1.0", "comix-zone-widescreen@0.1.1", "dynamite-headdy-widescreen@0.1.0", "earthworm-jim-2-widescreen@0.1.0", "earthworm-jim-se-widescreen@0.1.0", "ecco-the-dolphin-widescreen@0.1.0", "ecco-the-tides-of-time-widescreen@0.1.0", "golden-axe-2-widescreen@0.1.0", "golden-axe-3-widescreen@0.1.0", "golden-axe-widescreen@0.1.0", "gunstar-heroes-widescreen@0.1.0", "kid-chameleon-widescreen@0.1.0", "lion-king-widescreen@0.1.0", "mega-man-the-wily-wars-widescreen@0.1.1", "mickey-mania-widescreen@0.1.0", "ristar-widescreen@0.1.0", "rocket-knight-adventures-widescreen@0.1.0", "sonic-3d-blast-directors-cut-widescreen@0.1.0", "sonic-cd-widescreen-gameplay@0.1.0", "sonic-cd-widescreen-gameplay@0.1.1", "sonic-spinball-widescreen@0.1.0", "sonic1-native-widescreen-abi2@0.3.0", "sonic2-native-widescreen-abi2-rev00@0.2.0", "sonic2-native-widescreen-abi2-rev01@0.2.0", "sonic3k-native-widescreen-abi2@0.3.0", "sparkster-widescreen@0.1.0", "streets-of-rage-2-native-widescreen@0.2.0", "streets-of-rage-3-widescreen@0.1.0", "streets-of-rage-widescreen@0.1.0", "streets-of-rage-widescreen@0.2.0", "thunder-force-ii-widescreen@0.1.0", "thunder-force-iii-widescreen@0.1.0", "toy-story-widescreen@0.1.0"], "the format-3-only entries are exactly the published ones that need format 3")
 
     def test_valid_minimums(self):
         for v in ("0.0.0", "0.11.0", "1.2.3", "999999999.999999999.999999999"):

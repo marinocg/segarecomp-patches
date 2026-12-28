@@ -95,10 +95,12 @@ try {
   // The file carries no `abi_status` (the launcher refuses unknown fields); the site's reader derives it, so the live view goes through the reader.
   const liveText = readFileSync(path.resolve(site, '../catalog/index.json'), 'utf8');
   const live2 = JSON.parse(liveText);
-  // The live format 3 document: valid, and every live format 2 entry appears in it unchanged (docs/catalog-format.md).
+  // The live format 3 document: valid, and every live format 2 entry appears in it unchanged (docs/catalog-format.md). The one difference allowed is a
+  // `superseded_by` that index.json leaves out because it names an entry only format 3 can list.
   const live3Path = path.resolve(site, '../catalog/index-3.json'), live3 = JSON.parse(readFileSync(live3Path, 'utf8'));
   check(parseCatalog(readFileSync(live3Path, 'utf8'), live3Path, 3).length === live3.packages.length, 'the published catalog/index-3.json is a valid format 3 document');
-  const byRef3 = new Map(live3.packages.map((p) => [ref(p), JSON.stringify(p)]));
+  const omitted3 = new Set(live3.packages.filter(onlyFormat3).map(ref));
+  const byRef3 = new Map(live3.packages.map((p) => { const { superseded_by, ...rest } = p; return [ref(p), JSON.stringify(omitted3.has(superseded_by) ? rest : p)]; }));
   check(live2.packages.every((p) => byRef3.get(ref(p)) === JSON.stringify(p)), 'every catalog/index.json entry appears unchanged in catalog/index-3.json');
   const live = { ...live3, packages: parseCatalog(readFileSync(live3Path, 'utf8')) };
   const S1 = 'sonic1-native-widescreen@2.0.1', S2 = 'sonic2-native-widescreen@3.0.1', S2R = 'sonic2-native-widescreen-rev01@3.0.1', S3 = 'sonic3k-native-widescreen@1.0.1';
@@ -162,8 +164,9 @@ try {
       check(live.packages.filter((p) => !p.abi_status).every((p) => !A.page(ref(p)).includes('Deprecated ABI 1')), 'A: no other page claims a deprecation');
     }
   }
-  // The scenarios model the publication of a successor themselves, so they start from a state with no ABI 2 Sonic 2 package and no replacement (the live catalog now holds the real ones).
-  const base = structuredClone(live); base.packages = base.packages.filter((p) => !p.id.startsWith('sonic2-native-widescreen-abi2-')); for (const p of base.packages) delete p.superseded_by;
+  // The scenarios model the publication of a successor themselves, so they start from a state with no replacement: the real successors the live catalog holds are left out, and so are the pointers to them.
+  const base = structuredClone(live); const replaced = new Set(base.packages.map((p) => p.superseded_by).filter(Boolean));
+  base.packages = base.packages.filter((p) => !replaced.has(ref(p)) && !p.id.startsWith('sonic2-native-widescreen-abi2-')); for (const p of base.packages) delete p.superseded_by;
 
   // B. Sonic 1 migrates
   const b1 = structuredClone(base); const n1 = succeed(b1, S1, 'synthetic-sonic1-abi2', '1.0.0');

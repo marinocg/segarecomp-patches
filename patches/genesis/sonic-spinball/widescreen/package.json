@@ -49,7 +49,7 @@
       ],
       "build": {
         "writer": "segarecomp mod pack",
-        "writer_ref": "2eb04891ab5a2f5b188c0a13b4fb3d879fe2a51f",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
         "deterministic": true
       },
       "minimum_product_version": "0.13.0"

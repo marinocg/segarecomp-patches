@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in all eight rounds**, the framed status bar over the whole view, brick walls at night where there is no street, a pause menu, a round choice on the title and gamepad rumble. One native provider and three typed 16-bit edits; with the default options no guest memory is written.
 
-**Status: version 0.2.0, not in a release yet. The releases carry version 0.1.0 (since v0.8.0): 16:9 only, without the bar, the walls, the menu and the rumble.**
+**Status: version 0.2.0, published in patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

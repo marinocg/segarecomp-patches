@@ -2,7 +2,7 @@
 
 The levels at 16:9, with actors drawn beside the original picture, the status figures at the ends of the view, a pause menu, a level choice on the title and gamepad rumble. The level beside the picture is drawn from the game's own level data.
 
-> Internal: this package has no release pin yet (it needs a segarecomp release with the capabilities below), is not selected by any release and is not eligible for publication.
+**Status: version 0.1.0, published in patches release v0.9.0; it needs segarecomp v0.14.0 or later.**
 
 | | |
 |---|---|

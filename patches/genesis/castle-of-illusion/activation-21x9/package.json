@@ -48,7 +48,8 @@
         "writer": "segarecomp mod pack",
         "writer_ref": "8d419ab029c2222ab6b699b516c6fee53bac650c",
         "deterministic": true
-      }
+      },
+      "superseded_by": "castle-of-illusion-widescreen@0.1.0"
     }
   ]
 }

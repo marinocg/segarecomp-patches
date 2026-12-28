@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 21:9 in every stage and in the castle's hall**, the status bar spread over the whole view, castle walls where there is nothing to see beside the picture, a pause menu, a stage choice and gamepad rumble. One native provider, plus the small guest routine that keeps the objects beside the picture alive.
 
-**Status: version 0.1.0, internal (see `publication.json`): not in a release yet.**
+**Status: version 0.1.0, published in patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

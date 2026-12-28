@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod for the 4 MiB Sonic & Knuckles + Sonic 3 lock-on composite. **Widescreen up to 32:9 in every act of both halves, the Blue Spheres, the three bonus stages, competition, the title, the cutscenes, the ending and the credits**, a pause menu with every shield plus Super and Hyper, and a stage select. With the default options no guest memory is written by the provider.
 
-**Status: candidate (version 0.3.0), not approved for release selection.** Its earlier version 0.2.0 is recorded in [`package.json`](package.json). The published widescreen package for this game is still the ABI 1 one, [`native-widescreen`](../native-widescreen/README.md).
+**Status: version 0.3.0, published in patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|
