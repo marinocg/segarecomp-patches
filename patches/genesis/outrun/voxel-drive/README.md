@@ -55,6 +55,8 @@ The same page has what the program offers every such mod: a preset, resolution, 
 The mod reads the state of the race from the game's memory for each frame: the road's bends and hills, the place of the car, the traffic and what stands at the roadside. It builds the same place from
 its own models. What the game decides stays the game's: where a car is, when you crash, what the time is. Six kinds of land follow the stages; which one is seen from the colours that the game uses.
 
+Rocks and bushes that would come between a camera behind the car and the car sink out of the way.
+
 Menus, the music choice, the map and the ending are the original pictures. The world fades in when the race begins.
 
 Extras: a live picture of the original on a board by the road, smoke, dust and sparks, confetti at a checkpoint, balloons and gulls, and gamepad rumble for the roadside and a crash.

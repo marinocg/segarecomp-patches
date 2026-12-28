@@ -506,6 +506,37 @@ static void read_land(const SegaGenesisFeatures *f, int fresh) { /* which countr
 }
 
 /* ---- things ---- */
+static int bulk(int m, float *side, float *deep) { /* what is wide enough to hide a car: half its width and depth */
+  switch (m) {
+  case M_BUSH:
+  case M_FLOWER:
+    *side = *deep = 105.0f;
+    return 1;
+  case M_ROCK:
+    *side = 112.0f;
+    *deep = 68.0f;
+    return 1;
+  case M_ROCK2:
+    *side = 60.0f;
+    *deep = 52.0f;
+    return 1;
+  case M_STONE:
+    *side = 31.0f;
+    *deep = 26.0f;
+    return 1;
+  case M_PINE:
+  case M_SHACK:
+    *side = *deep = 115.0f;
+    return 1;
+  default:
+    return 0;
+  }
+}
+/* 1 = between a camera behind the car, at x = eye, and the car */
+static float in_the_way(float x, float d, float side, float deep, float eye) {
+  const float at = vx_clamp(d / CAR_D, 0.0f, 1.0f), gap = vx_abs(x - eye * (1.0f - at)) - side - 60.0f * at;
+  return (1.0f - vx_smooth(0.0f, 45.0f, gap)) * (1.0f - vx_smooth(CAR_D - 30.0f, CAR_D + 130.0f, d - deep));
+}
 static void thing(const Thing *t, int pos, float road2, uint32_t frame) {
   const float d = track_distance(t->z);
   const int s = pos - (int)t->z, l = level_of(vx_abs(d));
@@ -538,7 +569,26 @@ static void thing(const Thing *t, int pos, float road2, uint32_t frame) {
   in.id = t->id * 8U + 1U;
   if (m >= M_FAN0 && m <= M_FAN3) shift(&in, 0.0f, 3.0f * vx_abs(vx_sin((float)frame * 0.16f + (float)t->id * 1.7f)), 0.0f);
   if (m == M_FLAG && ((frame / 8U) & 1U)) m = M_FLAG2;
-  model(m, in, paint_of((uint32_t)t->def), 1.0f, w, l);
+  {
+    const uint32_t eyes[2] = {BIT(CAM_CHASE) | BIT(CAM_ORIGINAL), BIT(CAM_LOW)};
+    float side, deep, way[2] = {0.0f, 0.0f};
+    int k, i;
+    if (bulk(m, &side, &deep)) {
+      way[0] = in_the_way(x, d, side, deep, lag * 1.6f);
+      way[1] = in_the_way(x, d, side, deep, lag - 74.0f);
+    }
+    if (way[0] > 0.0f || way[1] > 0.0f) { /* it sinks out of the view of the car, for the cameras it would block */
+      for (k = 0; k < 2; ++k) {
+        SegaModCanvasInstance q = in;
+        w.camera = (uint8_t)eyes[k];
+        for (i = 0; i < 3; ++i) q.transform[4 * i + 1] *= 1.0f - 0.88f * way[k];
+        model(m, q, paint_of((uint32_t)t->def), 1.0f, w, l);
+      }
+      w.camera = (uint8_t)((BIT(CAMERAS) - 1U) & ~(eyes[0] | eyes[1]));
+    }
+    model(m, in, paint_of((uint32_t)t->def), 1.0f, w, l);
+    w = ALWAYS;
+  }
   if (m == M_SCREEN && l < 2) { /* a board that shows the game's own picture, live */
     SegaModCanvasInstance q = in;
     const float k = 2.5f;
