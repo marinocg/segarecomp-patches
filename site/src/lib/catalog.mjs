@@ -1,5 +1,5 @@
 // Strict reader for catalog/index.json (catalog_format 1 or 2; 2 = 1 plus schema 3 mod entries) and catalog/index-3.json (catalog_format 3 = 2 plus an optional
-// `minimum_product_version` and data-only schema 3 entries). Plain ESM so the Astro content collection and the Node tests share it.
+// `minimum_product_version` and data-only schema 3 entries), and catalog/index-4.json (4 = 3 plus Luau and Saturn entries). Plain ESM so the Astro content collection and the Node tests share it.
 // The pages are generated from this data only; a malformed entry throws and therefore fails `astro build`.
 // The authoritative format contracts are catalog/schema/catalog-2.schema.json and catalog-3.schema.json (validated in CI by scripts/validate_catalog.py before the build);
 // this schema asserts what the pages render, so a page can never show a missing digest or an unpinned source.
@@ -16,7 +16,7 @@ const common = {
   id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   version: z.string().regex(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/),
   name: z.string().min(1),
-  platform: z.enum(['genesis', 'master-system', 'game-gear', 'sega-cd']),
+  platform: z.enum(['genesis', 'master-system', 'game-gear', 'sega-cd', 'saturn']),   // saturn: catalog_format 4 only (checked in parseCatalog)
   game: z.string().min(1),
   game_path: z.string().min(1),
   source_path: z.string().min(1).optional(),   // where the sources were at source_revision.commit; absent on entries published before the per-patch layout (they were under game_path)
@@ -77,20 +77,31 @@ export const dataModEntrySchema = z.object({
   images: z.array(z.object({ label: z.string().min(1), sha256 }).strict()).min(1),
 }).strict();
 
+/** A Luau package (catalog_format 4 only): its scripts are executable code, and it has no native ABI. */
+export const luauModEntrySchema = modEntrySchema.extend({
+  native_abi: z.null().optional(),
+  trust: z.literal('trusted-luau-source'),
+  executable_code: z.literal(true),
+  license: z.enum(['MIT', 'MPL-2.0']),
+}).strict();
+
 export const isMod = (e) => e.schema_version === 3;
 export const isDataMod = (e) => e && typeof e === 'object' && e.schema_version === 3 && e.trust === 'data-only';
-/** Whether catalog/index.json (format 2) omits this entry, so only a reader of catalog/index-3.json sees it (scripts/build_catalog.py `needs_format_3`). */
-export const onlyFormat3 = (e) => isDataMod(e) || e.minimum_product_version !== undefined;
+export const isLuauMod = (e) => e && typeof e === 'object' && e.schema_version === 3 && e.trust === 'trusted-luau-source';
+/** Whether only catalog/index-4.json lists this entry (scripts/build_catalog.py `needs_format_4`). */
+export const onlyFormat4 = (e) => isLuauMod(e) || e.platform === 'saturn';
+/** Whether catalog/index.json (format 2) omits this entry, so only a reader of a later document sees it (scripts/build_catalog.py `needs_format_3`). */
+export const onlyFormat3 = (e) => onlyFormat4(e) || isDataMod(e) || e.minimum_product_version !== undefined;
 
 // One entry shape per package schema; the error names the real problem instead of "no alternative matched".
 export const entrySchema = z.unknown().transform((v, ctx) => {
-  const r = (isDataMod(v) ? dataModEntrySchema : v && typeof v === 'object' && v.schema_version === 3 ? modEntrySchema : patchEntrySchema).safeParse(v);
+  const r = (isDataMod(v) ? dataModEntrySchema : isLuauMod(v) ? luauModEntrySchema : v && typeof v === 'object' && v.schema_version === 3 ? modEntrySchema : patchEntrySchema).safeParse(v);
   if (r.success) return r.data;
   for (const i of r.error.issues) ctx.addIssue({ code: 'custom', message: i.message, path: i.path });
   return z.NEVER;
 });
 
-export const catalogSchema = z.object({ catalog_format: z.union([z.literal(1), z.literal(2), z.literal(3)]), packages: z.array(entrySchema) }).strict();
+export const catalogSchema = z.object({ catalog_format: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]), packages: z.array(entrySchema) }).strict();
 
 /** Parse and validate; duplicates of (id, version) are refused. Returns the entries sorted by game, id, version. `format`: the only catalog_format accepted (optional). */
 export function parseCatalog(text, where = 'catalog', format = undefined) {
@@ -104,6 +115,10 @@ export function parseCatalog(text, where = 'catalog', format = undefined) {
     // A format 1/2 reader (every released launcher) refuses these, so the legacy document never carries them: they are listed only in catalog/index-3.json.
     const late = r.data.packages.filter((p) => p.minimum_product_version !== undefined || isDataMod(p)).map(ref);
     if (late.length) throw new Error(`${where}: malformed catalog: ${late.join(', ')}: minimum_product_version and data-only schema 3 entries need catalog_format 3`);
+  }
+  if (r.data.catalog_format < 4) {
+    const late = r.data.packages.filter(onlyFormat4).map(ref);
+    if (late.length) throw new Error(`${where}: malformed catalog: ${late.join(', ')}: Luau and Saturn entries need catalog_format 4`);
   }
   const seen = new Set();
   for (const p of r.data.packages) {
@@ -125,19 +140,17 @@ const presentationSchema = z.object({
   images: z.array(z.object({ sha256, name: z.string().min(1), size: z.number().int().positive().optional() }).strict()).min(1),
 }).strict();
 
-/** The `presentation` of a catalog_format 4 document by `<id>@<version>`. Without it, the document must be a valid format 3 catalog. */
-export function parsePresentation(text, where = 'catalog') {
+/** A catalog_format 4 document: its entries (validated without their `presentation`), and each `presentation` by `<id>@<version>`. */
+export function parseCatalog4(text, where = 'catalog') {
   const doc = JSON.parse(text), out = new Map();
   if (doc.catalog_format !== 4) throw new Error(`${where}: malformed catalog: catalog_format ${doc.catalog_format} where 4 is required`);
   const packages = doc.packages.map(({ presentation, ...entry }) => {
     if (presentation) out.set(ref(entry), presentationSchema.parse(presentation));
     return entry;
   });
-  parseCatalog(JSON.stringify({ catalog_format: 3, packages }), where, 3);
-  return out;
+  return { entries: parseCatalog(JSON.stringify({ catalog_format: 4, packages }), where, 4), presentation: out };
 }
-
-export function loadCatalog(path, format = undefined) { return parseCatalog(readFileSync(path, 'utf8'), path, format); }
+export const parsePresentation = (text, where = 'catalog') => parseCatalog4(text, where).presentation;
 
 export const ref = (e) => `${e.id}@${e.version}`;
 const imagesOf = (e) => (isMod(e) ? e.images.map((i) => i.sha256) : [e.source_image_sha256]);
@@ -181,13 +194,15 @@ export const shortSha = (s) => s.slice(0, 12);
 export const kib = (n) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KiB`);
 
 // The one place the catalog locations are decided (the environment variables are only for the fixture tests). The content collection and the HTML pages are
-// generated from the format 3 document, which lists every published package; /catalog/index.json serves the format 2 document unchanged for older launchers.
+// generated from the format 4 document, which lists every published package (loadPublished); /catalog/index.json serves the format 2 document unchanged for older launchers.
 // Astro (and its bundled endpoints) always run with the site/ directory as cwd, so the repository root is its parent.
 export const REPO_ROOT = resolve(process.cwd(), '..');
 export const CATALOG_PATH = process.env.CATALOG_PATH ?? resolve(REPO_ROOT, 'catalog/index.json');
-// The format-3 document: the source of the HTML pages, and served unchanged at <site>/catalog/index-3.json.
+// The format-3 document, served unchanged at <site>/catalog/index-3.json.
 export const CATALOG3_PATH = process.env.CATALOG3_PATH ?? resolve(REPO_ROOT, 'catalog/index-3.json');
 // The format-4 document: format 3 plus how each package is presented (title, summary, screenshot, readable image names).
 export const CATALOG4_PATH = process.env.CATALOG4_PATH ?? resolve(REPO_ROOT, 'catalog/index-4.json');
+/** Every published package, for the pages. */
+export const loadPublished = () => parseCatalog4(readFileSync(CATALOG4_PATH, 'utf8'), CATALOG4_PATH).entries;
 export const SCREENSHOT_DIR = resolve(REPO_ROOT, 'catalog/screenshots');
 export const SCHEMA_DIR = resolve(REPO_ROOT, 'catalog/schema');

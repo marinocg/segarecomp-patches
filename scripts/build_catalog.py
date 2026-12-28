@@ -9,6 +9,7 @@
 
 * `catalog/index-4.json` is catalog_format 4 (catalog/schema/catalog-4.schema.json, product ADR 0404): every format 3 entry unchanged, plus `presentation`, taken from the
   hand-written catalog/presentation.json: title, one-line summary, screenshot and the readable names of its game images. Presentation decides nothing and may change.
+  Entries format 3 cannot represent (a Luau package, a Saturn package: product ADR 0415) are listed only here, omitted from the other two as above.
 
 One source (the package facts and release records), three deterministic outputs. Validation lives in scripts/validate_catalog.py.
 """
@@ -39,25 +40,37 @@ FORMAT_3_ONLY = ("minimum_product_version",)            # fields a format 2 read
 def data_only_mod(p): return p.get("schema_version") == release_meta.MOD_SCHEMA and p.get("trust") == "data-only"
 
 
+def luau_mod(p): return p.get("schema_version") == release_meta.MOD_SCHEMA and p.get("trust") == "trusted-luau-source"
+
+
+def needs_format_4(p, platform=None):
+    """Whether formats 2 and 3 cannot represent this package version (or catalog entry): their readers refuse the whole document on a trust class or platform they do not know."""
+    return luau_mod(p) or (platform or p.get("platform")) == "saturn"
+
+
 def needs_format_3(p):
     """Whether format 2 cannot represent this package version (or catalog entry) truthfully: then it is listed only in catalog/index-3.json."""
-    return data_only_mod(p) or any(k in p for k in FORMAT_3_ONLY)
+    return needs_format_4(p) or data_only_mod(p) or any(k in p for k in FORMAT_3_ONLY)
+
+
+def _view(items, left_out):
+    omitted = {f"{e.get('id')}@{e.get('version')}" for e in items if left_out(e)}
+    return [{k: v for k, v in e.items() if k != "superseded_by"} if e.get("superseded_by") in omitted else e for e in items if not left_out(e)]
+
+
+def format_3_view(items):
+    """The catalog/index-3.json entries derived from every published entry: the ones format 3 represents, unchanged except for a `superseded_by` naming an omitted one."""
+    return _view(items, needs_format_4)
 
 
 def format_2_view(items):
     """The catalog/index.json entries derived from the format 3 entries `items`: the format-2-representable ones, unchanged except that a `superseded_by`
     naming an entry format 2 omits is left out (the old entry stays current for readers that cannot install its successor)."""
-    omitted = {f"{e.get('id')}@{e.get('version')}" for e in items if needs_format_3(e)}
-    out = []
-    for e in items:
-        if needs_format_3(e): continue
-        if e.get("superseded_by") in omitted: e = {k: v for k, v in e.items() if k != "superseded_by"}
-        out.append(e)
-    return out
+    return _view(items, needs_format_3)
 
 
 def entries(root=ROOT):
-    """[(entry, needs format 3)] for every PUBLISHED package, in catalog order. A prepared release has no download yet and must never be advertised."""
+    """[(entry, needs format 3 or later)] for every PUBLISHED package, in catalog order. A prepared release has no download yet and must never be advertised."""
     out = []
     for pk in sorted(release_meta.published(root), key=release_meta.sort_key):
         pt, p, meta = pk.patch, pk.p, pk.patch.meta
@@ -66,7 +79,7 @@ def entries(root=ROOT):
         e.update({"source_identity_kind": meta["source_identity_kind"], "bios_requirement": meta["bios_requirement"], "release": pk.release,
                   "source_revision": pk.source_revision, "build": pk.build})
         if pk.is_mod:
-            skip = DATA_MOD_ABSENT_OK if data_only_mod(p) else ()
+            skip = DATA_MOD_ABSENT_OK if data_only_mod(p) else ("native_abi",) if luau_mod(p) else ()
             e.update({k: p[k] for k in MOD_REQUIRED if k in p or k not in skip}); e["asset"] = pk.asset
             e.update({k: p[k] for k in MOD_OPTIONAL if k in p})
         else:
@@ -74,7 +87,7 @@ def entries(root=ROOT):
             e.update({k: p[k] for k in OPTIONAL if k in p})
             # Native ABI 1 is deprecated but supported (docs/abi1-retention.md). That label is NOT written here: the launcher reads this file and refuses an unknown field (product ADR 0333), so the site derives it from native_abi. The successor is `superseded_by`, set only once it is published.
         e.update({k: p[k] for k in FORMAT_3_ONLY if k in p})
-        out.append((e, needs_format_3(p)))
+        out.append((e, needs_format_3(e)))
     return out
 
 
@@ -88,8 +101,8 @@ def build(root=ROOT):
 
 
 def build3(root=ROOT):
-    """catalog/index-3.json (format 3): every published entry."""
-    return render(CATALOG_FORMAT_3, [e for e, _ in entries(root)])
+    """catalog/index-3.json (format 3): every published entry format 3 represents."""
+    return render(CATALOG_FORMAT_3, format_3_view([e for e, _ in entries(root)]))
 
 
 def image_digests(e): return [i["sha256"] for i in e["images"]] if e.get("schema_version") == release_meta.MOD_SCHEMA else [e["source_image_sha256"]]
@@ -110,7 +123,7 @@ def present(e, facts, root=ROOT):
 
 
 def build4(root=ROOT):
-    """catalog/index-4.json (format 4): the format 3 entries, each with its presentation."""
+    """catalog/index-4.json (format 4): every published entry, each with its presentation."""
     f = pathlib.Path(root) / PRESENTATION
     facts = json.loads(f.read_text()) if f.is_file() else {"images": {}, "packages": {}}
     out = []

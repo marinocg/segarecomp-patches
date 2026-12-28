@@ -90,9 +90,10 @@ def _semver(v):
     m = re.match(r"^(\d+)\.(\d+)\.(\d+)", str(v)); return tuple(map(int, m.groups())) if m else (0, 0, 0)
 
 
-def _kind_errors(p, n, data_only_mods=True):
+def _kind_errors(p, n, data_only_mods=True, luau_mods=True):
     """Rules every entry of a package.json or the catalog obeys, whatever its release: trust/schema agreement and the fields only one kind may carry.
-    `data_only_mods`: whether a data-only schema 3 package may appear (package facts and catalog_format 3; never format 1 or 2)."""
+    `data_only_mods`: whether a data-only schema 3 package may appear (package facts and catalog_format 3; never format 1 or 2).
+    `luau_mods`: whether a Luau package may appear (package facts and catalog_format 4 only)."""
     errs, schema = [], p.get("schema_version")
     native = p.get("trust") == "trusted-native-source"
     if "abi_status" in p: errs.append(f"{n}: abi_status is derived by the site from native_abi and must not appear in the catalog (the launcher refuses unknown fields)")
@@ -100,6 +101,10 @@ def _kind_errors(p, n, data_only_mods=True):
         if data_only_mods and p.get("trust") == "data-only":   # ADR 0351: no executable code, no native ABI (absent or null, never fabricated), capabilities optional
             if p.get("executable_code") is not False: errs.append(f"{n}: a data-only schema 3 package carries no executable code")
             if p.get("native_abi") is not None: errs.append(f"{n}: a data-only schema 3 package declares no native_abi")
+        elif luau_mods and p.get("trust") == "trusted-luau-source":   # product ADR 0415: a script is code, and has no native ABI
+            if p.get("executable_code") is not True: errs.append(f"{n}: a Luau package carries executable code")
+            if p.get("native_abi") is not None: errs.append(f"{n}: a Luau package declares no native_abi")
+            if not p.get("capabilities"): errs.append(f"{n}: a Luau package needs its capabilities")
         else:
             if not native or not p.get("executable_code"): errs.append(f"{n}: a schema 3 package is trusted native source and executable" + (" (or data-only)" if data_only_mods else ""))
             if p.get("native_abi") != 2 or not p.get("capabilities"): errs.append(f"{n}: a schema 3 package needs native_abi 2 and its capabilities")
@@ -118,7 +123,7 @@ def _kind_errors(p, n, data_only_mods=True):
 def semantic_errors(doc, kind="catalog"):
     """Rules a JSON Schema cannot express for a catalog document (flat entries, each carrying its own release and source revision)."""
     errs, seen, hashes = [], set(), set()
-    data_only_mods = isinstance(doc, dict) and doc.get("catalog_format") in (3, 4)
+    data_only_mods, luau_mods = (isinstance(doc, dict) and doc.get("catalog_format") in f for f in ((3, 4), (4,)))
     ids = {_key(p) for p in _entries(doc)}
     for p in _entries(doc):
         n = f"{p.get('id')}@{p.get('version')}"
@@ -131,7 +136,7 @@ def semantic_errors(doc, kind="catalog"):
         rev = p.get("source_revision") or {}
         want = f"{rev.get('repository')}/releases/download/{p.get('release')}/{a.get('name')}"
         if a.get("url") != want: errs.append(f"{n}: asset URL must be the version-pinned release URL {want} (never 'latest' or a branch)")
-        errs += _kind_errors(p, n, data_only_mods)
+        errs += _kind_errors(p, n, data_only_mods, luau_mods)
     return errs + supersession_errors(_entries(doc))
 
 
@@ -186,9 +191,9 @@ def cross_format_errors(doc2, doc3):
 
 
 def presentation_errors(doc3, doc4, root=ROOT):
-    """catalog/index-4.json is catalog/index-3.json plus `presentation`, which describes exactly the entry's images, fits a card and names a screenshot this repository holds."""
+    """catalog/index-3.json is exactly the format-3-representable part of catalog/index-4.json without `presentation`, which describes exactly the entry's images, fits a card and names a screenshot this repository holds."""
     errs, groups = [], {}
-    if [{k: v for k, v in p.items() if k != "presentation"} for p in _entries(doc4)] != _entries(doc3): errs.append("catalog/index-4.json without `presentation` differs from catalog/index-3.json")
+    if build_catalog.format_3_view([{k: v for k, v in p.items() if k != "presentation"} for p in _entries(doc4)]) != _entries(doc3): errs.append("catalog/index-4.json without `presentation` and the entries only it can list differs from catalog/index-3.json")
     for p in _entries(doc4):
         n, v = f"{p.get('id')}@{p.get('version')}", p.get("presentation")
         if v is None: continue   # shown by its plain name (tests/test_validate_catalog.py keeps every published package described)
@@ -264,9 +269,10 @@ def _baseline_errors(baseline, rel, doc):
     if baseline is None: return []
     if "packages" in baseline or "catalog_format" in baseline: baseline = {p: baseline for p in CATALOG_DOCUMENTS}
     errs = []
-    if rel == "catalog/index-4.json":   # its entries are the format 3 ones; `presentation` is allowed to change
-        doc = {"packages": [{k: v for k, v in p.items() if k != "presentation"} for p in _entries(doc)]}
-        baseline = {**baseline, rel: baseline.get("catalog/index-3.json")}
+    if rel == "catalog/index-4.json":   # `presentation` is allowed to change, on both sides
+        bare = lambda d: {"packages": [{k: v for k, v in p.items() if k != "presentation"} for p in _entries(d)]}
+        doc = bare(doc)
+        baseline = {**baseline, rel: bare(baseline[rel]) if baseline.get(rel) else baseline.get("catalog/index-3.json")}
     sources = [baseline.get(rel)] + ([baseline.get("catalog/index.json")] if rel in ("catalog/index-3.json", "catalog/index-4.json") else [])
     for old in sources:
         if old is not None: errs += [e for e in immutability_errors(old, doc) if e not in errs]

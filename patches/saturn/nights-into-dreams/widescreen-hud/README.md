@@ -2,7 +2,7 @@
 
 > In widescreen the panel with the spheres and the Ideya and the bar of the drill dash go to the left edge of the window, the score to the right edge. The time stays in the middle.
 
-**Status: version 0.1.0, not in the catalog. It needs a segarecomp newer than v0.13.0 and is installed from its file.**
+**Status: version 0.1.0, not released yet. It needs a segarecomp newer than v0.13.0. Once it is in a patches release, the launcher offers it on the game's Mods tab and on the Mods page.**
 
 | | |
 |---|---|
@@ -19,7 +19,7 @@ The game is not changed: only where the picture shows those sprites. In 4:3, and
 segarecomp mod pack patches/saturn/nights-into-dreams/widescreen-hud --out nights-wide-hud.segapatch
 ```
 
-Open the game in the launcher, choose the file on its **Mods** tab, and build it.
+To install the file yourself, open the game in the launcher, choose the file on its **Mods** tab, and build it.
 
 ## How it knows the display
 

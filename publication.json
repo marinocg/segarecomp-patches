@@ -147,15 +147,15 @@
     },
     "saturn/nights-into-dreams/widescreen-hud": {
       "state": "candidate",
-      "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods (product ADR 0403). Installed from its file: the catalog formats up to 3 know no Saturn entry, and a released launcher refuses a whole catalog that holds one."
+      "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods in the catalog (product ADR 0415). Listed only in catalog/index-4.json once released."
     },
     "saturn/panzer-dragoon/widescreen-hud": {
       "state": "candidate",
-      "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods (product ADR 0403). Installed from its file: the catalog formats up to 3 know no Saturn entry, and a released launcher refuses a whole catalog that holds one."
+      "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods in the catalog (product ADR 0415). Listed only in catalog/index-4.json once released."
     },
     "saturn/sonic-3d-blast/widescreen-hud": {
       "state": "candidate",
-      "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods and the machine corrections this title needs (product ADR 0403 and 0412). Installed from its file: the catalog formats up to 3 know no Saturn entry, and a released launcher refuses a whole catalog that holds one."
+      "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods in the catalog (product ADR 0415). Listed only in catalog/index-4.json once released."
     },
     "genesis/thunder-force-ii/widescreen": {
       "state": "eligible",
