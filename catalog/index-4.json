@@ -3801,6 +3801,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "Widescreen levels with side art, a pause menu, a level choice and rumble.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/earthworm-jim-se-widescreen.png",
+          "sha256": "b73c0080985e4de035b49d748b43c1e7f7bf02b501f67434c3e5f99bdb0b5997",
+          "size": 83045
+        },
         "images": [
           {
             "sha256": "df37b55d74514b23eb755e5175795d5fe79a6c8c47b72f8184664de40fc52333",
@@ -3872,6 +3877,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "Widescreen levels drawn from the game's own data, with the counters at the edges.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/mickey-mania-widescreen.png",
+          "sha256": "308d3329cbcd917f3a3503d65d5b14834c84bb8bf53381f4afcd1305669b00e8",
+          "size": 62548
+        },
         "images": [
           {
             "sha256": "f641e9a40fd7fb75265e1627849d66ad50ef49be51261fcfc343b8e27df1057b",
@@ -3944,6 +3954,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "All seven zones in 16:9, with objects and rings past the old edges. Experimental.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/sonic-cd-widescreen.png",
+          "sha256": "d17aacf46556fdde6e7f0205ead6312ada3039cbb4e7ee60dbe4b037b6722a26",
+          "size": 84762
+        },
         "images": [
           {
             "sha256": "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92",
@@ -4016,6 +4031,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "All seven zones in 16:9, with objects and rings past the old edges. Experimental.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/sonic-cd-widescreen.png",
+          "sha256": "d17aacf46556fdde6e7f0205ead6312ada3039cbb4e7ee60dbe4b037b6722a26",
+          "size": 84762
+        },
         "images": [
           {
             "sha256": "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92",
