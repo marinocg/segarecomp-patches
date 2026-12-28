@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 with authored scenery** on 174 of the game's 179 maps, **palace arcades** wherever a screen has nothing beside the picture, the health gauge (and a boss's) at the edges of the view, an options menu over the game's own item ring, and gamepad rumble. One native provider: no ROM edit and no guest code. With the default options no guest memory is written, and the package has no access to the cartridge SRAM: the game's own save routine is the only writer of the battery save.
 
-**Status: version 0.2.0, not in a release yet; it needs segarecomp v0.13.0 or later.** Version 0.1.1 (16:9 scenery and the chords, segarecomp v0.11.0 or later) is published in patches release [v0.6.0](https://github.com/marinocg/segarecomp-patches/releases/tag/v0.6.0).
+**Status: version 0.2.0, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

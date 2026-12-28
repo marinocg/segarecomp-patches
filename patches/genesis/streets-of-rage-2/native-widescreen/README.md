@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in all eight stages**, the status bar at the two ends of the view, brick walls at night where there is no street, a pause menu, a stage choice on the title and gamepad rumble. One native provider and six typed 16-bit edits; with the default options no guest memory is written.
 
-**Status: version 0.2.0, internal (see `publication.json`): not in a release yet. It replaces the experiment 0.1.0 (16:9 in some areas, with edits to the game's own streaming code), which was never published.**
+**Status: version 0.2.0, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.** It replaces the experiment 0.1.0 (16:9 in some areas, with edits to the game's own streaming code), which was never published.
 
 | | |
 |---|---|

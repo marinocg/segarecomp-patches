@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in all nine stages**, enemies that fly in from the end of the wide view, the status bar in two halves at the ends of the view, a hangar's walls beside the screens that have no scenery, a pause menu with any stage, a stage choice for a new game and gamepad rumble. With the default options the provider writes no guest memory.
 
-**Status: version 0.1.0, internal (see `publication.json`): not in a release yet.**
+**Status: version 0.1.0, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

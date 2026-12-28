@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in every room of the six stages**, the status bar over the whole view, candle-lit crypt walls where there is nothing to see beside the picture, a pause menu, a stage choice on the title and gamepad rumble. One native provider: no ROM edit and no guest code, and with the default options no guest memory is written.
 
-**Status: version 0.1.0, internal (see `publication.json`): not in a release yet.**
+**Status: version 0.1.0, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

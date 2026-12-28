@@ -1,0 +1,21 @@
+{
+ "format": 1,
+ "subject": "Earthworm Jim Special Edition (Sega CD) widescreen package: side art of four screens",
+ "summary": "New art drawn for this package beside four screens that have nothing more to show: the loading card before a level, the second loading picture, the sky of For Pete's Sake and the asteroid levels' tunnel. The package's authors record it as new pixels, not taken from the game, with AI-generated textures finished by pixel work.",
+ "category": "ai-generated",
+ "generation": {
+  "method": "AI-generated textures, finished by pixel work",
+  "tool": "not recorded",
+  "input": "not recorded; which references to the original screens informed the art was not recorded"
+ },
+ "sources": [],
+ "embedded": [
+  {
+   "path": "src/art.c",
+   "sha256": "d25cafdc7191f590d5cb14b3a595eb5ec216fbebcd5d60ab70a662a2c83148ab",
+   "contains": "eight 64 x 224 panels (four scenes, left and right), 4 bits a pixel, and their palettes in the console's colour format; the rest of the file is its header comment"
+  }
+ ],
+ "not_retained": "The authoring images behind the panels are not in this repository.",
+ "rights": "The package licence covers the artwork to the extent its authors hold rights in it, not third-party rights in elements of the original game or terms attached to a generating service. This record documents provenance; it does not by itself establish permission."
+}

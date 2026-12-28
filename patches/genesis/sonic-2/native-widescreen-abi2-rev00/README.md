@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod for World REV00. **Widescreen up to 32:9 in every act, the half-pipe, the title, the demos and the ending, and up to 21:9 in the split screen**, a pause menu with a box of monitors and Super Sonic, and a stage select. With the default options no guest memory is written by the provider.
 
-**Status: version 0.2.0 is in no release.** Version 0.1.1 of this package is published ([v0.5.0](../../../../docs/release-notes/v0.5.0.md)) and recorded in [`package.json`](package.json); it stays the one to install until a maintainer selects this version. The other revision is its own project, [`native-widescreen-abi2-rev01`](../native-widescreen-abi2-rev01/README.md), with the same provider.
+**Status: version 0.2.0, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

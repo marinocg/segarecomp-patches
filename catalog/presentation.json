@@ -377,7 +377,7 @@
     },
     "mickey-mania-widescreen": {
       "title": "Widescreen",
-      "summary": "Widescreen levels drawn from the game's own level data, with the counters at the screen edges."
+      "summary": "Widescreen levels drawn from the game's own data, with the counters at the edges."
     },
     "ecco-the-dolphin-widescreen": {
       "title": "Widescreen",
@@ -386,12 +386,12 @@
     },
     "ecco-the-tides-of-time-widescreen": {
       "title": "Widescreen",
-      "summary": "Every level and the stages seen from behind in widescreen, with a level choice, helpers and rumble.",
+      "summary": "Every level in widescreen, with a level choice, optional helpers and rumble.",
       "screenshot": "ecco-the-tides-of-time-widescreen.png"
     },
     "toy-story-widescreen": {
       "title": "Widescreen",
-      "summary": "All 18 levels in widescreen, with a level choice, infinite lives, invincibility and rumble.",
+      "summary": "All 18 levels in widescreen, with a level choice, optional helpers and rumble.",
       "screenshot": "toy-story-widescreen.png"
     },
     "rocket-knight-adventures-widescreen": {

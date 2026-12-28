@@ -1,0 +1,60 @@
+{
+  "package_format": 1,
+  "platform": "sega-cd",
+  "source_identity_kind": "disc-image-identity",
+  "bios_requirement": "required",
+  "game": "Earthworm Jim Special Edition",
+  "packages": [
+    {
+      "id": "earthworm-jim-se-widescreen",
+      "version": "0.1.0",
+      "name": "Earthworm Jim Special Edition Widescreen (USA, experimental)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.sub_ram",
+        "frame.vdp",
+        "input.intercept",
+        "input.read",
+        "memory.read.sub.prg_ram",
+        "memory.write.sub.prg_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "944ae7a3cc8c6a056d1410b003f8781966f50515f3957ab57580fea0c528394d",
+      "package_size": 244774,
+      "package_identity": "1dcabfbe3349e4510a4551bb1f4fa86b7b81cd7baf8f6be1ae922857edd169c4",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "df37b55d74514b23eb755e5175795d5fe79a6c8c47b72f8184664de40fc52333"
+        }
+      ],
+      "license": "MPL-2.0",
+      "author": "segarecomp SEG-174",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default: actors are drawn further out, and no game memory is written. A pause menu offers options that change gameplay and are off until the player chooses them: Go to level, Infinite lives, Invincible, Endless ammo and Refill. Only these and the level choice on the title write game memory. Also a status bar layout, rumble and a side art switch.",
+      "supported_scope": "Experimental widescreen at 16:9 in the levels, drawn from the game's own level data, with actors beside the picture and the status figures at the ends of the view; new side art beside four screens that have nothing more to show.",
+      "limitations": [
+        "Requires segarecomp v0.14.0 or later.",
+        "Applies only to the one disc this entry lists; any other release is refused by its identity.",
+        "All 31 level entries were started and played by a fixed input pattern; levels were not played to their end, and late bosses, endings and cut scenes were not inspected.",
+        "With the actor patches only the first level was looked at. With the built-in firmware, too, only the first level was looked at.",
+        "Title, continue and cut scenes are not widened.",
+        "The side art was made for this package with AI-generated textures. It does not move with the picture, and a join can be seen at the picture's edge.",
+        "Where a background is one screen wide the margins mirror it. In For Pete's Sake a margin with no level beside it can show a plain dark area.",
+        "The game still decides when an object exists: one can appear or vanish beside the original picture.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.14.0"
+    }
+  ]
+}
