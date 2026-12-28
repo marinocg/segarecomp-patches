@@ -96,7 +96,8 @@
         "writer": "segarecomp mod pack",
         "writer_ref": "5403e4e7888f35d9680d75bc3f53cb04a4ddea7b",
         "deterministic": true
-      }
+      },
+      "superseded_by": "beyond-oasis-enhanced@0.2.0"
     },
     {
       "id": "beyond-oasis-enhanced",

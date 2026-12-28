@@ -47,7 +47,8 @@
       "bps": {
         "path": "source/sor2-widescreen.bps",
         "sha256": "79786e7c19d938e87b7378d349261f8976e10937b56f1fc2859a9fb67dcc95ca"
-      }
+      },
+      "superseded_by": "streets-of-rage-2-native-widescreen@0.2.0"
     }
   ]
 }

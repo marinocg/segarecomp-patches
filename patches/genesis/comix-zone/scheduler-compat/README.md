@@ -1,5 +1,7 @@
 # Comix Zone (Genesis, USA): Scheduler Compatibility
 
+> **Replaced** by [`comix-zone-widescreen`](../widescreen/README.md) in patches release v0.9.0, which contains these corrections. Do not install both. This package stays published and unchanged.
+
 > One schema 3, **data-only** package that makes Comix Zone (USA) run under segarecomp. **It is a compatibility package, not an Enhanced package:** it changes no gameplay, presentation or option. Without it, the original image stops at frame 7. With it, the **modified image** runs in Compatibility mode and in Optimized mode with the gen2 model.
 
 > **Requires segarecomp v0.11.0 or later to build and run.** Segarecomp v0.10.0 accepts the package but cannot translate the game. **To find it in the launcher's catalog you need the first release that reads catalog format 3.** v0.11.0 reads only the format-2 catalog, so there it can only be installed by hand.

@@ -2,7 +2,7 @@
 
 The levels at 16:9, with actors drawn beside the original picture and the two counters at the ends of the view. The level beside the picture is drawn from the game's own level data.
 
-**Status: version 0.1.0, selected for patches release v0.9.0; it needs segarecomp v0.14.0 or later.**
+**Status: version 0.1.0, published in patches release v0.9.0; it needs segarecomp v0.14.0 or later.**
 
 | | |
 |---|---|

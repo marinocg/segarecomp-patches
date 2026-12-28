@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod for USA/Europe REV00. **Widescreen up to 32:9 in every act, the special stage, the title, the demos, the ending and the credits**, a pause menu with a box of monitors, a spin dash the original never had, and a stage select. With the default options no guest memory is written by the provider.
 
-**Status: version 0.3.0, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
+**Status: version 0.3.0, published in patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

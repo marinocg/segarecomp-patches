@@ -57,9 +57,9 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Streets of Rage 2**](maps/genesis/streets-of-rage-2/README.md) (Genesis) | USA | experimental |
 | [**Streets of Rage 3**](maps/genesis/streets-of-rage-3/README.md) (Genesis) | USA | experimental |
 | [**Magical Night Dreams: Cotton 2**](maps/saturn/cotton-2/README.md) (Saturn) | Japan, T-9904G | experimental |
-| [**NiGHTS into Dreams...**](maps/saturn/nights-into-dreams/README.md) (Saturn) | USA and Brazil, MK-81020 | experimental, needs a segarecomp newer than v0.13.0 |
-| [**Panzer Dragoon**](maps/saturn/panzer-dragoon/README.md) (Saturn) | Japan, GS-9015 | experimental, needs a segarecomp newer than v0.13.0 |
-| [**Sonic 3D Blast**](maps/saturn/sonic-3d-blast/README.md) (Saturn) | USA, MK-81062 | experimental, needs a segarecomp newer than v0.13.0 |
+| [**NiGHTS into Dreams...**](maps/saturn/nights-into-dreams/README.md) (Saturn) | USA and Brazil, MK-81020 | experimental, needs segarecomp v0.14.0 or later |
+| [**Panzer Dragoon**](maps/saturn/panzer-dragoon/README.md) (Saturn) | Japan, GS-9015 | experimental, needs segarecomp v0.14.0 or later |
+| [**Sonic 3D Blast**](maps/saturn/sonic-3d-blast/README.md) (Saturn) | USA, MK-81062 | experimental, needs segarecomp v0.14.0 or later |
 
 ## Generic widescreen versus game-specific patches
 
@@ -70,16 +70,49 @@ segarecomp can widen any supported Genesis game by itself (the pause menu's *Wid
 
 Patches are distributed separately so the core stays free of game-specific code and patch authors can release independently of the engine.
 
-## Included patches (v0.1.0)
+## Published patches
 
-| Game | Screenshot | Capabilities | Compatibility scope | Package |
-|---|---|---|---|---|
-| [**Sonic the Hedgehog**](patches/genesis/sonic-1/native-widescreen/README.md) | <img src="https://raw.githubusercontent.com/marinocg/segarecomp/main/docs/assets/showcase/sonic-1-green-hill-patched-16x9.png" width="260" alt="Sonic the Hedgehog, Green Hill Zone 1, in 16:9 with reconstructed scenery on both sides and the HUD moved to the left edge"> | Native scenery, relocated HUD, extended actor initialisation (objects do not pop in at the picture edge). Gameplay changes slightly | Exact REV00 image | sonic1-native-widescreen |
-| [**Sonic the Hedgehog 2**](patches/genesis/sonic-2/native-widescreen/README.md) | <img src="https://raw.githubusercontent.com/marinocg/segarecomp/main/docs/assets/showcase/sonic-2-emerald-hill-patched-16x9.png" width="260" alt="Sonic the Hedgehog 2, Emerald Hill Zone 1, in 16:9 with extended scenery, relocated HUD and an enemy in the right margin"> | Native scenery, relocated HUD, widened actors. Gameplay changes slightly | Exact World REV00 and JUE REV01 images | REV00, REV01 |
-| [**Sonic 3 & Knuckles**](patches/genesis/sonic-3-and-knuckles/native-widescreen/README.md) | <img src="https://raw.githubusercontent.com/marinocg/segarecomp/main/docs/assets/showcase/sonic-3-knuckles-angel-island-patched-16x9.png" width="260" alt="Sonic 3 and Knuckles, Angel Island Zone 1, in 16:9 with extended jungle scenery and the relocated HUD"> | Native foreground (background where derivable, wrapped VDP plane elsewhere), relocated HUD, widened actors. Gameplay changes slightly | Playable widescreen (maintainer-tested); exact 4 MiB lock-on composite | sonic3k-native-widescreen |
-| [**Streets of Rage 2**](patches/genesis/streets-of-rage-2/widescreen/README.md) | <img src="https://raw.githubusercontent.com/marinocg/segarecomp/main/docs/assets/showcase/streets-of-rage-2-stage-1-patched-16x9.png" width="260" alt="Streets of Rage 2, stage 1, in 16:9 with extra enemies drawn beside the native picture"> | BPS only: extra enemies in the margins. No native scenery, no HUD relocation | Exact USA image | sor2-widescreen |
+One current package for each game (Sonic the Hedgehog 2 has one for each of its two revisions). Each works with one exact image, which its page names.
 
-Screenshots are real captures of generated-native gameplay, linked from [segarecomp's showcase](https://github.com/marinocg/segarecomp/tree/main/docs/assets/showcase) rather than copied here; the smaller pictures the catalog and the launcher show are in `catalog/screenshots/`. Packages are attached to the [v0.1.0 release](https://github.com/marinocg/segarecomp-patches/releases); later releases are listed in the [catalog](https://marinocg.github.io/segarecomp-patches/catalog/); each game page lists the exact file names and SHA-256 digests. The supported target is **16:9** (Widescreen Width 100) and the suggested starting presentation is **Enhanced Widescreen · 16:9 · Raw Extension**; it is a starting point, not a forced setting, and your own choice is kept per installed variant. Other widths and aspect ratios are not validated by these packages. Nothing here promises universal widescreen support, complete coverage of every game, or unchanged gameplay.
+| Game | What it adds | Package | Needs segarecomp |
+|---|---|---|---|
+| [**Aladdin**](patches/genesis/aladdin/widescreen/README.md) (Genesis) | All eleven levels in 16:9, with a level select and optional cheats. | `aladdin-widescreen` 0.1.0 | v0.13.0 |
+| [**Beyond Oasis**](patches/genesis/beyond-oasis/enhanced/README.md) (Genesis) | Rebuilt scenery in 16:9 on nearly every map, with optional helpers. | `beyond-oasis-enhanced` 0.2.0 | v0.13.0 |
+| [**Castle of Illusion Starring Mickey Mouse**](patches/genesis/castle-of-illusion/widescreen/README.md) (Genesis) | Every stage and the castle hall in widescreen, with a stage choice and rumble. | `castle-of-illusion-widescreen` 0.1.0 | v0.13.0 |
+| [**Castlevania: Bloodlines**](patches/genesis/castlevania-bloodlines/widescreen/README.md) (Genesis) | All six stages in widescreen, with a stage choice, optional helpers and rumble. | `castlevania-bloodlines-widescreen` 0.1.0 | v0.13.0 |
+| [**Comix Zone**](patches/genesis/comix-zone/widescreen/README.md) (Genesis) | All six comic pages in widescreen, with a page choice and rumble. Brings the sound back. | `comix-zone-widescreen` 0.1.1 | v0.13.0 |
+| [**Dynamite Headdy**](patches/genesis/dynamite-headdy/widescreen/README.md) (Genesis) | Every scrolling stage in 16:9, with theatre curtains beside one-screen rooms. | `dynamite-headdy-widescreen` 0.1.0 | v0.13.0 |
+| [**Earthworm Jim 2**](patches/genesis/earthworm-jim-2/widescreen/README.md) (Genesis) | All seventeen levels in widescreen, with a level choice, optional helpers and rumble. | `earthworm-jim-2-widescreen` 0.1.0 | v0.13.0 |
+| [**Earthworm Jim Special Edition**](patches/sega-cd/earthworm-jim-se/widescreen/README.md) (Sega CD) | Widescreen levels with side art, a pause menu, a level choice and rumble. | `earthworm-jim-se-widescreen` 0.1.0 | v0.14.0 |
+| [**Ecco the Dolphin**](patches/genesis/ecco-the-dolphin/widescreen/README.md) (Genesis) | All 23 levels in widescreen, with a level choice, endless health or air and rumble. | `ecco-the-dolphin-widescreen` 0.1.0 | v0.13.0 |
+| [**Ecco: The Tides of Time**](patches/genesis/ecco-the-tides-of-time/widescreen/README.md) (Genesis) | Every level in widescreen, with a level choice, optional helpers and rumble. | `ecco-the-tides-of-time-widescreen` 0.1.0 | v0.13.0 |
+| [**Golden Axe**](patches/genesis/golden-axe/widescreen/README.md) (Genesis) | All eight stages in widescreen, with a stage choice, optional helpers and rumble. | `golden-axe-widescreen` 0.1.0 | v0.13.0 |
+| [**Golden Axe II**](patches/genesis/golden-axe-2/widescreen/README.md) (Genesis) | All seven stages in widescreen, with a stage choice, optional helpers and rumble. | `golden-axe-2-widescreen` 0.1.0 | v0.14.0 |
+| [**Golden Axe III**](patches/genesis/golden-axe-3/widescreen/README.md) (Genesis) | Every stage of both routes in widescreen, with a stage choice, helpers and rumble. | `golden-axe-3-widescreen` 0.1.0 | v0.14.0 |
+| [**Gunstar Heroes**](patches/genesis/gunstar-heroes/widescreen/README.md) (Genesis) | Every stage in widescreen, with a stage choice, any weapon, helpers and rumble. | `gunstar-heroes-widescreen` 0.1.0 | v0.13.0 |
+| [**Kid Chameleon**](patches/genesis/kid-chameleon/widescreen/README.md) (Genesis) | All 103 levels in widescreen, with a level choice, any helmet, helpers and rumble. | `kid-chameleon-widescreen` 0.1.0 | v0.13.0 |
+| [**Mega Man: The Wily Wars**](patches/genesis/mega-man-the-wily-wars/widescreen/README.md) (Genesis) | All fifty stages in widescreen, with a stage choice and rumble. Runs on any region. | `mega-man-the-wily-wars-widescreen` 0.1.1 | v0.13.0 |
+| [**Mickey Mania**](patches/sega-cd/mickey-mania/widescreen/README.md) (Sega CD) | Widescreen levels drawn from the game's own data, with the counters at the edges. | `mickey-mania-widescreen` 0.1.0 | v0.14.0 |
+| [**Ristar**](patches/genesis/ristar/widescreen/README.md) (Genesis) | All 21 stages in widescreen, with a stage choice, optional helpers and rumble. | `ristar-widescreen` 0.1.0 | v0.13.0 |
+| [**Rocket Knight Adventures**](patches/genesis/rocket-knight-adventures/widescreen/README.md) (Genesis) | Every section in widescreen, with a stage choice, optional helpers and rumble. | `rocket-knight-adventures-widescreen` 0.1.0 | v0.13.0 |
+| [**Shinobi III: Return of the Ninja Master**](patches/genesis/shinobi-iii/enhanced/README.md) (Genesis) | All seven rounds in 16:9, with optional auto-repeat attack and less damage. | `shinobi-iii-enhanced` 0.1.1 | v0.11.0 |
+| [**Sonic 3 & Knuckles**](patches/genesis/sonic-3-and-knuckles/native-widescreen-abi2/README.md) (Genesis) | Every act and bonus stage in widescreen, with a menu of shields and a stage select. | `sonic3k-native-widescreen-abi2` 0.3.0 | v0.13.0 |
+| [**Sonic 3D Blast Director's Cut**](patches/genesis/sonic-3d-blast-directors-cut/widescreen/README.md) (Genesis) | All 22 stages in widescreen, with a stage choice, optional helpers and rumble. | `sonic-3d-blast-directors-cut-widescreen` 0.1.0 | v0.13.0 |
+| [**Sonic CD**](patches/sega-cd/sonic-cd/widescreen-gameplay/README.md) (Sega CD) | All seven zones in 16:9, with objects and rings past the old edges. Experimental. | `sonic-cd-widescreen-gameplay` 0.1.1 | v0.13.0 |
+| [**Sonic the Hedgehog**](patches/genesis/sonic-1/native-widescreen-abi2/README.md) (Genesis) | Every act and the special stages in widescreen, with a spin dash and a stage select. | `sonic1-native-widescreen-abi2` 0.3.0 | v0.13.0 |
+| [**Sonic the Hedgehog 2**](patches/genesis/sonic-2/native-widescreen-abi2-rev00/README.md) (Genesis) | Real level scenery on both sides, with the score at the edge. | `sonic2-native-widescreen-abi2-rev00` 0.2.0 | v0.13.0 |
+| [**Sonic the Hedgehog 2**](patches/genesis/sonic-2/native-widescreen-abi2-rev01/README.md) (Genesis) | Real level scenery on both sides, with the score at the edge. | `sonic2-native-widescreen-abi2-rev01` 0.2.0 | v0.13.0 |
+| [**Sonic the Hedgehog Spinball**](patches/genesis/sonic-spinball/widescreen/README.md) (Genesis) | All four tables in widescreen, with a table choice, optional helpers and rumble. | `sonic-spinball-widescreen` 0.1.0 | v0.13.0 |
+| [**Sparkster**](patches/genesis/sparkster/widescreen/README.md) (Genesis) | Every section in widescreen, with a stage choice, optional helpers and rumble. | `sparkster-widescreen` 0.1.0 | v0.13.0 |
+| [**Streets of Rage**](patches/genesis/streets-of-rage/widescreen/README.md) (Genesis) | All eight rounds in 16:9, with the game's own scenery and fighters. | `streets-of-rage-widescreen` 0.2.0 | v0.13.0 |
+| [**Streets of Rage 2**](patches/genesis/streets-of-rage-2/native-widescreen/README.md) (Genesis) | All eight stages in widescreen, with a stage choice, optional helpers and rumble. | `streets-of-rage-2-native-widescreen` 0.2.0 | v0.13.0 |
+| [**Streets of Rage 3**](patches/genesis/streets-of-rage-3/widescreen/README.md) (Genesis) | Every round in widescreen, with a round choice, optional helpers and rumble. | `streets-of-rage-3-widescreen` 0.1.0 | v0.13.0 |
+| [**The Lion King**](patches/genesis/the-lion-king/widescreen/README.md) (Genesis) | Nine of the ten levels in 16:9, and painted sides on the title and bonus games. | `lion-king-widescreen` 0.1.0 | v0.13.0 |
+| [**Thunder Force II**](patches/genesis/thunder-force-ii/widescreen/README.md) (Genesis) | All nine stages in widescreen, with a stage choice, optional helpers and rumble. | `thunder-force-ii-widescreen` 0.1.0 | v0.13.0 |
+| [**Thunder Force III**](patches/genesis/thunder-force-iii/widescreen/README.md) (Genesis) | All eight stages in widescreen, with a stage choice, optional helpers and rumble. | `thunder-force-iii-widescreen` 0.1.0 | v0.13.0 |
+| [**Toy Story**](patches/genesis/toy-story/widescreen/README.md) (Genesis) | All 18 levels in widescreen, with a level choice, optional helpers and rumble. | `toy-story-widescreen` 0.1.0 | v0.13.0 |
+
+The files are attached to the [releases](https://github.com/marinocg/segarecomp-patches/releases) of this repository, and the [catalog](https://marinocg.github.io/segarecomp-patches/catalog/) lists every version with its file name and SHA-256 digest. Packages that a newer one replaced stay downloadable there. The pictures the catalog and the launcher show are in `catalog/screenshots/`. Your own presentation choice is kept for each installed package. Nothing here promises universal widescreen support, complete coverage of every game, or unchanged gameplay.
 
 ## Install in short
 

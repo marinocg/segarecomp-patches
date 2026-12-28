@@ -45,7 +45,8 @@
         "writer_ref": "9a85494528932ce86f94e46e1a959512214db1e1",
         "deterministic": true
       },
-      "minimum_product_version": "0.13.0"
+      "minimum_product_version": "0.13.0",
+      "superseded_by": "streets-of-rage-widescreen@0.2.0"
     },
     {
       "id": "streets-of-rage-widescreen",
