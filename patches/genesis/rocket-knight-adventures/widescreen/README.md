@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in every section**, the status bar across the whole view, castle hangings beside the screens that have no scenery, a pause menu with any stage, a stage choice for a new game and gamepad rumble. With the default options the provider writes no guest memory.
 
-**Status: version 0.1.0, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
+**Status: version 0.1.0, published in patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

@@ -1,5 +1,7 @@
 # Castle of Illusion: early object activation for 21:9 (GAMEPLAY-CHANGING)
 
+> **Replaced** by [`castle-of-illusion-widescreen`](../widescreen/README.md) in patches release v0.9.0. This package stays published and unchanged.
+
 > **Status (final).** The sections below this banner are the **history** of how this variant was analysed (sprite-construction trace, left-deletion correction, window analysis). Where they describe the retry as a 4-slot ring, the 48-piece limit, the quick-save finding or an identity, they are **superseded** by the final design and evidence in the [32:9 README](../activation-32x9/README.md) (the code is generated from one template for 16:9, 21:9 and 32:9) and by the last section of this file. Final identity `fe31ca395e12d646674b5cc3b2bb5321c92feb6d02fc820515689ee8b89dd0f0`, effective image `32a03d32b3c6b482b19f664d6554c1313c3938af6fce259dd93662824bf6a42e`.
 
 

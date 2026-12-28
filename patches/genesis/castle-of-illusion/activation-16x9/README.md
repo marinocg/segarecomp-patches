@@ -1,5 +1,7 @@
 # Castle of Illusion: object activation for 16:9 (GAMEPLAY-CHANGING)
 
+> **Replaced** by [`castle-of-illusion-widescreen`](../widescreen/README.md) in patches release v0.9.0. This package stays published and unchanged.
+
 An opt-in variant, separate from the presentation-only package [`castle-of-illusion`](../widescreen-practice/README.md) (the unmodified-gameplay alternative, which this never modifies). It shares that package's provider byte for byte and the 21:9 / 32:9 variants' guest code, generated from one template (`scripts/gen_castle_retry.py`) with its own lookaheads: **right 0x200, left 0x100, initial-fill bound 0x400**. It changes which layout objects exist and when (objects farther away are alive earlier), so it is **gameplay-changing**; the static edits and hooks stay active whatever the presentation settings.
 
 ## Why this replaced the two-edit package

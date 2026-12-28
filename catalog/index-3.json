@@ -127,7 +127,74 @@
       "asset": {
         "name": "beyond-oasis-enhanced.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.6.0/beyond-oasis-enhanced.segapatch"
-      }
+      },
+      "superseded_by": "beyond-oasis-enhanced@0.2.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Beyond Oasis",
+      "game_path": "patches/genesis/beyond-oasis",
+      "source_path": "patches/genesis/beyond-oasis/enhanced",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "beyond-oasis-enhanced",
+      "version": "0.2.0",
+      "name": "Beyond Oasis Enhanced",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "bb052c16182a82b9fa46f4a0c320f6bdf52a096f8da9a3797a3bc5863c94a966",
+      "package_size": 59005,
+      "package_identity": "92004c325fadc81eb27e8079adb4ef9e017e2754bf28756bbedee3f21d0baddb",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "eb19bda4982366a2fd43d65ab8a7f9709d83a8cc902c14a682c088c16359c263"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. An options menu opens when START is held over the game's own item ring. Options that change gameplay are off until the player chooses them: auto-repeat B, half damage, no damage and RESTORE HEALTH; also a B/C swap, the place of the health gauge and rumble. Only the health options write guest memory (one declared word, the hit points); the package never touches the cartridge save.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 with authored scenery on 174 of the game's 179 maps: the columns beside the picture are rebuilt from the map the running game decompressed, checked against every produced frame, with the view placed inside the map; palace arcades beside maps narrower than the view and beside every other screen; the health gauge and a boss's at the edges of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "174 of 179 maps have scenery; five have arcades, with a measured reason. A frame that fails the self-check (about 0.1 % of frames) shows arcades that start from black. Coverage was measured on bounded walks of every map, not a full play-through; 21:9 is not declared.",
+        "Enemy and object creation, spawn distance, collision, timing and progression are the game's own.",
+        "HALF and NO DAMAGE can prevent a death the original game would have had; RESTORE HEALTH is a cheat by design.",
+        "Save states of version 0.1.1 are refused; the game's own saves work.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "beyond-oasis-enhanced.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/beyond-oasis-enhanced.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
     },
     {
       "platform": "genesis",
@@ -188,7 +255,8 @@
       "asset": {
         "name": "castle-of-illusion-activation-16x9.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.3.0/castle-of-illusion-activation-16x9.segapatch"
-      }
+      },
+      "superseded_by": "castle-of-illusion-widescreen@0.1.0"
     },
     {
       "platform": "genesis",
@@ -249,7 +317,8 @@
       "asset": {
         "name": "castle-of-illusion-activation-21x9.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.3.0/castle-of-illusion-activation-21x9.segapatch"
-      }
+      },
+      "superseded_by": "castle-of-illusion-widescreen@0.1.0"
     },
     {
       "platform": "genesis",
@@ -310,7 +379,140 @@
       "asset": {
         "name": "castle-of-illusion-activation-32x9.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.3.0/castle-of-illusion-activation-32x9.segapatch"
-      }
+      },
+      "superseded_by": "castle-of-illusion-widescreen@0.1.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Castle of Illusion Starring Mickey Mouse",
+      "game_path": "patches/genesis/castle-of-illusion",
+      "source_path": "patches/genesis/castle-of-illusion/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "castle-of-illusion-widescreen",
+      "version": "0.1.0",
+      "name": "Castle of Illusion Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "hook.function",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "8c5735e83079def3528a13f7e86f9096c6b8186580bf0f9863d80eec821a65ad",
+      "package_size": 81971,
+      "package_identity": "d66f569ad9e6917f74bfecdbbc929054495108162f0979f92b88ab1882de24d5",
+      "images": [
+        {
+          "label": "usa-europe",
+          "sha256": "2d535ff7eda650a64a9093ba6fabf8d5ac87801b898a76b591db41a1c8e47c4f"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Changed a little in every view: objects beside the picture are created earlier than in the original game, so an enemy may start to move while it is still in a margin. A pause menu opens over the game's own pause; GO TO STAGE, INFINITE TRIES, INVINCIBLE and REFILL POWER change more and are off until the player chooses them. Also a status bar position, rumble and a stage chooser on the options screen.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 21:9 in all stages and in the castle's hall: the columns beside the picture are rebuilt from the level data the running game keeps in work RAM, with the view placed inside the stage and the actors beside the picture drawn; castle walls beside the title, the options and the story; the status bar over the whole view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from every stage's start with scripted input, not a full play-through.",
+        "Enhancements that work on the picture, Dither Blending included, have no effect in the wide view of a stage: the viewer leaves them out of a frame that carries a package's extra sprites.",
+        "Use one widescreen package for this game at a time; this one replaces the 16:9 and 21:9 activation packages for a player.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "castle-of-illusion-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/castle-of-illusion-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Castlevania: Bloodlines",
+      "game_path": "patches/genesis/castlevania-bloodlines",
+      "source_path": "patches/genesis/castlevania-bloodlines/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "castlevania-bloodlines-widescreen",
+      "version": "0.1.0",
+      "name": "Castlevania: Bloodlines Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.rom",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "da892105e812bfd535ea1b4c7c31e92bfbdf23c79c2dd18053cb36fd67ed105a",
+      "package_size": 60218,
+      "package_identity": "dee2a5ecb12e502eda28b30898ebfd4eadf7f7d6585d11f71553c5b728b57ebd",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "5bfe171f5c251600972c412d30a7a2e751c8ab4098163920e51a280298818ebd"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO STAGE, INFINITE LIVES, INVINCIBLE and REFILL ENERGY. Only these and the stage chooser on the title write guest memory. Also a status bar position and rumble.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every room of the six stages, from the game's own planes and sprites, with the view placed inside the room; crypt walls beside one-screen rooms, the title, menus and maps; the status bar over the whole view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from every room's start with scripted input, not a full play-through.",
+        "One-screen rooms have walls beside the picture, not scenery: the game has none there.",
+        "Objects appear by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "castlevania-bloodlines-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/castlevania-bloodlines-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
     },
     {
       "platform": "genesis",
@@ -363,7 +565,75 @@
         "name": "comix-zone-scheduler-compat.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.7.0/comix-zone-scheduler-compat.segapatch"
       },
+      "superseded_by": "comix-zone-widescreen@0.1.1",
       "minimum_product_version": "0.11.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Comix Zone",
+      "game_path": "patches/genesis/comix-zone",
+      "source_path": "patches/genesis/comix-zone/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "comix-zone-widescreen",
+      "version": "0.1.1",
+      "name": "Comix Zone Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "90e160a1577d59127b62bc68749888dba6f767650ce8e90c54e669121fe17c0c",
+      "package_size": 66290,
+      "package_identity": "921732ba46e54d5f4bab6c6fe443a4c728f6737516fb2c285f7c8f61041d7436",
+      "images": [
+        {
+          "label": "rev-a",
+          "sha256": "6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO PAGE, INFINITE LIVES, INVINCIBLE, ENDLESS ITEMS and REFILL. Only these and the page chooser on the title write guest memory. Also a status bar position and rumble. The typed edits also correct the task switch, the sound program's switches and the interrupt of the picture's lines, so that the image runs, is heard and shows its rolling page and hero meter.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 on all six pages, from the game's own maps and tiles, with the view placed inside the page; printer's dots past the end of a page, beside the title, the cards and the story; the inventory and the energy at the end of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every panel and page with scripted input, not a full play-through by hand.",
+        "Do not install it together with comix-zone-scheduler-compat: it contains those edits, and the set is refused.",
+        "Two panels have no scenery beside the picture and five have less than usual: the wall of dots stands there.",
+        "During the leap into the next panel some cells of the old one flicker at the left end of the view.",
+        "Enemies appear by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "comix-zone-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/comix-zone-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
     },
     {
       "platform": "genesis",
@@ -427,6 +697,729 @@
       "asset": {
         "name": "dynamite-headdy-widescreen.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.8.0/dynamite-headdy-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Earthworm Jim 2",
+      "game_path": "patches/genesis/earthworm-jim-2",
+      "source_path": "patches/genesis/earthworm-jim-2/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "earthworm-jim-2-widescreen",
+      "version": "0.1.0",
+      "name": "Earthworm Jim 2 Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "92a38d6c3bf7aee67811af6da7d6a7bfc9831deba85f807acb086d02700ded69",
+      "package_size": 56192,
+      "package_identity": "e5262d92b8516ef56e70e5314e973aed553e2e8347d2040b372fafbd1e33c3eb",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "2ad42010f092b7f481bd0079a385e8bc3e856eb29d8977803208d2bda81cf755"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Things in a level wake up to 64 pixels earlier than in the original, at 4:3 too. Otherwise unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, INFINITE LIVES, INVINCIBLE, ENDLESS AMMO and REFILL. Only these and the level chooser on the title write guest memory. Also a status bar position and rumble.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in all seventeen levels, from the game's own planes, with the view placed inside the level; a drawn theatre curtain past the end of a level and beside the title and the story; the figures at the two ends of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every level with scripted input, not a full play-through by hand.",
+        "Things wake up to 64 pixels earlier than in the original game.",
+        "THE FLYIN' KING has black corners inside the picture, as the original has.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "earthworm-jim-2-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/earthworm-jim-2-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Ecco the Dolphin",
+      "game_path": "patches/genesis/ecco-the-dolphin",
+      "source_path": "patches/genesis/ecco-the-dolphin/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "ecco-the-dolphin-widescreen",
+      "version": "0.1.0",
+      "name": "Ecco the Dolphin Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "f0d76c7bcbef0600ca23310439471d075cfc696314dad89f84ef499f4bc19bbf",
+      "package_size": 58584,
+      "package_identity": "20d4adb5b68c06f4964267656cec92ad835cf94abfd0302104e697c534695477",
+      "images": [
+        {
+          "label": "world",
+          "sha256": "48b280520c4f1b36d43a252d4a137443a714f78832e17b729811ac0d28eefef7"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default, except that things wake up to 64 pixels earlier beside the picture. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, ENDLESS HEALTH, ENDLESS AIR and REFILL HEALTH AND AIR. Only these and the level chooser on the title write guest memory. Also the place of the status bars and rumble.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every level: the level's own columns and backdrop beside the picture, with the view placed inside the level; the health and air bars at the end of the view; the picture's own water or colours beside pages without a level.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every level with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Things wake up to 64 pixels earlier than in the original, so what they do can differ from it.",
+        "Around the title and the echo map there are the colours of the picture's edges, not scenery: the game has none there.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "ecco-the-dolphin-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/ecco-the-dolphin-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Ecco: The Tides of Time",
+      "game_path": "patches/genesis/ecco-the-tides-of-time",
+      "source_path": "patches/genesis/ecco-the-tides-of-time/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "ecco-the-tides-of-time-widescreen",
+      "version": "0.1.0",
+      "name": "Ecco: The Tides of Time Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "c05bc5eb5aeeade62520cdbb1f31829e4492a639bacd9acb2461f6b2ca2b9a07",
+      "package_size": 78611,
+      "package_identity": "420130c1545bfc6346614d18fffdb609f6bcc0e9aeb567c028d89cacb43f3637",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "f185a304522cb3dddb7459c85d429d61ac15f11760fa057d3f8857b717164df7"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default, except that things wake up to 64 pixels earlier beside the picture. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, ENDLESS HEALTH, ENDLESS AIR and REFILL HEALTH AND AIR. Only these and the level chooser on the title write guest memory. Also the place of the status bars and rumble.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every level: the level's own columns and backdrop beside the picture, with the view placed inside the level; the whole sea bed of the stages seen from behind the dolphin; the bars and rings at the ends of the view; the picture's own backdrop, mirrored, beside pages without a level.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every level with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Things wake up to 64 pixels earlier than in the original, so what they do can differ from it.",
+        "A backdrop or a sky of the screen's width is mirrored beside the picture: the game has no scenery there.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "ecco-the-tides-of-time-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/ecco-the-tides-of-time-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Golden Axe",
+      "game_path": "patches/genesis/golden-axe",
+      "source_path": "patches/genesis/golden-axe/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "golden-axe-widescreen",
+      "version": "0.1.0",
+      "name": "Golden Axe Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "ffc383cdb354d0b4aaf4ed7bb16455dfeb3def3e88538a6805af430e8a6c9538",
+      "package_size": 68804,
+      "package_identity": "d538eb054254f2a708fe3453a88932478ccddd6e7a7c80a2519538041b1449c2",
+      "images": [
+        {
+          "label": "world",
+          "sha256": "e9f5340ecf8151253eb6fcda136c4d4d8940e373340ce2eeb2bf24f9f6c1004d"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO STAGE, INFINITE LIVES, INVINCIBLE, MAGIC ALWAYS FULL and REFILL ENERGY. Only these and the stage chooser on the title write guest memory. Also a status bar position and rumble. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every stage, from the street the game itself draws a little further out, with the view placed inside the stage; no wall at the ends of a stage; stone walls beside one-screen pictures; the status bar at the two ends of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input, with one and two players, not a full play-through by hand.",
+        "At the ends of a stage the view shows columns that the game drew before; those it never drew, and the sides of a room narrower than the view, are the cells beside them turned around.",
+        "Pictures of one screen have walls beside them, not scenery: the game has none there.",
+        "Enemies appear by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "golden-axe-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/golden-axe-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Golden Axe II",
+      "game_path": "patches/genesis/golden-axe-2",
+      "source_path": "patches/genesis/golden-axe-2/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "golden-axe-2-widescreen",
+      "version": "0.1.0",
+      "name": "Golden Axe II Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "cb47c6c87986f759c0423f244d45a4c018a32503ef7335c80f1412b7a28929a7",
+      "package_size": 67631,
+      "package_identity": "11fc02737c51a0dc4dcfe4d248ce27a831f7e5afc6283b4be64ba13e161c3449",
+      "images": [
+        {
+          "label": "world",
+          "sha256": "5fb310a3b4f25121d4340ad9e7d1ca8a305032d74a6a14b151d6911e41dd1005"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO STAGE, INFINITE LIVES, INVINCIBLE, MAGIC ALWAYS FULL and REFILL ENERGY. Only these and the stage chooser on the title write guest memory. Also a status bar position and rumble. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every stage, from the street the game itself draws a little further out, with the view placed inside the stage; no wall at the ends of a stage; stone walls beside one-screen pictures; the status bar at the two ends of the view.",
+      "limitations": [
+        "Requires a segarecomp newer than v0.13.0, with the VDP fixes of December 2026: without them the game draws damaged pictures and can stop.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input, with one and two players, not a full play-through by hand.",
+        "At the ends of a stage the view shows columns that the game drew before; those it never drew, and the sides of a room narrower than the view, are the cells beside them turned around.",
+        "Pictures of one screen have walls beside them, not scenery: the game has none there.",
+        "Enemies appear by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "golden-axe-2-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/golden-axe-2-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.14.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Golden Axe III",
+      "game_path": "patches/genesis/golden-axe-3",
+      "source_path": "patches/genesis/golden-axe-3/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "golden-axe-3-widescreen",
+      "version": "0.1.0",
+      "name": "Golden Axe III Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "2e7ee95db9b825a4eae70e740469402d9306ecf4ab55aa113dd739ee9ec35346",
+      "package_size": 68260,
+      "package_identity": "2bb43a95f09477fa54b6b8e53bf6f58fbab88aed89e6999e57a1b8536b34631f",
+      "images": [
+        {
+          "label": "japan-en",
+          "sha256": "bee1df2f62794c14eedbf8bd0a61da5d9944c0a8e01807fdd3cad812e02638c7"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO STAGE, INFINITE LIVES, INVINCIBLE, MAGIC ALWAYS FULL and REFILL ENERGY. Only these and the stage chooser on the title write guest memory. Also a status bar position and rumble. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every stage of both routes and on the title, from the street the game itself draws a little further out, with the view placed inside the stage; no wall at the ends of a stage; stone walls beside one-screen pictures; the status bar at the two ends of the view.",
+      "limitations": [
+        "Requires a segarecomp newer than v0.13.0, with the VDP fixes of December 2026: without them the black loading screens show garbage.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input, with one and two players, not a full play-through by hand.",
+        "At the ends of a stage the view shows columns that the game drew before; those it never drew, and the sides of a room narrower than the view, are the cells beside them turned around.",
+        "Pictures of one screen have walls beside them, not scenery: the game has none there.",
+        "Enemies appear by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "golden-axe-3-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/golden-axe-3-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.14.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Gunstar Heroes",
+      "game_path": "patches/genesis/gunstar-heroes",
+      "source_path": "patches/genesis/gunstar-heroes/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "gunstar-heroes-widescreen",
+      "version": "0.1.0",
+      "name": "Gunstar Heroes Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "3c52681dc2d7c87824ca5ef2fcb493ab44b2d3953be0d4abbb751b4464498ef8",
+      "package_size": 61570,
+      "package_identity": "99dd920d6af1a97fe7a3f50d5743a8b7f6c469374fc695a3197afe7ac8543364",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, WEAPON 1, WEAPON 2, FULL VITALITY and REFILL VITALITY. Only these and the stage chooser on the title write guest memory. Also the place of the status bar and rumble. Line effects of the story and of split screens, which a recompiled program loses, are back.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every stage, from the scenery the game keeps beside its picture and its own map, with the view placed inside the stage; the status bar across the view; drawn hangar doors beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Rooms of one screen have doors beside them, not scenery: the game has none there.",
+        "The backdrops of the space port and of the last fortress are only as wide as the picture; beside it they are turned around.",
+        "WEAPON 1 and WEAPON 2 are for player 1. Play with two players was not tested.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "gunstar-heroes-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/gunstar-heroes-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Kid Chameleon",
+      "game_path": "patches/genesis/kid-chameleon",
+      "source_path": "patches/genesis/kid-chameleon/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "kid-chameleon-widescreen",
+      "version": "0.1.0",
+      "name": "Kid Chameleon Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.rom",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "511bc5832db2fd518ecd73f1230520c94f457d2a7291c6e9254ff2215538122b",
+      "package_size": 64931,
+      "package_identity": "b45d46fb3d445b58d48de06df9d472ade58bae8640f54c0c5ee5acd536115646",
+      "images": [
+        {
+          "label": "world",
+          "sha256": "bc08b0188fb715ae469806843a8418d4937d2098b66d04227668865b3d4d5baa"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, HELMET, INFINITE LIVES, INVINCIBLE, ENDLESS TIME and REFILL HIT POINTS. Only these and the level chooser on the title write guest memory. Also the place of the status sprites and rumble. What moves just beside the original picture is visible in the wider view.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every level: the level's own columns and backdrop beside the picture, with the view placed inside the level; the status sprites at the ends of the view; a drawn hologram room beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every level with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Levels of one screen's width have the hologram beside them, not scenery: the game has none there.",
+        "Enemies wake by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "kid-chameleon-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/kid-chameleon-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Mega Man: The Wily Wars",
+      "game_path": "patches/genesis/mega-man-the-wily-wars",
+      "source_path": "patches/genesis/mega-man-the-wily-wars/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "mega-man-the-wily-wars-widescreen",
+      "version": "0.1.1",
+      "name": "Mega Man: The Wily Wars Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "661b02c7f90597d8773beabe32d80b223862a3b53f6b735eb297708e42891e95",
+      "package_size": 63008,
+      "package_identity": "a31fd0f922fbcce4a01c3d1a53ef7edbcbe8fac77a9ec0429ef15e317b1efed1",
+      "images": [
+        {
+          "label": "europe",
+          "sha256": "98f36274e4d73feefaba0e812024a6cecda2d864a2cbed7363b9d357f2e6a582"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Enemies wake up to 192 pixels earlier than in the original, at 4:3 too. Otherwise unchanged by default. A pause menu opens over the game's own weapon menu. Options that change gameplay are off until the player chooses them: GO TO, INFINITE LIVES, INVINCIBLE, ENDLESS WEAPONS and REFILL. Only these and the stage chooser on the title write guest memory. Also a status bar position and rumble. The typed edits also answer the game's question for a European console and correct what a build refuses.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in all fifty stages of the three games and the Wily Tower, from the game's own rooms, with the view placed inside the rooms that are open to each other; drawn steel walls beside a room that stands alone and beside the menus; the bars and the score at the end and in the middle of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input, not a full play-through by hand.",
+        "Enemies wake up to 192 pixels earlier than in the original game.",
+        "Rooms that stand alone have walls beside the picture, not scenery: the game has none there.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "mega-man-the-wily-wars-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/mega-man-the-wily-wars-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Ristar",
+      "game_path": "patches/genesis/ristar",
+      "source_path": "patches/genesis/ristar/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "ristar-widescreen",
+      "version": "0.1.0",
+      "name": "Ristar Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "82ece8daf83a6e952899f9fc2de44f874bc30a18f7b8c5a851971f6906fff71a",
+      "package_size": 62017,
+      "package_identity": "dccc923ccc0a714ea116a1a66edaa1e9380b338c14c9de55b2e9fe2b377cb0ac",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "1debdd6853a5630fb5602fbc2f5f03a4a929f833d00e072e733cac573414f05a"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, FULL LIFE, ENDLESS LIVES, REFILL LIFE and NINE LIVES. Only these and the stage chooser on the title write guest memory. Also the place of the display and rumble. A small program that the game unpacks into work memory and runs there, where a recompiled program has no code, is replaced by one in the cartridge.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in all 21 stages, from the game's own map of the stage, with the view placed inside the stage and objects that live 64 pixels further out; points, lives and stars at the ends of the view; the whole sky of the title and the flight; a drawn night sky beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Cards, logos and the last stage have a drawn sky beside them, not scenery: the game has none there.",
+        "Continue and Game Over have dark sides: the drawn sky follows the brightness of the game's own palette.",
+        "As the flight to the next planet begins, the planet left behind is cut at the edge of the original picture for about a second: the game draws no more of it.",
+        "GO TO is not offered in the course of bosses alone.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "ristar-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/ristar-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Rocket Knight Adventures",
+      "game_path": "patches/genesis/rocket-knight-adventures",
+      "source_path": "patches/genesis/rocket-knight-adventures/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "rocket-knight-adventures-widescreen",
+      "version": "0.1.0",
+      "name": "Rocket Knight Adventures Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "b46826f33c5e37f0f6a9694a90a7de65191eab748c9a038c80625a2e18113818",
+      "package_size": 65663,
+      "package_identity": "75a6996e2f98408539858f2204361c640816d734aac6b99acd35682c51ea4a89",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "85831d4f7d35bf233b5581c3ed8c05bac64721f65713426bfa00d2f9a792a7aa"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, FULL LIFE, ENDLESS LIVES, REFILL LIFE and NINE LIVES. Only these and the stage chooser on the title write guest memory. Also the place of the status bar and rumble. Line effects and a calculation that the game runs from work memory, where a recompiled program has no code, run from the cartridge.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every section, from the planes the game keeps beside its picture and its own block map, with the view placed inside the section; the status bar across the view; drawn castle hangings beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Rooms and scenes of one screen have a drawn wall beside them, not scenery: the game has none there.",
+        "In the first fight with the machine of stage 5 the wall stands beside the picture for the whole fight.",
+        "The slope of light in stage 7 is mirrored beside the picture, not continued.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "rocket-knight-adventures-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/rocket-knight-adventures-widescreen.segapatch"
       },
       "minimum_product_version": "0.13.0"
     },
@@ -549,7 +1542,75 @@
       "license_declared_in_package": false,
       "default_widescreen": "enhanced_gameplay",
       "default_side_style": "raw",
-      "widescreen_width_max": 100
+      "widescreen_width_max": 100,
+      "superseded_by": "sonic1-native-widescreen-abi2@0.3.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Sonic the Hedgehog",
+      "game_path": "patches/genesis/sonic-1",
+      "source_path": "patches/genesis/sonic-1/native-widescreen-abi2",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "sonic1-native-widescreen-abi2",
+      "version": "0.3.0",
+      "name": "Sonic 1 Widescreen (REV00)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.rom",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "38186dd414c241402669d7269d18c3df8dcf0230e3d5633770302e5434271f1d",
+      "package_size": 81368,
+      "package_identity": "e0b3fb9965bfeb9d8f633349b0cfb21301f35d34b98a680a1aca4224c1e8baa2",
+      "images": [
+        {
+          "label": "usa-europe-rev00",
+          "sha256": "46160baa06362c711c9f1a5017cb7371026444936c8af5e93a78996cf32ff2a6"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Changes slightly: the image delta (the one of the published ABI 1 package) makes additional objects active or visible beside the original picture. A pause menu and a stage select offer options that change gameplay and are off until the player chooses them; only these write guest memory. Also a HUD layout and rumble. The options include a box of monitors and a spin dash the original never had.",
+      "license": "MPL-2.0",
+      "supported_scope": "Widescreen up to 32:9 in every act, the special stage, the title, the demos, the ending and the credits, from the act the running game keeps in its memory, with the view placed inside the act.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Not tested: a play-through from start to end, a physical display, a gamepad or its rumble motor, Windows and macOS.",
+        "Objects appear by the game's own rules. The image delta widens them for 16:9; at 21:9 and 32:9 some still appear or vanish inside the wide margins.",
+        "Screens the game draws once and never scrolls (logos, results, the continue screen) have their plain border colour or wallpaper beside them, not new scenery.",
+        "The credits are white on black: there is nothing beside them.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "sonic1-native-widescreen-abi2.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/sonic1-native-widescreen-abi2.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
     },
     {
       "platform": "genesis",
@@ -727,7 +1788,74 @@
       "asset": {
         "name": "sonic2-native-widescreen-abi2-rev00.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.5.0/sonic2-native-widescreen-abi2-rev00.segapatch"
-      }
+      },
+      "superseded_by": "sonic2-native-widescreen-abi2-rev00@0.2.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Sonic the Hedgehog 2",
+      "game_path": "patches/genesis/sonic-2",
+      "source_path": "patches/genesis/sonic-2/native-widescreen-abi2-rev00",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "sonic2-native-widescreen-abi2-rev00",
+      "version": "0.2.0",
+      "name": "Sonic 2 Widescreen (World REV00)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "fc267098ea1b69cbb3331e7af6b1ee6dac2d7db28dc2cc427a7d94889c8a86d6",
+      "package_size": 72648,
+      "package_identity": "af9d85499aa8e24e94726da7b3de7722b64c4347a4e47486432890527a3ec9d7",
+      "images": [
+        {
+          "label": "world-rev00",
+          "sha256": "07329f4561044a504923eb0742894485c61fc42ebb0891eebff247ca2e086d61"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Changes slightly: the image delta (the one of the published ABI 1 package) makes additional objects active or visible beside the original picture. A pause menu and a stage select offer options that change gameplay and are off until the player chooses them; only these write guest memory. Also a HUD layout and rumble. The options include a box of monitors and Super Sonic.",
+      "license": "MPL-2.0",
+      "supported_scope": "Widescreen up to 32:9 in every act, the half-pipe, the title, the demos and the ending, and up to 21:9 in the split screen, for World REV00, with the view placed inside the act.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Not tested: a play-through from start to end, a physical display, a gamepad or its rumble motor, Windows and macOS.",
+        "Objects appear by the game's own rules. The image delta widens them for 16:9; at 21:9 and 32:9 some still appear or vanish inside the wide margins.",
+        "Screens the game draws once and never scrolls (logos, results, the continue screen) have their plain border colour or wallpaper beside them, not new scenery.",
+        "The half-pipe beside the picture is worked out from the picture alone: at 32:9 a line that bends far outside is shown straight.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "sonic2-native-widescreen-abi2-rev00.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/sonic2-native-widescreen-abi2-rev00.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
     },
     {
       "platform": "genesis",
@@ -785,7 +1913,74 @@
       "asset": {
         "name": "sonic2-native-widescreen-abi2-rev01.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.5.0/sonic2-native-widescreen-abi2-rev01.segapatch"
-      }
+      },
+      "superseded_by": "sonic2-native-widescreen-abi2-rev01@0.2.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Sonic the Hedgehog 2",
+      "game_path": "patches/genesis/sonic-2",
+      "source_path": "patches/genesis/sonic-2/native-widescreen-abi2-rev01",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "sonic2-native-widescreen-abi2-rev01",
+      "version": "0.2.0",
+      "name": "Sonic 2 Widescreen (JUE REV01)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "fd12b1accfdbad94afe0211a7f8675bcc36ae8e220f82aedf3d2e20bff4fdf22",
+      "package_size": 72616,
+      "package_identity": "cabc117d92f1b2b58b06ecf1091d6216d5516fe3eca3be00d88a0c9eadf2b182",
+      "images": [
+        {
+          "label": "jue-rev01",
+          "sha256": "193bc4064ce0daf27ea9e908ed246d87ec576cc294833badebb590b6ad8e8f6b"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Changes slightly: the image delta (the one of the published ABI 1 package) makes additional objects active or visible beside the original picture. A pause menu and a stage select offer options that change gameplay and are off until the player chooses them; only these write guest memory. Also a HUD layout and rumble. The options include a box of monitors and Super Sonic.",
+      "license": "MPL-2.0",
+      "supported_scope": "Widescreen up to 32:9 in every act, the half-pipe, the title, the demos and the ending, and up to 21:9 in the split screen, for Japan, USA, Europe REV01, with the view placed inside the act.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Not tested: a play-through from start to end, a physical display, a gamepad or its rumble motor, Windows and macOS.",
+        "Objects appear by the game's own rules. The image delta widens them for 16:9; at 21:9 and 32:9 some still appear or vanish inside the wide margins.",
+        "Screens the game draws once and never scrolls (logos, results, the continue screen) have their plain border colour or wallpaper beside them, not new scenery.",
+        "The half-pipe beside the picture is worked out from the picture alone: at 32:9 a line that bends far outside is shown straight.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "sonic2-native-widescreen-abi2-rev01.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/sonic2-native-widescreen-abi2-rev01.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
     },
     {
       "platform": "genesis",
@@ -846,7 +2041,273 @@
       "license_declared_in_package": true,
       "default_widescreen": "enhanced_gameplay",
       "default_side_style": "raw",
-      "widescreen_width_max": 100
+      "widescreen_width_max": 100,
+      "superseded_by": "sonic3k-native-widescreen-abi2@0.3.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Sonic 3 & Knuckles",
+      "game_path": "patches/genesis/sonic-3-and-knuckles",
+      "source_path": "patches/genesis/sonic-3-and-knuckles/native-widescreen-abi2",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "sonic3k-native-widescreen-abi2",
+      "version": "0.3.0",
+      "name": "Sonic 3 & Knuckles Widescreen (lock-on)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.rom",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "e7c4148f32200d76ca382c12a31d1caf62f4f94cdb9c1aaa982cd195829f1aa4",
+      "package_size": 87260,
+      "package_identity": "4d865105c1a933ffa64272dd2bfe2735cb286a63609fb1afe6438934ef6c831f",
+      "images": [
+        {
+          "label": "lock-on-composite",
+          "sha256": "fba0677fde9f76df93f3e98d6310d8af68b9847bde16e253d73cd4dd8134ed23"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Changes slightly: the image delta (the one of the published ABI 1 package) makes additional objects active or visible beside the original picture. A pause menu and a stage select offer options that change gameplay and are off until the player chooses them; only these write guest memory. Also a HUD layout and rumble. The options include every shield, Super and Hyper.",
+      "license": "MPL-2.0",
+      "supported_scope": "Widescreen up to 32:9 in every act of both halves, the Blue Spheres, the three bonus stages, competition, the title, the cutscenes, the ending and the credits of the 4 MiB lock-on composite.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the exact 4 MiB lock-on composite this entry lists; standalone Sonic 3 or Sonic & Knuckles images are different identities. The launcher declares the lock-on cartridge by itself; command-line builds need --mapper lock_on.",
+        "Not tested: a play-through from start to end, a physical display, a gamepad or its rumble motor, Windows and macOS.",
+        "Objects appear by the game's own rules. The image delta widens them for 16:9; at 21:9 and 32:9 some still appear or vanish inside the wide margins.",
+        "Screens the game draws once and never scrolls (logos, results, the continue screen) have their plain border colour or wallpaper beside them, not new scenery.",
+        "Data select shows its wallpaper in the picture only.",
+        "The credits were followed for about three minutes, not to their end.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "sonic3k-native-widescreen-abi2.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/sonic3k-native-widescreen-abi2.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Sonic 3D Blast Director's Cut",
+      "game_path": "patches/genesis/sonic-3d-blast-directors-cut",
+      "source_path": "patches/genesis/sonic-3d-blast-directors-cut/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "sonic-3d-blast-directors-cut-widescreen",
+      "version": "0.1.0",
+      "name": "Sonic 3D Blast Director's Cut Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "11c8d5d58cc91b86211673b9ddac7f98bde01cdf9bed78d246eba9f1195e81b7",
+      "package_size": 75657,
+      "package_identity": "45547522265a31ba40a3f684302a07c0725bfddb26cceee8f74ac809e22fa42b",
+      "images": [
+        {
+          "label": "directors-cut",
+          "sha256": "860b8615a2c09e565efa91716c130289dc13cc801c7aff278d581791c8005fa1"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, INFINITE LIVES, INVINCIBLE, ENDLESS TIME and TAKE 50 RINGS. In widescreen the package also asks a guest routine for the level's art through memory the game does not use. Also the place of the counters and rumble. Line effects of the logos and the film, which a recompiled program loses, are back.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every stage: the level drawn beside the picture from its own map, blocks and tiles, with the view placed inside the level; the counters in the corners of the view; a drawn garden beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "At the start of a zone the margins stay dark until the level's art is there, about half a second.",
+        "The special stage has the garden beside it, not scenery: the game has none there.",
+        "The level editor and the original game of the main menu were not measured beyond their start.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "sonic-3d-blast-directors-cut-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/sonic-3d-blast-directors-cut-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Sonic the Hedgehog Spinball",
+      "game_path": "patches/genesis/sonic-spinball",
+      "source_path": "patches/genesis/sonic-spinball/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "sonic-spinball-widescreen",
+      "version": "0.1.0",
+      "name": "Sonic Spinball Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "ea1102d9ca04592f0be3f9187ab389f29566bafc95fc67416162f8f4d6021028",
+      "package_size": 57103,
+      "package_identity": "d457d776373a0c1073c1bcb876efe9d368249ead5bda4c91d0f8ff196bb76134",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "d64c3c6c8439e5e5fb899122025321bb3f33c7d343facfc21b93f0c62ca2dc16"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Nearly unchanged by default: parts of a table up to 64 pixels beside the original picture are awake, so a machine can stand in another phase. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, INFINITE BALLS and ONE MORE BALL. Only these and the table chooser on the title write guest memory. Also the look of the scoreboard and rumble.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 on every table: the table's own columns beside the picture, with the view placed inside the table; the scoreboard across the view; a drawn backglass beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every table with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "The bonus rooms and the score table have the backglass beside them, not scenery: the game has none there.",
+        "Not frame for frame the original: parts of a table wake 64 pixels earlier.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "sonic-spinball-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/sonic-spinball-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Sparkster",
+      "game_path": "patches/genesis/sparkster",
+      "source_path": "patches/genesis/sparkster/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "sparkster-widescreen",
+      "version": "0.1.0",
+      "name": "Sparkster Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "6d750d36edd3ae7d4ce77bc9840bc655cbd8e025855dcf52790d2c88b2319858",
+      "package_size": 58855,
+      "package_identity": "6f1b5a5df1415bd02b78fe48c419212b39263e814ccd347cfdf4137bfc04aaec",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "294a86923ca3aaeabcd8edcf27e428b7ace30d6774937e6db83563d80932b654"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, FULL LIFE, ENDLESS LIVES, REFILL LIFE and NINE LIVES. Only these and the stage chooser on the title write guest memory. Also the place of the status bar and rumble. Two waiting routines that a recompiled program cannot return from are made computed jumps.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every section, from the planes the game keeps beside its picture and its own maps, with the view placed inside the section and objects that live 64 pixels further out; the status bar across the view; a drawn airship hull beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Screens of one picture's width have a drawn hull beside them, not scenery: the game has none there.",
+        "The two halls at the end are mirrored beside the picture, not continued.",
+        "Section names in GO TO are this package's own.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "sparkster-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/sparkster-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
     },
     {
       "platform": "genesis",
@@ -903,6 +2364,140 @@
         "name": "streets-of-rage-widescreen.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.8.0/streets-of-rage-widescreen.segapatch"
       },
+      "superseded_by": "streets-of-rage-widescreen@0.2.0",
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Streets of Rage",
+      "game_path": "patches/genesis/streets-of-rage",
+      "source_path": "patches/genesis/streets-of-rage/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "streets-of-rage-widescreen",
+      "version": "0.2.0",
+      "name": "Streets of Rage Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "5dfcc5a3a634d6ee7a04532898046f17e312a3cc69f0357c90df3786e0926fc9",
+      "package_size": 50449,
+      "package_identity": "1a55557c5ef295dba3873fe8190a6a33e05363578ab7bcb78ce2e76520eecd32",
+      "images": [
+        {
+          "label": "world",
+          "sha256": "dd44f120446654bb91c448762f3e0cd0d9b034f35d0e3266a4dc34402ada95c0"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO ROUND, INFINITE LIVES, INVINCIBLE, ENDLESS SPECIALS, STOP THE CLOCK and REFILL ENERGY. Only these and the round chooser on the title write guest memory. Also a status bar position and rumble. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in all eight rounds, from the game's own planes and sprites, with the view placed inside the street; brick walls beside the lift of Round 7, the title and the menus; the framed status bar over the whole view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every round with scripted input, not a full play-through by hand.",
+        "At 2:1 the two ends of a street show 50 pixels of wall.",
+        "Rooms of one screen have walls beside the picture, not scenery: the game has none there.",
+        "Enemies appear by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "streets-of-rage-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/streets-of-rage-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Streets of Rage 2",
+      "game_path": "patches/genesis/streets-of-rage-2",
+      "source_path": "patches/genesis/streets-of-rage-2/native-widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "streets-of-rage-2-native-widescreen",
+      "version": "0.2.0",
+      "name": "Streets of Rage 2 Native Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.rom",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "4d62cebc45b8b936680b10d6aada216db8d5e638ac36c05cf0e58245142023bf",
+      "package_size": 57642,
+      "package_identity": "def042cfe4854cd6a2b276d790344f822ebf27f97b0f10390fd7f5320b196c92",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "4a314edbfee92282850fe95c4c764921916efd9d3c2277fdec2581279b1369b1"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO STAGE, INFINITE LIVES, INVINCIBLE, STOP THE CLOCK and REFILL ENERGY. Only these and the stage chooser on the title write guest memory. Also a status bar position and rumble. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in all eight stages, from the game's own maps and sprites, with the view placed inside the street; brick walls beside one-screen areas, the title and the menus; the status bar at the two ends of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every stage with scripted input, not a full play-through by hand.",
+        "At 2:1 the two ends of a street show 50 pixels of wall.",
+        "Rooms of one screen have walls beside the picture, not scenery: the game has none there.",
+        "Enemies appear by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "streets-of-rage-2-native-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/streets-of-rage-2-native-widescreen.segapatch"
+      },
       "minimum_product_version": "0.13.0"
     },
     {
@@ -956,7 +2551,74 @@
       "license_declared_in_package": false,
       "default_widescreen": "enhanced_gameplay",
       "default_side_style": "raw",
-      "widescreen_width_max": 100
+      "widescreen_width_max": 100,
+      "superseded_by": "streets-of-rage-2-native-widescreen@0.2.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Streets of Rage 3",
+      "game_path": "patches/genesis/streets-of-rage-3",
+      "source_path": "patches/genesis/streets-of-rage-3/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "streets-of-rage-3-widescreen",
+      "version": "0.1.0",
+      "name": "Streets of Rage 3 Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "0a4599ce29c9206954c0eeefc9e597dbb3e3f035fc959526585d95cfd203b5f2",
+      "package_size": 62696,
+      "package_identity": "eae3841e3f68a1c9ee0900838a6a5a7fba26b87560b705f81f3ed8d0824aff81",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "c29f54a1f4aa65e5d2494b9e0b7da66a298fdc35e09e604acac315b5e9aaed7b"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO ROUND, INFINITE LIVES, INVINCIBLE, SPECIAL READY and REFILL ENERGY. Only these and the round chooser on the title write guest memory. Also a status bar position and rumble. Enemies waiting just off screen can be visible at the wider edges before the original would show them.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every round, the last round's two courses among them, from the game's own maps and sprites, with the view placed inside the street; steel walls beside one-screen rooms, the title and the story; the status bar at the two ends of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every round with scripted input, not a full play-through by hand.",
+        "At 2:1 the two ends of a street show 50 pixels of wall.",
+        "Rooms of one screen have walls beside the picture, not scenery: the game has none there.",
+        "Enemies appear by the game's own rules, some of them inside a margin of a wide view.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "streets-of-rage-3-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/streets-of-rage-3-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
     },
     {
       "platform": "genesis",
@@ -1081,6 +2743,202 @@
       "minimum_product_version": "0.13.0"
     },
     {
+      "platform": "genesis",
+      "game": "Thunder Force II",
+      "game_path": "patches/genesis/thunder-force-ii",
+      "source_path": "patches/genesis/thunder-force-ii/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "thunder-force-ii-widescreen",
+      "version": "0.1.0",
+      "name": "Thunder Force II Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "bc17ad911666d9a2140132cc809b1cfb902a6c73e444871c9b0d057367054e85",
+      "package_size": 64450,
+      "package_identity": "5d0d024072681986c94adfc1f713385deeb308f102559d9a3a4a5b48f70cfa5d",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "d7015bd489cd6168d300f80f219d24007e590cbb1b7455fa2ef6ec7b734c4173"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Enemies come in from the end of the wide view and act at the moment the game has for them; they live up to 64 pixels outside the original picture, at 4:3 too. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, ENDLESS SHIPS, ALL WEAPONS, NO DAMAGE and CLAWS. Only these and the stage chooser on the title write the game's own memory. The header of this image does not match its content (its checksum is wrong, and the game refuses it with ROM ERROR); the package repairs the checksum.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in all nine stages, from the game's own maps of the stage; the status bar in two halves at the ends of the view; a hangar's walls, drawn, beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region, revision or copy is refused by digest.",
+        "Measured in every stage with scripted and random input, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Title, options and texts have a hangar's walls beside them, not scenery: the game has none there.",
+        "An overhead stage was not finished by destroying its last base in a test run: the routine that ends it is the game's own and is not changed.",
+        "The last columns of the far plane are repeated at the end of the side stages of areas 1 to 3: the game's maps end there.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "thunder-force-ii-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/thunder-force-ii-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Thunder Force III",
+      "game_path": "patches/genesis/thunder-force-iii",
+      "source_path": "patches/genesis/thunder-force-iii/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "thunder-force-iii-widescreen",
+      "version": "0.1.0",
+      "name": "Thunder Force III Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "d14a2352b16c7f802dddc717c3c98cc1e4aa8542a6a556d94064977107a67c63",
+      "package_size": 67298,
+      "package_identity": "7e3c7c1c1b5cb1ea0f549330e95454bdd70b07a6c8abbb622eb5ea6b85f388c6",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "ca2db5bca57f09f0c4d81ba0d4785adb35af7b4e84e3d6efe5fb0e7cd88bb048"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Enemies come in from the end of the wide view and act at the moment the game has for them; they live up to 64 pixels outside the original picture, at 4:3 too. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, ENDLESS SHIPS, ALL WEAPONS, SHIELD and CLAW. Only these and the stage chooser on the title write the game's own memory. This image is damaged: the data of its SEGA logo is destroyed, and one bit of the title's logo is wrong. The package leaves the SEGA logo out and corrects that bit.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in all eight stages, from the game's own maps of the stage; the status bar in three parts over the whole view; a ship's hull, drawn, beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region, revision or copy is refused by digest.",
+        "Measured in every stage with scripted and random input, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Title, options and texts have a ship's hull beside them, not scenery: the game has none there.",
+        "Before the first column of a stage the view shows the mirror image of its beginning.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "thunder-force-iii-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/thunder-force-iii-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Toy Story",
+      "game_path": "patches/genesis/toy-story",
+      "source_path": "patches/genesis/toy-story/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "toy-story-widescreen",
+      "version": "0.1.0",
+      "name": "Toy Story Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "51b257e65212fc96cb2a2acd2bef58c7835a9e7013079818a203d98ac598fa38",
+      "package_size": 82230,
+      "package_identity": "1064c29bdd115ed96091017c0749de9800c3083446ccddce6f0d8bbb7d965939",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "6f6557ad20811d377606264a9c616a88ffc72e0299b18dac1cb1f3388566d587"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default, except that toys wake up to 64 pixels earlier beside the picture. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, INFINITE LIVES, INVINCIBLE and REFILL HEALTH. In the wide view the dog of ROLLER BOB runs, and bites, further left, at the edge of the view. Only these options, the level chooser on the title and the place of the dog write guest memory. Also the place of the status sprites and rumble.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every level: the level's own map and backdrop beside the picture, with the view placed inside the level; the race's own road, sky and houses; the status sprites at the ends of the view; a drawn cabinet beside the maze and a drawn sky beside the title, the story and the cards.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every level with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Toys wake up to 64 pixels earlier than in the original, so what they do can differ from it.",
+        "The maze has a drawn cabinet beside it and the title, story and cards a drawn sky, not scenery: the game has none there.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "toy-story-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/toy-story-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0"
+    },
+    {
       "platform": "master-system",
       "game": "Synthetic Master System fixture (not a game)",
       "game_path": "patches/master-system/synthetic-fixture",
@@ -1141,6 +2999,134 @@
     },
     {
       "platform": "sega-cd",
+      "game": "Earthworm Jim Special Edition",
+      "game_path": "patches/sega-cd/earthworm-jim-se",
+      "source_path": "patches/sega-cd/earthworm-jim-se/widescreen",
+      "source_identity_kind": "disc-image-identity",
+      "bios_requirement": "required",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "earthworm-jim-se-widescreen",
+      "version": "0.1.0",
+      "name": "Earthworm Jim Special Edition Widescreen (USA, experimental)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.sub_ram",
+        "frame.vdp",
+        "input.intercept",
+        "input.read",
+        "memory.read.sub.prg_ram",
+        "memory.write.sub.prg_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "944ae7a3cc8c6a056d1410b003f8781966f50515f3957ab57580fea0c528394d",
+      "package_size": 244774,
+      "package_identity": "1dcabfbe3349e4510a4551bb1f4fa86b7b81cd7baf8f6be1ae922857edd169c4",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "df37b55d74514b23eb755e5175795d5fe79a6c8c47b72f8184664de40fc52333"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged by default: actors are drawn further out, and no game memory is written. A pause menu offers options that change gameplay and are off until the player chooses them: Go to level, Infinite lives, Invincible, Endless ammo and Refill. Only these and the level choice on the title write game memory. Also a status bar layout, rumble and a side art switch.",
+      "license": "MPL-2.0",
+      "supported_scope": "Experimental widescreen at 16:9 in the levels, drawn from the game's own level data, with actors beside the picture and the status figures at the ends of the view; new side art beside four screens that have nothing more to show.",
+      "limitations": [
+        "Requires segarecomp v0.14.0 or later.",
+        "Applies only to the one disc this entry lists; any other release is refused by its identity.",
+        "All 31 level entries were started and played by a fixed input pattern; levels were not played to their end, and late bosses, endings and cut scenes were not inspected.",
+        "With the actor patches only the first level was looked at. With the built-in firmware, too, only the first level was looked at.",
+        "Title, continue and cut scenes are not widened.",
+        "The side art was made for this package with AI-generated textures. It does not move with the picture, and a join can be seen at the picture's edge.",
+        "Where a background is one screen wide the margins mirror it. In For Pete's Sake a margin with no level beside it can show a plain dark area.",
+        "The game still decides when an object exists: one can appear or vanish beside the original picture.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "earthworm-jim-se-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/earthworm-jim-se-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.14.0"
+    },
+    {
+      "platform": "sega-cd",
+      "game": "Mickey Mania",
+      "game_path": "patches/sega-cd/mickey-mania",
+      "source_path": "patches/sega-cd/mickey-mania/widescreen",
+      "source_identity_kind": "disc-image-identity",
+      "bios_requirement": "required",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "mickey-mania-widescreen",
+      "version": "0.1.0",
+      "name": "Mickey Mania Widescreen (USA, experimental)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.sub_ram",
+        "frame.vdp",
+        "overlay.rgba",
+        "scenery.words"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "48f71508912f3b1b6de7ad6fcf8648a6385e96f5215cfd883ef3d29edd4d3cf6",
+      "package_size": 54412,
+      "package_identity": "722594ad88dfb199cb70703b0985ea432a2ccbc0a7655581cffbec64e26b95c0",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "f641e9a40fd7fb75265e1627849d66ad50ef49be51261fcfc343b8e27df1057b"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged: the package writes no game memory. The game's own screen tests reach further, so actors are drawn beside the original picture.",
+      "license": "MPL-2.0",
+      "supported_scope": "Experimental widescreen at 16:9 in the levels, drawn from the game's own level data, with actors beside the picture and the two counters at the ends of the view.",
+      "limitations": [
+        "Requires segarecomp v0.14.0 or later.",
+        "Applies only to the one disc this entry lists; any other release is refused by its identity.",
+        "Section 21 stops the program, with or without this package.",
+        "Sections 6, 11, 13 and 22 stay at 4:3; sections 5, 8 and 23 are wide only part of the time. Title, menus and cut scenes are not widened.",
+        "Each of the 26 sections was started directly and played by a fixed input pattern with the built-in firmware, not to its end. With the actor patches only the start of the first section was looked at.",
+        "The game still decides when an object exists, and not every sprite routine was widened: some things can stop at the original edges.",
+        "No pause menu, level choice or rumble.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "mickey-mania-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/mickey-mania-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.14.0"
+    },
+    {
+      "platform": "sega-cd",
       "game": "Sonic CD",
       "game_path": "patches/sega-cd/sonic-cd",
       "source_path": "patches/sega-cd/sonic-cd/widescreen-gameplay",
@@ -1197,6 +3183,69 @@
       "asset": {
         "name": "sonic-cd-widescreen-gameplay.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.8.0/sonic-cd-widescreen-gameplay.segapatch"
+      },
+      "superseded_by": "sonic-cd-widescreen-gameplay@0.1.1",
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "sega-cd",
+      "game": "Sonic CD",
+      "game_path": "patches/sega-cd/sonic-cd",
+      "source_path": "patches/sega-cd/sonic-cd/widescreen-gameplay",
+      "source_identity_kind": "disc-image-identity",
+      "bios_requirement": "required",
+      "release": "v0.9.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+        "tag": "v0.9.0",
+        "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "sonic-cd-widescreen-gameplay",
+      "version": "0.1.1",
+      "name": "Sonic CD Widescreen + margin objects (USA, experimental)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.word_ram",
+        "frame.work_ram",
+        "memory.read.main.word_ram",
+        "overlay.rgba",
+        "scenery.words"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "3b5176cb1c9566ea19204904e2666de73c19b569140c656213278dfdef3c39c3",
+      "package_size": 102766,
+      "package_identity": "ed339de9ff7d13ab059764bb13d4e15c3a8f8b2dfb18917e69d7926bfed055cb",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92"
+        }
+      ],
+      "evidence_tier": "maintainer-attested",
+      "gameplay": "Changes gameplay: objects up to 106 pixels beside the original picture animate, collide and start their behaviour earlier than in the original. More sprites per line can make sprites drop out, and the game can lag where the original does not. Time attack uses the changed stage programs too.",
+      "license": "MPL-2.0",
+      "supported_scope": "Experimental 16:9 widescreen in the ordinary stages of all seven zones: level scenery, sprites and rings beside the picture, and the HUD at the left edge. The stage programs are patched when the variant is built from the user's own disc.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Experimental. The maintainer installed version 0.1.0 by hand and reports that it worked well; 0.1.1 only adds the built-in firmware as an option. The levels, boss fights, time travel and special stages were not checked systematically.",
+        "Needs the one disc image this entry lists (USA, single BIN), with the built-in segarecomp firmware or the Sega CD Model 2 BIOS V2.00W (USA). With the built-in firmware only the start of the first stage was looked at.",
+        "A frame that cannot be matched with the level data shows no level scenery beside the picture. Some background lines beside the picture are approximate.",
+        "16:9 at most.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "sonic-cd-widescreen-gameplay.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/sonic-cd-widescreen-gameplay.segapatch"
       },
       "minimum_product_version": "0.13.0"
     },

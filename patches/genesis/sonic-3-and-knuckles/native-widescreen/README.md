@@ -1,6 +1,6 @@
 # Sonic 3 & Knuckles
 
-> **Native ABI 1: deprecated, still supported** ([retention policy](../../../../docs/abi1-retention.md)). The recommended successor is the schema 3 / ABI 2 package [`sonic3k-native-widescreen-abi2`](../native-widescreen-abi2/README.md); it is a candidate and is not published. Until it is published, this package is the one to install; it stays published and unchanged.
+> **Native ABI 1: deprecated, still supported** ([retention policy](../../../../docs/abi1-retention.md)). The recommended successor is the schema 3 / ABI 2 package [`sonic3k-native-widescreen-abi2`](../native-widescreen-abi2/README.md), published in patches release v0.9.0. This package stays published and unchanged.
 
 > Native 16:9 for the Sonic 3 & Knuckles lock-on composite, with reconstructed foreground scenery, background reconstruction where the level layout explains it, a relocated HUD and widened actor coverage.
 

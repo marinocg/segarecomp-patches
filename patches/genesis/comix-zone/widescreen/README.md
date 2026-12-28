@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 on all six pages of the comic**, the inventory at the end of the view, printer's dots where a page ends, a pause menu, a page choice on the title and gamepad rumble. It also makes the game **run** and brings its **music and sound effects** back.
 
-**Status: version 0.1.1, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
+**Status: version 0.1.1, published in patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

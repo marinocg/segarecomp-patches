@@ -1,5 +1,7 @@
 # Streets of Rage 2
 
+> **Replaced** by [`streets-of-rage-2-native-widescreen`](../native-widescreen/README.md) in patches release v0.9.0. This package stays published and unchanged.
+
 > Widescreen sprite coverage for Streets of Rage 2 (Genesis, USA): a tiny data-only patch that widens the game's sprite-piece submission window so additional enemies are drawn in the horizontal margins.
 
 ![Streets of Rage 2, stage 1, in 16:9 with enemies drawn beside the native picture](https://raw.githubusercontent.com/marinocg/segarecomp/main/docs/assets/showcase/streets-of-rage-2-stage-1-patched-16x9.png)

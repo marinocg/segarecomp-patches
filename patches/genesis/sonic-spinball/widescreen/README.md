@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 on all four tables**, the scoreboard across the whole view, a backglass with bulbs beside the screens that have no table, a pause menu, a table choice on the title and gamepad rumble. One native provider, guest routines and typed edits; with the default options the provider writes no guest memory.
 
-**Status: version 0.1.0, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
+**Status: version 0.1.0, published in patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

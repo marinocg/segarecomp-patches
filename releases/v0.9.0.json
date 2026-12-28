@@ -1,10 +1,13 @@
 {
   "release_format": 2,
   "release": "v0.9.0",
-  "status": "prepared",
+  "status": "published",
   "source_layout": "patch-dir",
   "source_revision": {
-    "repository": "https://github.com/marinocg/segarecomp-patches"
+    "repository": "https://github.com/marinocg/segarecomp-patches",
+    "commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7",
+    "tag": "v0.9.0",
+    "tag_commit": "8af1f10dd62131d627636af43b0f46ea35e7bfd7"
   },
   "packages": [
     "beyond-oasis-enhanced@0.2.0",
