@@ -33,7 +33,7 @@ no gameplay, no timing table, no option.
 ## Limits
 
 * Measured against an independent emulator that runs the unchanged cartridge, with the same scripted input, on the first stage: of 243 race pictures, 208 are the same pixel for pixel and the others differ
-  in fewer than 1 % of their pixels. The two may be a few frames apart. The measurements are local and aggregate; later stages were looked at, not compared.
+  in fewer than 1 % of their pixels. Without the package none of the 243 comes that close; the median picture differs in 44 % of its pixels. The two may be a few frames apart. The measurements are local and aggregate; later stages were looked at, not compared.
 * One interrupt takes a few processor cycles more or less than the game's own.
 * The sky that turns dark green for a moment after the start is the game's own; the emulator shows it too.
 * The header checksum is not repaired. The game does not check it.
