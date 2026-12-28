@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in all 103 levels**, the status sprites at the ends of the view, a hologram room beside the screens that have no scenery, a pause menu with any level and any helmet, a level choice on the title and gamepad rumble. One native provider, guest routines and typed edits; with the default options the provider writes no guest memory.
 
-**Status: version 0.1.0, internal (see `publication.json`): not in a release yet.**
+**Status: version 0.1.0, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

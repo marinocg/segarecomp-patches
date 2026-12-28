@@ -7,7 +7,7 @@
     },
     "genesis/beyond-oasis/enhanced": {
       "state": "eligible",
-      "review": "Approved for release selection by the maintainer's instruction of 2026-12-07 (SEG-153-T025, patches release v0.6.0, version 0.1.1), after the per-file source review (docs/source-review.md). Version 0.2.0 keeps that review's findings: still one original C11 provider (work-RAM offsets of the current map, the item ring, hit points and their maximum; a list of 174 verified map identifiers; the VDP registers it checks; option, menu, gauge and arcade drawing) and a mod.toml. No cartridge data, map content, asset or disassembly: the scenery and the gauges are drawn at run time from the running game's own memory. No release has selected 0.2.0 yet. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Gameplay-changing options are OFF by default and disclosed in the package metadata."
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.2.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code; no game image, level data or disassembly. An earlier version was approved and published before. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/castle-of-illusion/activation-16x9": {
       "state": "eligible",
@@ -50,8 +50,8 @@
       "review": "Published in v0.1.0 after the per-file source review (docs/source-review.md)."
     },
     "genesis/sonic-1/native-widescreen-abi2": {
-      "state": "internal",
-      "note": "Version 0.3.0: widescreen for every act, the special stage, the title, the demos, the ending and the credits, a pause menu (HUD layout, rumble, spin dash, monitors, infinite lives, invincibility, warp) and the game's level select from the title; native ABI 2 minor 7. Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.3.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and one small BPS delta, byte-identical to the published ABI 1 package's; no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/sonic-2/native-widescreen": {
       "state": "eligible",
@@ -59,35 +59,35 @@
     },
     "genesis/sonic-2/native-widescreen-abi2-rev00": {
       "state": "eligible",
-      "review": "Version 0.1.1 (v0.5.0): approved for release selection by the maintainer's instruction of 2026-12-02, after the per-file source review (docs/source-review.md): one original C11 provider shared by both Sonic 2 revisions (work-RAM offsets, VDP helper calls and a ten-entry table of HUD tile coordinates), an 85-byte BPS delta byte-identical to the published ABI 1 package's, and a mod.toml. No cartridge data, asset or disassembly. The evidence tier is synthetic-only: the real-image parity results in the package README are local, aggregate and not independent; gameplay changes slightly, as the package metadata discloses. The source has since moved to version 0.2.0 (widescreen for every act and screen, a pause menu, rumble, warp), which no release selects and which that approval does not cover: selecting it is the maintainer's decision."
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.2.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and one small BPS delta, byte-identical to the published ABI 1 package's; no game image, level data or disassembly. An earlier version was approved and published before. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/sonic-2/native-widescreen-abi2-rev01": {
       "state": "eligible",
-      "review": "Version 0.1.1 (v0.5.0): approved for release selection by the maintainer's instruction of 2026-12-02, after the per-file source review (docs/source-review.md): one original C11 provider shared by both Sonic 2 revisions (work-RAM offsets, VDP helper calls and a ten-entry table of HUD tile coordinates), an 85-byte BPS delta byte-identical to the published ABI 1 package's, and a mod.toml. No cartridge data, asset or disassembly. The evidence tier is synthetic-only: the real-image parity results in the package README are local, aggregate and not independent; gameplay changes slightly, as the package metadata discloses. The source has since moved to version 0.2.0 (widescreen for every act and screen, a pause menu, rumble, warp), which no release selects and which that approval does not cover: selecting it is the maintainer's decision. This revision's image was not available for a run of 0.2.0."
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.2.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and one small BPS delta, byte-identical to the published ABI 1 package's; no game image, level data or disassembly. An earlier version was approved and published before. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/sonic-3-and-knuckles/native-widescreen-abi2": {
-      "state": "candidate",
-      "note": "ABI 2 successor of the Sonic 3 & Knuckles lock-on widescreen provider. Version 0.3.0: widescreen for every act, the Blue Spheres, the bonus stages, competition, the title, the cutscenes and the ending, a pause menu (HUD layout, rumble, every shield, Super and Hyper, infinite lives, invincibility, warp) and the game's level select from the title; native ABI 2 minor 7. Not approved for release selection; the ABI 1 package stays published."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.3.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and one small BPS delta, byte-identical to the published ABI 1 package's; no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/sonic-3-and-knuckles/native-widescreen": {
       "state": "eligible",
       "review": "Published in v0.1.0 after the per-file source review (docs/source-review.md)."
     },
     "genesis/streets-of-rage-2/native-widescreen": {
-      "state": "internal",
-      "note": "Schema 3 / native ABI 2 widescreen package for Streets of Rage 2 (USA), version 0.2.0. It replaces the unpublished streaming experiment 0.1.0. Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.2.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/streets-of-rage/widescreen": {
       "state": "eligible",
-      "review": "Approved for release selection by the maintainer's instruction of 2026-12-23 (patches release v0.8.0, version 0.1.0), after the per-file source review (docs/source-review.md): one original C11 provider that reads four values of work RAM and writes none, and a typed edit set of three 16-bit values; no asset. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata. The source has since moved to version 0.2.0 (wide status bar, walls, pause menu, round choice, rumble, 2:1), which no release selects and which that approval does not cover: selecting it is the maintainer's decision."
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.2.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. An earlier version was approved and published before. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/streets-of-rage-2/widescreen": {
       "state": "eligible",
       "review": "Published in v0.1.0 after the per-file source review (docs/source-review.md)."
     },
     "genesis/streets-of-rage-3/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Streets of Rage 3 (USA). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/synthetic-fixture/gameplay-example": {
       "state": "eligible",
@@ -111,39 +111,39 @@
     },
     "sega-cd/sonic-cd/widescreen-gameplay": {
       "state": "eligible",
-      "review": "Approved for release selection by the maintainer's instruction of 2026-12-23 (patches release v0.8.0, version 0.1.0), after the per-file source review (docs/source-review.md): one original C11 provider and 72 bounded BPS1 deltas that carry only new instruction bytes (3,232 in all), each checked by lint_layout.py; no disc content. The maintainer installed this variant by hand and reports that it worked well; every other measurement in its README is local and aggregate. Its gameplay effects are disclosed in the package metadata."
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.1), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and 72 bounded disc code patches that carry only new instruction bytes, checked by lint_layout.py; no game image, level data or disassembly. An earlier version was approved and published before. The maintainer installed version 0.1.0 by hand; every other measurement in its README is local and aggregate. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/castle-of-illusion/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Castle of Illusion. Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/castlevania-bloodlines/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Castlevania: Bloodlines. Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code; no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/comix-zone/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Comix Zone (USA). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.1), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/earthworm-jim-2/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Earthworm Jim 2 (USA). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/golden-axe/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Golden Axe (World, v1.1). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/golden-axe-2/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Golden Axe II (World); it needs a segarecomp newer than v0.13.0 (VDP fixes). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/golden-axe-3/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Golden Axe III (Japan, English). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/mega-man-the-wily-wars/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Mega Man: The Wily Wars (Europe). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.1), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "saturn/nights-into-dreams/widescreen-hud": {
       "state": "candidate",
@@ -158,56 +158,64 @@
       "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods and the machine corrections this title needs (product ADR 0403 and 0412). Installed from its file: the catalog formats up to 3 know no Saturn entry, and a released launcher refuses a whole catalog that holds one."
     },
     "genesis/thunder-force-ii/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Thunder Force II (USA). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/thunder-force-iii/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Thunder Force III (USA). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/thunder-force-iv/widescreen": {
       "state": "internal",
       "note": "New schema 3 / native ABI 2 widescreen package for Thunder Force IV (Japan). Internal until a maintainer selects it for publication."
     },
     "genesis/kid-chameleon/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Kid Chameleon (Japan, USA, Europe). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/sonic-spinball/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Sonic the Hedgehog Spinball (USA). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/gunstar-heroes/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Gunstar Heroes (USA). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/sonic-3d-blast-directors-cut/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Sonic 3D Blast Director's Cut (Director's Cut). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/ecco-the-dolphin/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Ecco the Dolphin (USA, Europe). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/ecco-the-tides-of-time/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Ecco: The Tides of Time (USA). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/toy-story/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Toy Story (USA). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/rocket-knight-adventures/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Rocket Knight Adventures (USA). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/sparkster/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Sparkster (USA). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/ristar/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Ristar (USA, Europe, September 1994). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
+    },
+    "sega-cd/earthworm-jim-se/widescreen": {
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code with this package's own side art (AI-generated textures; artwork/provenance.json) and 18 bounded disc code patches that carry only new instruction bytes, checked by lint_layout.py; no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
+    },
+    "sega-cd/mickey-mania/widescreen": {
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and 77 bounded disc code patches that carry only new instruction bytes, checked by lint_layout.py; no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     }
   }
 }

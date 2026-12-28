@@ -88,6 +88,56 @@
         "writer_ref": "cd2211ded622dd64c79b9602dd5405faa0c88b80",
         "deterministic": true
       }
+    },
+    {
+      "id": "sonic2-native-widescreen-abi2-rev00",
+      "version": "0.2.0",
+      "name": "Sonic 2 Widescreen (World REV00)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "fc267098ea1b69cbb3331e7af6b1ee6dac2d7db28dc2cc427a7d94889c8a86d6",
+      "package_size": 72648,
+      "package_identity": "af9d85499aa8e24e94726da7b3de7722b64c4347a4e47486432890527a3ec9d7",
+      "images": [
+        {
+          "label": "world-rev00",
+          "sha256": "07329f4561044a504923eb0742894485c61fc42ebb0891eebff247ca2e086d61"
+        }
+      ],
+      "license": "MPL-2.0",
+      "author": "segarecomp SEG-124",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Changes slightly: the image delta (the one of the published ABI 1 package) makes additional objects active or visible beside the original picture. A pause menu and a stage select offer options that change gameplay and are off until the player chooses them; only these write guest memory. Also a HUD layout and rumble. The options include a box of monitors and Super Sonic.",
+      "supported_scope": "Widescreen up to 32:9 in every act, the half-pipe, the title, the demos and the ending, and up to 21:9 in the split screen, for World REV00, with the view placed inside the act.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Not tested: a play-through from start to end, a physical display, a gamepad or its rumble motor, Windows and macOS.",
+        "Objects appear by the game's own rules. The image delta widens them for 16:9; at 21:9 and 32:9 some still appear or vanish inside the wide margins.",
+        "Screens the game draws once and never scrolls (logos, results, the continue screen) have their plain border colour or wallpaper beside them, not new scenery.",
+        "The half-pipe beside the picture is worked out from the picture alone: at 32:9 a line that bends far outside is shown straight.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
     }
   ]
 }

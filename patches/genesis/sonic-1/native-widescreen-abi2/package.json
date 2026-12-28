@@ -1,0 +1,60 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Sonic the Hedgehog",
+  "packages": [
+    {
+      "id": "sonic1-native-widescreen-abi2",
+      "version": "0.3.0",
+      "name": "Sonic 1 Widescreen (REV00)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.rom",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "38186dd414c241402669d7269d18c3df8dcf0230e3d5633770302e5434271f1d",
+      "package_size": 81368,
+      "package_identity": "e0b3fb9965bfeb9d8f633349b0cfb21301f35d34b98a680a1aca4224c1e8baa2",
+      "images": [
+        {
+          "label": "usa-europe-rev00",
+          "sha256": "46160baa06362c711c9f1a5017cb7371026444936c8af5e93a78996cf32ff2a6"
+        }
+      ],
+      "license": "MPL-2.0",
+      "author": "segarecomp SEG-124",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Changes slightly: the image delta (the one of the published ABI 1 package) makes additional objects active or visible beside the original picture. A pause menu and a stage select offer options that change gameplay and are off until the player chooses them; only these write guest memory. Also a HUD layout and rumble. The options include a box of monitors and a spin dash the original never had.",
+      "supported_scope": "Widescreen up to 32:9 in every act, the special stage, the title, the demos, the ending and the credits, from the act the running game keeps in its memory, with the view placed inside the act.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Not tested: a play-through from start to end, a physical display, a gamepad or its rumble motor, Windows and macOS.",
+        "Objects appear by the game's own rules. The image delta widens them for 16:9; at 21:9 and 32:9 some still appear or vanish inside the wide margins.",
+        "Screens the game draws once and never scrolls (logos, results, the continue screen) have their plain border colour or wallpaper beside them, not new scenery.",
+        "The credits are white on black: there is nothing beside them.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

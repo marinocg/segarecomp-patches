@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in all 22 stages**, the counters in the corners of the view, a garden beside the menus and the special stage, a pause menu with any stage, a stage choice on the main menu and gamepad rumble. It also brings back the picture effects of the logos and the film that a recompiled program loses. One native provider, guest routines and typed edits.
 
-**Status: version 0.1.0, internal (see `publication.json`): not in a release yet.**
+**Status: version 0.1.0, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

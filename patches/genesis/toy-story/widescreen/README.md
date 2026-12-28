@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in all 18 levels**, the race on the road too, the status sprites at the ends of the view, a sky with clouds beside the title and the story, a pause menu with any level, a level choice on the title and gamepad rumble. One native provider, guest routines and typed edits; with the default options the provider writes no guest memory.
 
-**Status: version 0.1.0, internal (see `publication.json`): not in a release yet.**
+**Status: version 0.1.0, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

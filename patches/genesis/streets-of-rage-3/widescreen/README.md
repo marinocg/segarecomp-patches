@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in every round**, the last round's two courses among them, the status bar at the two ends of the view, steel walls where there is no street, a pause menu, a round choice on the title and gamepad rumble. One native provider and four typed 16-bit edits; with the default options no guest memory is written.
 
-**Status: version 0.1.0, internal (see `publication.json`): not in a release yet.**
+**Status: version 0.1.0, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

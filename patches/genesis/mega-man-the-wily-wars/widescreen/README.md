@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in all fifty stages** of the three games and the Wily Tower, the energy at the left end of the view, steel walls beside a room that stands alone, a pause menu, a stage choice on the title and gamepad rumble. It also makes this European image **run**, on a console of any region.
 
-**Status: version 0.1.1, internal (see `publication.json`): not in a release yet.**
+**Status: version 0.1.1, selected for patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|
