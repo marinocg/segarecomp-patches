@@ -126,14 +126,19 @@ int main(int argc, char **argv) {
   if (p == NULL || p->init(state, &host) != 0) return 2;
   host_phase = host.phase = SEGA_MOD_PHASE_RESET; p->phase(state, &host);
   for (n = 0; n < 2600UL; ++n) {
-    const int race = n >= 2000UL;
+    const int race = n >= 2000UL, at = n < 295UL ? 0 : n < 1000UL ? 1 : n < 1200UL ? 2 : n < 1960UL ? 3 : race ? 4 : 0;   /* the logo, the title, the options, the music, the race */
+    static const unsigned MODE[5] = {0U, 0x2000U, 0x0C00U, 0x0400U, 0x0800U}, STAGE[5] = {0x0400U, 0x0800U, 0x0400U, 0x0400U, 0x0800U}; static unsigned long title;
     host.frame = n; reads = draws = instances = cams = envs = 0U;
-    put(0xF000U, race ? 0x0800U : 0x0400U); put(0xF00CU, race ? 0x0800U : 0x0400U); put(0xF002U, 0x8164U);
+    put(0xF000U, MODE[at]); put(0xF00CU, STAGE[at]); put(0xF002U, n % 1000UL == 960UL ? 0x8124U : 0x8164U);
+    if (at == 1) { put(0xA0A0U, 0x8485U); put(0xA040U, n < 700UL ? 0x8485U : 0U); put(0xA050U, 1U + (unsigned)(n / 25UL % 2UL)); put(0xA260U, n < 700UL ? 0U : 0x8485U); ram[0xF008] = n < 800UL ? 0x83U : 0x87U; }
+    if (at == 3) ram[0xF1ED] = (uint8_t)(n / 90UL);   /* any number at all */
     if (race) { put(0xF03EU, (unsigned)((n - 2000UL) % 294UL)); put(0xA004U, n > 2300UL && n < 2420UL ? 4U : 0U); }
     if (race && n % 50UL == 0UL) { unsigned i; for (i = 0; i < 64U; ++i) ram[0x8000U + (unsigned)rand() % 0x3000U] = (uint8_t)rand(); put(0xA004U, 0U); }   /* nonsense must not hurt either */
     host_phase = host.phase = SEGA_MOD_PHASE_FRAME_END; p->phase(state, &host);
     { const uint32_t before = shows; host_phase = host.phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host);
-      if (!race && shows != before) bad("shown outside the race");
+      { if ((at == 0 || at == 2) && shows != before) bad("shown where the game has its own picture"); }
+      { if (n % 1000UL == 960UL && n < 2000UL && shows != before) bad("shown while the picture is off"); }
+      if (at == 1 && shows != before && title == 0UL) { title = n; printf("title %lu\n", n); } if (at == 3 && n != 1960UL && shows == before) bad("no music");
       if (race && shows != before && first == 0UL) first = n;
       if (shows != before && (cams == 0U || envs == 0U || draws < 10U)) bad("an incomplete picture"); }
   }
@@ -291,11 +296,12 @@ class Provider(unittest.TestCase):
                             tmp / "host.c", *sources, "-lm", "-o", tmp / "host"], check=True)
             return [subprocess.run([tmp / "host", *args], capture_output=True, text=True, timeout=120, check=True).stdout for _ in range(times)]
 
-    def test_it_draws_the_race_only_breaks_no_rule_and_is_the_same_twice(self):
+    def test_it_draws_the_title_the_music_and_the_race_breaks_no_rule_and_is_the_same_twice(self):
         one, two = self.run_host(2)
         self.assertEqual(one, two)
         words = one.split()
         self.assertEqual(words[words.index("faults") + 1], "0", one)
+        self.assertLess(int(words[words.index("title") + 1]), 300, "the models are ready when the title appears: " + one)
         self.assertEqual(words[words.index("first") + 1], "2000", "the models are ready before the race and the first frame of it is drawn: " + one)
 
     def test_the_roads_lie_where_the_game_has_them_and_the_drive_is_even(self):

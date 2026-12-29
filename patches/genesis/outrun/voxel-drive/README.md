@@ -66,6 +66,9 @@ place on the road about one.
 
 The car's nose goes with the wheel and the bend. Its tyres smoke, and it raises dust, when the game's own do. In an accident it rolls as it does there, and both people are thrown out and sit up on the road. After a knock it spins round as many times as there.
 
+The title and the choice of the music are drawn too. On the title the badge stands over the road and the car leaps out of it, with the game's own menu below. At the radio you sit in the car: the hand turns the knob, the figures run to the next
+station and the name of the tune comes round letter by letter.
+
 The start, the checkpoints and the goal follow the original too. The car slides in sideways under the START cloth, between the crowd, the photographers and the boards; the lamps and the starter's flag go with the game's. CHECK hangs out over
 the road from a tower at each edge. At the GOAL the car stops across the road before the stands, and the celebration is played by people with joints, each where the game has its own figure.
 
@@ -73,14 +76,14 @@ The game has a second road, at the left or at the right of the first, and moves 
 
 Rocks, houses, signs and bare trees that would come between a camera behind the car and the car sink out of the way.
 
-The display shows the gear, H or L, beside the speed. The small map of the fifteen stages shows the way taken in red. The panel is laid out as in the original: time, score and lap in a row, the speed under the time. Menus, the music choice, the big map and the score table are the original pictures. The world fades in when the race begins.
+The display shows the gear, H or L, beside the speed. The small map of the fifteen stages shows the way taken in red. The panel is laid out as in the original: time, score and lap in a row, the speed under the time. The options, the big map and the score table are the original pictures. The world fades in when the race begins.
 
 Extras: a live picture of the original on a board by the road, smoke, dust and sparks, confetti at a checkpoint, balloons and gulls, and gamepad rumble for the roadside and a crash.
 
 ## Limits
 
 * Tested with a software Vulkan and scripted input only. No graphics card, no Metal device and no full play-through by hand yet.
-* The models are made in small steps while the title is shown. A race that starts sooner shows the original picture for a moment.
+* The models are made in small steps before the title appears. A screen that comes before they are ready shows the original picture for a moment.
 * If the mod cannot tell where on the course the game is, the road is drawn straight, with what the game shows beside it, until it can.
 * Before a fork the mod takes the side of the road the car is on for the way you mean, while the fork is still out of view. Change sides late, and the far part of the other way is exchanged for the right one.
 * What the game does not place, such as lamps, houses far away and litter, is decoration. It never stands on the road.

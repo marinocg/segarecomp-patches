@@ -144,7 +144,26 @@ static const uint8_t PAL[K_COUNT][4] = {{0, 0, 0, 0},
                                         {146, 184, 250, 0},
                                         {252, 244, 74, 0},
                                         {132, 34, 18, 0},
-                                        {214, 28, 128, 0}};
+                                        {214, 28, 128, 0},
+                                        {144, 144, 216, 0},
+                                        {108, 106, 184, 0},
+                                        {216, 216, 250, 0},
+                                        {104, 180, 244, 0},
+                                        {252, 214, 236, 0},
+                                        {250, 184, 240, 0},
+                                        {240, 150, 236, 0},
+                                        {222, 120, 226, 0},
+                                        {222, 184, 112, 0},
+                                        {40, 150, 240, 0},
+                                        {28, 122, 226, 0},
+                                        {140, 214, 252, 0},
+                                        {226, 40, 170, 0},
+                                        {244, 110, 204, 0},
+                                        {252, 190, 232, 0},
+                                        {190, 250, 200, 0},
+                                        {90, 226, 110, 0},
+                                        {20, 206, 50, 0},
+                                        {172, 130, 90, 0}};
 
 /* ---- the grid ---- */
 uint8_t vx_grid[VX_L][VX_H][VX_W];
@@ -172,10 +191,11 @@ void vx_box(int x0, int y0, int z0, int x1, int y1, int z1, int c) {
 }
 void vx_limb(float x0, float y0, float z0, float x1, float y1, float z1, float r0, float r1, int c) { /* round, from joint to joint */
   const float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, len = dx * dx + dy * dy + dz * dz + 0.001f;
+  const float most = vx_max(r0, r1);
   int x, y, z;
-  for (z = 0; z < vx_l; ++z)
-    for (y = 0; y < vx_h; ++y)
-      for (x = 0; x < vx_w; ++x) {
+  for (z = vx_floor(vx_max(vx_min(z0, z1) - most, 0.0f)); z < vx_l && (float)z < vx_max(z0, z1) + most; ++z)
+    for (y = vx_floor(vx_max(vx_min(y0, y1) - most, 0.0f)); y < vx_h && (float)y < vx_max(y0, y1) + most; ++y)
+      for (x = vx_floor(vx_max(vx_min(x0, x1) - most, 0.0f)); x < vx_w && (float)x < vx_max(x0, x1) + most; ++x) {
         const float a = (float)x + 0.5f - x0, b = (float)y + 0.5f - y0, e = (float)z + 0.5f - z0,
                     t = vx_clamp((a * dx + b * dy + e * dz) / len, 0.0f, 1.0f), p = a - dx * t, q = b - dy * t, s = e - dz * t,
                     r = vx_mix(r0, r1, t);

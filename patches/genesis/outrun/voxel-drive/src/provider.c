@@ -1815,7 +1815,38 @@ static void car(float x, float y, float d, float yaw, float pitch, float roll, f
   }
 }
 
+static void small_car(SegaModCanvasInstance in) { /* without the lamps and the smoke: it stands in a picture */
+  int k;
+  When w = ALWAYS;
+  shift(&in, 0.0f, 0.0f, 75.0f);
+  for (k = 0; k < (int)PAINTS; ++k) {
+    SegaModCanvasInstance q = in;
+    w.paint = (uint8_t)BIT(k);
+    tint(&q, PAINT[k][0], PAINT[k][1], PAINT[k][2]);
+    q.gloss = 0.26f;
+    add(model_id(M_CAR, 0, PART_PAINT), VOXEL_TEXTURE, 0U, w, &q);
+  }
+  add(model_id(M_CAR, 0, PART_PLAIN), VOXEL_TEXTURE, 0U, ALWAYS, &in);
+  add(model_id(M_CREW, 0, PART_PLAIN), VOXEL_TEXTURE, 0U, ALWAYS, &in);
+  add(model_id(M_CAR, 0, PART_HEAD), 0U, 0U, ALWAYS, &in);
+  add(model_id(M_CAR, 0, PART_TAIL), 0U, 0U, ALWAYS, &in);
+  for (k = 0; k < 4; ++k) {
+    SegaModCanvasInstance q = in;
+    shift(&q, (k & 1) ? 38.0f : -38.0f, 0.0f, (9.5f * 1.15f) - ((k < 2 ? (float)HERO_REAR : (float)HERO_FRONT) + 0.5f) * HERO_UNIT);
+    add(model_id(M_WHEEL, 0, PART_PLAIN), VOXEL_TEXTURE, 0U, ALWAYS, &q);
+  }
+  {
+    SegaModCanvasInstance q = in;
+    q.gloss = 0.95f;
+    tint(&q, 0.75f, 0.90f, 1.0f);
+    q.color[3] = 0.22f;
+    add(model_id(M_CAR, 0, PART_GLASS), 0U, SEGA_MOD_CANVAS_BLEND | SEGA_MOD_CANVAS_NO_SHADOW | SEGA_MOD_CANVAS_DOUBLE_SIDED, ALWAYS, &q);
+  }
+}
+
 /* ---- cameras and light ---- */
+enum { SHOW_RACE, SHOW_TITLE, SHOW_MUSIC };
+static int showing;
 static int whirl = -1, party, party_age, skid_in;
 static float spin; /* how far the car is turned from its way */
 static void point(float *o, float x, float y, float d) {
@@ -2064,7 +2095,7 @@ static void course_map(uint32_t frame) { /* the way through the fifteen stages, 
   while (stage < 5 && way_taken[stage] != 0U) ++stage;
   b[0] = (char)('0' + stage);
   b[1] = 0;
-  say(x - wide - 15.0f, top + 8.0f, 8.0f, at, 0xFFB83CFFU, "STAGE");
+  say(x - wide - 15.0f, top + 8.0f, 8.0f, at, 0xFFF08CFFU, "STAGE");
   number(x - wide - 5.0f, top + 7.0f, 10.0f, at, 0xFF3A30FFU, b);
   bar(x - wide, top, wide, 9.0f * h + 4.6f, 0xFCFCFCF0U, 2.0f, at);
   for (c = 0; c < 5; ++c)
@@ -2084,6 +2115,25 @@ static void plate(float x, float y, float w, uint32_t anchor, uint32_t ink, cons
                      y + 1.6f, 10.0f, anchor, ink, s, length(s));
 }
 static char lap[9]; /* the time of the stage that is over, for the ribbon */
+static void window_of_original(void) {
+  SegaModCanvasQuad q;
+  When w = ALWAYS;
+  (void)canvas->when(OPT_WINDOW, 2U);
+  when(w);
+  bar(8.0f, 50.0f, 100.0f, 71.0f, 0x0A1020E0U, 3.0f, SEGA_MOD_CANVAS_LEFT);
+  q.x = 10.0f;
+  q.y = 52.0f;
+  q.w = 96.0f;
+  q.h = 67.0f;
+  q.uv[0] = q.uv[1] = 0.0f;
+  q.uv[2] = q.uv[3] = 1.0f;
+  q.color[0] = q.color[1] = q.color[2] = q.color[3] = 255U;
+  q.texture = SEGA_MOD_CANVAS_GAME;
+  q.anchor = SEGA_MOD_CANVAS_LEFT;
+  q.radius = 2.0f;
+  (void)canvas->quad(&q, 1U);
+  (void)canvas->when(OPT_WINDOW, 0U);
+}
 static void display(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   char b[16];
   const int speed = (int)u16(r, 0xF03EU), t = r[0xF130] * 10 + r[0xF131], low = t < 10;
@@ -2093,7 +2143,7 @@ static void display(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   when(w);
   plate(8.0f, 7.0f, 34.0f, L_, 0x780010FFU, "TIME");
   digits(b, t, 2, 0);
-  number(47.0f, 6.0f, 15.0f, L_, low && (frame & 16U) ? 0xFF4038FFU : 0xFFB83CFFU, trim(b));
+  number(47.0f, 6.0f, 15.0f, L_, low && (frame & 16U) ? 0xFF4038FFU : 0xFFF08CFFU, trim(b));
   digits(b, speed, 3, 1);
   number(8.0f, 27.0f, 14.0f, L_, 0xFF3A30FFU, b);
   say(46.0f, 34.0f, 7.0f, L_, 0xFFFFFFFFU, "KM/H");
@@ -2122,7 +2172,7 @@ static void display(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
     cells(b, vram, 0xD93EU, 8);
     if (banner <= 0)
       for (k = 0; k < 9; ++k) lap[k] = b[k];
-    plate(-103.0f, 7.0f, 27.0f, SEGA_MOD_CANVAS_RIGHT, 0x101878FFU, "LAP");
+    plate(-118.0f, 7.0f, 27.0f, SEGA_MOD_CANVAS_RIGHT, 0x101878FFU, "LAP");
     number(-10.0f, 9.0f, 10.0f, SEGA_MOD_CANVAS_RIGHT, 0xFFFFFFFFU, trim(b));
   }
   course_map(frame);
@@ -2138,25 +2188,7 @@ static void display(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
       number(-26.0f, 85.0f, 12.0f, at | COUNT_ON, 0xFFFFFFFFU, trim(lap));
     }
   }
-  {
-    SegaModCanvasQuad q;
-    (void)canvas->when(OPT_WINDOW, 2U);
-    w = ALWAYS;
-    when(w);
-    bar(8.0f, 50.0f, 100.0f, 71.0f, 0x0A1020E0U, 3.0f, SEGA_MOD_CANVAS_LEFT);
-    q.x = 10.0f;
-    q.y = 52.0f;
-    q.w = 96.0f;
-    q.h = 67.0f;
-    q.uv[0] = q.uv[1] = 0.0f;
-    q.uv[2] = q.uv[3] = 1.0f;
-    q.color[0] = q.color[1] = q.color[2] = q.color[3] = 255U;
-    q.texture = SEGA_MOD_CANVAS_GAME;
-    q.anchor = SEGA_MOD_CANVAS_LEFT;
-    q.radius = 2.0f;
-    (void)canvas->quad(&q, 1U);
-    (void)canvas->when(OPT_WINDOW, 0U);
-  }
+  window_of_original();
 }
 
 static void stand(Thing *q, int m, uint32_t fl, int ex, int salt) { /* where the game has it, moved to where the model stands best */
@@ -2769,6 +2801,348 @@ static void celebration(const uint8_t *r, float ground, uint32_t frame, int same
   }
 }
 
+/* ---- the title and the choice of the music ---- */
+#define VIEW_DOTS 257.6f /* so far away, a dot of the original's picture is as large as a unit: 112 / tan(47 / 2) */
+#define VIEW_NOD 0.1312f /* the horizon where the original has it, 34 dots under the middle */
+static float view_eye = 120.0f;
+static SegaModCanvasInstance
+on_picture(float x, float y, float away) { /* x, y: dots of the original from the middle of its picture, up; it faces the viewer */
+  const float k = away / VIEW_DOTS, s = vx_sin(VIEW_NOD), c = vx_cos(VIEW_NOD);
+  return pose(x * k, view_eye + y * k * c + away * s, away * c - y * k * s, 0.0f, VIEW_NOD, 0.0f, k);
+}
+static void stretch(SegaModCanvasInstance *in, float x, float y, float z) {
+  int i;
+  for (i = 0; i < 3; ++i) {
+    in->transform[4 * i] *= x;
+    in->transform[4 * i + 1] *= y;
+    in->transform[4 * i + 2] *= z;
+  }
+}
+static void block(SegaModCanvasInstance in, float x, float y, float back, float w, float h, float deep, float glow) { /* its middle */
+  shift(&in, x, y, back);
+  stretch(&in, w, h, deep);
+  in.glow = glow;
+  add(cube_mesh(), 0U, SEGA_MOD_CANVAS_NO_SHADOW, ALWAYS, &in);
+}
+static void solo(int k, const SegaModCanvasInstance *in) { add(model_id(M_FRONT + k, 0, PART_PLAIN), VOXEL_TEXTURE, 0U, ALWAYS, in); }
+static void words(SegaModCanvasInstance at, const char *s, float wide, float high, float middle, uint32_t id,
+                  float turned) { /* dots a letter; turned: how many letters have come round, < 0 = all */
+  const int n = (int)length(s);
+  int k;
+  for (k = 0; k < n; ++k) {
+    const int m = front_letter(s[k]);
+    const float t = turned < 0.0f ? 1.0f : vx_smooth(0.0f, 1.0f, (turned - (float)k) * 0.25f);
+    SegaModCanvasInstance q = at;
+    if (m < 0 || t <= 0.0f) continue;
+    shift(&q, ((float)k + 0.5f - middle * (float)n) * wide, s[k] == '~' ? 1.6f * vx_sin((float)last_frame * 0.10f + (float)k * 1.4f) : 0.0f,
+          0.0f);
+    frame_turn(&q, (1.0f - t) * 1.5f);
+    stretch(&q, wide / LETTER_STEP, high / 28.0f, 0.6f);
+    q.glow = 0.55f;
+    q.id = id + (uint32_t)k;
+    solo(m, &q);
+  }
+}
+static void front_camera(uint32_t frame, float sway) { /* the same one for every choice */
+  SegaModCanvasCamera c;
+  const float t = (float)(frame % 1257U) * 0.005f;
+  point(c.eye, sway * vx_sin(t), view_eye + 0.3f * sway * vx_sin(2.0f * t), showing == SHOW_TITLE ? -50.0f : 0.0f);
+  point(c.target, 0.0f, view_eye + 1000.0f * VIEW_NOD * 1.0058f, 1000.0f);
+  point(c.pivot, 0.0f, 60.0f, 600.0f);
+  c.up[0] = c.up[2] = 0.0f;
+  c.up[1] = 1.0f;
+  c.fov_y = 47.0f;
+  c.near_z = 0.35f;
+  c.far_z = 1500.0f;
+  c.id = 200U + (uint32_t)showing;
+  when(ALWAYS);
+  (void)canvas->camera(&c);
+}
+/* The badge stands over the road, with the car jumping out of it. The game's things on this screen: 2 "press start", 5 the badge, 19 and 20
+ * the two lines of the menu. */
+static float badge_in;
+static void title_scene(const uint8_t *r, float pos, uint32_t frame, int same) {
+  const float t = (float)(frame % 62832U), bob = vx_sin(t * 0.02f), away = 620.0f,
+              k = 0.445f; /* the badge: 405 wide, 176 dots in the original */
+  const int there = (r[0xA0A0] & 0x80) != 0, press = (r[0xA040] & 0x80) != 0 && u16(r, 0xA050U) == 1U, menu = (r[0xA260] & 0x80) != 0;
+  SegaModCanvasInstance at;
+  int i;
+  view_eye = 92.0f;
+  if (!same) badge_in += ((there ? 1.0f : 0.0f) - badge_in) * 0.14f;
+  if (badge_in > 0.01f) {
+    at = on_picture(3.0f, 21.0f + 110.0f * (1.0f - badge_in) + 0.8f * bob, away);
+    frame_turn(&at, 0.05f * vx_sin(t * 0.011f));
+    stretch(&at, k, k, k);
+    at.glow = 0.22f;
+    for (i = 0; i < 2; ++i) {
+      SegaModCanvasInstance q = at;
+      shift(&q, i ? 101.2f : -101.2f, -110.0f, 0.0f);
+      q.id = 0x68000000U + (uint32_t)i;
+      solo(FRONT_BADGE_L + i, &q);
+      q = at;
+      shift(&q, i ? 101.0f : -44.0f, -16.0f + (i ? 0.0f : 3.0f), 24.0f);
+      q.id = 0x68000002U + (uint32_t)i;
+      q.glow = 0.34f;
+      solo(FRONT_OUT + i, &q);
+    }
+    { /* the car leaps out of the picture, the water flies */
+      SegaModCanvasInstance q = at;
+      shift(&q, -2.0f, -92.0f + 2.0f * vx_sin(t * 0.05f), 62.0f);
+      frame_nod(&q, 0.40f); /* seen from above */
+      frame_tip(&q, -0.20f + 0.02f * vx_sin(t * 0.05f));
+      frame_turn(&q, PI - 0.75f);
+      stretch(&q, 0.80f, 0.80f, 0.80f);
+      small_car(q);
+      for (i = 0; i < 26; ++i) {
+        const float a = vx_rnd(i, 71), b = vx_rnd(i, 72), age = (float)((frame + (uint32_t)(i * 7)) % 90U) / 90.0f;
+        SegaModCanvasInstance p = at;
+        shift(&p, 52.0f + 34.0f * a + 16.0f * age, -92.0f + 74.0f * b * (0.5f + 0.5f * age), 20.0f + 18.0f * a);
+        for (int j = 0; j < 12; ++j)
+          if (j % 4 != 3) p.transform[j] = j % 5 == 0 ? (20.0f + 15.0f * vx_rnd(i, 73) + 10.0f * age) * k * away / VIEW_DOTS * U : 0.0f;
+        tint(&p, 0.96f, 0.93f, 1.0f);
+        p.glow = 0.30f;
+        p.color[3] = 0.62f * vx_smooth(0.0f, 0.2f, age) * (1.0f - vx_smooth(0.6f, 1.0f, age));
+        p.id = 0x68000010U + (uint32_t)i;
+        add(card_mesh(), SOFT_TEXTURE, SEGA_MOD_CANVAS_BLEND | SEGA_MOD_CANVAS_BILLBOARD | SEGA_MOD_CANVAS_NO_SHADOW, ALWAYS, &p);
+      }
+      for (i = 0; i < 3; ++i) { /* the gulls round it */
+        const float a = t * (0.009f + 0.002f * (float)i) + (float)i * 2.1f;
+        SegaModCanvasInstance g = at;
+        shift(&g, 150.0f * vx_sin(a), 62.0f + 12.0f * (float)i + 9.0f * vx_sin(a * 2.3f), 40.0f + 34.0f * vx_cos(a));
+        frame_turn(&g, vx_cos(a) > 0.0f ? -1.2f : 1.2f);
+        g.id = 0x68000040U + (uint32_t)i;
+        model(((frame / 9U + (uint32_t)i) & 1U) ? M_GULL1 : M_GULL0, g, NULL, 0.0f, ALWAYS, 0);
+      }
+    }
+  }
+  if (press || menu) {
+    at = on_picture(0.0f, press ? -40.0f : -41.0f, 330.0f);
+    tint(&at, 0.06f, 0.86f, 0.10f);
+    if (press) words(at, "PRESS START BUTTON", 8.2f, 9.0f, 0.5f, 0x68000100U, -1.0f);
+    else {
+      const int second = r[0xF008] & 4;
+      SegaModCanvasInstance q = at;
+      shift(&q, -25.0f, 0.0f, 0.0f);
+      if (second) tint(&q, 0.05f, 0.50f, 0.08f);
+      words(q, "START", 8.2f, second ? 9.0f : 10.0f, 0.0f, 0x68000100U, -1.0f);
+      tint(&q, 0.05f, second ? 0.86f : 0.50f, 0.08f);
+      shift(&q, 0.0f, -15.0f, 0.0f);
+      words(q, "OPTIONS", 8.2f, second ? 10.0f : 9.0f, 0.0f, 0x68000120U, -1.0f);
+      tint(&q, 1.0f, 0.86f, 0.16f);
+      shift(&q, -12.0f + 1.5f * vx_sin(t * 0.13f), second ? 0.0f : 15.0f, 0.0f);
+      words(q, ">", 8.2f, 9.0f, 0.0f, 0x68000140U, -1.0f);
+    }
+  }
+  (void)pos;
+}
+/* In the car, at the radio */
+static int song_was = -1, song_age;
+static float knob_at;
+static void music_scene(const uint8_t *r, uint32_t frame) {
+  static const char *const SONG[4] = {"~~MAGICAL SOUND SHOWER", "~~PASSING BREEZE", "~~SPLASH WAVE", "~~STEP ON BEAT"};
+  static const int BAND[4] = {692, 746, 803, 803};
+  static const uint8_t SEGMENTS[10] = {0x77, 0x24, 0x5D, 0x6D, 0x2E, 0x6B, 0x7B, 0x25, 0x7F, 0x6F};
+  const int song = r[0xF1ED] & 3, same = seen && frame == last_frame;
+  const float t = (float)(frame % 62832U);
+  SegaModCanvasInstance dash, q;
+  int k, i;
+  view_eye = 120.0f;
+  dash = on_picture(0.0f, 0.0f, 246.0f);
+  if (!seen || frame - last_frame > 30U) {
+    song_was = -1;
+    song_age = 100;
+    knob_at = (float)song;
+  }
+  seen = 1;
+  last_frame = frame;
+  if (song != song_was) {
+    if (song_was >= 0) song_age = 0;
+    song_was = song;
+  } else if (!same) ++song_age;
+  if (!same) knob_at += ((float)song - knob_at) * 0.16f;
+  stretch(&dash, VIEW_DOTS / 246.0f, VIEW_DOTS / 246.0f, 1.0f);
+  dash.glow = 0.10f;
+  { /* the parts of the dashboard stand side by side; each has its middle at the bottom */
+    static const struct {
+      int8_t what;
+      int16_t middle;
+    } ROW[] = {{FRONT_DIALS, 42},  {FRONT_RADIO, 168}, {FRONT_GLOVES, 292}, {FRONT_PANEL, 384}, {FRONT_PANEL, 448},
+               {FRONT_PANEL, 512}, {FRONT_PANEL, -52}, {FRONT_PANEL, -116}, {FRONT_PANEL, -180}};
+    for (k = 0; k < (int)(sizeof ROW / sizeof ROW[0]); ++k) {
+      q = dash;
+      shift(&q, (float)ROW[k].middle - 160.0f, 112.0f - 240.0f, 0.0f);
+      q.gloss = 0.18f;
+      q.id = 0x69000000U + (uint32_t)k;
+      solo(ROW[k].what, &q);
+    }
+  }
+  q = dash; /* the white of the bonnet, beyond the ledge */
+  tint(&q, 0.86f, 0.86f, 0.98f);
+  frame_tip(&q, 0.045f);
+  block(q, 170.0f, -57.0f, -75.0f, 560.0f, 8.0f, 60.0f, 0.10f);
+  q = dash;
+  shift(&q, 2.0f - 160.0f, 112.0f - 207.0f - 64.0f, 34.0f);
+  frame_shift(&q, 0.0f, 64.0f, 0.0f);
+  frame_tip(&q, 0.02f * vx_sin(t * 0.013f));
+  shift(&q, 0.0f, -64.0f, 0.0f);
+  q.gloss = 0.35f;
+  q.id = 0x69000020U;
+  solo(FRONT_WHEEL, &q);
+  { /* the figures of the radio, and how loud it is */
+    const int n = song_age < 24 ? 690 + (int)(120.0f * vx_rnd((int)(frame / 3U), 9)) : BAND[song];
+    const int figure[3] = {n / 100, n / 10 % 10, n % 10};
+    q = dash;
+    for (k = 0; k < 3; ++k)
+      for (i = 0; i < 7; ++i) {
+        static const float AT[7][4] = {{0, 4.5f, 1, 0},      {-1.9f, 2.3f, 0, 0}, {1.9f, 2.3f, 0, 0}, {0, 0, 1, 0},
+                                       {-1.9f, -2.3f, 0, 0}, {1.9f, -2.3f, 0, 0}, {0, -4.5f, 1, 0}};
+        if (!((SEGMENTS[figure[k]] >> i) & 1)) continue;
+        tint(&q, 0.10f, 0.95f, 0.25f);
+        block(q, -11.0f + 7.5f * (float)k + (k == 2 ? 2.0f : 0.0f) + AT[i][0], -75.0f + AT[i][1], -9.0f, AT[i][2] > 0.0f ? 3.2f : 1.1f,
+              AT[i][2] > 0.0f ? 1.1f : 3.6f, 1.0f, 1.6f);
+      }
+    block(q, 1.3f, -79.4f, -9.0f, 1.2f, 1.2f, 1.0f, 1.6f);
+    tint(&q, 1.0f, 0.10f, 0.08f);
+    block(q, 21.0f, -75.0f, -9.0f, 2.4f, 2.4f, 1.0f, 1.6f);
+    for (k = 0; k < 9; ++k) {
+      const float loud = 5.0f + 3.4f * vx_sin(t * 0.21f) * vx_sin(t * 0.057f + 1.0f) + 1.5f * vx_sin(t * 0.43f);
+      const int on = (float)k < loud && song_age > 12;
+      tint(&q, k > 6 ? 0.95f : 0.12f, k > 6 ? 0.40f : 0.90f, 0.15f);
+      block(q, -12.0f + 4.0f * (float)k, -86.5f, -9.0f, 3.0f, 3.2f, 1.0f, on ? 1.4f : -0.0f);
+      if (!on) pool[pool_n - 1].color[0] = pool[pool_n - 1].color[1] = pool[pool_n - 1].color[2] = 0.05f;
+    }
+  }
+  q = dash;
+  shift(&q, 60.0f, -73.0f, 0.0f);
+  frame_tip(&q, -0.9f + 0.6f * knob_at);
+  shift(&q, 0.0f, -12.0f, 1.0f);
+  q.gloss = 0.6f;
+  solo(FRONT_KNOB, &q);
+  { /* his hand turns it */
+    const float busy = vx_smooth(1.0f, 0.0f, vx_clamp((float)song_age / 30.0f, 0.0f, 1.0f)),
+                turn = 0.10f * (knob_at - 1.5f) + 0.05f * busy * vx_sin(t * 0.5f);
+    q = dash;
+    shift(&q, 64.0f, -76.0f, 22.0f);
+    frame_tip(&q, -turn);
+    frame_nod(&q, 0.12f * turn);
+    shift(&q, -64.0f, 76.0f, 0.0f);
+    shift(&q, 110.0f + 64.0f - 160.0f, 112.0f - 260.0f, 0.0f);
+    tint(&q, 1.0f, 0.86f, 0.74f);
+    q.id = 0x69000021U;
+    solo(FRONT_HAND, &q);
+  }
+  /* the bay */
+  q = pose(0.0f, 0.0f, 14000.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+  q.transform[0] = 60000.0f * U;
+  q.transform[10] = 27000.0f * U;
+  tint(&q, 0.10f, 0.66f, 0.50f);
+  q.gloss = 0.55f;
+  add(water_mesh(), 0U, SEGA_MOD_CANVAS_NO_SHADOW, ALWAYS, &q);
+  for (k = 0; k < 90; ++k) { /* it glitters, most of all far out */
+    const float d = 2600.0f + 24000.0f * vx_rnd(k, 81), on = vx_sin(t * (0.05f + 0.06f * vx_rnd(k, 82)) + (float)k * 2.0f);
+    if (on < 0.0f) continue;
+    q = pose((vx_rnd(k, 83) - 0.5f) * 1.8f * d, 6.0f, d, 0.0f, 0.0f, 0.0f, 1.0f);
+    tint(&q, 0.92f, 1.0f, 0.98f);
+    q.id = 0x69000100U + (uint32_t)k;
+    block(q, 0.0f, 0.0f, 0.0f, 0.012f * d * (0.4f + on), 0.0024f * d, 10.0f, 0.4f);
+  }
+  q = pose(9800.0f, -120.0f, 17000.0f, 0.2f, 0.0f, 0.0f, 13.0f);
+  q.glow = 0.06f;
+  stretch(&q, 1.6f, 0.42f, 1.0f);
+  tint(&q, 0.42f, 0.62f, 0.34f);
+  model(M_BLUFF, q, NULL, 0.0f, ALWAYS, 0);
+  q = pose(13200.0f, -220.0f, 17600.0f, -0.6f, 0.0f, 0.0f, 11.0f);
+  q.glow = 0.06f;
+  stretch(&q, 1.6f, 0.42f, 1.0f);
+  tint(&q, 0.42f, 0.62f, 0.34f);
+  model(M_BLUFF, q, NULL, 0.0f, ALWAYS, 0);
+  for (k = 0; k < 14; ++k) { /* a low row of clouds, on their way */
+    const float x = (float)((int)(vx_rnd(k, 91) * 640.0f + t * 0.02f) % 640) - 320.0f + (t * 0.02f - (float)vx_floor(t * 0.02f)),
+                wide = 7.0f + 14.0f * vx_rnd(k, 92);
+    q = on_picture(x, -9.0f + 1.5f * vx_rnd(k, 93), 20000.0f);
+    tint(&q, 1.0f, 1.0f, 1.0f);
+    for (i = 0; i < 4; ++i)
+      block(q, wide * (vx_rnd(k, 94 + i) - 0.5f), 1.1f * (float)(i / 2), 0.0f, wide * (1.0f - 0.22f * (float)i), 2.2f, 2.0f, 0.5f);
+  }
+  { /* the palm at the left, leaning in; the sun behind its leaves */
+    q = on_picture(-172.0f, 96.0f, 560.0f);
+    frame_tip(&q, -0.62f + 0.025f * vx_sin(t * 0.021f));
+    stretch(&q, 1.30f, 1.30f, 1.30f);
+    shift(&q, 0.0f, -205.0f, 0.0f);
+    q.glow = 0.12f;
+    q.id = 0x69000022U;
+    model(M_PALM, q, NULL, 0.0f, ALWAYS, 0);
+    q = on_picture(-93.0f, 61.0f, 700.0f);
+    for (k = 0; k < 14; ++k) { /* its rays */
+      const float a = (float)k * 0.4488f + 0.03f * vx_sin(t * 0.017f + (float)k),
+                  len = (k & 1 ? 26.0f : 48.0f) * (1.0f + 0.12f * vx_sin(t * 0.06f + 1.7f * (float)k));
+      SegaModCanvasInstance p = q;
+      frame_tip(&p, a);
+      shift(&p, 0.0f, -len * 0.62f, 0.0f);
+      stretch(&p, k & 1 ? 0.5f : 0.8f, len, 0.2f);
+      tint(&p, 1.0f, 0.97f, 0.86f);
+      p.color[3] = 0.42f;
+      add(card_mesh(), 0U, SEGA_MOD_CANVAS_ADD | SEGA_MOD_CANVAS_UNLIT | SEGA_MOD_CANVAS_NO_SHADOW | SEGA_MOD_CANVAS_DOUBLE_SIDED, ALWAYS,
+          &p);
+    }
+    for (k = 0; k < 2; ++k) {
+      SegaModCanvasInstance p = q;
+      stretch(&p, k ? 24.0f : 90.0f, k ? 24.0f : 90.0f, 1.0f);
+      tint(&p, 1.0f, 0.95f, 0.80f);
+      p.color[3] = k ? 1.0f : 0.55f;
+      add(card_mesh(), GLOW_TEXTURE, SEGA_MOD_CANVAS_ADD | SEGA_MOD_CANVAS_UNLIT | SEGA_MOD_CANVAS_NO_SHADOW | SEGA_MOD_CANVAS_DOUBLE_SIDED,
+          ALWAYS, &p);
+    }
+  }
+  for (k = 0; k < 3; ++k) {
+    const float a = t * 0.0012f + 0.37f * (float)k, x = (a - (float)vx_floor(a)) * 520.0f - 260.0f;
+    q = on_picture(x, 34.0f + 17.0f * (float)k + 4.0f * vx_sin(t * 0.02f + (float)k), 900.0f);
+    frame_turn(&q, -1.35f);
+    stretch(&q, 0.30f, 0.30f, 0.30f);
+    q.id = 0x69000030U + (uint32_t)k;
+    model(((frame / 10U + (uint32_t)k) & 1U) ? M_GULL1 : M_GULL0, q, NULL, 0.0f, ALWAYS, 0);
+  }
+  q = on_picture(0.0f, 8.0f, 330.0f);
+  tint(&q, 1.0f, 0.62f, 0.22f);
+  words(q, SONG[song], 9.4f, 15.0f, 0.5f, 0x69000200U + (uint32_t)song * 32U, song_age < 90 ? (float)song_age * 0.7f : -1.0f);
+  if ((frame / 32U) & 1U) {
+    q = on_picture(0.0f, -41.0f, 215.0f);
+    tint(&q, 1.0f, 0.62f, 0.95f);
+    words(q, "PRESS START BUTTON", 8.2f, 8.4f, 0.5f, 0x69000300U, -1.0f);
+  }
+  flush();
+  front_camera(frame, 5.0f);
+  {
+    static const float SUN[3] = {-0.45f, 0.70f, 0.75f}, LIGHT[3] = {1.9f, 1.8f, 1.6f}, TOP[3] = {0.03f, 0.26f, 0.92f},
+                       LOW[3] = {0.16f, 0.50f, 0.98f}, UNDER[3] = {0.42f, 0.46f, 0.60f};
+    SegaModCanvasEnvironment e;
+    for (i = 0; i < 3; ++i) {
+      e.sun_direction[i] = SUN[i];
+      e.sun_color[i] = LIGHT[i];
+      e.sky_top[i] = TOP[i];
+      e.sky_horizon[i] = LOW[i];
+      e.ground[i] = UNDER[i];
+    }
+    e.ambient = 1.05f;
+    e.fog_density = 0.0004f;
+    e.fog_start = 60.0f;
+    e.sun_size = 0.0f;
+    e.stars = 0.0f;
+    e.clouds = 0.0f;
+    e.time = (float)(frame % 216000U) / 60.0f;
+    e.exposure = 1.0f;
+    e.bloom = 0.5f;
+    e.shadow_radius = 12.0f;
+    e.mirror_height = 0.0f;
+    e.ripple = 0.4f;
+    e.sky_turn = 0.0f;
+    when(ALWAYS);
+    (void)canvas->environment(&e);
+  }
+  window_of_original();
+  when(ALWAYS);
+}
+
 static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   const int speed = (int)u16(r, 0xF03EU), same = frame == last_frame;
   int k, fresh = 0;
@@ -2876,7 +3250,7 @@ static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
     else sea_y = track_y(CAR_Z) - 13.0f;
   }
   known(r, pos, frame);
-  for (k = 0; k < b->things; ++k) {
+  for (k = 0; k < b->things && showing == SHOW_RACE; ++k) {
     Thing t = b->thing[k];
     int i;
     for (i = 0; i < a->things && a->thing[i].id != t.id; ++i) {
@@ -2911,7 +3285,8 @@ static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   far_away(frame);
   weather(frame, (float)speed);
 
-  if (start_line && pos < (float)start_pos + 420.0f) start_scene(r, pos, frame);
+  if (showing == SHOW_TITLE) title_scene(r, pos, frame, same);
+  else if (start_line && pos < (float)start_pos + 420.0f) start_scene(r, pos, frame);
   if (party) celebration(r, car_y, frame, same);
 
   { /* the car */
@@ -2961,13 +3336,17 @@ static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   }
   particles(pos, moved);
   flush();
-  cameras(frame, yaw, pitch, car_y, shake);
+  if (showing == SHOW_TITLE) front_camera(frame, 16.0f);
+  else cameras(frame, yaw, pitch, car_y, shake);
   light(frame);
   {
     When w = ALWAYS;
     when(w);
   }
-  display(r, vram, frame);
+  if (showing == SHOW_TITLE) {
+    say(-16.0f, 200.0f, 7.0f, SEGA_MOD_CANVAS_RIGHT, 0x20E030FFU, "(C) 1986, 1991 SEGA");
+    window_of_original();
+  } else display(r, vram, frame);
   {
     When w = ALWAYS;
     when(w);
@@ -3068,16 +3447,30 @@ static void drive_phase(void *state, const SegaModHost *host) {
   (void)canvas->option(OPT_DISPLAY, "Display", "Full\nSmall\nOff", 0U);
   (void)canvas->option(OPT_WINDOW, "Original in a Corner", "Off\nOn", 0U);
   r = f->frame->work_ram;
+  if (r != NULL && u16(r, 0xF000U) == 0U) (void)prepare(); /* the maker's name stands still: twice as fast, to be there for the title */
   if (!course_load(host) || !prepare() || r == NULL) {
     rumble_low = rumble_high = 0;
     return;
   }
-  if (u16(r, 0xF000U) != 0x0800U || u16(r, 0xF00CU) != 0x0800U || u16(r, 0xF002U) != 0x8164U) {
+  {
+    const uint32_t mode = u16(r, 0xF000U), stage = u16(r, 0xF00CU);
+    const int show = u16(r, 0xF002U) != 0x8164U            ? -1 /* the picture is off */
+                     : mode == 0x0800U && stage == 0x0800U ? SHOW_RACE
+                     : mode == 0x2000U && stage == 0x0800U ? SHOW_TITLE
+                     : mode == 0x0400U && stage == 0x0400U ? SHOW_MUSIC
+                                                           : -1;
+    if (show != showing) seen = 0;
+    showing = show;
+  }
+  if (showing < 0) {
     rumble_low = rumble_high = 0;
     return;
-  } /* only the race; every other screen stays the game's own */
+  } /* the options, the map and the table of scores stay the game's own */
   (void)canvas->show();
-  scene(r, f->frame->vram, (uint32_t)host->frame);
+  if (showing == SHOW_MUSIC) {
+    rumble_low = rumble_high = 0;
+    music_scene(r, (uint32_t)host->frame);
+  } else scene(r, f->frame->vram, (uint32_t)host->frame);
 }
 static int drive_save(void *state, uint8_t *out, uint32_t cap, uint32_t *len) {
   (void)state;
