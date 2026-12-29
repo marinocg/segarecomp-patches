@@ -1,6 +1,6 @@
 // Small shared SEO helpers: metadata text and Schema.org JSON-LD derived ONLY from verified catalog facts and real page metadata.
 // Nothing here invents reviews, ratings, prices, download counts, authors, organisations, publication dates, operating systems or compatibility.
-export const PLATFORM = { genesis: 'Sega Genesis / Mega Drive', 'master-system': 'Sega Master System', 'game-gear': 'Sega Game Gear', 'sega-cd': 'Sega CD' };
+export const PLATFORM = { genesis: 'Sega Genesis / Mega Drive', 'master-system': 'Sega Master System', 'game-gear': 'Sega Game Gear', 'sega-cd': 'Sega CD', saturn: 'Sega Saturn' };
 const LICENSE_URL = { 'MPL-2.0': 'https://www.mozilla.org/en-US/MPL/2.0/', MIT: 'https://opensource.org/licenses/MIT' };
 
 /** Absolute canonical URL of a site path (`/catalog/`), from Astro.site and the base path; always the trailing-slash form. */
@@ -19,7 +19,7 @@ const firstSentence = (s) => (s.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? s);
 
 /** Meta description of a package page, from its own catalog fields. */
 export function packageDescription(e) {
-  const kind = e.schema_version === 3 ? (e.trust === 'data-only' ? 'data-only mod package (schema 3)' : 'source-based mod package (schema 3)') : e.trust === 'trusted-native-source' ? 'native-source patch package' : 'data-only BPS patch package';
+  const kind = e.schema_version === 3 ? (e.trust === 'data-only' ? 'data-only mod package (schema 3)' : e.trust === 'trusted-luau-source' ? 'Luau mod package (schema 3)' : 'source-based mod package (schema 3)') : e.trust === 'trusted-native-source' ? 'native-source patch package' : 'data-only BPS patch package';
   return trunc(`${e.name} ${e.version} for ${e.game} on ${PLATFORM[e.platform] ?? e.platform}: a segarecomp ${kind}. ${firstSentence(e.supported_scope)}`, 200);
 }
 

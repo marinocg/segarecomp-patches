@@ -67,7 +67,7 @@ Format 3 (product ADR 0351) is format 2 plus exactly two things. A reader of for
 
 ## catalog_format 4
 
-Format 4 (product ADR 0404) is format 3 plus one optional object per entry, `presentation`: how a launcher shows the package. It is written by hand in `catalog/presentation.json`, by package id and image digest, and `build_catalog.py` puts it into `catalog/index-4.json`.
+Format 4 (product ADR 0404) is format 3 plus two things: entries only it can list (below), and one optional object per entry, `presentation`: how a launcher shows the package. It is written by hand in `catalog/presentation.json`, by package id and image digest, and `build_catalog.py` puts it into `catalog/index-4.json`.
 
 | Field | Meaning |
 |---|---|
@@ -78,7 +78,16 @@ Format 4 (product ADR 0404) is format 3 plus one optional object per entry, `pre
 | `group`, `choice` | packages of one group are one mod with a choice between them ("16:9", "21:9") |
 | `example` | a test package for mod authors, not offered to players |
 
-* **It decides nothing.** Compatibility, trust and downloads come from the other fields, which equal `catalog/index-3.json`.
+**Entries listed only here** (product ADR 0415). A format 4 reader leaves out an entry it cannot read; the readers of formats 1 to 3 refuse the whole document. So these are omitted from `catalog/index.json` and `catalog/index-3.json`, as is a `superseded_by` that names one:
+
+* **Luau packages:** `schema_version` 3, `trust` `trusted-luau-source`, `executable_code` `true` (a script is code), `native_abi` absent or `null`, at least one capability, `license` MIT or MPL-2.0. A package that also holds native source is native, not this.
+* **Saturn packages** (`platform` `saturn`), of any trust class. `source_identity_kind` is `disc-image-identity`; the digest is the one of the disc's data track, as in its recompilation map.
+
+Segarecomp shows them from the first release after v0.13.0. Earlier releases show the rest of the list.
+
+About `presentation`:
+
+* **It decides nothing.** Compatibility, trust and downloads come from the other fields.
 * **It may change after publication**, unlike every other field: the validator leaves it out of the immutability check.
 * **A reader skips an entry it cannot read and ignores a field it does not know**, so a later addition does not need another document. A new catalog document is needed only when an existing field changes its meaning.
 * **Adding a package:** add its id to `packages` and each new image digest to `images` in `catalog/presentation.json`, then run `python3 scripts/build_catalog.py`. Do it with the mod itself, before its release: a test fails while a package for players has no title and summary or an image has no name. Add a `screenshot` when there is a capture of the mod running; without one the launcher and the site show a card with the game's name.
@@ -92,7 +101,7 @@ Format 4 (product ADR 0404) is format 3 plus one optional object per entry, `pre
 * **Explicit release membership.** A release lists exact `id@version` selections; every one must exist in a `package.json`, belong to an `eligible` patch ([releases.md](releases.md)) and be listed by no other release. A published release record cannot be removed, and the generated catalog cannot drop a published entry.
 * **Immutability.** A published `(id, version)` never changes. `validate_catalog.py --baseline-ref <ref>` compares both documents with the ones at the base commit (CI passes the pull request's base; an entry of the base `catalog/index.json` must also stay unchanged in `catalog/index-3.json`): removing an entry, removing a field, or changing any existing field of one is rejected. Evolution is purely additive: new entries, new optional fields introduced by a compatible format revision (the `v0.1.0` entries gained `source_revision` and `build` this way, without touching an existing value), and a `superseded_by` pointer, which once set is itself immutable. `minimum_product_version` is the exception to "new optional fields": it is never added to a published entry (it would also drop the entry from `catalog/index.json`). A fix is a new version.
 * **Supersession is additive and acyclic.** `superseded_by` must name an existing entry (a higher version when it is the same id), never itself, never in a cycle. The successor must be for the same platform and game directory and target every image its predecessor targets, so one ROM revision never replaces another. A superseded version stays published and unchanged. It is recorded only by `prepare_release.py supersede`; generating the catalog never infers it.
-* **Current packages (site view).** The `/catalog/` page lists the entries without a `superseded_by` (`currentPackages` in `site/src/lib/catalog.mjs`); in a chain only the last one is listed. Versions of different ids, game titles and `abi_status` play no part. Superseded packages keep their detail pages and downloads and are linked from a collapsed list. `catalog/index-3.json` lists every published package (`catalog/index.json` every one format 2 can represent). A pointer to a format-3-only successor moves the old package to the history on the site and in `index-3.json`, while `index.json` keeps it current. A launcher that reads format 3 also treats such a package as superseded even when it does not meet the successor's minimum version: the old package stays downloadable from its catalog page but is no longer offered on the game page, so supersede with a stricter requirement only deliberately.
+* **Current packages (site view).** The `/catalog/` page lists the entries without a `superseded_by` (`currentPackages` in `site/src/lib/catalog.mjs`); in a chain only the last one is listed. Versions of different ids, game titles and `abi_status` play no part. Superseded packages keep their detail pages and downloads and are linked from a collapsed list. `catalog/index-4.json` lists every published package, the other two every one their format can represent. A pointer to a format-3-only successor moves the old package to the history on the site and in `index-3.json`, while `index.json` keeps it current. A launcher that reads format 3 also treats such a package as superseded even when it does not meet the successor's minimum version: the old package stays downloadable from its catalog page but is no longer offered on the game page, so supersede with a stricter requirement only deliberately.
 * **Provenance is verifiable.** `scripts/verify_provenance.py` (needs full history) checks that `source_revision.commit` exists and is an ancestor of the checkout, that the recorded tag still resolves to `tag_commit` and has the same tree, and that, in the layout that commit had (`source_layout`), the manifest, BPS and provider source of a schema 1/2 package have exactly the recorded digests and a schema 3 package's `mod.toml` names its id and version.
 
 ## Schema version policy
@@ -104,7 +113,7 @@ Format 4 (product ADR 0404) is format 3 plus one optional object per entry, `pre
 * **`catalog_format` 2 is that case.** A schema 3 mod has no single source-image digest and its catalog entry records no BPS or patched-image digest (a mod that carries an optional `bps-image` payload keeps that delta and its `target_sha256` in `mod.toml`, which the package identity covers), so it cannot be a format 1 entry without fabricating those fields. Format 2 therefore adds the second entry shape and nothing else; a reader that only understands format 1 sees `catalog_format: 2` and must refuse the file instead of misreading a mod entry. A reader that understands format 2 reads every format 1 entry unchanged. The generator emits format 2 as `catalog/index.json`.
 * **`catalog_format` 3 is that case again:** `minimum_product_version` is a new field and a data-only schema 3 entry is a value outside the format 2 rule, so both take format 3, published as the separate `catalog/index-3.json`.
 * `.segapatch` `schema_version` and `native_abi` are independent of the catalog format (see [layout and versioning](layout-and-versioning.md)).
-* The Pages build and the launcher read the same files. The site's reader (`site/src/lib/catalog.mjs`) accepts formats 1, 2 and 3 (`minimum_product_version` and data-only schema 3 entries only in format 3) and additionally refuses malformed entries so a page can never show a missing digest or a fictitious BPS field.
+* The Pages build and the launcher read the same files. The site's pages are generated from format 4. Its reader (`site/src/lib/catalog.mjs`) accepts formats 1 to 4 (`minimum_product_version` and data-only schema 3 entries from format 3 on, Luau and Saturn entries only in format 4) and additionally refuses malformed entries so a page can never show a missing digest or a fictitious BPS field.
 
 ## Consumption by the launcher
 

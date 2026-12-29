@@ -10,6 +10,8 @@ robots.txt announces it, the public catalog/schemas parse, no catalog page is or
 """
 import argparse, hashlib, html.parser, json, os, pathlib, re, sys
 import xml.etree.ElementTree as ET
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import build_catalog
 
 ORIGIN = os.environ.get("SITE_URL", "https://marinocg.github.io").rstrip("/")
 BASE = os.environ.get("SITE_BASE", "/segarecomp-patches").rstrip("/")
@@ -176,7 +178,7 @@ def check(dist):
     else:
         doc = json.loads(cj.read_text()); legacy = doc.get("packages", [])
         if doc.get("catalog_format") not in (1, 2): errs.append("published catalog has an unexpected format")
-    # The pages are generated from the catalog_format 3 document (docs/catalog-format.md), which lists every published package.
+    # The pages are generated from the catalog_format 4 document (docs/catalog-format.md), which lists every published package.
     if not c3.is_file(): errs.append("catalog/index-3.json is not published")
     else:
         cat = json.loads(c3.read_text())
@@ -184,6 +186,9 @@ def check(dist):
         listed = {(e["id"], e["version"]) for e in cat.get("packages", [])}
         for e in legacy:
             if (e["id"], e["version"]) not in listed: errs.append(f"catalog entry {e['id']}@{e['version']} is in index.json but not in index-3.json")
+        c4 = dist / "catalog" / "index-4.json"; doc4 = json.loads(c4.read_text()) if c4.is_file() else {}
+        late = [e for e in doc4.get("packages", []) if build_catalog.needs_format_4(e)]   # listed only there
+        cat["packages"] = cat.get("packages", []) + late
         idxp = parsed.get("catalog/index.html"); linked = set(idxp.hrefs) if idxp else set()
         for e in cat.get("packages", []):
             rel = f"catalog/{e['id']}/{e['version']}/index.html"

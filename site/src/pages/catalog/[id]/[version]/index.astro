@@ -1,7 +1,7 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { getCollection } from 'astro:content';
-import { isDataMod, isMod, kib, onlyFormat3 } from '../../../../lib/catalog.mjs';
+import { isDataMod, isLuauMod, onlyFormat4, isMod, kib, onlyFormat3 } from '../../../../lib/catalog.mjs';
 import DownloadButton from '../../../../components/DownloadButton.astro';
 import { VALIDATION } from '../../../../lib/validation.mjs';
 import { absolute, breadcrumbLd, ldScript, packageDescription, packageLd } from '../../../../lib/seo.mjs';
@@ -22,6 +22,7 @@ while (latest?.superseded_by) latest = all.find((x) => `${x.id}@${x.version}` ==
 const retention = 'https://github.com/marinocg/segarecomp-patches/blob/main/docs/abi1-retention.md';
 const predecessors = all.filter((x) => x.superseded_by === `${e.id}@${e.version}`);
 const mod = isMod(e);
+const luauMod = Boolean(isLuauMod(e));
 const dataMod = Boolean(isDataMod(e));   // schema 3 without host code: no native ABI, no capabilities to speak of, nothing to approve as code
 const required = e.minimum_product_version;
 const capabilities: string[] = e.capabilities ?? [];
@@ -30,10 +31,12 @@ const installHref = mod ? `${base}/modding/distributing/#how-users-install` : `$
 const sourceDir = e.source_path ?? e.game_path;   // entries published before the per-patch layout kept their sources under game_path
 const trustText = e.trust === 'trusted-native-source'
   ? 'Trusted native source: the package carries C11 source that is compiled and run natively on your machine, unsandboxed. Read the source before you trust it.'
+  : luauMod
+    ? 'Trusted Luau source: the package carries scripts that run while you play. They get no file, network or process functions, but that is not a security boundary. Read the source before you trust it.'
   : dataMod
     ? 'Data only: a manifest and data changes applied to your image when the game is built. The package carries no native code and no script.'
     : 'Data only: a BPS delta and a manifest, no executable code.';
-const modKind = dataMod ? 'This is a data-only schema 3 mod package (no native code, no script)' : 'This is a schema 3 / native ABI 2 mod package';
+const modKind = dataMod ? 'This is a data-only schema 3 mod package (no native code, no script)' : luauMod ? 'This is a schema 3 mod package with Luau scripts' : 'This is a schema 3 / native ABI 2 mod package';
 ---
 <StarlightPage frontmatter={{ title: `${e.name} ${e.version}`, description: packageDescription(e), tableOfContents: false, head: [{ tag: 'meta', attrs: { property: 'og:type', content: 'website' } }, ldScript(packageLd(site, base, e)), ldScript(breadcrumbLd([{ name: 'segarecomp patches', url: absolute(site, base, '/') }, { name: 'Patch catalog', url: absolute(site, base, '/catalog/') }, { name: `${e.name} ${e.version}`, url: absolute(site, base, `/catalog/${e.id}/${e.version}/`) }]))] }}>
   <p><a href={`${base}/catalog/`}>Current packages</a></p>
@@ -41,7 +44,8 @@ const modKind = dataMod ? 'This is a data-only schema 3 mod package (no native c
   {successor && <aside aria-label="Superseded"><p><strong>Superseded</strong> by <a href={`${base}/catalog/${successor.id}/${successor.version}/`}>{successor.id} {successor.version}</a>. {latest !== successor && <>The current package is <a href={`${base}/catalog/${latest!.id}/${latest!.version}/`}>{latest!.id} {latest!.version}</a>. </>}{latest!.minimum_product_version && <>The current package requires Segarecomp {latest!.minimum_product_version} or newer. </>}This version stays available and unchanged.</p></aside>}
   {predecessors.length > 0 && <p>Supersedes {predecessors.map((p, i) => <><a href={`${base}/catalog/${p.id}/${p.version}/`}>{p.id} {p.version}</a>{i < predecessors.length - 1 ? ', ' : ''}</>)}.</p>}
   {required && <aside aria-label="Minimum Segarecomp version" class="requirement"><p><strong>Requires Segarecomp {required} or newer.</strong> A launcher that reads the format 3 catalog does not offer or download this package on an older version. A package file installed by hand is not checked.</p></aside>}
-  {onlyFormat3(e) && <p>Listed only in <code>catalog/index-3.json</code>: a launcher that reads only <code>catalog/index.json</code> does not show this package.</p>}
+  {onlyFormat4(e) ? <p>Listed only in <code>catalog/index-4.json</code>: a launcher that cannot read this kind of entry leaves it out.</p>
+    : onlyFormat3(e) && <p>Listed only in <code>catalog/index-3.json</code> and later: a launcher that reads only <code>catalog/index.json</code> does not show this package.</p>}
   <p>{e.supported_scope}</p>
   <p class="download-cta"><DownloadButton e={e} location="package_page_top" /></p>
   <p class="download-note">Verify the <a href="#digests">SHA-256 digest</a> before installing. {mod ? `${modKind}: it needs a segarecomp build that can install schema 3 packages (see the installation notes).` : 'Needs a segarecomp build that includes the patch installer.'} <a href={installHref}>How to install and verify a package</a>.</p>

@@ -203,7 +203,8 @@
     },
     "sonic-cd-widescreen-gameplay": {
       "title": "Widescreen",
-      "summary": "All seven zones in 16:9, with objects and rings past the old edges. Experimental."
+      "summary": "All seven zones in 16:9, with objects and rings past the old edges. Experimental.",
+      "screenshot": "sonic-cd-widescreen.png"
     },
     "sonic1-native-widescreen": {
       "title": "Widescreen",
@@ -311,15 +312,18 @@
     },
     "nights-wide-hud": {
       "title": "Score at the edges",
-      "summary": "In widescreen the spheres, the drill bar and the score move to the edges of the window."
+      "summary": "In widescreen the spheres, the drill bar and the score move to the edges of the window.",
+      "screenshot": "nights-into-dreams-widescreen.png"
     },
     "panzer-dragoon-wide-hud": {
       "title": "Status at the edges",
-      "summary": "In widescreen the energy bars and the radar move to the edges of the window."
+      "summary": "In widescreen the energy bars and the radar move to the edges of the window.",
+      "screenshot": "panzer-dragoon-widescreen.png"
     },
     "sonic3d-wide-hud": {
       "title": "Widescreen",
-      "summary": "In widescreen the rings, the lives and the Flickies move to the edges of the window."
+      "summary": "In widescreen the rings, the lives and the Flickies move to the edges of the window.",
+      "screenshot": "sonic-3d-blast-saturn-widescreen.png"
     },
     "golden-axe-widescreen": {
       "title": "Widescreen",
@@ -338,7 +342,8 @@
     },
     "earthworm-jim-se-widescreen": {
       "title": "Widescreen",
-      "summary": "Widescreen levels with side art, a pause menu, a level choice and rumble."
+      "summary": "Widescreen levels with side art, a pause menu, a level choice and rumble.",
+      "screenshot": "earthworm-jim-se-widescreen.png"
     },
     "kid-chameleon-widescreen": {
       "title": "Widescreen",
@@ -377,7 +382,8 @@
     },
     "mickey-mania-widescreen": {
       "title": "Widescreen",
-      "summary": "Widescreen levels drawn from the game's own data, with the counters at the edges."
+      "summary": "Widescreen levels drawn from the game's own data, with the counters at the edges.",
+      "screenshot": "mickey-mania-widescreen.png"
     },
     "ecco-the-dolphin-widescreen": {
       "title": "Widescreen",

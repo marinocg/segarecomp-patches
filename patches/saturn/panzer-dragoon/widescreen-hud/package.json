@@ -1,0 +1,47 @@
+{
+  "package_format": 1,
+  "platform": "saturn",
+  "source_identity_kind": "disc-image-identity",
+  "bios_requirement": "required",
+  "game": "Panzer Dragoon",
+  "packages": [
+    {
+      "id": "panzer-dragoon-wide-hud",
+      "version": "0.1.0",
+      "name": "Panzer Dragoon: status display at the edges",
+      "schema_version": 3,
+      "capabilities": [
+        "drawing.edit",
+        "drawing.read"
+      ],
+      "trust": "trusted-luau-source",
+      "executable_code": true,
+      "package_sha256": "e0de7139340e308b66fa5c81c58cbe6a9d02f61dc61e6940ac1080bc6c944ab6",
+      "package_size": 1767,
+      "package_identity": "0dd3f872123da4a81a45ac820d6c750bc3d639bcee1f162e2b10702df19114da",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "bf512662804c6010ecd15225c217125064ad1280ed1c68027118d23edbbe44f4"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged: the script reads and writes no game memory and touches no controls. Only where the picture shows the display changes.",
+      "supported_scope": "In widescreen the energy bars go to the left edge of the window and the radar to the right edge.",
+      "limitations": [
+        "Requires segarecomp v0.14.0 or later, and the hardware renderer.",
+        "Applies only to the one disc this entry lists, by the digest of its data track; any other release is refused.",
+        "All seven episodes were looked at in 21:9 on Windows with an AMD card, and two of them in 16:9. macOS and Linux were not tested.",
+        "The package is a script that the user confirms before it is installed. It gets no file, network or process functions, but that is not a security boundary."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.14.0"
+    }
+  ]
+}
