@@ -3,7 +3,7 @@
 [mod]
 id = "earthworm-jim-2-widescreen"
 author = "segarecomp-patches contributors"
-version = "0.1.0"
+version = "0.1.1"
 name = "Earthworm Jim 2 Widescreen"
 license = "MIT"
 
@@ -26,6 +26,38 @@ path = "edits/earthworm-jim-2.edits"
 kind = "guest-asm"
 path = "src/streaming.asm"
 cpu = "m68k"
+
+# The game's own waking routines, called by src/streaming.asm: a whole column, a whole row, and one block of each (the last step of their loops).
+[[symbol]]
+name = "wake_column"
+revision = "usa"
+address = "0x00256522"
+provenance = "verified"
+
+[[symbol]]
+name = "wake_block_in_column"
+revision = "usa"
+address = "0x00256560"
+provenance = "verified"
+
+[[symbol]]
+name = "wake_row_game"
+revision = "usa"
+address = "0x002565c6"
+provenance = "verified"
+
+[[symbol]]
+name = "wake_block_in_row"
+revision = "usa"
+address = "0x002565fe"
+provenance = "verified"
+
+# The game's own removal of a thing far from the picture: it sleeps in the map again.
+[[symbol]]
+name = "put_away"
+revision = "usa"
+address = "0x00252734"
+provenance = "verified"
 
 [build]
 header_repair = "genesis-checksum"
