@@ -56,9 +56,14 @@ enum {
   M_BARE,
   M_SCRUB,
   M_DUNE,
+  M_CLIFF,
+  M_BLUFF,
+  M_VINE,
+  M_GOAL,
   M_COUNT
 };
 #define MODEL_ID 1U
+#define WORLD_ID 800U /* the first mesh of world.c */
 uint32_t model_id(int m, int level, int part);
 int model_has(int m, int level, int part);
 int models_step(const SegaModCanvasApi *c); /* makes the next model; 0 when all are there */

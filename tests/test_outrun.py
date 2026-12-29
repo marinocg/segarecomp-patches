@@ -36,8 +36,6 @@ static int show(void) { ++shows; return 0; }
 static int camera(const SegaModCanvasCamera *c) { ++cams; mix(c, sizeof *c); return floats(c->eye, 15) && c->fov_y >= 10.0f && c->fov_y <= 120.0f && c->near_z > 0.0f && c->far_z > c->near_z ? 0 : bad("camera"); }
 static float sky_seen[3];
 static int environment(const SegaModCanvasEnvironment *e) { ++envs; mix(e, sizeof *e); if (envs == 1U) memcpy(sky_seen, e->sky_horizon, sizeof sky_seen); return floats((const float *)e, (int)(sizeof *e / 4U)) ? 0 : bad("environment"); }
-static uint32_t land_colour[2];
-static int cram_rgb(const uint8_t *c, unsigned i, uint8_t rgb[3]) { const uint32_t v = land_colour[i == 12U]; (void)c; rgb[0] = (uint8_t)(v >> 16); rgb[1] = (uint8_t)(v >> 8); rgb[2] = (uint8_t)v; return 0; }
 static int lamp(const SegaModCanvasLamp *l) { return floats((const float *)l, (int)(sizeof *l / 4U)) ? 0 : bad("lamp"); }
 static float road_x[2], rock_x, slab_z[2]; static uint32_t slab_id; static int rock_seen;
 static void look(const SegaModCanvasInstance *in) {   /* a stretch of road (0 the left one, 1 the right one) before the car, and the one thing beside it */
@@ -99,13 +97,11 @@ int main(int argc, char **argv) {
     }
     printf("pace %.5f %.5f\n", (double)least, (double)most);
   }
-  if (argc > 1 && argv[1][0] == 'l') {   /* sky and ground, as the stages of the game colour them */
-    static const uint32_t L[][2] = {{0x4848FF, 0xFFDA91}, {0xDA4800, 0xB64800}, {0xDAB6FF, 0x91DA6D}, {0xFFDA91, 0xFFDAB6}, {0x2491FF, 0x91DA6D}, {0xDA6D24, 0x240000}, {0x242424, 0xDAB691}, {0x91DAFF, 0x914824}, {0x6D4824, 0xDAB691}, {0xDA6D24, 0x91B648}};
-    static SegaGenesisFrameLine lines[224]; static SegaGenesisVdpHelpers vdp; unsigned k;
-    vdp.cram_rgb = cram_rgb; f.vdp = &vdp; view.lines = lines; view.line_count = 224U;
-    for (k = 0; k < sizeof L / sizeof L[0]; ++k) {
-      memset(ram, 0, sizeof ram); land_colour[0] = L[k][0]; land_colour[1] = L[k][1]; host.frame = 100000UL + 1000UL * k;
-      for (n = 0; n < 700UL; ++n) { draws = instances = envs = 0U; ++host.frame; race(0, -256, 640, 384, 0, 1000, 180); host.phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); }
+  if (argc > 1 && argv[1][0] == 'l') {   /* each of the fifteen stages by its number */
+    unsigned k;
+    for (k = 0; k < 15U; ++k) {
+      memset(ram, 0, sizeof ram); ram[0xF031U] = (uint8_t)k; host.frame = 100000UL + 1000UL * k;
+      for (n = 0; n < 5UL; ++n) { draws = instances = envs = 0U; ++host.frame; race(0, -256, 640, 384, 0, 1000, 180); host.phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); }
       printf("land %u %.2f %.2f %.2f\n", k, (double)sky_seen[0], (double)sky_seen[1], (double)sky_seen[2]);
     }
   }
@@ -172,11 +168,11 @@ class Provider(unittest.TestCase):
         least, most = next(list(map(float, l[1:])) for l in lines if l[0] == "pace")
         self.assertGreater(least, 0.5 * most, "the game steps every third frame; the drive does not: " + out)
 
-    def test_each_kind_of_stage_has_its_own_sky(self):
+    def test_each_stage_has_its_own_sky(self):
         skies = [tuple(l.split()[2:]) for l in self.run_host(1, "lands")[0].splitlines() if l.startswith("land ")]
-        self.assertEqual(len(skies), 10)
-        self.assertEqual(skies[9], skies[2], "two of the stages are green fields")
-        self.assertEqual(len(set(skies)), 9, skies)
+        self.assertEqual(len(skies), 15)
+        self.assertEqual(skies[8], skies[2], "two of the fifteen are green fields")
+        self.assertEqual(len(set(skies)), 14, skies)
 
 
 if __name__ == "__main__":

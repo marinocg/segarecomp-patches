@@ -2,7 +2,10 @@
 
 static uint32_t parts[M_COUNT];
 static int next_model;
-uint32_t model_id(int m, int level, int part) { return MODEL_ID + (uint32_t)(m * LODS * PARTS + level * PARTS + part); }
+_Static_assert(MODEL_ID + M_OAK * LODS * PARTS + (M_COUNT - M_OAK) * LODS <= WORLD_ID, "the models' meshes run into those of the world");
+uint32_t model_id(int m, int level, int part) { /* from M_OAK on: scenery of one part */
+  return MODEL_ID + (uint32_t)(m < M_OAK ? (m * LODS + level) * PARTS + part : M_OAK * LODS * PARTS + (m - M_OAK) * LODS + level);
+}
 int model_has(int m, int level, int part) { return (int)(parts[m] >> (unsigned)(level * PARTS + part) & 1U); }
 int models_total(void) { return M_COUNT; }
 void models_forget(void) { next_model = 0; }
@@ -465,6 +468,37 @@ static void dune(void) { /* sand blown to a crest */
       const int top = e <= 0.0f ? 0 : (int)(13.0f * e * side * (0.75f + 0.4f * vx_noise((float)x * 0.08f, (float)z * 0.1f)) + 0.4f);
       for (y = 0; y < top; ++y) vx_put(x, y, z, K_SAND);
     }
+}
+static void cliff(int w, int h, int l, int a, int b, int c) { /* a wall of rock, split into columns */
+  int x, y, z;
+  vx_new(w, h, l);
+  for (z = 0; z < l; ++z)
+    for (x = 0; x < w; ++x) {
+      const float n = vx_noise((float)x * 0.22f, (float)z * 0.22f + 3.0f), m = vx_noise((float)x * 0.6f, (float)z * 0.6f + 9.0f);
+      const int edge = x < z ? x : z, far = w - 1 - x < l - 1 - z ? w - 1 - x : l - 1 - z, in = edge < far ? edge : far,
+                top = (int)((float)h * (0.72f + 0.30f * n)) - (in < 3 ? (3 - in) * h / 9 : 0);
+      if ((float)in < 3.2f * m - 0.6f) continue;
+      for (y = 0; y < top && y < h; ++y) {
+        const float s = vx_noise((float)x * 0.45f + (float)z * 0.45f, (float)y * 0.13f);
+        if (in < 2 && s < 0.30f) continue; /* clefts */
+        vx_put(x, y, z, s > 0.60f ? a : s > 0.36f ? b : c);
+      }
+    }
+}
+static void vine(void) { /* a row of old vines */
+  int k, i;
+  vx_new(100, 18, 12);
+  for (k = 0; k < 9; ++k) {
+    const int x = 5 + k * 11;
+    vx_box(x, 0, 5, x + 1, 7, 6, K_BARK);
+    for (i = 0; i < 12; ++i) {
+      const float an = (float)(i + k * 5) * 2.399f, c = vx_cos(an), s = vx_sin(an);
+      twig((float)x + 0.5f, 6.0f, 5.5f, c, 0.6f + 0.5f * vx_rnd(i, k), s * 0.6f, 5 + (int)(3.0f * vx_rnd(k, i)),
+           i % 3 == 0   ? K_BARK2
+           : i % 3 == 1 ? K_LEAF
+                        : K_LEAF3);
+    }
+  }
 }
 static void rock(int w, int h, int l, int seed, float sharp) {
   int x, y, z;
@@ -946,6 +980,26 @@ int models_step(const SegaModCanvasApi *c) {
     unit = 5.4f;
     fine = 0;
     break;
+  case M_GOAL:
+    gate("GOAL", 36, K_RED);
+    unit = 5.4f;
+    fine = 0;
+    break;
+  case M_CLIFF:
+    cliff(46, 62, 28, K_ROCK3, K_ROCK2, K_BARK2);
+    unit = 5.4f;
+    fine = 0;
+    break;
+  case M_BLUFF:
+    cliff(56, 34, 28, K_ORANGE, K_ROCK, K_ROCK2);
+    unit = 5.4f;
+    fine = 0;
+    break;
+  case M_VINE:
+    vine();
+    unit = 3.4f;
+    fine = 0;
+    break;
   case M_FORK:
     fork();
     unit = 3.0f;
@@ -1076,7 +1130,7 @@ int models_step(const SegaModCanvasApi *c) {
     vx_refine();
     unit *= 0.5f;
   }
-  parts[m] = vx_emit(c, model_id(m, 0, 0), unit, levels);
+  parts[m] = vx_emit(c, model_id(m, 0, 0), unit, levels, m < M_OAK ? PARTS : 1);
   if (levels < LODS) {
     int l;
     for (l = levels; l < LODS; ++l) parts[m] &= ~(31U << (unsigned)(l * PARTS));

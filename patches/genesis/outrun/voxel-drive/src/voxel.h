@@ -92,6 +92,6 @@ void vx_face(const float p[4][3], const float n[3], const float rgb[3], const fl
 void vx_block(float x0, float y0, float z0, float x1, float y1, float z1, const float rgb[3],
               unsigned sides);                       /* 1 near, 2 top, 4 left, 8 right, 16 far; near is +z */
 int vx_give(const SegaModCanvasApi *c, uint32_t id); /* 1 = the mesh has something in it */
-uint32_t vx_emit(const SegaModCanvasApi *c, uint32_t first_id, float unit,
-                 int levels); /* first_id + level * PARTS + part; bit (level * PARTS + part) set where there is a mesh */
+uint32_t vx_emit(const SegaModCanvasApi *c, uint32_t first_id, float unit, int levels,
+                 int apart); /* first_id + level * apart + part, of so many parts; bit (level * PARTS + part) set where there is a mesh */
 #endif

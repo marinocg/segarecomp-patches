@@ -1,6 +1,7 @@
 #include "src/world.h"
+#include "src/models.h"
 
-#define FIRST 800U
+#define FIRST WORLD_ID
 enum {
   AT_ROAD = 0,
   AT_LAND = ROAD_SLABS * 3,

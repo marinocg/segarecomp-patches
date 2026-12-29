@@ -381,7 +381,7 @@ static void part_mesh(int part, float unit) {
       }
     }
 }
-uint32_t vx_emit(const SegaModCanvasApi *c, uint32_t first_id, float unit, int levels) {
+uint32_t vx_emit(const SegaModCanvasApi *c, uint32_t first_id, float unit, int levels, int apart) {
   uint32_t made = 0U;
   int level, part;
   for (level = 0; level < levels; ++level) {
@@ -389,11 +389,11 @@ uint32_t vx_emit(const SegaModCanvasApi *c, uint32_t first_id, float unit, int l
       coarser();
       unit *= 2.0f;
     }
-    for (part = 0; part < PARTS; ++part) {
+    for (part = 0; part < apart; ++part) {
       const uint32_t k = (uint32_t)(level * PARTS + part);
       vx_begin();
       part_mesh(part, unit);
-      if (vx_give(c, first_id + k)) made |= 1U << k;
+      if (vx_give(c, first_id + (uint32_t)(level * apart + part))) made |= 1U << k;
     }
   }
   return made;

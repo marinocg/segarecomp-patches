@@ -25,7 +25,24 @@ typedef struct {
 static const When ALWAYS = {0U, 0U, 0U, 0U, 0U, 0U};
 
 /* ---- lands ---- */
-enum { LAND_COAST, LAND_DESERT, LAND_ALPS, LAND_DUSK, LAND_STONE, LAND_FIELDS, LAND_SNOW, LAND_DUNES, LAND_SCRUB, LAND_FARM, LANDS };
+enum {
+  LAND_COAST,
+  LAND_DESERT,
+  LAND_ALPS,
+  LAND_DUSK,
+  LAND_STONE,
+  LAND_FIELDS,
+  LAND_SNOW,
+  LAND_DUNES,
+  LAND_SCRUB,
+  LAND_FARM,
+  LAND_CLIFF,
+  LAND_SHORE,
+  LAND_VINES,
+  LAND_EVENING,
+  LAND_SAVANNA,
+  LANDS
+};
 typedef struct {
   float sun[3], light[3], top[3], low[3], under[3], ambient, fog, disc, stars, clouds, exposure, bloom;
 } Light;
@@ -213,7 +230,97 @@ static const Land LAND[LANDS] = {{{0.93f, 0.80f, 0.57f},
                                    0.0f,
                                    0.60f,
                                    1.0f,
-                                   0.45f}}};
+                                   0.45f}},
+                                 {{0.60f, 0.76f, 0.40f},
+                                  {0.66f, 0.66f, 0.48f},
+                                  {1.22f, 1.12f, 0.92f},
+                                  {0.30f, 0.62f, 0.24f},
+                                  LITTER_GRASS,
+                                  HILLS_LOW,
+                                  {{-0.50f, 0.60f, 0.45f},
+                                   {2.35f, 2.2f, 1.85f},
+                                   {0.26f, 0.58f, 0.86f},
+                                   {0.72f, 0.90f, 0.98f},
+                                   {0.50f, 0.54f, 0.36f},
+                                   0.98f,
+                                   0.0009f,
+                                   1.6f,
+                                   0.0f,
+                                   0.35f,
+                                   1.0f,
+                                   0.45f}},
+                                 {{0.96f, 0.72f, 0.46f},
+                                  {0.94f, 0.72f, 0.48f},
+                                  {1.0f, 1.0f, 1.0f},
+                                  {0.36f, 0.58f, 0.26f},
+                                  LITTER_BEACH,
+                                  HILLS_LOW,
+                                  {{0.50f, 0.62f, 0.45f},
+                                   {2.5f, 2.2f, 1.75f},
+                                   {0.03f, 0.24f, 0.70f},
+                                   {0.36f, 0.68f, 0.94f},
+                                   {0.74f, 0.60f, 0.44f},
+                                   0.98f,
+                                   0.0009f,
+                                   1.6f,
+                                   0.0f,
+                                   0.25f,
+                                   1.0f,
+                                   0.45f}},
+                                 {{0.54f, 0.76f, 0.30f},
+                                  {0.64f, 0.64f, 0.44f},
+                                  {1.06f, 1.06f, 1.06f},
+                                  {0.46f, 0.52f, 0.20f},
+                                  LITTER_GRASS,
+                                  HILLS_ALPS,
+                                  {{0.55f, 0.55f, 0.42f},
+                                   {2.4f, 2.25f, 1.95f},
+                                   {0.12f, 0.42f, 0.90f},
+                                   {0.62f, 0.84f, 0.98f},
+                                   {0.48f, 0.56f, 0.32f},
+                                   0.95f,
+                                   0.0008f,
+                                   1.6f,
+                                   0.0f,
+                                   0.40f,
+                                   1.0f,
+                                   0.45f}},
+                                 {{0.58f, 0.80f, 0.36f},
+                                  {0.66f, 0.66f, 0.46f},
+                                  {1.02f, 1.08f, 1.06f},
+                                  {0.34f, 0.62f, 0.26f},
+                                  LITTER_GRASS,
+                                  HILLS_LOW,
+                                  {{0.48f, 0.34f, -0.62f},
+                                   {2.6f, 2.0f, 1.55f},
+                                   {0.36f, 0.20f, 0.66f},
+                                   {0.96f, 0.56f, 0.80f},
+                                   {0.44f, 0.46f, 0.38f},
+                                   1.08f,
+                                   0.0009f,
+                                   2.6f,
+                                   0.05f,
+                                   0.45f,
+                                   1.0f,
+                                   0.55f}},
+                                 {{1.0f, 0.86f, 0.68f},
+                                  {0.98f, 0.84f, 0.66f},
+                                  {1.06f, 1.02f, 0.98f},
+                                  {0.60f, 0.56f, 0.24f},
+                                  LITTER_DESERT,
+                                  HILLS_MESA,
+                                  {{-0.45f, 0.30f, -0.68f},
+                                   {2.6f, 1.95f, 1.35f},
+                                   {0.80f, 0.42f, 0.22f},
+                                   {1.0f, 0.70f, 0.28f},
+                                   {0.62f, 0.50f, 0.38f},
+                                   1.04f,
+                                   0.0011f,
+                                   3.0f,
+                                   0.03f,
+                                   0.35f,
+                                   1.0f,
+                                   0.6f}}};
 static const Light DAY = {{-0.55f, 0.66f, 0.42f},
                           {2.4f, 2.2f, 1.85f},
                           {0.10f, 0.36f, 0.86f},
@@ -288,8 +395,8 @@ static Track track;
 static Slot slots[64];
 static Thing gone[48];
 static Puff puffs[96];
-static int gone_next, puff_next, land, land_wish, land_wait, seen, made_all, start_line, start_pos, banner, last_time, crash_t, wreck,
-    last_speed, brake, drop, confetti;
+static int gone_next, puff_next, land, seen, made_all, start_line, start_pos, banner, last_time, crash_t, wreck, last_speed, brake, drop,
+    confetti;
 static uint32_t next_id = 1U, last_frame;
 static float cam, heading, yaw_s, ground_c[3], shore_c[3], road_c[3], leaf_c[3], hill_up[HILLS], sea_y, lag, roll_wheel;
 static Light own;
@@ -494,7 +601,16 @@ static int model_of(uint32_t def, uint32_t kind, uint32_t fl, int salt) {
   case 0x04DAE4U:
     return M_ROCK;
   case 0x0475FCU:
+  case 0x047724U:
     return M_ROCK2;
+  case 0x0C92D0U:
+    return M_CLIFF;
+  case 0x07488EU:
+    return M_BLUFF;
+  case 0x0CF64CU:
+    return M_VINE;
+  case 0x05851EU:
+    return M_GOAL;
   case 0x0C600EU:
     return (fl & 0x3000U) ? M_PILLAR : KIND_FIELD;
   case 0x032CAAU:
@@ -558,45 +674,14 @@ static void blend3(float *v, const float *to, float k) {
   int i;
   for (i = 0; i < 3; ++i) v[i] += (to[i] - v[i]) * k;
 }
-static const struct {
-  uint32_t sky, ground;
-  int land;
-} KNOWN[] = {{0x4848FFU, 0xFFDA91U, LAND_COAST}, {0xDA4800U, 0xB64800U, LAND_DESERT}, {0xDAB6FFU, 0x91DA6DU, LAND_FIELDS},
-             {0xFFDA91U, 0xFFDAB6U, LAND_DUNES}, {0x2491FFU, 0x91DA6DU, LAND_ALPS},   {0xDA6D24U, 0x240000U, LAND_DUSK},
-             {0x242424U, 0xDAB691U, LAND_SCRUB}, {0xDA6D24U, 0x91B648U, LAND_FIELDS}, {0x91DAFFU, 0x914824U, LAND_FARM},
-             {0x6D4824U, 0xDAB691U, LAND_STONE}}; /* one colour of the sky's and one of the ground's, by stage */
-static unsigned apart(const uint8_t *c, uint32_t to) {
-  unsigned i, sum = 0U;
-  for (i = 0; i < 3U; ++i) {
-    const int d = (int)c[i] - (int)((to >> (16U - 8U * i)) & 255U);
-    sum += (unsigned)(d < 0 ? -d : d);
-  }
-  return sum;
-}
-static void read_land(const SegaGenesisFeatures *f, int fresh) { /* which country: from the colours the game gives its sky and its ground */
-  const SegaGenesisFrameView *v = f->frame;
-  uint8_t g[3], s[3];
-  int is, k;
-  float a;
-  if (v->lines != NULL && v->line_count > 200U && f->vdp != NULL && f->vdp->cram_rgb(v->lines[200].cram, 12U, g) == 0 &&
-      f->vdp->cram_rgb(v->lines[8].cram, 4U, s) == 0) {
-    const int r = g[0], n = g[1], b = g[2];
-    unsigned best = 60U; /* near enough to be that stage */
-    is = r + n + b < 230 ? LAND_DUSK : n > r + 12 ? LAND_FIELDS : b > 200 && r > 230 ? LAND_SNOW : r > n + 60 ? LAND_DESERT : LAND_COAST;
-    for (k = 0; k < (int)(sizeof KNOWN / sizeof KNOWN[0]); ++k) {
-      const unsigned d = apart(s, KNOWN[k].sky) + apart(g, KNOWN[k].ground);
-      if (d < best) {
-        best = d;
-        is = KNOWN[k].land;
-      }
-    }
-    if (is != land_wish) {
-      land_wish = is;
-      land_wait = 0;
-    } else if (++land_wait > 24 || fresh) land = is; /* the game fades between stages: wait until it has settled */
-    if (fresh) land = is;
-  }
-  a = fresh ? 1.0f : 0.02f;
+static const int8_t LAND_OF[15] = {
+    LAND_COAST,  LAND_DESERT, LAND_FIELDS, LAND_DUNES, LAND_ALPS,  LAND_CLIFF,   LAND_SCRUB,  LAND_DUSK,
+    LAND_FIELDS, LAND_SHORE,  LAND_VINES,  LAND_FARM,  LAND_STONE, LAND_EVENING, LAND_SAVANNA}; /* by the stage's number, first to last row
+                                                                                                   of the map */
+static void read_land(const uint8_t *r, int fresh) { /* which country: the game numbers its fifteen stages */
+  const float a = fresh ? 1.0f : 0.02f;
+  int k;
+  if (r[0xF031] < 15U) land = LAND_OF[r[0xF031]];
   blend3(ground_c, LAND[land].ground, a);
   blend3(shore_c, LAND[land].shore, a);
   blend3(road_c, LAND[land].road, a);
@@ -629,6 +714,18 @@ static int bulk(int m, float *side, float *deep) { /* what is wide enough to hid
   case M_DUNE:
     *side = 230.0f;
     *deep = 130.0f;
+    return 1;
+  case M_CLIFF:
+    *side = 125.0f;
+    *deep = 75.0f;
+    return 1;
+  case M_BLUFF:
+    *side = 150.0f;
+    *deep = 75.0f;
+    return 1;
+  case M_VINE:
+    *side = 170.0f;
+    *deep = 20.0f;
     return 1;
   case M_ROCK:
     *side = 112.0f;
@@ -688,7 +785,7 @@ static void thing(const Thing *t, float pos, float road2, uint32_t frame) { /* h
     in = pose(x, y, d, yaw + 0.5f, 0.03f * vx_sin((float)frame * 0.031f + (float)(t->id % 7U)),
               0.06f * vx_sin((float)frame * 0.05f + (float)t->id), 1.4f);
   } else {
-    if (!(t->fl & 0x800U) && m != M_CHECK && m != M_START && m != M_BEAM) y += height_at(t->x, s, road2);
+    if (!(t->fl & 0x800U) && m != M_CHECK && m != M_GOAL && m != M_START && m != M_BEAM) y += height_at(t->x, s, road2);
     if (t->fl & 0x800U) {
       const float z2 = t->z - 10.0f, d2 = track_distance(z2);
       yaw = vx_clamp((track_x(&track, z2) - track_x(&track, t->z)) * bent / (d2 - d), -0.7f, 0.7f);
@@ -784,7 +881,7 @@ static void field(float z, int left, uint32_t def, float pos, float road2) {
   for (b = 0; b < 2; ++b) {
     SegaModCanvasInstance in = pose(x1, y1, d1, 0.0f, 0.0f, 0.0f, 1.0f);
     When w = ALWAYS;
-    if (b && (land == LAND_FIELDS || def == 0x03A060U || def == 0x0C600EU)) break;
+    if (b && (land == LAND_FIELDS || land == LAND_CLIFF || def == 0x03A060U || def == 0x0C600EU)) break;
     in.transform[2] = -(x0 - x1) * U;
     in.transform[6] = -(y0 - y1) * U;
     in.transform[10] = (d0 - d1) * U;
@@ -951,26 +1048,30 @@ static void dressing(float pos, float road2,
       Thing t;
       When w = ALWAYS;
       if (z < 2.0f) continue;
-      if (h % 100U >= (land == LAND_COAST                       ? 46U
-                       : land == LAND_ALPS || land == LAND_SNOW ? 52U
-                       : land == LAND_FIELDS                    ? 34U
-                                                                : 26U) ||
+      if (h % 100U >= (land == LAND_COAST || land == LAND_SHORE                            ? 46U
+                       : land == LAND_ALPS || land == LAND_SNOW                            ? 52U
+                       : land == LAND_FIELDS || land == LAND_EVENING || land == LAND_CLIFF ? 34U
+                                                                                           : 26U) ||
           (wet && off < 9000.0f))
         continue;
-      t.model = land == LAND_COAST                       ? (off < 1500.0f && (h >> 20U) % 3U == 0U ? M_TENT
-                                                            : (h >> 20U) % 4U == 0U                ? M_BUSH
-                                                                                                   : M_PALM + (int)((h >> 22U) % 3U))
-                : land == LAND_ALPS || land == LAND_SNOW ? M_PINE
-                : land == LAND_FIELDS                    ? ((h >> 20U) % 3U ? M_BUSH : M_OAK)
-                : land == LAND_DUNES                     ? M_DUNE
-                : land == LAND_SCRUB                     ? ((h >> 20U) % 3U ? M_SCRUB : M_BARE)
-                : land == LAND_FARM                      ? ((h >> 20U) % 3U ? M_BUSH : M_OAK)
-                : land == LAND_DESERT                    ? ((h >> 20U) % 3U ? M_CACTUS : M_ROCK)
-                : land == LAND_STONE                     ? M_ROCK
-                                                         : M_DEAD2;
+      t.model = land == LAND_COAST                            ? (off < 1500.0f && (h >> 20U) % 3U == 0U ? M_TENT
+                                                                 : (h >> 20U) % 4U == 0U                ? M_BUSH
+                                                                                                        : M_PALM + (int)((h >> 22U) % 3U))
+                : land == LAND_ALPS || land == LAND_SNOW      ? M_PINE
+                : land == LAND_SHORE                          ? ((h >> 20U) % 4U ? M_BUSH : M_ROCK)
+                : land == LAND_VINES                          ? ((h >> 20U) % 3U ? M_VINE : M_OAK)
+                : land == LAND_SAVANNA                        ? ((h >> 20U) % 3U ? M_FLOWER : M_BLOSSOM)
+                : land == LAND_CLIFF                          ? ((h >> 20U) % 3U ? M_BUSH : M_CLIFF)
+                : land == LAND_FIELDS || land == LAND_EVENING ? ((h >> 20U) % 3U ? M_BUSH : M_OAK)
+                : land == LAND_DUNES                          ? M_DUNE
+                : land == LAND_SCRUB                          ? ((h >> 20U) % 3U ? M_SCRUB : M_BARE)
+                : land == LAND_FARM                           ? ((h >> 20U) % 3U ? M_BUSH : M_OAK)
+                : land == LAND_DESERT                         ? ((h >> 20U) % 3U ? M_CACTUS : M_ROCK)
+                : land == LAND_STONE                          ? M_ROCK
+                                                              : M_DEAD2;
       t.z = z;
       t.x = x;
-      t.yaw = (float)(h >> 24U) * 0.0245f;
+      t.yaw = t.model == M_VINE ? 0.0f : (float)(h >> 24U) * 0.0245f;
       t.first = -1;
       t.left = left;
       t.def = 0;
@@ -1027,13 +1128,14 @@ static void far_away(uint32_t frame) {
       in.transform[5] = r * U * (0.05f + 0.95f * hill_up[k]);
       in.id = 0x60000000U + (uint32_t)k;
       if (land == LAND_DUSK) tint(&in, 0.55f, 0.38f, 0.42f);
+      if (land == LAND_EVENING) tint(&in, 0.80f, 0.62f, 0.95f);
       w.sky = (uint8_t)~BIT(SKY_SNOW) & 15U;
       add(hills_mesh(k), 0U, SEGA_MOD_CANVAS_NO_SHADOW, w, &in);
       tint(&in, 1.5f, 1.4f, 1.5f);
       w.sky = BIT(SKY_SNOW);
       add(hills_mesh(k), 0U, SEGA_MOD_CANVAS_NO_SHADOW, w, &in);
     }
-  if (land == LAND_COAST)
+  if (land == LAND_COAST || land == LAND_SHORE)
     for (k = 0; k < 7; ++k) {
       const float a = (float)frame * 0.006f * (1.0f + 0.13f * (float)k) + (float)k * 1.7f, rad = 300.0f + 130.0f * (float)k;
       SegaModCanvasInstance in = pose(-700.0f + rad * vx_cos(a), 420.0f + 60.0f * (float)k + 30.0f * vx_sin(a * 2.3f),
@@ -1043,7 +1145,7 @@ static void far_away(uint32_t frame) {
       in.id = 0x61000000U + (uint32_t)k;
       model(((frame / 7U + (uint32_t)k * 3U) / 2U) & 1U ? M_GULL0 : M_GULL1, in, NULL, 0.0f, w, 0);
     }
-  if (land == LAND_ALPS || land == LAND_FIELDS || land == LAND_COAST)
+  if (land == LAND_ALPS || land == LAND_FIELDS || land == LAND_COAST || land == LAND_SHORE || land == LAND_VINES)
     for (k = 0; k < 3; ++k) {
       const float a = heading * 0.8f + (float)k * 2.1f - 0.7f, d = 9000.0f + 2600.0f * (float)k;
       SegaModCanvasInstance in = pose(vx_sin(a) * d, 1700.0f + 500.0f * (float)k + 60.0f * vx_sin((float)frame * 0.008f + (float)k),
@@ -1622,7 +1724,7 @@ static void step_read(const uint8_t *r, uint32_t frame, int fresh) {
       }
       o->live = 0;
     }
-    if (!live || m == KIND_NONE || (m == M_CHECK && (fl & 0x2000U))) continue;
+    if (!live || m == KIND_NONE || ((m == M_CHECK || m == M_GOAL) && (fl & 0x2000U))) continue;
     if (!o->live) {
       o->live = 1;
       o->made = m0;
@@ -1662,18 +1764,21 @@ static void step_read(const uint8_t *r, uint32_t frame, int fresh) {
       else if (m == M_MILL) {
         q->x += 120.0f * out;
         q->yaw = 0.35f * out;
-      } else if (m == M_CHECK) q->x = 0.5f * (float)(l + e);
+      } else if (m == M_CHECK || m == M_GOAL) q->x = 0.5f * (float)(l + e);
       else if (m == M_PILLAR) q->x += 50.0f * out;
       else if (m == M_FORK) q->x += 70.0f * out;
       else if (m == M_BUSH || m == M_FLOWER || m == M_CACTUS || m == M_ROCK || m == M_ROCK2 || m == M_DEAD || m == M_DEAD2 || m >= M_OAK) {
         float side = 30.0f, deep; /* its edge stands at the road, not its middle */
         (void)bulk(m, &side, &deep);
-        q->x += (m == M_DEAD || m == M_DEAD2 || m == M_BARE ? 40.0f
-                 : m == M_OAK || m == M_BLOSSOM             ? 85.0f
-                 : m == M_DUNE                              ? 300.0f
-                                                            : side) *
+        q->x += (m == M_DEAD || m == M_DEAD2 || m == M_BARE    ? 40.0f
+                 : m == M_CLIFF || m == M_BLUFF || m == M_VINE ? side + 30.0f
+                 : m == M_OAK || m == M_BLOSSOM                ? 85.0f
+                 : m == M_DUNE                                 ? 300.0f
+                                                               : side) *
                 out;
-        q->yaw = m == M_DUNE ? 0.0f : (float)(vx_hash(s, 4) % 63U) * 0.1f;
+        q->yaw = m == M_CLIFF || m == M_BLUFF ? 0.12f * (float)((int)(vx_hash(s, 4) % 5U) - 2)
+                 : m == M_DUNE || m == M_VINE ? 0.0f
+                                              : (float)(vx_hash(s, 4) % 63U) * 0.1f;
       }
     }
     o->x = q->x;
@@ -1695,7 +1800,7 @@ static void step_read(const uint8_t *r, uint32_t frame, int fresh) {
 }
 
 /* ---- one frame ---- */
-static void scene(const SegaGenesisFeatures *f, const uint8_t *r, const uint8_t *vram, uint32_t frame) {
+static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   const int speed = (int)u16(r, 0xF03EU), same = frame == last_frame;
   int k, fresh = 0, road2;
   float yaw, car_y, pitch, shake, sea = 1.0e5f, pos, x2, right2, here, moved, part;
@@ -1716,7 +1821,7 @@ static void scene(const SegaGenesisFeatures *f, const uint8_t *r, const uint8_t 
     pace = 3.0f;
   }
   seen = 1;
-  read_land(f, fresh);
+  read_land(r, fresh);
   if (fresh || (!same && step_due(r))) {
     if (!fresh && step_age < 8) pace += ((float)step_age - pace) * 0.12f;
     step_read(r, frame, fresh);
@@ -1993,7 +2098,7 @@ static void drive_phase(void *state, const SegaModHost *host) {
     return;
   } /* only the race; every other screen stays the game's own */
   (void)canvas->show();
-  scene(f, r, f->frame->vram, (uint32_t)host->frame);
+  scene(r, f->frame->vram, (uint32_t)host->frame);
 }
 static int drive_save(void *state, uint8_t *out, uint32_t cap, uint32_t *len) {
   (void)state;
