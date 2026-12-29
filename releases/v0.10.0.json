@@ -1,0 +1,13 @@
+{
+  "release_format": 2,
+  "release": "v0.10.0",
+  "status": "prepared",
+  "source_layout": "patch-dir",
+  "source_revision": {
+    "repository": "https://github.com/marinocg/segarecomp-patches"
+  },
+  "packages": [
+    "earthworm-jim-2-widescreen@0.1.1",
+    "thunder-force-iv-widescreen@0.1.0"
+  ]
+}

@@ -102,6 +102,19 @@ class Eligibility(unittest.TestCase):
         (s.patch("castle", "widescreen") / "src/provider.c").write_text("/* changed after review */\n"); e = []; check_source_review.check(s.d, e)
         self.assertTrue(any("sha256 differs" in x for x in e), "changed source needs a fresh review")
 
+    def test_a_reviewed_table_is_accepted_for_one_exact_file_only(self):
+        s = self.prep(); f = s.patch("castle", "widescreen") / "src/provider.c"; rec = s.d / "docs/source-review.json"; rel = "patches/genesis/castle/widescreen/src/provider.c"
+        table = "static const unsigned char t[] = {" + "0x01, " * 20 + "};\n"; f.write_text(table)
+        rec.write_text(json.dumps({"record_format": 1, "files": [], "excluded": [{"item": "x", "reason": "y"}]}))
+        def problems(): e = []; check_source_review.write(s.d); check_source_review.check(s.d, e); return e
+        self.assertTrue(any("consecutive byte literals" in x for x in problems()))
+        doc = json.loads(rec.read_text()); doc["reviewed_tables"] = [{"path": rel, "sha256": hashlib.sha256(f.read_bytes()).hexdigest(), "reason": "made for this patch"}]; rec.write_text(json.dumps(doc))
+        self.assertEqual(problems(), [], "and --write keeps the entry")
+        f.write_text(table + table); self.assertTrue(any("consecutive byte literals" in x for x in problems()), "a changed file is another file")
+        doc["reviewed_tables"][0].update(path="patches/genesis/castle/widescreen/src/other.c"); rec.write_text(json.dumps(doc))
+        self.assertTrue(any("reviewed table for" in x for x in problems()))
+        del doc["reviewed_tables"][0]["reason"]; rec.write_text(json.dumps(doc)); self.assertTrue(any("needs path, sha256 and reason" in x for x in problems()))
+
 
 class SchemaThree(unittest.TestCase):
     def published(self):

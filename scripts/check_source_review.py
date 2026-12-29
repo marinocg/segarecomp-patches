@@ -64,6 +64,11 @@ def check(root, errs):
     if rec.get("record_format") != 1: errs.append("source-review: unsupported record_format")
     recs = {r.get("path"): r for r in rec.get("files", [])}
     files = current(root)
+    tables = {}   # reviewed tables: one exact file (path and SHA-256) each, with the reason; any change of the file ends the exception
+    for t in rec.get("reviewed_tables", []):
+        if not (t.get("path") and t.get("sha256") and t.get("reason")): errs.append("source-review: every reviewed table needs path, sha256 and reason"); continue
+        if t["path"] not in files: errs.append(f"source-review: reviewed table for {t['path']} which is not a source file of an eligible patch")
+        tables[t["path"]] = t["sha256"]
     for rel, (f, cls) in files.items():
         r = recs.get(rel)
         if cls is None: errs.append(f"source-review: {rel}: no publication class exists for this file type"); continue
@@ -73,7 +78,7 @@ def check(root, errs):
             if r.get(k) != v: errs.append(f"source-review: {rel}: {k} differs from the record ({r.get(k)!r} vs {v!r}); re-review the changed file")
         if r.get("class") != cls[0] or r.get("decision") != "published" or not r.get("rationale"): errs.append(f"source-review: {rel}: class/decision/rationale is not the reviewed one")
         if cls[0] == "bps-delta" and m["size"] > MAX_BPS: errs.append(f"source-review: {rel}: BPS larger than {MAX_BPS} bytes")
-        if m["longest_byte_literal_run"] >= 16: errs.append(f"source-review: {rel}: {m['longest_byte_literal_run']} consecutive byte literals look like embedded data")
+        if m["longest_byte_literal_run"] >= 16 and tables.get(rel) != m["sha256"]: errs.append(f"source-review: {rel}: {m['longest_byte_literal_run']} consecutive byte literals look like embedded data")
     for rel in sorted(set(recs) - set(files)):
         errs.append(f"source-review: record for {rel} which is not a source file of an eligible patch (renamed, removed or no longer eligible)")
     ex = rec.get("excluded", [])
@@ -85,6 +90,7 @@ def write(root):
     old = json.loads(rec_file.read_text()) if rec_file.is_file() else {}
     files = [{"path": rel, **measure(f), "class": cls[0], "decision": "published", "rationale": cls[1]} for rel, (f, cls) in current(root).items() if cls]
     doc = {"record_format": 1, "scope": "source files of every patch that publication.json marks eligible (v0.1.0: patches/genesis/<game>/source/, moved to patches/<platform>/<game>/<patch>/source/ with identical bytes)", "files": files, "excluded": old.get("excluded", [])}
+    if old.get("reviewed_tables"): doc["reviewed_tables"] = old["reviewed_tables"]   # written by hand after reading the table, never generated
     rec_file.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
 
 
