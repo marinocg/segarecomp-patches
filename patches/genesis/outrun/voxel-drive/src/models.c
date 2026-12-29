@@ -3,9 +3,9 @@
 
 static uint32_t parts[M_COUNT];
 static int next_model;
-_Static_assert(MODEL_ID + M_OAK * LODS * PARTS + (M_COUNT - M_OAK) * LODS <= WORLD_ID, "the models' meshes run into those of the world");
-uint32_t model_id(int m, int level, int part) { /* from M_OAK on: scenery of one part */
-  return MODEL_ID + (uint32_t)(m < M_OAK ? (m * LODS + level) * PARTS + part : M_OAK * LODS * PARTS + (m - M_OAK) * LODS + level);
+_Static_assert(MODEL_ID + M_ONE * LODS * PARTS + (M_COUNT - M_ONE) * LODS <= WORLD_ID, "the models' meshes run into those of the world");
+uint32_t model_id(int m, int level, int part) { /* from M_ONE on: one part */
+  return MODEL_ID + (uint32_t)(m < M_ONE ? (m * LODS + level) * PARTS + part : M_ONE * LODS * PARTS + (m - M_ONE) * LODS + level);
 }
 int model_has(int m, int level, int part) { return (int)(parts[m] >> (unsigned)(level * PARTS + part) & 1U); }
 int models_total(void) { return M_COUNT; }
@@ -407,37 +407,145 @@ static void boat(void) {
     if (y < 38) vx_box(12 - (38 - y) / 4, y, 5, 12, y, 5, K_WHITE);
   }
 }
-static void person(int x, int y, int z, int shirt, int trousers, int hair_, int arms) {
-  vx_box(x, y, z, x + 1, y + 6, z + 2, trousers);
-  vx_box(x + 3, y, z, x + 4, y + 6, z + 2, trousers);
-  vx_box(x, y + 7, z, x + 4, y + 13, z + 2, shirt);
-  vx_box(x + 1, y + 14, z, x + 3, y + 17, z + 2, K_SKIN);
-  vx_box(x + 1, y + 17, z, x + 3, y + 18, z + 2, hair_);
-  vx_box(x + 1, y + 15, z + 2, x + 3, y + 18, z + 3, hair_);
-  if (arms) {
-    vx_box(x - 1, y + 12, z + 1, x - 1, y + 19, z + 1, K_SKIN);
-    vx_box(x + 5, y + 12, z + 1, x + 5, y + 19, z + 1, K_SKIN);
+static const uint8_t SHIRT[8] = {K_RED, K_WHITE, K_BLUE, K_YELLOW, K_MAGENTA, K_CYAN, K_ORANGE, K_GREEN};
+static void onlooker(int x, int y, int z, uint32_t h) { /* one of a crowd: 8 x 30 x 5 */
+  const int shirt = SHIRT[h % 8U],
+            legs = (h >> 3U) & 1U   ? K_NAVY
+                   : (h >> 4U) & 1U ? K_BARK
+                                    : K_GREEN,
+            skin = (h >> 5U) % 4U ? K_SKIN : K_WOOD,
+            hair_ = (h >> 7U) % 3U   ? K_HAIR
+                    : (h >> 9U) & 1U ? K_BLOND
+                                     : K_BLACK,
+            up = (h >> 10U) % 8U, wave = (int)((h >> 13U) & 1U);
+  vx_box(x + 1, y, z + 1, x + 3, y + 10, z + 3, legs);
+  vx_box(x + 5, y, z + 1, x + 7, y + 10, z + 3, legs);
+  vx_box(x + 1, y + 11, z + 1, x + 7, y + 13, z + 3, legs);
+  vx_box(x + 1, y + 14, z + 1, x + 7, y + 21, z + 3, shirt);
+  vx_box(x, y + 18, z + 1, x + 8, y + 21, z + 3, shirt);
+  vx_box(x + 3, y + 22, z + 1, x + 5, y + 22, z + 3, skin);
+  vx_box(x + 2, y + 23, z, x + 6, y + 28, z + 4, skin);
+  vx_box(x + 2, y + 27, z, x + 6, y + 29, z + 4, hair_);
+  vx_box(x + 2, y + 24, z + 3, x + 6, y + 28, z + 4, hair_);
+  if ((h >> 14U) % 5U == 0U) { /* a cap */
+    vx_box(x + 2, y + 28, z, x + 6, y + 30, z + 4, shirt);
+    vx_box(x + 2, y + 28, z - 1, x + 6, y + 28, z - 1, shirt);
+  }
+  if (up < 3) {
+    vx_box(x - 1, y + 20, z + 1, x, y + 29 + wave, z + 2, skin);
+    if (up) vx_box(x + 8, y + 20, z + 1, x + 9, y + 30 - wave, z + 2, skin);
+    else vx_box(x + 8, y + 11, z + 1, x + 9, y + 20, z + 2, skin);
   } else {
-    vx_box(x - 1, y + 7, z + 1, x - 1, y + 13, z + 1, K_SKIN);
-    vx_box(x + 5, y + 7, z + 1, x + 5, y + 13, z + 1, K_SKIN);
+    vx_box(x - 1, y + 11, z + 1, x, y + 20, z + 2, skin);
+    vx_box(x + 8, y + 11, z + 1, x + 9, y + 20, z + 2, skin);
   }
 }
-static const uint8_t SHIRT[8] = {K_RED, K_WHITE, K_BLUE, K_YELLOW, K_PINK, K_CYAN, K_ORANGE, K_PURPLE};
-static void fans(int i) {
-  int k;
-  vx_new(60, 22, 14);
-  for (k = 0; k < 6; ++k)
-    person(2 + k * 9 + (int)(vx_hash(i, k) % 3U), 0, (int)(vx_hash(k, i) % 10U), SHIRT[vx_hash(i * 7, k) % 8U], (k & 1) ? K_NAVY : K_DGREY,
-           (vx_hash(i, k * 3) & 1U) ? K_HAIR : K_BLOND, (int)(vx_hash(i + 5, k) & 1U));
+static void crowd(int i) { /* three rows, the ones behind a step higher */
+  int k, r;
+  vx_new(128, 56, 26);
+  for (r = 2; r >= 0; --r)
+    for (k = 0; k < 11; ++k)
+      onlooker(3 + 11 * k + (int)(vx_hash(i * 9 + r, k) % 3U) - (r & 1), r * 11, 2 + r * 8 + (int)(vx_hash(k, i * 5 + r) % 3U),
+               vx_hash(i * 31 + r * 7, k));
 }
-static void flag(int k) {
+static void mound(void) { /* rows upon rows, highest in the middle */
+  int k, r;
+  vx_new(128, 136, 74);
+  for (r = 7; r >= 0; --r)
+    for (k = 0; k < 11; ++k) {
+      const int out = vx_floor(vx_abs((float)k - 5.0f)), y = r * 14;
+      if (r > 7 - out * out / 4) continue;
+      if (y > 2) vx_box(2 + 11 * k, 0, 4 + r * 8, 14 + 11 * k, y - 1, 11 + r * 8, K_GREEN);
+      onlooker(3 + 11 * k + (int)(vx_hash(r, k) % 3U), y, 3 + r * 8 + (int)(vx_hash(k, r) % 3U), vx_hash(r * 13 + 5, k));
+    }
+}
+static void flag(int k) { /* its pole is the axis, held at the foot */
   int x, y;
-  vx_new(30, 40, 6);
-  person(8, 0, 1, K_RED, K_NAVY, K_HAIR, 1);
-  vx_box(14, 17, 2, 14, 38, 2, K_WOOD);
-  for (y = 24; y < 38; ++y)
-    for (x = 15; x < 28; ++x)
-      vx_put(x, y - (k ? (x - 15) / 4 : (28 - x) / 6), 2 + ((x / 4 + k) & 1), ((x / 3 + y / 3) & 1) ? K_WHITE : K_BLACK);
+  vx_new(44, 44, 7);
+  vx_box(21, 0, 3, 22, 42, 3, K_WOOD);
+  for (y = 18; y < 41; ++y)
+    for (x = 23; x < 43; ++x) {
+      const float w = vx_sin((float)x * 0.42f + (k ? 3.1f : 0.0f));
+      const int d = (x - 23) / 7;
+      vx_put(x, y - d + (int)(w > 0.3f), 3 + (int)(w * 2.4f + 3.0f) - 3, (((x - 23) / 4 + (y - 18) / 4) & 1) ? K_WHITE : K_BLACK);
+    }
+}
+static void ring_text(int x, int y, const char *s, int w, int h, int frame_c, int back,
+                      int ink) { /* a board: its frame, its face, what is on it */
+  int n = 0;
+  while (s[n] != 0) ++n;
+  vx_box(x, y, 1, x + w - 1, y + h - 1, 4, frame_c);
+  vx_box(x + 2, y + 2, 0, x + w - 3, y + h - 3, 1, back);
+  vx_text(x + (w - 4 * n + 1) / 2, y + h / 2 + 2, 0, s, 1, ink);
+}
+static void ads(int right) { /* the boards one above the other at the start */
+  int x, y;
+  vx_new(50, 104, 8);
+  vx_box(right ? 27 : 19, 0, 3, right ? 30 : 22, 98, 5, K_SILVER);
+  if (right) {
+    ring_text(6, 88, "MOR KAFE", 42, 14, K_GREY, K_SILVER, K_BLACK);
+    ring_text(6, 72, "KOKO", 44, 14, K_RED, K_WHITE, K_BLACK);
+    vx_box(35, 77, 0, 45, 79, 0, K_GREEN);
+    vx_box(39, 80, 0, 43, 80, 0, K_GREEN);
+    ring_text(6, 55, "MOR KAFE", 42, 14, K_GREY, K_SILVER, K_BLACK);
+    ring_text(2, 26, "", 46, 27, K_RED, K_WHITE, K_BLACK); /* and a cow */
+    for (y = 0; y < 4; ++y) vx_box(6, 47 - 4 * y, 0, 18 - 3 * (y & 1), 47 - 4 * y, 0, K_DGREY);
+    vx_box(25, 38, 0, 39, 45, 0, K_BLACK);
+    vx_box(40, 41, 0, 43, 47, 0, K_BLACK);
+    vx_box(31, 40, 0, 34, 42, 0, K_WHITE);
+    for (x = 26; x < 40; x += 5) vx_box(x, 31, 0, x + 1, 37, 0, K_BLACK);
+    vx_box(20, 29, 0, 45, 30, 0, K_GREEN);
+  } else {
+    ring_text(1, 80, "", 40, 22, K_YELLOW, K_WHITE, K_BLACK);
+    for (x = 3; x < 39; ++x) vx_box(x, 92 + (int)(3.0f * vx_sin((float)x * 0.16f)), 0, x, 99, 0, K_ROOF);
+    vx_box(8, 83, 0, 16, 87, 0, K_NAVY);
+    vx_box(10, 88, 0, 13, 89, 0, K_NAVY);
+    vx_box(24, 84, 0, 26, 97, 0, K_DRED);
+    vx_box(34, 84, 0, 36, 97, 0, K_DRED);
+    for (y = 0; y < 14; ++y) vx_box(25 + (y * 9) / 14, 97 - y, 0, 27 + (y * 9) / 14, 97 - y, 0, K_DRED);
+    ring_text(8, 60, "", 28, 18, K_SILVER, K_LEMON, K_DRED);
+    vx_text(12, 73, 0, "HIZ", 2, K_DRED);
+    ring_text(1, 43, "", 38, 15, K_RED, K_WHITE, K_BLACK);
+    vx_box(5, 48, 0, 34, 50, 0, K_ROOF);
+    vx_box(15, 46, 0, 24, 53, 0, K_CYAN);
+    ring_text(0, 26, "", 40, 15, K_NAVY, K_WHITE, K_BLACK);
+    vx_box(8, 31, 0, 13, 36, 0, K_BLUE);
+    for (y = 0; y < 3; ++y) vx_box(17, 36 - 3 * y, 0, 34 - 4 * y, 36 - 3 * y, 0, K_DGREY);
+  }
+}
+static void signal_(void) { /* three lamps in a blue case on an arm */
+  int k, x, y;
+  vx_new(26, 88, 12);
+  vx_box(2, 34, 4, 23, 87, 10, K_NAVY);
+  vx_box(4, 36, 3, 21, 85, 3, K_SILVER);
+  for (k = 0; k < 3; ++k)
+    for (y = -8; y <= 8; ++y)
+      for (x = -8; x <= 8; ++x) {
+        const int d = x * x + y * y;
+        if (d <= 60) vx_put(12 + x + (x > 0), 77 - 17 * k + y, 3, d <= 38 ? K_BLACK : K_DGREY);
+        if (d > 38 && d <= 60 && y > 3)
+          vx_box(12 + x + (x > 0), 77 - 17 * k + y, 0, 12 + x + (x > 0), 77 - 17 * k + y, 2, K_DGREY); /* its hood */
+      }
+  vx_box(10, 0, 6, 15, 33, 8, K_SILVER);
+}
+static void camera_(void) { /* on three legs */
+  vx_new(34, 66, 34);
+  vx_sleek = 1;
+  vx_limb(17, 46, 17, 4, 0, 6, 1.1f, 0.9f, K_DGREY);
+  vx_limb(17, 46, 17, 30, 0, 6, 1.1f, 0.9f, K_DGREY);
+  vx_limb(17, 46, 17, 17, 0, 32, 1.1f, 0.9f, K_DGREY);
+  vx_limb(17, 44, 17, 17, 50, 17, 1.8f, 1.8f, K_BLACK);
+  vx_box(12, 50, 13, 21, 58, 22, K_SILVER);
+  vx_box(13, 59, 15, 17, 60, 20, K_BLACK);
+  vx_limb(16.5f, 54, 22, 16.5f, 54, 30, 3.4f, 3.6f, K_BLACK); /* it looks away, as its owner does */
+}
+static void cooler(void) {
+  vx_new(26, 17, 18);
+  vx_box(0, 0, 0, 25, 12, 17, K_BLUE);
+  vx_box(0, 13, 0, 25, 16, 17, K_WHITE);
+  vx_box(1, 1, 0, 1, 12, 0, K_WHITE);
+  vx_box(24, 1, 0, 24, 12, 0, K_WHITE);
+  vx_box(4, 5, 0, 21, 5, 0, K_NAVY);
 }
 static void stand(void) {
   int s, x;
@@ -457,22 +565,111 @@ static void stand(void) {
   }
   for (x = 0; x < 112; ++x) vx_box(x, 0, 0, x, 5, 0, (x / 8) % 2 ? K_WHITE : K_RED);
 }
-static void gate(const char *t, int tx, int c) {
+static void start_banner(void) { /* a cloth with a sky on it from pole to pole, the picture of a car at its left */
   int x, y, k;
-  vx_new(118, 64, 7);
+  vx_new(128, 60, 6);
   for (k = 0; k < 2; ++k) {
-    const int a = k ? 111 : 0;
-    vx_box(a, 0, 0, a + 6, 40, 6, K_WHITE);
-    for (y = 0; y < 40; y += 8) vx_box(a, y, 0, a + 6, y + 3, 6, K_RED);
+    vx_box(k ? 125 : 0, 0, 2, k ? 127 : 2, 59, 4, K_SILVER);
+    vx_box(k ? 124 : 0, 0, 1, k ? 127 : 3, 1, 5, K_GREY);
   }
-  vx_box(0, 40, 0, 117, 63, 6, K_WHITE);
-  for (x = 0; x < 118; ++x) {
-    for (y = 0; y < 4; ++y) {
-      vx_put(x, 40 + y, 0, ((x / 2 + y / 2) & 1) ? K_BLACK : K_WHITE);
-      vx_put(x, 60 + y, 0, ((x / 2 + y / 2) & 1) ? K_BLACK : K_WHITE);
+  for (x = 3; x < 125; ++x) {
+    const float a = ((float)x - 63.5f) / 61.0f;
+    const int sag = vx_floor(2.6f * a * a + 0.5f), fold = vx_floor(1.4f * vx_sin((float)x * 0.21f) + 1.5f);
+    for (y = 28 + sag; y < 55 + sag; ++y) {
+      const float n = vx_noise((float)x * 0.11f + 3.0f, (float)(y - x / 4) * 0.42f),
+                  rim = vx_abs(a) * 0.42f + ((y > 52 + sag || y < 30 + sag) ? 0.16f : 0.0f);
+      vx_box(x, y, 1 + fold, x, y, 2 + fold, n * 0.75f + rim > 0.72f ? K_MIST : K_ICE);
     }
   }
-  vx_text(tx, 58, 0, t, 3, c);
+  for (y = -10; y <= 10; ++y)
+    for (x = -10; x <= 10; ++x) {
+      const int d = x * x + y * y;
+      const float shore = -3.5f - 0.28f * (float)x;
+      if (d <= 104)
+        vx_box(20 + x, 41 + y, 0, 20 + x, 41 + y, 3,
+               d > 84                    ? K_GREY
+               : (float)y > shore        ? K_WHITE
+               : (float)y > shore - 3.0f ? K_SAND
+                                         : K_RED);
+    }
+  vx_box(14, 41, 0, 26, 43, 0, K_RED); /* that car, from the front */
+  vx_box(16, 44, 0, 24, 45, 0, K_NAVY);
+  vx_box(17, 46, 0, 23, 46, 0, K_RED);
+  vx_box(15, 38, 0, 17, 40, 0, K_BLACK);
+  vx_box(23, 38, 0, 25, 40, 0, K_BLACK);
+  vx_box(15, 42, 0, 16, 42, 0, K_YELLOW);
+  vx_box(24, 42, 0, 25, 42, 0, K_YELLOW);
+  for (k = 0; k < 4; ++k) vx_sign(34, 50, k, "START", K_RED);
+}
+static void check(int left) { /* a yellow board held out over the road by a tower of steel at its edge */
+  const int post = left ? 0 : 104;
+  int x, y, k;
+  vx_new(120, 126, 14);
+  for (k = 0; k < 4; ++k) vx_box(post + ((k & 1) ? 13 : 0), 0, (k & 2) ? 11 : 0, post + ((k & 1) ? 15 : 2), 89, (k & 2) ? 13 : 2, K_SILVER);
+  for (y = 0; y < 88; y += 16) {
+    vx_box(post, y, 0, post + 15, y + 1, 1, K_WHITE);
+    vx_box(post, y, 12, post + 15, y + 1, 13, K_WHITE);
+    vx_box(post, y, 0, post + 1, y + 1, 13, K_WHITE);
+    vx_box(post + 14, y, 0, post + 15, y + 1, 13, K_WHITE);
+    for (k = 0; k < 14; ++k) {
+      vx_box(post + 1 + k, y + 2 + k, 1, post + 2 + k, y + 2 + k, 1, K_GREY);
+      vx_box(post + 14 - k, y + 2 + k, 1, post + 15 - k, y + 2 + k, 1, K_GREY);
+      vx_box(post + 1 + k, y + 2 + k, 12, post + 2 + k, y + 2 + k, 12, K_GREY);
+      vx_box(post + 1, y + 2 + k, 1 + (k * 11) / 13, post + 1, y + 2 + k, 2 + (k * 11) / 13, K_GREY);
+      vx_box(post + 14, y + 2 + k, 1 + (k * 11) / 13, post + 14, y + 2 + k, 2 + (k * 11) / 13, K_GREY);
+    }
+  }
+  vx_box(0, 90, 2, 119, 121, 11, K_GREY); /* the board and its boxes */
+  vx_box(12, 92, 1, 107, 119, 2, K_LEMON);
+  vx_box(1, 91, 1, 118, 91, 1, K_NAVY);
+  vx_box(1, 120, 1, 118, 120, 1, K_NAVY);
+  for (k = 0; k < 2; ++k) {
+    const int a = k ? 109 : 1;
+    vx_box(a, 92, 1, a + 9, 119, 1, K_DGREY);
+    for (x = 0; x < 2; ++x) {
+      vx_box(a + 1 + 5 * x, 113, 0, a + 3 + 5 * x, 118, 1, K_CREAM);
+      vx_box(a + 1 + 5 * x, 93, 0, a + 3 + 5 * x, 98, 1, K_CREAM);
+    }
+    vx_box(a, 100, 0, a + 9, 111, 1, K_SILVER);
+    for (x = 0; x < 10; ++x) {
+      vx_put(a + x, 101 + x, 0, K_NAVY);
+      vx_put(a + x, 110 - x, 0, K_NAVY);
+    }
+    vx_box(a + 3, 104, 0, a + 6, 107, 0, K_ORANGE);
+  }
+  vx_sign(16, 114, 1, "CHECK", K_BLACK);
+  vx_sign(16, 114, 0, "CHECK", K_BLACK);
+}
+static void goal(void) { /* a white cloth tied between two trunks */
+  int x, y, k, z;
+  vx_new(128, 80, 10);
+  for (k = 0; k < 2; ++k)
+    for (y = 0; y < 80; ++y) {
+      const int bow = vx_floor(1.6f * vx_sin((float)y * 0.05f + 0.6f) + 0.5f), mid = k ? 122 - bow : 5 + bow,
+                r = y < 5    ? 5
+                    : y > 73 ? 5
+                             : 4;
+      for (z = 0; z < 10; ++z)
+        for (x = -5; x <= 5; ++x) {
+          const float d = (float)(x * x) + ((float)z - 4.5f) * ((float)z - 4.5f);
+          const uint32_t h = vx_hash(x + k * 40, y / 5);
+          if (d <= (float)(r * r) + 1.0f)
+            vx_put(mid + x, y, z, y == 79 ? K_SAND : y == 74 ? K_YELLOW : h % 9U == 0U ? K_YELLOW : h % 5U == 0U ? K_DRED : K_TOTEM);
+        }
+      if (y % 13 == 7 && y < 72) vx_box(mid + (y % 2 ? 4 : -6), y, 3, mid + (y % 2 ? 6 : -4), y + 2, 5, K_TOTEM); /* where a branch was */
+    }
+  for (x = 20; x < 108; ++x) {
+    const float a = ((float)x - 63.5f) / 44.0f;
+    const int up = vx_floor(1.8f * a * a + 0.5f), fold = vx_floor(1.2f + 1.2f * vx_sin((float)x * 0.17f));
+    vx_box(x, 50 - up / 2, 2 + fold, x, 73 + up, 3 + fold, K_WHITE);
+  }
+  for (k = 0; k < 2; ++k)
+    for (x = 0; x < 14; ++x) { /* the ropes */
+      const int at = k ? 121 - x : 6 + x;
+      vx_box(at, 74 + (x < 7), 4, at, 74 + (x < 7), 5, K_CREAM);
+      vx_box(at, 50 - (x < 7), 4, at, 50 - (x < 7), 5, K_CREAM);
+    }
+  for (k = 0; k < 5; ++k) vx_sign(28, 71, k, "GOAL", K_RED);
 }
 static void fork(void) {
   int k;
@@ -664,6 +861,81 @@ int models_step(const SegaModCanvasApi *c) {
   int fine = 1, levels = LODS;
   if (m >= M_COUNT) return 0;
   switch (m) {
+  case M_STAND:
+    stand();
+    unit = 2.6f;
+    fine = 0;
+    break;
+  case M_START:
+    start_banner();
+    unit = 5.0f;
+    fine = 0;
+    break;
+  case M_CHECK:
+  case M_CHECK_L:
+    check(m == M_CHECK_L);
+    unit = 1.95f;
+    fine = 0;
+    break;
+  case M_GOAL:
+    goal();
+    unit = 4.2f;
+    fine = 0;
+    break;
+  case M_CROWD0:
+  case M_CROWD1:
+  case M_CROWD2:
+    crowd(m - M_CROWD0);
+    unit = 2.15f;
+    fine = 0;
+    break;
+  case M_MOUND:
+    mound();
+    unit = 2.4f;
+    fine = 0;
+    break;
+  case M_ADS_L:
+  case M_ADS_R:
+    ads(m == M_ADS_R);
+    unit = 1.7f;
+    fine = 0;
+    break;
+  case M_SIGNAL:
+    signal_();
+    unit = 1.7f;
+    fine = 0;
+    break;
+  case M_DISC:
+    vx_new(14, 14, 2);
+    {
+      int x, y;
+      for (y = 0; y < 14; ++y)
+        for (x = 0; x < 14; ++x)
+          if ((2 * x - 13) * (2 * x - 13) + (2 * y - 13) * (2 * y - 13) < 170) vx_box(x, y, 0, x, y, 1, K_WHITE);
+    }
+    unit = 1.7f;
+    fine = 0;
+    levels = 1;
+    break;
+  case M_TRIPOD:
+    camera_();
+    unit = 1.0f;
+    fine = 0;
+    levels = 1;
+    break;
+  case M_COOLER:
+    cooler();
+    unit = 1.3f;
+    fine = 0;
+    levels = 1;
+    break;
+  case M_FLAG:
+  case M_FLAG2:
+    flag(m - M_FLAG);
+    unit = 1.1f;
+    fine = 0;
+    levels = 1;
+    break;
   case M_CAR:
     car_hero();
     unit = HERO_UNIT;
@@ -772,26 +1044,6 @@ int models_step(const SegaModCanvasApi *c) {
     boat();
     unit = 5.6f;
     break;
-  case M_STAND:
-    stand();
-    unit = 2.6f;
-    fine = 0;
-    break;
-  case M_START:
-    gate("START", 30, K_RED);
-    unit = 5.4f;
-    fine = 0;
-    break;
-  case M_CHECK:
-    gate("CHECK", 30, K_BLUE);
-    unit = 5.4f;
-    fine = 0;
-    break;
-  case M_GOAL:
-    gate("GOAL", 36, K_RED);
-    unit = 5.4f;
-    fine = 0;
-    break;
   case M_CLIFF:
     cliff(46, 62, 28, K_ROCK3, K_ROCK2, K_BARK2);
     unit = 5.4f;
@@ -810,20 +1062,6 @@ int models_step(const SegaModCanvasApi *c) {
   case M_FORK:
     fork();
     unit = 3.0f;
-    fine = 0;
-    break;
-  case M_FAN0:
-  case M_FAN1:
-  case M_FAN2:
-  case M_FAN3:
-    fans(m - M_FAN0);
-    unit = 3.0f;
-    fine = 0;
-    break;
-  case M_FLAG:
-  case M_FLAG2:
-    flag(m - M_FLAG);
-    unit = 3.2f;
     fine = 0;
     break;
   case M_CACTUS:
@@ -931,6 +1169,12 @@ int models_step(const SegaModCanvasApi *c) {
     break;
   default:
     vx_new(1, 1, 1);
+    if (m >= M_LIMBS && m <= M_LIMBS_END) {
+      person_make(m - M_LIMBS);
+      unit = PERSON_UNIT;
+      fine = 0;
+      levels = 1;
+    }
     break;
   }
   measure(m, unit);
@@ -938,7 +1182,7 @@ int models_step(const SegaModCanvasApi *c) {
     vx_refine();
     unit *= 0.5f;
   }
-  parts[m] = vx_emit(c, model_id(m, 0, 0), unit, levels, m < M_OAK ? PARTS : 1);
+  parts[m] = vx_emit(c, model_id(m, 0, 0), unit, levels, m < M_ONE ? PARTS : 1);
   if (levels < LODS) {
     int l;
     for (l = levels; l < LODS; ++l) parts[m] &= ~(31U << (unsigned)(l * PARTS));

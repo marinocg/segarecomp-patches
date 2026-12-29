@@ -1,7 +1,7 @@
 /* Every model of the drive, made of blocks by code. Units are the game's: a lane is about 137 wide, the player's car 84. */
 #ifndef VOXEL_DRIVE_MODELS_H
 #define VOXEL_DRIVE_MODELS_H
-#include "src/voxel.h"
+#include "src/people.h"
 enum {
   M_CAR,
   M_WHEEL,
@@ -25,16 +25,7 @@ enum {
   M_SCREEN,
   M_SHACK,
   M_BOAT,
-  M_STAND,
-  M_START,
-  M_CHECK,
   M_FORK,
-  M_FAN0,
-  M_FAN1,
-  M_FAN2,
-  M_FAN3,
-  M_FLAG,
-  M_FLAG2,
   M_CACTUS,
   M_DEAD,
   M_DEAD2,
@@ -51,6 +42,26 @@ enum {
   M_GULL0,
   M_GULL1,
   M_BALLOON,
+  M_ONE, /* from here on: models of one part, which nothing tints but the instance */
+  M_STAND = M_ONE,
+  M_START,
+  M_CHECK,
+  M_CHECK_L, /* the one at the left edge */
+  M_GOAL,
+  M_CROWD0,
+  M_CROWD1,
+  M_CROWD2,
+  M_MOUND, /* a slope full of people */
+  M_ADS_L,
+  M_ADS_R,
+  M_SIGNAL, /* the three lamps of the start; their glass is M_DISC */
+  M_DISC,
+  M_TRIPOD,
+  M_COOLER,
+  M_FLAG,
+  M_FLAG2,
+  M_LIMBS,
+  M_LIMBS_END = M_LIMBS + LIMBS - 1,
   M_OAK,
   M_BLOSSOM,
   M_BARE,
@@ -59,7 +70,6 @@ enum {
   M_CLIFF,
   M_BLUFF,
   M_VINE,
-  M_GOAL,
   M_CREW,
   M_MAN,
   M_MAN_SITS,

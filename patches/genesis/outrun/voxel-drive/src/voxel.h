@@ -75,6 +75,11 @@ enum {
   K_SCREEN,
   K_PANE,
   K_DRED2, /* a gap between two panels, painted */
+  K_ICE,
+  K_MIST,
+  K_LEMON,
+  K_TOTEM,
+  K_MAGENTA,
   K_COUNT
 };
 enum { PART_PLAIN, PART_PAINT, PART_TAIL, PART_HEAD, PART_GLASS, PARTS };
@@ -89,6 +94,8 @@ void vx_new(int w, int h, int l);
 void vx_put(int x, int y, int z, int c);
 int vx_at(int x, int y, int z);
 void vx_box(int x0, int y0, int z0, int x1, int y1, int z1, int c);
+void vx_limb(float x0, float y0, float z0, float x1, float y1, float z1, float r0, float r1, int c); /* round, from joint to joint */
+void vx_sign(int x, int y, int z, const char *s, int c);            /* as vx_text, with letters of 16 x 18 */
 void vx_text(int x, int y, int z, const char *s, int scale, int c); /* faces the viewer; y = its top row */
 void vx_refine(void);                                               /* twice as fine, edges rounded; for grids up to half the size */
 

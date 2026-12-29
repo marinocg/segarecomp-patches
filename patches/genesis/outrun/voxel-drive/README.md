@@ -64,13 +64,16 @@ sea, so that the road stays at the shore. After a fork, the way that was taken g
 The game moves 15 to 20 times a second, and not evenly. The mod keeps the last steps and draws between them, so the drive is even; the road is about two steps of the game late for it (roughly a tenth of a second), the car's own
 place on the road about one.
 
-The car's nose goes with the wheel and the bend. Its tyres smoke, and it raises dust, when the game's own do. In an accident it rolls as it does there, and both people are thrown out and sit up on the road.
+The car's nose goes with the wheel and the bend. Its tyres smoke, and it raises dust, when the game's own do. In an accident it rolls as it does there, and both people are thrown out and sit up on the road. After a knock it spins round as many times as there.
+
+The start, the checkpoints and the goal follow the original too. The car slides in sideways under the START cloth, between the crowd, the photographers and the boards; the lamps and the starter's flag go with the game's. CHECK hangs out over
+the road from a tower at each edge. At the GOAL the car stops across the road before the stands, and the celebration is played by people with joints, each where the game has its own figure.
 
 The game has a second road, at the left or at the right of the first, and moves its origin when roads part or join. The mod follows both.
 
 Rocks, houses, signs and bare trees that would come between a camera behind the car and the car sink out of the way.
 
-The display shows the gear, H or L, beside the speed. The small map of the fifteen stages shows the way taken in red. Menus, the music choice, the big map and the ending are the original pictures. The world fades in when the race begins.
+The display shows the gear, H or L, beside the speed. The small map of the fifteen stages shows the way taken in red. The panel is laid out as in the original: time, score and lap in a row, the speed under the time. Menus, the music choice, the big map and the score table are the original pictures. The world fades in when the race begins.
 
 Extras: a live picture of the original on a board by the road, smoke, dust and sparks, confetti at a checkpoint, balloons and gulls, and gamepad rumble for the roadside and a crash.
 

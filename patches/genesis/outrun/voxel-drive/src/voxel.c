@@ -139,7 +139,12 @@ static const uint8_t PAL[K_COUNT][4] = {{0, 0, 0, 0},
                                         {48, 66, 88, 0},
                                         {255, 214, 140, PART_HEAD},
                                         {70, 108, 144, 0},
-                                        {118, 118, 118, PART_PAINT}};
+                                        {118, 118, 118, PART_PAINT},
+                                        {206, 244, 252, 0},
+                                        {146, 184, 250, 0},
+                                        {252, 244, 74, 0},
+                                        {132, 34, 18, 0},
+                                        {214, 28, 128, 0}};
 
 /* ---- the grid ---- */
 uint8_t vx_grid[VX_L][VX_H][VX_W];
@@ -165,6 +170,18 @@ void vx_box(int x0, int y0, int z0, int x1, int y1, int z1, int c) {
     for (y = y0; y <= y1; ++y)
       for (x = x0; x <= x1; ++x) vx_put(x, y, z, c);
 }
+void vx_limb(float x0, float y0, float z0, float x1, float y1, float z1, float r0, float r1, int c) { /* round, from joint to joint */
+  const float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, len = dx * dx + dy * dy + dz * dz + 0.001f;
+  int x, y, z;
+  for (z = 0; z < vx_l; ++z)
+    for (y = 0; y < vx_h; ++y)
+      for (x = 0; x < vx_w; ++x) {
+        const float a = (float)x + 0.5f - x0, b = (float)y + 0.5f - y0, e = (float)z + 0.5f - z0,
+                    t = vx_clamp((a * dx + b * dy + e * dz) / len, 0.0f, 1.0f), p = a - dx * t, q = b - dy * t, s = e - dz * t,
+                    r = vx_mix(r0, r1, t);
+        if (p * p + q * q + s * s <= r * r) vx_put(x, y, z, c);
+      }
+}
 static uint32_t glyph(char c) { /* 3x5, rows top to bottom, bit 14 = top left */
   static const uint16_t dig[10] = {075557, 026227, 071747, 071717, 055711, 074717, 074757, 071122, 075757, 075717};
   static const uint16_t let[26] = {075755, 065656, 074447, 065556, 074647, 074644, 074557, 055755, 072227, 011157, 055655, 044447, 057755,
@@ -179,6 +196,39 @@ void vx_text(int x, int y, int z, const char *s, int scale, int c) {
       for (k = 0; k < 3; ++k)
         if ((g >> (unsigned)(14 - r * 3 - k)) & 1U)
           vx_box(x + k * scale, y - r * scale - scale + 1, z, x + k * scale + scale - 1, y - r * scale, z, c);
+  }
+}
+static int broad(const uint8_t *g, int x, int y) { return x >= 0 && y >= 0 && x < 8 && y < 9 && ((g[y] >> (unsigned)(7 - x)) & 1U); }
+void vx_sign(int x, int y, int z, const char *s, int c) { /* broad letters, their steps halved */
+  static const char NAME[] = "START CHEKGOL";
+  static const uint8_t G[13][9] = {{0x7E, 0xFF, 0xC3, 0xC0, 0xFE, 0x7F, 0x03, 0xFF, 0x7E},
+                                   {0xFF, 0xFF, 0x18, 0x18, 0x18, 0x18, 0x18, 0x18, 0x3C},
+                                   {0x18, 0x3C, 0x3C, 0x66, 0x66, 0x7E, 0xFF, 0xC3, 0xC3},
+                                   {0xFE, 0xFF, 0xC3, 0xC3, 0xFF, 0xFE, 0xCC, 0xC6, 0xC3},
+                                   {0},
+                                   {0},
+                                   {0x3E, 0x7F, 0xC3, 0xC0, 0xC0, 0xC0, 0xC3, 0x7F, 0x3E},
+                                   {0xC3, 0xC3, 0xC3, 0xFF, 0xFF, 0xC3, 0xC3, 0xC3, 0xC3},
+                                   {0xFF, 0xFF, 0xC0, 0xFC, 0xFC, 0xC0, 0xC0, 0xFF, 0xFF},
+                                   {0xC3, 0xC6, 0xCC, 0xF8, 0xF8, 0xCC, 0xC6, 0xC3, 0xC3},
+                                   {0x3E, 0x7F, 0xC3, 0xC0, 0xCF, 0xCF, 0xC3, 0x7F, 0x3E},
+                                   {0x3C, 0x7E, 0xC3, 0xC3, 0xC3, 0xC3, 0xC3, 0x7E, 0x3C},
+                                   {0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xC0, 0xFF, 0xFF}};
+  for (; *s != 0; ++s, x += 18) {
+    int i, r, k;
+    const uint8_t *g;
+    for (i = 0; NAME[i] != 0 && NAME[i] != *s; ++i) {
+    }
+    if (NAME[i] == 0) continue;
+    g = G[i];
+    for (r = 0; r < 9; ++r)
+      for (k = 0; k < 8; ++k) {
+        const int p = broad(g, k, r), a = broad(g, k, r - 1), b = broad(g, k + 1, r), l = broad(g, k - 1, r), d = broad(g, k, r + 1);
+        const int q[4] = {l == a && l != d && a != b ? a : p, a == b && a != l && b != d ? b : p, d == l && d != b && l != a ? l : p,
+                          b == d && b != a && d != l ? d : p};
+        for (i = 0; i < 4; ++i)
+          if (q[i]) vx_put(x + 2 * k + (i & 1), y - 2 * r - (i >> 1), z, c);
+      }
   }
 }
 static int below(int x, int y, int z) { return y < 0 ? 1 : vx_at(x, y, z) != 0; } /* the ground counts as solid */

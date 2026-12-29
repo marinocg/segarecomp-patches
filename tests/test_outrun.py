@@ -24,6 +24,7 @@ HOST = r"""
 static uint8_t ram[65536], vram[65536]; static int host_phase;
 static uint32_t mesh_rev[1025], tex_rev[257], shows, draws, instances, cams, envs, faults; static unsigned long long digest = 1469598103934665603ULL;
 #define LOW 4.2f
+#define NOSE 40.0f   /* units to the metre: 1 = square across the road */
 static float foot[1025][4], span[2], marks[8][3];
 static void mix(const void *p, size_t n) { const uint8_t *b = p; while (n--) digest = (digest ^ *b++) * 1099511628211ULL; }
 static int bad(const char *what) { if (faults++ < 5U) printf("FAULT %s\n", what); return 1; }
@@ -46,7 +47,7 @@ static float sky_seen[3], sea_level, fork_turn[2], fork_at[2], fork_gap[2]; stat
 static int environment(const SegaModCanvasEnvironment *e) { ++envs; mix(e, sizeof *e); if (envs == 1U) { memcpy(sky_seen, e->sky_horizon, sizeof sky_seen); sea_level = e->mirror_height; } return floats((const float *)e, (int)(sizeof *e / 4U)) ? 0 : bad("environment"); }
 static int lamp(const SegaModCanvasLamp *l) { return floats((const float *)l, (int)(sizeof *l / 4U)) ? 0 : bad("lamp"); }
 static float road_x[2], rock_x, rock_y, slab_z[2]; static uint32_t slab_id; static int rock_seen;
-static float road_z[4096], road_z0[4096], road_turn[4096], road_y[4096], thing_z[32768], nose, late = -1000.0f; static uint32_t clouds, people, cells, red;   /* by slab */
+static float road_z[4096], road_z0[4096], road_turn[4096], road_y[4096], thing_z[32768], nose, late = -1000.0f; static uint32_t clouds, people, cells, red, figures;   /* by slab */
 static void look(const SegaModCanvasInstance *in) {   /* a stretch of road (0 the left one, 1 the right one) before the car, and the one thing beside it */
   const float z = in->transform[11];
   if (in->id >> 24U == 0x20U && in->id % 8U == 0U) { road_z[in->id / 8U % 4096U] = z; road_turn[in->id / 8U % 4096U] = -in->transform[2] / in->transform[10]; road_y[in->id / 8U % 4096U] = in->transform[7]; }
@@ -57,7 +58,7 @@ static void look(const SegaModCanvasInstance *in) {   /* a stretch of road (0 th
     if (gap < fork_gap[s]) { fork_gap[s] = gap; fork_at[s] = in->transform[3] + turn * (z + 10.25f); }
   }
   if (in->id == 1U) nose = -in->transform[2];
-  clouds += in->id >> 24U == 0x64U; people |= in->id >> 24U == 0x65U ? 1U << (in->id & 1U) : 0U;
+  clouds += in->id >> 24U == 0x64U; people |= in->id >> 24U == 0x65U ? 1U << (in->id & 1U) : 0U; if (in->id >> 24U == 0x67U && in->id % 16U == 2U) figures |= 1U << (in->id / 16U % 32U);
   if (in->id >> 24U == 0x20U && in->id % 8U < 2U && z < -8.0f && z > -30.0f) road_x[in->id % 8U] = in->transform[3];
   if (in->id == slab_id) slab_z[1] = z;
   if (in->id >> 24U == 0x20U && in->id % 8U == 0U && slab_id == 0U && z < -60.0f && z > -90.0f) { slab_id = in->id; slab_z[0] = slab_z[1] = z; }
@@ -162,6 +163,10 @@ int main(int argc, char **argv) {
         host.phase = host_phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); drawn[high] = bars; }
     printf("gear %u %u\n", drawn[0], drawn[1]);
     race(0, -256, 256, 0, 0, 256, 180); put(0xF03EU, 0U); ++host.frame; draws = instances = 0U; p->phase(state, &host); printf("standing %u\n", draws > 0U);
+    for (high = 8; high >= 5; --high) {   /* knocked: the game shows it turned by eighths; 8 = not there */
+      put(0xA024U, 1U); put(0xA026U, 0x7FD2U); put(0xA030U, (unsigned)high); nose = 9.0f;
+      for (n = 0; n < 40UL; ++n) { ++host.frame; reads = draws = instances = envs = 0U; p->phase(state, &host); }
+      printf("turned %.2f\n", (double)(nose * NOSE)); }
   }
   if (argc > 1 && argv[1][0] == 'f') {   /* a fork, taken to the left and to the right */
     int run;
@@ -187,8 +192,11 @@ int main(int argc, char **argv) {
         led = fork_turn[0];
         if (n % 3UL == 0UL) pos += 9; }
       { const CourseSlab *q = course_slab(pos / SLAB); if (q != NULL && q->at == pos / SLAB) printf("level %.4f\n", (double)q->slope); }
-      if (run == 0) { put(0xF03EU, 0U); host.frame += 1U; draws = instances = 0U; p->phase(state, &host); printf("celebration %u", draws > 0U);   /* it has stopped at the goal */
-        put(0xF03EU, 90U); host.frame += 1U; draws = instances = 0U; p->phase(state, &host); printf(" %u\n", draws > 0U); }
+      if (run == 0) { put(0xF03EU, 0U); host.frame += 1U; draws = instances = 0U; p->phase(state, &host); printf("celebration %u %u", draws > 0U, figures);   /* it has stopped at the goal, the two still sit in the car */
+        put(0xA0E0U, 0xCC45U); put(0xA0EAU, 0x00F8U); put(0xA0ECU, 256U); put(0xA100U, 0xCC45U); put(0xA10AU, 0x0148U); put(0xA10CU, 346U);   /* he is up in the air, she watches */
+        put(0xA120U, 0xCC45U); put(0xA12AU, 0x00E8U); put(0xA140U, 0xCC45U); put(0xA14AU, 0x0084U);   /* the six and the guest have come */
+        for (over = 0; over < 40; ++over) { host.frame += 1U; reads = draws = instances = envs = 0U; p->phase(state, &host); } printf(" %u %.2f", figures, (double)(nose * NOSE));
+        put(0xF03EU, 90U); host.frame += 1U; draws = instances = 0U; figures = 0U; p->phase(state, &host); printf(" %u %u\n", draws > 0U, figures); }
       printf("fork %d %.4f %.4f %u %.4f %.4f %.4f\n", run, (double)own, (double)other, painted, (double)uneven, (double)swayed, (double)swing); }
   }
   if (argc > 1 && argv[1][0] == 'l') {   /* each of the fifteen stages by its number */
@@ -344,10 +352,20 @@ class Provider(unittest.TestCase):
         self.assertGreater(low, 5)
         self.assertEqual(high, low + 1)
 
-    def test_the_celebration_at_the_goal_is_the_games_own(self):
+    def test_the_celebration_at_the_goal_has_all_who_are_there(self):
         out = self.run_host(1, "fork")[0]
-        self.assertIn("celebration 0 1\n", out, "not when it stands at the goal; on the way there it is drawn")
-        self.assertIn("standing 1\n", self.run_host(1, "gear")[0], "a car that stands in the race is drawn")
+        drawn, two, all_, nose, after, left = next(l.split()[1:] for l in out.splitlines() if l.startswith("celebration "))
+        self.assertEqual((drawn, int(two), after, int(left)), ("1", 0b11, "1", 0), "the driver and his friend; nobody on the way there")
+        self.assertEqual(int(all_), 0b10011111111, "he, she, six who throw him up, and a guest")
+        self.assertLess(float(nose), -0.9, "the car stands across the road")
+
+    def test_the_car_turns_as_the_game_shows_it(self):
+        out = self.run_host(1, "gear")[0]
+        self.assertIn("standing 1\n", out, "a car that stands in the race is drawn")
+        turned = [float(l.split()[1]) for l in out.splitlines() if l.startswith("turned ")]
+        self.assertGreater(turned.pop(0), 2.0, "not there while it is put back")
+        for seen, want in zip(turned, (-0.71, -1.0, -0.71), strict=True):
+            self.assertAlmostEqual(seen, want, delta=0.03, msg=str(turned))
 
     def test_each_stage_has_its_own_sky(self):
         skies = [tuple(l.split()[2:]) for l in self.run_host(1, "lands")[0].splitlines() if l.startswith("land ")]
@@ -392,7 +410,7 @@ class Provider(unittest.TestCase):
             clear = lo - (right + half) if side == "1" else left - half - hi
             if clear <= 0 and kind != "096eb0":  # a boat, on the water at the left
                 inside.add((kind, side, round(clear, 2)))
-        self.assertEqual({k for k, _, _ in inside}, {"02add4", "05851e"}, "only the two gates, which stand across it: " + str(inside))
+        self.assertEqual({k for k, _, _ in inside}, {"05851e"}, "only the goal, which stands across it: " + str(inside))
 
 
 if __name__ == "__main__":

@@ -36,6 +36,14 @@ path = "src/models.h"
 
 [[source]]
 kind = "native-c11"
+path = "src/people.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/people.h"
+
+[[source]]
+kind = "native-c11"
 path = "src/world.c"
 
 [[source]]
