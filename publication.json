@@ -224,6 +224,18 @@
     "genesis/outrun/voxel-drive": {
       "state": "candidate",
       "note": "Needs a segarecomp newer than v0.14.0 with render.canvas (native ABI 2 minor 9, product ADR 0419). Installed from its file until such a release exists."
+    },
+    "genesis/altered-beast/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Altered Beast (USA, Europe). Internal until a maintainer selects it for publication."
+    },
+    "genesis/sunset-riders/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Sunset Riders (USA). Internal until a maintainer selects it for publication."
+    },
+    "genesis/contra-hard-corps/widescreen": {
+      "state": "internal",
+      "note": "New schema 3 / native ABI 2 widescreen package for Contra: Hard Corps (USA, Korea). Internal until a maintainer selects it for publication."
     }
   }
 }

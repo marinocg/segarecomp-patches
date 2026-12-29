@@ -1,0 +1,36 @@
+# Altered Beast (Genesis, USA, Europe): typed edits of the widescreen package. The hooks are those of src/columns.asm.
+# The sound driver reaches the PSG through the 68000's bank window (0xC00011). The Z80 has the same port of its own at 0x7F11, and a recompiled program serves that one.
+usa bytes 0x0001a322 1180 117f
+# The game copies one routine that fills video memory to work RAM (0xfff200) and calls it there. A recompiled program has no code in work RAM: the calls go to the cartridge's own copy.
+usa bytes 0x000047ea 4eb8f200 4eb8450e
+usa bytes 0x0000a7a6 4eb8f200 4eb8450e
+usa bytes 0x0000b016 4eb8f200 4eb8450e
+usa bytes 0x0000b030 4eb8f200 4eb8450e
+usa bytes 0x0000b04c 4eb8f200 4eb8450e
+usa bytes 0x0000b06e 4eb8f200 4eb8450e
+usa bytes 0x0000af96 4eb8f214 4eb84522
+usa bytes 0x0000afa8 4eb8f214 4eb84522
+usa bytes 0x0000b39c 4eb8f214 4eb84522
+usa bytes 0x0000b3b0 4eb8f214 4eb84522
+usa bytes 0x0000b48a 4eb8f214 4eb84522
+usa bytes 0x0000c444 4eb8f214 4eb84522
+# The first drawing of a round begins up to 96 pixels further right in it (first_drawing), so that what is right of the picture is there from the first frame.
+usa bytes 0x0000c48c 4df8b2182a78b1643638b21c 4ef90000ca804e714e714e71
+# No column is drawn behind the last one of a round (next_column): the place in the plane is still that of the street left of the picture.
+usa bytes 0x0000c588 3238b21c044100104efa008a 4ef90000cac04e714e714e71
+# The same routine halves only the low word of a work-RAM address and so names a mirror of it (0xFE1000 for 0xFF1000). A recompiled program accepts the address itself: the whole long word is halved.
+usa bytes 0x0000453c e24d0285 e28d0285
+# Six voices each bring a Z80 program of their own, in place of the music driver. A recompiled program knows a Z80 program by the bytes that are written before the Z80 starts, and here they hold thousands of samples and
+# the next sound to play. The two loaders (driver_in, voice_in) write in two steps so that only a few bytes of code are left for the last one, and the start of the game (boot_sound) shows each program once.
+usa bytes 0x0000a67e 4eb9000048f2 4eb90000cb80
+usa bytes 0x00004936 4bf90001919e 4ef90000cbc0
+usa bytes 0x00004a0a 33fc010000a11100 4ef90000cbe04e71
+# The window plane no longer covers the first two lines of cells: the scores in it are drawn by the package, at the ends of the view.
+usa bytes 0x0000a77a 33fc9202 33fc9200
+usa bytes 0x0000b43e 33fc9202 33fc9200
+# The sprite builder's horizontal window (VDP x; both of its passes): a piece is kept from 96 pixels left of the picture to 64 right of it, where a view of 2:1 ends (before: 32 and -2). Presentation only: the game's
+# own rules about where things live and die are unchanged.
+usa bytes 0x000042d2 0c440060 0c440020
+usa bytes 0x000042d8 0c4401be 0c4401ff
+usa bytes 0x000042fe 0c440060 0c440020
+usa bytes 0x00004304 0c4401be 0c4401ff

@@ -1,0 +1,13 @@
+# Sunset Riders (Genesis, USA): typed edits of the widescreen package.
+# The frame's interrupt notes the VDP's line counter, and the line interrupt of the title compares it to switch itself off. A recompiled program does not serve a latched counter: the note is left as it is, and the line
+# interrupt goes on to the end of the frame, where the next frame sets it anew.
+usa bytes 0x000004d8 13f900c0000800ffb062 13f900ffb06200ffb062
+usa bytes 0x000004c0 b03900c000086608 b03900ffb0626008
+# The next column of a plane is drawn further ahead (src/columns.asm).
+usa bytes 0x00012116 064701403c07 4ef900024900
+# Shots live until 96 pixels beside the picture, no longer 8.
+usa bytes 0x0001183a 0c6900780006 0c6900200006
+usa bytes 0x00011844 0c6901880006 0c6901e00006
+# Everything else is shown, and lives, between 96 pixels left of the picture and 96 right of it, no longer 32 and 48.
+usa bytes 0x00013036 044000600c400150 044000200c4001c0
+usa bytes 0x0001307e 044000600c400150 044000200c4001c0

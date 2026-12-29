@@ -1,0 +1,42 @@
+# Contra: Hard Corps (Genesis, USA): typed edits of the widescreen package. The hooks are those of src/ram_code.asm.
+# The horizontal interrupt goes to raster in the cartridge, not to a copy of a handler in work RAM.
+usa bytes 0x00000070 ffffe004 000aa440
+# The places that turn a block row into its place in the level map call a stride in the cartridge, not the shift in work RAM.
+usa bytes 0x00006898 4eb8a1242478a140 4eb9000aa3804e71
+usa bytes 0x000068e6 4eb8a1242478a140 4eb9000aa3804e71
+usa bytes 0x0000699a 4eb8a1242478a140 4eb9000aa3804e71
+usa bytes 0x00006ab8 4eb8a1242478a140 4eb9000aa3804e71
+usa bytes 0x00006b80 4eb8a1242478a140 4eb9000aa3804e71
+usa bytes 0x00006c02 4eb8a1242478a140 4eb9000aa3804e71
+usa bytes 0x00006cca 4eb8a1242478a140 4eb9000aa3804e71
+usa bytes 0x00006d4a 4eb8a1242478a140 4eb9000aa3804e71
+usa bytes 0x00006e12 4eb8a1242478a140 4eb9000aa3804e71
+usa bytes 0x00006e94 4eb8a1242478a140 4eb9000aa3804e71
+usa bytes 0x00006f58 4eb8a1242478a140 4eb9000aa3804e71
+usa bytes 0x00007046 4eb8a1242478a140 4eb9000aa3804e71
+usa bytes 0x000081f2 4eb8a124024401e0 4eb9000aa3a04e71
+usa bytes 0x000082d4 4eb8a124d4c3 4eb9000aa3c0
+usa bytes 0x000086da 4eb8a124d4c3 4eb9000aa3c0
+usa bytes 0x0001679e 4eb8a124d642 4eb9000aa3e0
+# The game keeps plane A current from the picture's left edge to 32 pixels right of it, one column and one row of blocks a frame. Now from 96 left to 96 right, the whole width of the plane: the column on the right, the one on
+# the left, then the row (its first block, how many), then the same row when a scene is drawn for the first time.
+usa bytes 0x000081bc 06420140 06420180
+usa bytes 0x000081c2 0442002031c2a108 4ef9000aa4004e71
+usa bytes 0x000082de 04430020 04430060
+usa bytes 0x000082fe 700c 700f
+usa bytes 0x000086be 04420020 04420060
+usa bytes 0x000086fc 700c 700f
+# Six loaders fill parts of the video memory with two DMA fills; now fill and fill_list in the cartridge write the same words.
+usa bytes 0x000078ee 208130bc97802082 4eb9000aa6006040
+usa bytes 0x00007b22 208130bc97802082 4eb9000aa6006040
+usa bytes 0x0001683a 208130bc97802082 4eb9000aa6006040
+usa bytes 0x000168c6 208130bc97802082 4eb9000aa6006040
+usa bytes 0x0001f976 208130bc97802082 4eb9000aa6006040
+usa bytes 0x00000fd2 3a802a863abc9780 4eb9000aa6406074
+# The desert draws its ground and its two far layers itself, 32 pixels ahead of the picture. Now 96.
+usa bytes 0x00016990 06400160 064001a0
+usa bytes 0x00016a1e 06400160 064001a0
+usa bytes 0x00016748 06400140 06400180
+# The train draws its columns with a routine of its own.
+usa bytes 0x00017fa4 06420140 06420180
+usa bytes 0x00017faa 0442002031c2a108 4ef9000aa4204e71
