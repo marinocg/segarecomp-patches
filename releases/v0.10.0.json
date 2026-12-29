@@ -1,10 +1,13 @@
 {
   "release_format": 2,
   "release": "v0.10.0",
-  "status": "prepared",
+  "status": "published",
   "source_layout": "patch-dir",
   "source_revision": {
-    "repository": "https://github.com/marinocg/segarecomp-patches"
+    "repository": "https://github.com/marinocg/segarecomp-patches",
+    "commit": "faa7f6ff225a5fe8ec0f7ced0bfff07a105cb9e1",
+    "tag": "v0.10.0",
+    "tag_commit": "faa7f6ff225a5fe8ec0f7ced0bfff07a105cb9e1"
   },
   "packages": [
     "earthworm-jim-2-widescreen@0.1.1",
