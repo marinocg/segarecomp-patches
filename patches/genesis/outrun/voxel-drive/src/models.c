@@ -652,6 +652,21 @@ int models_step(const SegaModCanvasApi *c) {
     fine = 0;
     levels = 2;
     break;
+  case M_CREW:
+    car_crew();
+    unit = HERO_UNIT;
+    fine = 0;
+    levels = 1;
+    break;
+  case M_MAN:
+  case M_MAN_SITS:
+  case M_WOMAN:
+  case M_WOMAN_SITS:
+    car_figure(m >= M_WOMAN, (m - M_MAN) & 1);
+    unit = FIGURE_UNIT;
+    fine = 0;
+    levels = 1;
+    break;
   case M_WHEEL:
     car_wheel();
     unit = 0.575f;

@@ -7,6 +7,9 @@
 #define HERO_FRONT 178 /* the car is 224 long */
 #define TRAFFIC_UNIT 1.02f
 void car_hero(void);
+void car_crew(void);                    /* the two in it, in the same place */
+void car_figure(int woman, int sits); /* and out of it; FIGURE_UNIT */
+#define FIGURE_UNIT 1.15f
 void car_wheel(void); /* 38 blocks across, its middle on the axle */
 void car_hair(int k);
 void car_coupe(void);

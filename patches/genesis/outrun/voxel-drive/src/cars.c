@@ -145,6 +145,17 @@ void car_hero(void) {
         vx_put(x, y, z, y < 9 ? K_BLACK : K_PAINT);
       }
   }
+  /* underneath: the engine and its pipes, the tunnel, ribs across the floor */
+  for (z = 72; z < 150; z += 13) vx_box(24, 6, z, 87, 6, z + 4, K_DGREY);
+  vx_box(34, 5, 40, 77, 6, 68, K_GREY);
+  for (z = 42; z < 66; z += 5) vx_box(37, 5, z, 74, 5, z + 1, K_DGREY);
+  vx_box(44, 4, 46, 67, 5, 62, K_SILVER);
+  vx_box(30, 5, 14, 81, 6, 26, K_SILVER);
+  vx_box(36, 5, 27, 40, 6, 39, K_SILVER);
+  vx_box(71, 5, 27, 75, 6, 39, K_SILVER);
+  vx_box(52, 5, 69, 59, 6, 170, K_GREY);
+  vx_box(26, 5, 172, 85, 6, 184, K_GREY);
+  vx_box(30, 5, 198, 81, 6, 206, K_DGREY);
   for (z = 62; z < 152; ++z) { /* the strakes: they deepen along the door into the intake ahead of the rear wheel */
     const float t = (152.0f - (float)z) / 90.0f;
     const int deep = z < 70 ? 6 : 1; /* shallow, so that they show from above as well */
@@ -199,15 +210,6 @@ void car_hero(void) {
       }
     }
     vx_box(a, 18, 82, a + 25, 22, 102, K_LEATHER);
-    person(m, 23, 87, side ? K_WHITE : K_NAVY, side ? K_BLOND : K_HAIR);
-    vx_box(m - 7, 23, 92, m - 2, 27, 114, side ? K_PINK : K_NAVY);
-    vx_box(m + 1, 23, 92, m + 6, 27, 114, side ? K_PINK : K_NAVY);
-    if (!side)
-      for (z = 88; z < 110; ++z) { /* his hands at the wheel */
-        const int h = z > 104 ? K_SKIN : K_NAVY, up = 31 + (z - 88) / 5, in = (z - 88) / 7;
-        vx_box(m - 11 + in, up, z, m - 8 + in, up + 3, z, h);
-        vx_box(m + 7 - in, up, z, m + 10 - in, up + 3, z, h);
-      }
   }
   for (y = 26; y < 45; ++y) /* the steering wheel */
     for (x = 26; x < 45; ++x) {
@@ -286,6 +288,72 @@ void car_hero(void) {
   }
   for (x = 46; x < 66; ++x)
     for (z = 146; z < 154; z += 3) on_top(x, z, 1, K_BLACK);
+}
+void car_crew(void) { /* the two of them, in the car's own grid: they do not always stay in it */
+  int side, z;
+  vx_new(112, 68, 224);
+  vx_sleek = 1;
+  for (side = 0; side < 2; ++side) {
+    const int m = side ? 76 : 35;
+    person(m, 23, 87, side ? K_WHITE : K_NAVY, side ? K_BLOND : K_HAIR);
+    vx_box(m - 7, 23, 92, m - 2, 27, 114, side ? K_PINK : K_NAVY);
+    vx_box(m + 1, 23, 92, m + 6, 27, 114, side ? K_PINK : K_NAVY);
+    if (!side)
+      for (z = 88; z < 110; ++z) { /* his hands at the wheel */
+        const int h = z > 104 ? K_SKIN : K_NAVY, up = 31 + (z - 88) / 5, in = (z - 88) / 7;
+        vx_box(m - 11 + in, up, z, m - 8 + in, up + 3, z, h);
+        vx_box(m + 7 - in, up, z, m + 10 - in, up + 3, z, h);
+      }
+  }
+}
+static void limb(float x0, float y0, float z0, float x1, float y1, float z1, float r0, float r1, int c) { /* round, from joint to joint */
+  const float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, len = dx * dx + dy * dy + dz * dz + 0.001f;
+  int x, y, z;
+  for (z = 0; z < vx_l; ++z)
+    for (y = 0; y < vx_h; ++y)
+      for (x = 0; x < vx_w; ++x) {
+        const float a = (float)x + 0.5f - x0, b = (float)y + 0.5f - y0, e = (float)z + 0.5f - z0,
+                    t = vx_clamp((a * dx + b * dy + e * dz) / len, 0.0f, 1.0f), p = a - dx * t, q = b - dy * t, s = e - dz * t,
+                    r = vx_mix(r0, r1, t);
+        if (p * p + q * q + s * s <= r * r) vx_put(x, y, z, c);
+      }
+}
+void car_figure(int woman, int sits) { /* one of the two on their own: in the air, or on the ground; they look away from the viewer */
+  const int shirt = woman ? K_PINK : K_NAVY, legs = woman ? K_SKIN : K_WHITE, shoe = woman ? K_RED : K_DRED, hair = woman ? K_BLOND : K_HAIR;
+  const float low = sits ? (woman ? 8.0f : 4.5f) : 24.0f, z0 = sits ? (woman ? 16.0f : 14.0f) : 20.0f, lean = sits && !woman ? -5.0f : 1.0f,
+              ny = low + 14.0f, nz = z0 + lean, hy = ny + 8.0f, hz = nz + (sits && !woman ? 1.0f : 1.5f);
+  int side;
+  vx_new(48, 56, 44);
+  vx_sleek = 1;
+  for (side = -1; side < 2; side += 2) {
+    const float s = (float)side, x = 24.0f + 3.6f * s;
+    if (!sits) { /* arms and legs all over the place */
+      limb(x, low, z0, x + 5.0f * s, low - 8.0f, z0 + 7.0f * s + 3.0f, 4.0f, 3.2f, legs);
+      limb(x + 5.0f * s, low - 8.0f, z0 + 7.0f * s + 3.0f, x + 7.0f * s, low - 18.0f, z0 + 2.0f * s, 3.2f, 2.4f, legs);
+      limb(x + 7.0f * s, low - 19.0f, z0 + 2.0f * s, x + 7.0f * s, low - 20.0f, z0 + 2.0f * s + 3.0f, 2.6f, 2.4f, shoe);
+      limb(24.0f + 6.5f * s, ny - 1.0f, nz, 24.0f + 13.0f * s, ny + 4.0f, nz + 4.0f, 2.8f, 2.4f, woman ? K_SKIN : shirt);
+      limb(24.0f + 13.0f * s, ny + 4.0f, nz + 4.0f, 24.0f + 17.0f * s, ny + 13.0f, nz + 3.0f, 2.3f, 2.2f, K_SKIN);
+    } else if (woman) { /* she kneels, her hands in her lap */
+      limb(x, low - 1.0f, z0, x + 1.5f * s, 4.0f, z0 + 12.0f, 4.0f, 3.2f, legs);
+      limb(x + 1.5f * s, 3.4f, z0 + 12.0f, x + 3.0f * s, 3.0f, z0 - 4.0f, 3.0f, 2.4f, legs);
+      limb(x + 3.0f * s, 2.8f, z0 - 5.0f, x + 3.0f * s, 2.8f, z0 - 8.0f, 2.4f, 2.0f, shoe);
+      limb(24.0f + 6.5f * s, ny - 1.0f, nz, 24.0f + 8.0f * s, ny - 9.0f, nz + 2.0f, 2.7f, 2.2f, K_SKIN);
+      limb(24.0f + 8.0f * s, ny - 9.0f, nz + 2.0f, 24.0f + 3.0f * s, low + 2.0f, z0 + 8.0f, 2.2f, 2.0f, K_SKIN);
+    } else { /* he sits, leaning back on his hands, his knees up */
+      limb(x, low, z0, x + 2.0f * s, 14.0f - 2.0f * s, z0 + 13.0f, 4.0f, 3.2f, legs);
+      limb(x + 2.0f * s, 14.0f - 2.0f * s, z0 + 13.0f, x + 2.5f * s, 3.0f, z0 + 21.0f, 3.2f, 2.4f, legs);
+      limb(x + 2.5f * s, 2.4f, z0 + 21.0f, x + 3.0f * s, 2.4f, z0 + 25.0f, 2.4f, 2.0f, shoe);
+      limb(24.0f + 6.5f * s, ny - 1.0f, nz, 24.0f + 10.0f * s, ny - 8.0f, nz - 3.0f, 2.8f, 2.4f, shirt);
+      limb(24.0f + 10.0f * s, ny - 8.0f, nz - 3.0f, 24.0f + 11.0f * s, 2.2f, nz - 3.0f, 2.2f, 2.0f, K_SKIN);
+    }
+  }
+  limb(24.0f, low, z0, 24.0f, low + 3.0f, z0, 6.2f, 5.6f, woman ? K_NAVY : legs);
+  limb(21.0f, low + 5.0f, z0 + 0.3f * lean, 21.5f, ny - 1.0f, nz, 4.4f, 5.0f, shirt);
+  limb(27.0f, low + 5.0f, z0 + 0.3f * lean, 26.5f, ny - 1.0f, nz, 4.4f, 5.0f, shirt);
+  limb(24.0f, ny, nz, 24.0f, ny + 4.0f, nz + 0.5f, 2.4f, 2.4f, K_SKIN);
+  limb(24.0f, hy + 0.8f, hz - 0.8f, 24.0f, hy + 1.6f, hz - 0.8f, 6.0f, 6.0f, hair);
+  if (woman) limb(24.0f, hy, hz - 3.0f, 24.0f, hy - 9.0f, hz - 4.5f, 5.2f, 3.4f, hair);
+  limb(24.0f, hy - 0.8f, hz + 1.6f, 24.0f, hy, hz + 1.6f, 4.9f, 4.9f, K_SKIN);
 }
 void car_wheel(void) { /* five broad spokes, the hub in the middle */
   int side, y, z;

@@ -29,14 +29,20 @@ int world_step(const SegaModCanvasApi *c);
 int world_total(void);
 void world_forget(void);
 
-/* the course as the game holds it, smoothed; everything in the game's units, D = distance ahead of the original eye */
+/* The course. The game keeps the road ahead as it looks on its screen, line by line; what a player needs to feel is one land that stands
+ * still while the car goes through it. So the bend and the slope of every stretch are worked out from the game's tables, kept by the place
+ * they belong to, and the road is laid out from them at one scale: 13 of the game's units of width for each of its units of track, at which
+ * the speed on the dashboard is the speed of the picture. D = distance ahead of the original eye; the car stands at 371. */
+#define AHEAD 62  /* slabs drawn from the near edge on, to the horizon */
+#define BEHIND 46 /* and behind it */
+#define KNOTS (AHEAD + BEHIND + 4)
 typedef struct {
-  float bend[64], rise[64], tilt;
-  int fresh;
-} Track; /* knots SLAB apart, 0 = nearest */
-void track_read(Track *t, const uint8_t *ram);
-void track_blend(Track *t, const Track *a, const Track *b, float part);
-float track_distance(float z);          /* the game's depth 0 (far) .. 262 (near), and on behind the eye */
-float track_x(const Track *t, float z); /* the road's middle, before the camera */
+  float x[KNOTS], y[KNOTS], pos, slope, turn; /* one for each end of a slab; the slope and the bend at the car */
+  int first, fresh;
+} Track;
+void course_read(const uint8_t *ram, int pos, int fresh);  /* a step of the game: what its tables say about the road ahead */
+float track_make(Track *t, float pos);                     /* the road as it lies from there; returns how far the course has turned */
+float track_distance(float z);                             /* the game's depth 0 (far) .. 262 (near), and on behind the eye */
+float track_x(const Track *t, float z);                    /* the road's middle, before the camera */
 float track_y(const Track *t, float z);
 #endif

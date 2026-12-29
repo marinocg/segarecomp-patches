@@ -60,6 +60,11 @@ enum {
   M_BLUFF,
   M_VINE,
   M_GOAL,
+  M_CREW,
+  M_MAN,
+  M_MAN_SITS,
+  M_WOMAN,
+  M_WOMAN_SITS,
   M_COUNT
 };
 #define MODEL_ID 1U

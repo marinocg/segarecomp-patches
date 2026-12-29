@@ -56,13 +56,19 @@ The mod reads the state of the race from the game's memory for each frame: the r
 its own models. What the game decides stays the game's: where a car is, when you crash, what the time is. Each of the fifteen stages has its own land, with its own trees, rocks and light, under a sky painted for it:
 the night over the last line of dawn, the savanna's orange, the storm above the rocks. The road wears each stage's own lines and kerbs, or none in the dunes. Another time of day or weather brings the plain sky of the canvas back.
 
-The game moves its world 15 to 20 times a second. The mod keeps those steps and draws between two of them, so the drive and the cameras move evenly; the picture is one step of the game late for it.
+The game does not keep a world: for each picture it bends and lifts the lines of the road on the screen. The mod works out the bends and hills of the course from those lines, keeps each stretch where it is, and drives
+through it: near and far things come on at one speed, and a bend keeps its shape while the car comes to it. The cameras follow the hills and bends softly.
+
+The game moves 15 to 20 times a second, and not evenly. The mod keeps the last steps and draws between them, so the drive is even; the road is about two steps of the game late for it (roughly a tenth of a second), the car's own
+place on the road about one.
+
+The car's nose goes with the wheel and the bend. Its tyres smoke, and it raises dust, when the game's own do. In an accident it rolls as it does there, and both people are thrown out and sit up on the road.
 
 The game has a second road, at the left or at the right of the first, and moves its origin when roads part or join. The mod follows both.
 
 Rocks, houses, signs and bare trees that would come between a camera behind the car and the car sink out of the way.
 
-Menus, the music choice, the map and the ending are the original pictures. The world fades in when the race begins.
+The small map of the fifteen stages shows the way taken in red. Menus, the music choice, the big map and the ending are the original pictures. The world fades in when the race begins.
 
 Extras: a live picture of the original on a board by the road, smoke, dust and sparks, confetti at a checkpoint, balloons and gulls, and gamepad rumble for the roadside and a crash.
 
