@@ -190,8 +190,8 @@
       "game": "streets-of-rage",
       "title": "Streets of Rage",
       "cartridge_sha256": "dd44f120446654bb91c448762f3e0cd0d9b034f35d0e3266a4dc34402ada95c0",
-      "map_sha256": "107abcec46ae4bb863e708a8ef60ade6721fbb638ccf8a6a05738d0323c34e45",
-      "size": 16211,
+      "map_sha256": "2b99d8672e277a4bef613843afa0f6db4a0247f94e20aed39895b2dbb78402d4",
+      "size": 16562,
       "path": "maps/genesis/streets-of-rage/world.map.json"
     },
     {
