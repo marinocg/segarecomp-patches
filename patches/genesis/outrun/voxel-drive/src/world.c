@@ -2,9 +2,11 @@
 #include "src/models.h"
 
 #define FIRST WORLD_ID
+#define BAND_SLABS 3 /* the two bands together */
 enum {
   AT_ROAD = 0,
-  AT_LAND = ROAD_SLABS * 3,
+  AT_MARK = ROAD_SLABS * 3,
+  AT_LAND = AT_MARK + MARKS * BAND_SLABS * 3,
   AT_LITTER = AT_LAND + LAND_SLABS * 4,
   AT_CROP = AT_LITTER + LITTERS * LITTER_SLABS * 2,
   AT_HILLS = AT_CROP + CROP_SLABS * 4,
@@ -14,6 +16,9 @@ enum {
   WORLD_MESHES
 };
 uint32_t road_mesh(int slab, int kerbs) { return FIRST + (uint32_t)(AT_ROAD + slab * 3 + kerbs); }
+uint32_t mark_mesh(int mark, int slab, int kerbs) {
+  return FIRST + (uint32_t)(AT_MARK + (mark * BAND_SLABS + slab % BAND_SLABS) * 3 + kerbs);
+}
 uint32_t land_mesh(int slab, int left, int shore) { return FIRST + (uint32_t)(AT_LAND + slab * 4 + left * 2 + shore); }
 uint32_t litter_mesh(int kind, int slab, int left) { return FIRST + (uint32_t)(AT_LITTER + (kind * LITTER_SLABS + slab) * 2 + left); }
 uint32_t crop_mesh(int slab, int left, int blossom) { return FIRST + (uint32_t)(AT_CROP + slab * 4 + left * 2 + blossom); }
@@ -32,31 +37,47 @@ static void tone(float out[3], float r, float g, float b, float k) {
 }
 
 /* a slab lies from z = 0 (near) to z = -1 (far), in two rows */
+static int band_a(int row) { return row % 6 >= 3; }
 static void road(int slab, int kerbs) {
-  static const float LINE[] = {-208, -196, -170, -144, -118, -92, -71, -61, -40, -13, 13, 40, 61, 71, 92, 118, 144, 170, 196, 208};
+  static const float LINE[] = {
+      -ROAD_HALF - KERB, -208, -196, -170, -144, -118, -92, -71, -61, -40, -13, 13, 40, 61, 71, 92, 118, 144, 170, 196, 208,
+      ROAD_HALF + KERB};
   int r, k;
   static const float up[3] = {0, 1, 0}, flat[4] = {1, 1, 1, 1};
   for (r = 0; r < 2; ++r) {
     const int row = slab * 2 + r;
     const float z1 = -(float)r * 0.5f, z0 = z1 - 0.5f;
     float rgb[3];
-    for (k = 0; k < 19; ++k) {
-      const int dash = (k == 6 || k == 12) && row % 6 < 3, edge = (k == 0 && kerbs != 2) || (k == 18 && kerbs != 1);
-      const float worn = (k >= 2 && k <= 4) || (k >= 8 && k <= 10) || (k >= 14 && k <= 16) ? 0.97f : 1.0f,
+    for (k = 0; k < 21; ++k) {
+      const float worn = (k >= 3 && k <= 5) || (k >= 9 && k <= 11) || (k >= 15 && k <= 17) ? 0.97f : 1.0f,
                   n = 0.94f + 0.12f * vx_rnd(k, row);
       const float p[4][3] = {{LINE[k], 0, z1}, {LINE[k + 1], 0, z1}, {LINE[k + 1], 0, z0}, {LINE[k], 0, z0}};
-      if (dash || edge) tone(rgb, 0.93f, 0.93f, 0.91f, 1.0f);
-      else tone(rgb, 0.375f, 0.38f, 0.41f, n * worn * ((slab / 2) & 1 ? 1.05f : 0.97f));
+      if ((k == 0 && kerbs == 2) || (k == 20 && kerbs == 1)) continue;
+      tone(rgb, 0.375f, 0.38f, 0.41f, n * worn * (band_a(row) ? 1.06f : 0.96f));
       vx_face(p, up, rgb, flat);
     }
-    for (k = 0; k < 2; ++k) { /* raised kerbs in red and white, with a gutter */
-      const float a = ROAD_HALF, b = ROAD_HALF + KERB - 8.0f;
-      if ((k == 0 && kerbs == 2) || (k == 1 && kerbs == 1)) continue;
-      if (row & 1) tone(rgb, 0.86f, 0.16f, 0.15f, 1.0f);
-      else tone(rgb, 0.95f, 0.95f, 0.93f, 1.0f);
-      vx_block(k ? a : -b, 0.0f, z0, k ? b : -a, 6.0f, z1, rgb, 2U | 4U | 8U | 1U);
-      tone(rgb, 0.52f, 0.50f, 0.47f, 1.0f);
-      vx_block(k ? b : -b - 8.0f, -8.0f, z0, k ? b + 8.0f : -b, 1.5f, z1, rgb, 2U | 4U | 8U);
+  }
+}
+int mark_there(int mark, int slab) { return slab % BAND_SLABS != (mark == MARK_LINE_A || mark == MARK_SIDE_A ? 0 : 2); }
+static void mark(int kind, int slab, int kerbs) {
+  static const float up[3] = {0, 1, 0}, flat[4] = {1, 1, 1, 1}, white[3] = {1, 1, 1};
+  int r, k;
+  for (r = 0; r < 2; ++r) {
+    const float z1 = -(float)r * 0.5f, z0 = z1 - 0.5f;
+    const int a = band_a(slab * 2 + r);
+    if (kind == MARK_LANES ? a : a != (kind == MARK_LINE_A || kind == MARK_SIDE_A)) continue;
+    for (k = 0; k < 2; ++k) {
+      const float s = k ? 1.0f : -1.0f;
+      if (kind != MARK_LANES && ((k == 0 && kerbs == 2) || (k == 1 && kerbs == 1))) continue;
+      if (kind == MARK_SIDE_A || kind == MARK_SIDE_B) {
+        const float in = s * ROAD_HALF, out = s * (ROAD_HALF + KERB);
+        vx_block(k ? in : out, -8.0f, z0, k ? out : in, 1.0f, z1, white, 2U | 4U | 8U | 1U | 16U); /* the instance makes it higher */
+      } else {
+        /* the line steps to and fro from band to band */
+        const float at = s * (kind == MARK_LANES ? 66.0f : kind == MARK_LINE_A ? 200.0f : 206.0f), h = kind == MARK_LANES ? 5.0f : 7.0f;
+        const float p[4][3] = {{at - h, 0.8f, z1}, {at + h, 0.8f, z1}, {at + h, 0.8f, z0}, {at - h, 0.8f, z0}};
+        vx_face(p, up, white, flat);
+      }
     }
   }
 }
@@ -264,8 +285,11 @@ int world_step(const SegaModCanvasApi *c) {
   static const float white[3] = {1, 1, 1}, flat[4] = {1, 1, 1, 1};
   if (k >= WORLD_MESHES) return 0;
   vx_begin();
-  if (k < AT_LAND) road(k / 3, k % 3);
-  else if (k < AT_LITTER) {
+  if (k < AT_MARK) road(k / 3, k % 3);
+  else if (k < AT_LAND) {
+    const int q = k - AT_MARK;
+    mark(q / 3 / BAND_SLABS, q / 3 % BAND_SLABS, q % 3);
+  } else if (k < AT_LITTER) {
     const int q = k - AT_LAND;
     land(q / 4, (q >> 1) & 1, q & 1);
   } else if (k < AT_CROP) {

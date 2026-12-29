@@ -607,6 +607,39 @@ static void balloon(void) {
   }
 }
 
+typedef struct {
+  float x0, x1, z0, z1;
+} Foot;
+static struct {
+  Foot low, all; /* the ground it covers: up to where a car or its driver would touch it, and in all */
+} size_of[M_COUNT];
+static void cover(Foot *f, float x0, float x1, float z0, float z1) {
+  if (x0 < f->x0) f->x0 = x0;
+  if (x1 > f->x1) f->x1 = x1;
+  if (z0 < f->z0) f->z0 = z0;
+  if (z1 > f->z1) f->z1 = z1;
+}
+static void measure(int m, float unit) { /* as vx_emit places it: about the middle from left to right, and away from its front */
+  static const Foot none = {1.0e6f, -1.0e6f, 1.0e6f, -1.0e6f};
+  int x, y, z;
+  size_of[m].low = size_of[m].all = none;
+  for (z = 0; z < vx_l; ++z)
+    for (y = 0; y < vx_h; ++y)
+      for (x = 0; x < vx_w; ++x)
+        if (vx_grid[z][y][x] != 0U) {
+          const float a = ((float)x - 0.5f * (float)vx_w) * unit, b = -(float)(z + 1) * unit;
+          cover(&size_of[m].all, a, a + unit, b, b + unit);
+          if ((float)y * unit < 170.0f) cover(&size_of[m].low, a, a + unit, b, b + unit);
+        }
+}
+static float toward(const Foot *f, float yaw, float side) { /* how far it comes to that side when it is turned */
+  const float c = side * vx_cos(yaw), s = -side * vx_sin(yaw);
+  return f->x1 < f->x0 ? 0.0f : vx_max(c * f->x0, c * f->x1) + vx_max(s * f->z0, s * f->z1);
+}
+float model_reach(int m, float yaw, float side) {
+  const float over = m >= M_PALM && m <= M_PALM3 ? 110.0f : 0.0f; /* only a palm leans over the road */
+  return vx_max(toward(&size_of[m].low, yaw, side), toward(&size_of[m].all, yaw, side) - over);
+}
 int models_step(const SegaModCanvasApi *c) {
   const int m = next_model;
   float unit = 3.0f;
@@ -867,6 +900,7 @@ int models_step(const SegaModCanvasApi *c) {
     vx_new(1, 1, 1);
     break;
   }
+  measure(m, unit);
   if (fine) {
     vx_refine();
     unit *= 0.5f;

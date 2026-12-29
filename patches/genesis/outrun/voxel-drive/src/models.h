@@ -66,7 +66,8 @@ enum {
 #define WORLD_ID 800U /* the first mesh of world.c */
 uint32_t model_id(int m, int level, int part);
 int model_has(int m, int level, int part);
-int models_step(const SegaModCanvasApi *c); /* makes the next model; 0 when all are there */
+int models_step(const SegaModCanvasApi *c);      /* makes the next model; 0 when all are there */
+float model_reach(int m, float yaw, float side); /* how far it comes to the right (1) or the left (-1) of its place, turned by so much */
 int models_total(void);
 void models_forget(void);
 #endif

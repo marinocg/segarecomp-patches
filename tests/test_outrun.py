@@ -1,5 +1,6 @@
 """OutRun Road Fix and OutRun Voxel Drive (patches/genesis/outrun) on FABRICATED memory: no game image and no data of one. The manifests and the shared edits, and the provider of Voxel Drive run against a
 small canvas that checks every call. That part needs SEGARECOMP_SDK_DIR with segarecomp_mod_canvas.h (native ABI 2 minor 9) and a C compiler, and is skipped with an older product."""
+import re
 import os, pathlib, shutil, subprocess, tempfile, unittest
 try:
     import tomllib
@@ -19,6 +20,8 @@ HOST = r"""
 #include <string.h>
 static uint8_t ram[65536], vram[65536];
 static uint32_t mesh_rev[1025], tex_rev[257], shows, draws, instances, cams, envs, faults; static unsigned long long digest = 1469598103934665603ULL;
+#define LOW 4.2f
+static float foot[1025][4], span[2], marks[8][3];
 static void mix(const void *p, size_t n) { const uint8_t *b = p; while (n--) digest = (digest ^ *b++) * 1099511628211ULL; }
 static int bad(const char *what) { if (faults++ < 5U) printf("FAULT %s\n", what); return 1; }
 static int floats(const float *f, int n) { while (n--) { if (!(fabsf(*f) <= SEGA_MOD_CANVAS_REACH)) return 0; ++f; } return 1; }
@@ -28,6 +31,8 @@ static int mesh(uint32_t id, uint32_t rev, const SegaModCanvasVertex *v, uint32_
   if (id < 1U || id > 1024U || rev == 0U || n == 0U || n > SEGA_MOD_CANVAS_MESH_VERTICES || m == 0U || m % 3U || m > SEGA_MOD_CANVAS_MESH_INDICES) return bad("mesh");
   for (i = 0; i < n; ++i) if (!floats(v[i].position, 8)) return bad("mesh number");
   for (i = 0; i < m; ++i) if (ix[i] >= n) return bad("mesh index");
+  { float *b = foot[id]; b[0] = b[2] = 1e9f; b[1] = b[3] = -1e9f;   /* the ground it needs, up to the height of a car's roof and well above */
+    for (i = 0; i < n; ++i) if (v[i].position[1] < LOW) { const float x = v[i].position[0], z = v[i].position[2]; b[0] = fminf(b[0], x); b[1] = fmaxf(b[1], x); b[2] = fminf(b[2], z); b[3] = fmaxf(b[3], z); } }
   mesh_rev[id] = rev; mix(v, n * sizeof *v); return 0; }
 static int texture(uint32_t id, uint32_t rev, uint32_t w, uint32_t h, const uint8_t *p) { if (id < 1U || id > 256U || rev == 0U || w == 0U || h == 0U || w > 2048U || h > 2048U) return bad("texture"); tex_rev[id] = rev; mix(p, w * h * 4U); return 0; }
 static int option(uint32_t id, const char *l, const char *c, uint32_t i) { uint32_t n = 1; const char *p; for (p = c; *p; ++p) n += *p == '\n'; return id < 1U || id > 8U || !*l || n < 2U || n > 8U || i >= n ? bad("option") : 0; }
@@ -47,7 +52,12 @@ static void look(const SegaModCanvasInstance *in) {   /* a stretch of road (0 th
 static int draw(uint32_t m, uint32_t t, uint32_t f, const SegaModCanvasInstance *in, uint32_t n) {
   uint32_t i; if (f & SEGA_MOD_CANVAS_SKY) painted = t; if (m < 1U || m > 1024U || mesh_rev[m] == 0U) return bad("draw mesh"); if (t != 0U && t != SEGA_MOD_CANVAS_GAME && (t > 256U || tex_rev[t] == 0U)) return bad("draw texture");
   for (i = 0; i < n; ++i) if (!floats(in[i].transform, 18)) return bad("instance");
-  for (i = 0; i < n; ++i) look(&in[i]);
+  for (i = 0; i < n; ++i) {
+    const uint32_t kind = in[i].id >> 25U; const float *q = in[i].transform; int c;
+    look(&in[i]);
+    if (kind > 16U && kind < 22U && in[i].id % 8U == 0U && marks[kind - 17U][0] == 0.0f) memcpy(marks[kind - 17U], in[i].color, 12U);
+    if (in[i].id != 0U && in[i].id < 0x100000U && in[i].id % 8U == 1U && q[11] < -20.0f && foot[m][0] < foot[m][1])
+      for (c = 0; c < 4; ++c) { const float x = q[3] + q[0] * foot[m][c & 1] + q[2] * foot[m][2 + (c >> 1)]; span[0] = fminf(span[0], x); span[1] = fmaxf(span[1], x); } }
   mix(in, n * sizeof *in); ++draws; instances += n; return draws > SEGA_MOD_CANVAS_DRAWS || instances > SEGA_MOD_CANVAS_INSTANCES ? bad("too much") : 0; }
 static int quad(const SegaModCanvasQuad *q, uint32_t n) { uint32_t i; for (i = 0; i < n; ++i) if (q[i].texture != 0U && q[i].texture != SEGA_MOD_CANVAS_GAME && tex_rev[q[i].texture] == 0U) return bad("quad"); mix(q, n * sizeof *q); return 0; }
 static int text(float x, float y, float h, uint32_t a, uint32_t c, const char *s, uint32_t n) { (void)x; (void)y; (void)h; (void)a; (void)c; mix(s, n); return 0; }
@@ -100,9 +110,10 @@ int main(int argc, char **argv) {
   if (argc > 1 && argv[1][0] == 'l') {   /* each of the fifteen stages by its number */
     unsigned k;
     for (k = 0; k < 15U; ++k) {
-      memset(ram, 0, sizeof ram); ram[0xF031U] = (uint8_t)k; host.frame = 100000UL + 1000UL * k;
+      memset(ram, 0, sizeof ram); ram[0xF031U] = (uint8_t)k; host.frame = 100000UL + 1000UL * k; memset(marks, 0, sizeof marks);
       for (n = 0; n < 5UL; ++n) { draws = instances = envs = 0U; ++host.frame; race(0, -256, 640, 384, 0, 1000, 180); host.phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); }
       printf("land %u %u %.2f %.2f %.2f\n", k, painted, (double)sky_seen[0], (double)sky_seen[1], (double)sky_seen[2]);
+      { int i; printf("marks"); for (i = 0; i < 5; ++i) printf(" %.2f %.2f %.2f", (double)marks[i][0], (double)marks[i][1], (double)marks[i][2]); printf("\n"); }
     }
     for (k = 0; k < 5U; k += k ? k : 1U) {   /* one picture, neither left nor right of the road: leaves above it, a beam over it, crops beside it */
       memset(ram, 0, sizeof ram); ram[0xF031U] = 8U; host.frame = 200000UL + 1000UL * k;
@@ -110,6 +121,14 @@ int main(int argc, char **argv) {
       printf("middle %u %d %d\n", k, rock_seen, rock_seen && rock_y > 2.0f);
       if (k == 2U) printf("beam %.3f %.3f %.3f\n", (double)road_x[0], (double)rock_x, (double)road_x[1]);
     }
+  }
+  if (argc > 1 && argv[1][0] == 's') {   /* every kind of thing at the very edge of the road, at both sides, near and far */
+    int k;
+    for (k = 2; k < argc; ++k) { const unsigned long def = strtoul(argv[k], NULL, 16); int side, z;
+      for (side = 0; side < 2; ++side) for (z = 60; z < 200; z += 60) {
+        memset(ram, 0, sizeof ram); host.frame += 1000UL; span[0] = 1e9f; span[1] = -1e9f;
+        for (n = 0; n < 5UL; ++n) { draws = instances = 0U; ++host.frame; race(0, -256, 640, 384, 0, 1000, z); put(0xA040U, side ? 0x9000U : 0xA000U); put(0xA044U, (unsigned)(def >> 16)); put(0xA046U, (unsigned)(def & 65535U)); host.phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); }
+        if (span[0] < span[1]) printf("edge %06lx %d %.3f %.3f %.3f %.3f\n", def, side, (double)road_x[0], (double)road_x[1], (double)span[0], (double)span[1]); } }
   }
   printf("shows %u first %lu faults %u digest %016llx\n", shows, first, faults, digest);
   return 0;
@@ -187,6 +206,37 @@ class Provider(unittest.TestCase):
         self.assertAlmostEqual(beam, (left + right) / 2, 1, "a beam lies across, from pillar to pillar")
         seen = [tuple(map(int, l.split()[1:])) for l in lines if l.startswith("middle ")]
         self.assertEqual(seen, [(0, 1, 0), (1, 0, 0), (2, 1, 1), (4, 0, 0)], "a board at the left; leaves; a beam up high; crops")
+
+    def test_each_stage_has_the_lines_and_kerbs_of_the_original(self):
+        rows = [list(map(float, l.split()[1:])) for l in self.run_host(1, "lands")[0].splitlines() if l.startswith("marks ")]
+        self.assertEqual(len(rows), 15)
+        marks = [[tuple(r[i:i + 3]) for i in range(0, 15, 3)] for r in rows]  # lanes, line A, line B, side A, side B
+        none = (0.0, 0.0, 0.0)
+        for stage, (lanes, line_a, line_b, side_a, side_b) in enumerate(marks):
+            self.assertEqual(lanes != none, stage not in (3, 6), f"stage {stage}: dunes and thorn land have no lanes")
+            self.assertEqual(side_a != none, stage in (5, 6, 13), f"stage {stage}: strips at the side")
+            if stage in (5, 13):
+                self.assertGreater(side_a[0], 5 * side_a[1], "a red kerb")
+                self.assertEqual((line_a, side_b), (none, none), "in turn with the line")
+        self.assertGreater(marks[13][3][0], 1.5 * marks[5][3][0], "bright in the evening, dark at the cliffs")
+        self.assertGreater(marks[6][3][1], 0.5 * marks[6][3][0], "yellow in thorn land")
+        self.assertGreater(marks[7][0][0], 1.5 * marks[7][0][1], "amber at dusk")
+
+    def test_nothing_at_the_side_stands_on_the_road(self):
+        source = (ROOT / "voxel-drive/src/provider.c").read_text()
+        body = source[source.index("static int model_of("):]
+        kinds = sorted(set(re.findall(r"case 0x([0-9A-F]{6})U", body[:body.index("\n}\n")])))
+        self.assertGreater(len(kinds), 40)
+        seen = [l.split()[1:] for l in self.run_host(1, "sides", *kinds)[0].splitlines() if l.startswith("edge ")]
+        self.assertGreater(len({s[0] for s in seen}), 20)
+        inside = set()
+        for kind, side, *numbers in seen:
+            left, right, lo, hi = map(float, numbers)
+            half = 234 * (right - left) / 384
+            clear = lo - (right + half) if side == "1" else left - half - hi
+            if clear <= 0 and kind != "096eb0":  # a boat, on the water at the left
+                inside.add((kind, side, round(clear, 2)))
+        self.assertEqual({k for k, _, _ in inside}, {"02add4", "05851e"}, "only the two gates, which stand across it: " + str(inside))
 
 
 if __name__ == "__main__":

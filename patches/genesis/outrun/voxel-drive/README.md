@@ -54,7 +54,7 @@ The same page has what the program offers every such mod: a preset, resolution, 
 
 The mod reads the state of the race from the game's memory for each frame: the road's bends and hills, the place of the car, the traffic and what stands at the roadside. It builds the same place from
 its own models. What the game decides stays the game's: where a car is, when you crash, what the time is. Each of the fifteen stages has its own land, with its own trees, rocks and light, under a sky painted for it:
-the night over the last line of dawn, the savanna's orange, the storm above the rocks. Another time of day or weather brings the plain sky of the canvas back.
+the night over the last line of dawn, the savanna's orange, the storm above the rocks. The road wears each stage's own lines and kerbs, or none in the dunes. Another time of day or weather brings the plain sky of the canvas back.
 
 The game moves its world 15 to 20 times a second. The mod keeps those steps and draws between two of them, so the drive and the cameras move evenly; the picture is one step of the game late for it.
 

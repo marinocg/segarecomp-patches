@@ -400,7 +400,8 @@ static Puff puffs[96];
 static int gone_next, puff_next, land, seen, made_all, start_line, start_pos, banner, last_time, crash_t, wreck, last_speed, brake, drop,
     confetti;
 static uint32_t next_id = 1U, last_frame;
-static float cam, heading, yaw_s, ground_c[3], shore_c[3], road_c[3], leaf_c[3], hill_up[HILLS], sea_y, lag, roll_wheel;
+static float cam, heading, yaw_s, ground_c[3], shore_c[3], road_c[3], mark_c[MARKS][3], side_up, leaf_c[3], hill_up[HILLS], sea_y, lag,
+    roll_wheel;
 static Light own;
 static uint8_t water_l[256], water_r[256]; /* by slab of track */
 static int rumble_low, rumble_high;
@@ -681,6 +682,28 @@ static void blend3(float *v, const float *to, float k) {
   int i;
   for (i = 0; i < 3; ++i) v[i] += (to[i] - v[i]) * k;
 }
+/* What is painted on each stage's road, and the strip at its side: 0 is bare road, 1 the ground beside it. Band A, band B. */
+typedef struct {
+  uint32_t mark[MARKS];
+  int raised;
+} Marks;
+#define PLAIN_ROAD(c)                                                                                                                      \
+  { {c, c, c, 0U, 0U}, 0 }
+static const Marks MARK_OF[15] = {PLAIN_ROAD(0xF4F4F0),
+                                  PLAIN_ROAD(0xF4F0E8),
+                                  PLAIN_ROAD(0xF4F4F0),
+                                  PLAIN_ROAD(0U),
+                                  PLAIN_ROAD(0xF4F4F0),
+                                  {{0xF4F4F0, 0U, 0xF4F4F0, 0x900404, 0U}, 1},
+                                  {{0U, 0U, 0U, 0xDCD868, 1U}, 0},
+                                  PLAIN_ROAD(0xB86C48),
+                                  PLAIN_ROAD(0xF4F4F0),
+                                  PLAIN_ROAD(0xF4F4F0),
+                                  PLAIN_ROAD(0xF4F4F0),
+                                  PLAIN_ROAD(0xF4F4F0),
+                                  PLAIN_ROAD(0xF4F4F0),
+                                  {{0xF4F4F0, 0U, 0xF4F4F0, 0xFA0808, 0U}, 1},
+                                  PLAIN_ROAD(0xF4F4F0)};
 static const int8_t LAND_OF[15] = {
     LAND_COAST,  LAND_DESERT, LAND_FIELDS, LAND_DUNES, LAND_ALPS,  LAND_CLIFF,   LAND_SCRUB,  LAND_DUSK,
     LAND_FIELDS, LAND_SHORE,  LAND_VINES,  LAND_FARM,  LAND_STONE, LAND_EVENING, LAND_SAVANNA}; /* by the stage's number, first to last row
@@ -903,6 +926,16 @@ static void read_land(const uint8_t *r, int fresh) { /* which country: the game 
   if (stage_no == 7) blend3(want, (const float[3]){0.09f, 0.10f, 0.11f}, 0.75f); /* nearly grey, for the head lamps */
   for (k = 0; k < 3; ++k) want[k] /= 0.385f;
   blend3(road_c, want, a);
+  for (k = 0; k < MARKS; ++k) {
+    const uint32_t c = MARK_OF[stage_no].mark[k];
+    int i;
+    if (stage_no == 7 && c > 1U) blend3(want, (const float[3]){0.44f, 0.25f, 0.14f}, 1.0f); /* the head lamps light it */
+    else if (c > 1U) shown_as(want, c, lit);
+    else
+      for (i = 0; i < 3; ++i) want[i] = c == 1U ? ground_c[i] : road_c[i] * 0.385f;
+    blend3(mark_c[k], want, a);
+  }
+  side_up += ((MARK_OF[stage_no].raised ? 6.0f : 0.5f) - side_up) * a;
   shown_as(want, n->leaf, lit);
   for (k = 0; k < 3; ++k) want[k] *= 1.16f;
   blend3(leaf_c, want, a);
@@ -991,10 +1024,17 @@ static float in_the_way(float x, float d, float side, float deep, float eye) {
   return (1.0f - vx_smooth(0.0f, 45.0f, gap)) * (1.0f - vx_smooth(CAR_D - 30.0f, CAR_D + 130.0f, d - deep));
 }
 static float bend_at(float x, float road2) { return road2 > 0.0f && x > road2 * 0.5f ? bend_r : bend_l; }
+static int gate(int m) { return m == M_CHECK || m == M_GOAL || m == M_START || m == M_BEAM; }
+static float beside(const Thing *t, float road2) { /* where it stands: never with any part of it on the road */
+  const float edge = ROAD_HALF + KERB + 16.0f, two = road2 > 0.0f ? road2 : 0.0f;
+  if ((t->fl & 0x800U) || gate(t->model) || t->model == M_BOAT) return t->x;
+  if (t->x < two * 0.5f) return t->x > 0.0f ? t->x : -vx_max(-t->x, edge + model_reach(t->model, t->yaw, 1.0f));
+  return two + vx_max(t->x - two, edge + model_reach(t->model, t->yaw, -1.0f));
+}
 static void thing(const Thing *t, float pos, float road2, uint32_t frame) { /* here x is from the middle of the left road */
-  const float d = track_distance(t->z), bent = bend_at(t->x, road2);
+  const float d = track_distance(t->z), at = beside(t, road2), bent = bend_at(at, road2);
   const int s = vx_floor(pos - t->z + 0.5f), l = level_of(vx_abs(d));
-  float x = track_x(&track, t->z) * bent + t->x - cam, y = track_y(&track, t->z), yaw = t->yaw, grow = 1.0f;
+  float x = track_x(&track, t->z) * bent + at - cam, y = track_y(&track, t->z), yaw = t->yaw, grow = 1.0f;
   int m = t->model;
   SegaModCanvasInstance in;
   When w = ALWAYS;
@@ -1006,7 +1046,7 @@ static void thing(const Thing *t, float pos, float road2, uint32_t frame) { /* h
     in = pose(x, y, d, yaw + 0.5f, 0.03f * vx_sin((float)frame * 0.031f + (float)(t->id % 7U)),
               0.06f * vx_sin((float)frame * 0.05f + (float)t->id), 1.4f);
   } else {
-    if (!(t->fl & 0x800U) && m != M_CHECK && m != M_GOAL && m != M_START && m != M_BEAM) y += height_at(t->x, s, road2);
+    if (!(t->fl & 0x800U) && !gate(m)) y += height_at(at, s, road2);
     if (t->fl & 0x800U) {
       const float z2 = t->z - 10.0f, d2 = track_distance(z2);
       yaw = vx_clamp((track_x(&track, z2) - track_x(&track, t->z)) * bent / (d2 - d), -0.7f, 0.7f);
@@ -1131,6 +1171,30 @@ static void puff(float x, float y, float z, float vx, float vy, float size, floa
 }
 
 /* ---- the land under everything ---- */
+static void marks(SegaModCanvasInstance in, int slab, int kerbs, uint32_t flags) { /* the paint on a slab of road, and its kerbs */
+  int k;
+  for (k = 0; k < MARKS; ++k) {
+    const float *c = mark_c[k];
+    const uint32_t mesh = mark_mesh(k, slab, kerbs);
+    SegaModCanvasInstance q = in;
+    When w = ALWAYS;
+    if (!mark_there(k, slab)) continue;
+    if (vx_abs(c[0] - road_c[0] * 0.385f) + vx_abs(c[1] - road_c[1] * 0.385f) + vx_abs(c[2] - road_c[2] * 0.385f) < 0.012f) continue;
+    if (k >= MARK_SIDE_A) q.transform[5] = side_up * U;
+    q.id += (uint32_t)(k + 1) << 25U;
+    q.gloss = 0.10f;
+    tint(&q, c[0], c[1], c[2]);
+    w.sky = BIT(SKY_CLEAR);
+    add(mesh, 0U, flags, w, &q);
+    q.gloss = 0.22f;
+    tint(&q, c[0] * 0.72f, c[1] * 0.73f, c[2] * 0.75f);
+    w.sky = WET;
+    add(mesh, 0U, flags, w, &q);
+    tint(&q, 0.55f + 0.4f * c[0], 0.57f + 0.4f * c[1], 0.60f + 0.4f * c[2]);
+    w.sky = BIT(SKY_SNOW);
+    add(mesh, 0U, flags, w, &q);
+  }
+}
 static void ground(float pos, int road2, float x2) {
   const int first = vx_floor((pos - 262.0f) / (float)SLAB) - 46;
   int k;
@@ -1158,7 +1222,7 @@ static void ground(float pos, int road2, float x2) {
       if (part == 0) mesh = road_mesh(k6, joined ? 1 : 0);
       else if (part == 1) {
         mesh = road_mesh(k6, joined ? 2 : 0);
-        up = 0.4f;
+        up = 1.4f;
       } else {
         const int left = part == 2 || part == 4, wet = left ? wl : wr;
         base += left ? -(ROAD_HALF + KERB) : ROAD_HALF + KERB;
@@ -1192,6 +1256,7 @@ static void ground(float pos, int road2, float x2) {
         tint(&in, road_c[0] * 0.55f + 0.95f, road_c[1] * 0.55f + 1.0f, road_c[2] * 0.55f + 1.02f);
         w.sky = BIT(SKY_SNOW);
         add(mesh, VOXEL_TEXTURE + 3U, flags, w, &in);
+        marks(in, k6, joined ? part + 1 : 0, flags);
       } else if (part < 4) {
         const float *c = (part == 2 ? wl : wr) ? shore_c : ground_c;
         tint(&in, c[0], c[1], c[2]);
@@ -1305,7 +1370,7 @@ static void dressing(float pos, float road2,
        ++k) { /* lamps along the road, only after dark */
     const int left = k & 1;
     const float z = pos - (float)(k * 40), d = track_distance(z),
-                x = track_x(&track, z) * (left ? bend_l : bend_r) + (left ? 0.0f : road2) + side_to_x(left, 16.0f) - cam,
+                x = track_x(&track, z) * (left ? bend_l : bend_r) + (left ? 0.0f : road2) + side_to_x(left, 24.0f) - cam,
                 y = track_y(&track, z);
     SegaModCanvasInstance in = pose(x, y, d, left ? 0.0f : PI, 0.0f, 0.0f, 1.0f);
     When w = ALWAYS;

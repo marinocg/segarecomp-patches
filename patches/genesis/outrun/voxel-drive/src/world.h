@@ -12,7 +12,11 @@
 #define CROP_SLABS 4
 enum { LITTER_BEACH, LITTER_DESERT, LITTER_GRASS, LITTERS };
 enum { HILLS_LOW, HILLS_ALPS, HILLS_MESA, HILLS_DUNES, HILLS };
-uint32_t road_mesh(int slab, int kerbs); /* kerbs: 0 both, 1 none at the right, 2 none at the left */
+/* kerbs: 0 both, 1 none at the right, 2 none at the left. The marks on the road come in two bands in turn, as the game's do. */
+uint32_t road_mesh(int slab, int kerbs);
+enum { MARK_LANES, MARK_LINE_A, MARK_LINE_B, MARK_SIDE_A, MARK_SIDE_B, MARKS }; /* white: they take their colour from the instance */
+uint32_t mark_mesh(int mark, int slab, int kerbs);
+int mark_there(int mark, int slab); /* whether that slab has any of that band */
 uint32_t land_mesh(int slab, int left, int shore);
 uint32_t litter_mesh(int kind, int slab, int left);
 uint32_t crop_mesh(int slab, int left, int blossom);
