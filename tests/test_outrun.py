@@ -39,7 +39,7 @@ static int option(uint32_t id, const char *l, const char *c, uint32_t i) { uint3
 static int when(uint32_t o, uint32_t c) { mix(&o, 4); mix(&c, 4); return o > 8U && o != SEGA_MOD_CANVAS_DETAIL ? bad("when") : 0; }
 static int show(void) { ++shows; return 0; }
 static int camera(const SegaModCanvasCamera *c) { ++cams; mix(c, sizeof *c); return floats(c->eye, 15) && c->fov_y >= 10.0f && c->fov_y <= 120.0f && c->near_z > 0.0f && c->far_z > c->near_z ? 0 : bad("camera"); }
-static float sky_seen[3], sea_level, fork_turn[2]; static uint32_t painted;
+static float sky_seen[3], sea_level, fork_turn[2], fork_at[2], fork_gap[2]; static uint32_t painted;
 static int environment(const SegaModCanvasEnvironment *e) { ++envs; mix(e, sizeof *e); if (envs == 1U) { memcpy(sky_seen, e->sky_horizon, sizeof sky_seen); sea_level = e->mirror_height; } return floats((const float *)e, (int)(sizeof *e / 4U)) ? 0 : bad("environment"); }
 static int lamp(const SegaModCanvasLamp *l) { return floats((const float *)l, (int)(sizeof *l / 4U)) ? 0 : bad("lamp"); }
 static float road_x[2], rock_x, rock_y, slab_z[2]; static uint32_t slab_id; static int rock_seen;
@@ -48,7 +48,11 @@ static void look(const SegaModCanvasInstance *in) {   /* a stretch of road (0 th
   const float z = in->transform[11];
   if (in->id >> 24U == 0x20U && in->id % 8U == 0U) { road_z[in->id / 8U % 4096U] = z; road_turn[in->id / 8U % 4096U] = -in->transform[2] / in->transform[10]; road_y[in->id / 8U % 4096U] = in->transform[7]; }
   if (in->id >> 24U == 0x10U && in->id % 8U == 1U) { float *t = &thing_z[in->id / 8U % 32768U]; if (*t == 0.0f) { *t = z; if (z > late) late = z; } }   /* where it is when it comes into sight */
-  if (in->id >> 24U == 0x20U && in->id % 8U < 2U && z < -9.0f && z > -11.5f) fork_turn[in->id % 8U] = -in->transform[2] / in->transform[10];   /* which way each road leads, at the car */
+  if (in->id >> 24U == 0x20U && in->id % 8U < 2U && z < -9.0f && z > -11.5f) {   /* which way each road leads, at the car, and how far beside the car it is */
+    const unsigned s = in->id % 8U; const float turn = -in->transform[2] / in->transform[10], gap = z > -10.25f ? z + 10.25f : -10.25f - z;
+    fork_turn[s] = turn;
+    if (gap < fork_gap[s]) { fork_gap[s] = gap; fork_at[s] = in->transform[3] + turn * (z + 10.25f); }
+  }
   if (in->id == 1U) nose = -in->transform[2];
   clouds += in->id >> 24U == 0x64U; people |= in->id >> 24U == 0x65U ? 1U << (in->id & 1U) : 0U;
   if (in->id >> 24U == 0x20U && in->id % 8U < 2U && z < -8.0f && z > -30.0f) road_x[in->id % 8U] = in->transform[3];
@@ -146,19 +150,29 @@ int main(int argc, char **argv) {
     printf("pace %.5f %.5f\n", (double)least, (double)most);
   }
   if (argc > 1 && argv[1][0] == 'f') {   /* a fork, taken to the left and to the right */
-    int side;
-    for (side = 0; side < 2; ++side) { int pos = 256, seen_ = 0; float own = 0.0f, other = 0.0f;
-      memset(ram, 0, sizeof ram); host.frame = 400000UL + 5000UL * (unsigned long)side;
+    int run;
+    for (run = 0; run < 3; ++run) { const int side = run == 1; int over = 200; float led = 0.0f, swing = 0.0f;   /* the last one goes from the right to the left while the roads part */
+      int pos = 256, seen_ = 0, sway = 0; float own = 0.0f, other = 0.0f, at = 0.0f, by = 0.0f, uneven = 0.0f, swayed = 0.0f;
+      memset(ram, 0, sizeof ram); host.frame = 400000UL + 5000UL * (unsigned long)run;
       for (n = 0; n < 420UL; ++n) {
         const int parts = pos / 16 - 54, apart = parts > 0 ? parts * 32 : 0, decided = apart >= 512;
-        reads = draws = instances = envs = 0U; course = 15U; ++host.frame;
-        race(!decided ? 0xE1 : side ? 0xA1 : 0x81, -256, decided ? 256 : 256 + apart, apart, side ? apart + 100 : -100, pos, 180);
+        reads = draws = instances = envs = 0U; course = 15U; ++host.frame; fork_gap[0] = fork_gap[1] = 9.0f;
+        if (n % 3UL == 0UL && n >= 60UL) sway += (n / 30UL) % 4UL == 0UL ? 12 : (n / 30UL) % 4UL == 2UL ? -12 : 0;   /* from lane to lane and back, a step in three frames */
+        race(!decided ? 0xE1 : side ? 0xA1 : 0x81, -256, decided ? 256 : 256 + apart, apart, run == 2 ? -100 + over * (apart + 200) / 200 : side ? apart + 100 - sway : -100 + sway, pos, 180);
         put(0xF086U, (unsigned)(apart / 2 + 0x8000));
         if (decided) { const uint32_t was = list_of[15]; list_of[15] = BASE + branch[side]; put(0xF066U, (unsigned)(pos - 70 * 16)); put(0xF0C2U, read_up_to((unsigned)pos / 16U - 70U)); list_of[15] = was; put(0xF088U, (unsigned)(0x8000 - 256 + (side ? apart : 0))); put(0xF08AU, (unsigned)(0x8000 + 256 + (side ? apart : 0))); }
         host.phase = host_phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host);
         if (pos / 16 == 66 && !seen_) { seen_ = 1; own = fork_turn[side]; other = fork_turn[!side]; }
+        if (pos / 16 < 72 && fork_gap[side] < 9.0f) {   /* as long as both roads can be told apart by the test */
+          const float now = fork_at[side] - at, more = now > by ? now - by : by - now, far = fork_at[side] < 0.0f ? -fork_at[side] : fork_at[side];
+          if (n > 30UL && more > uneven) uneven = more;
+          if (n > 30UL && far > swayed) swayed = far;
+          at = fork_at[side]; by = now; }
+        if (run == 2 && parts >= 6 && over > 0 && n % 3UL == 0UL) over -= 20;
+        if (n > 30UL && pos / 16 < 72) { const float d = fork_turn[0] - led; if (d > swing) swing = d; if (-d > swing) swing = -d; }
+        led = fork_turn[0];
         if (n % 3UL == 0UL) pos += 9; }
-      printf("fork %d %.4f %.4f %u\n", side, (double)own, (double)other, painted); }
+      printf("fork %d %.4f %.4f %u %.4f %.4f %.4f\n", run, (double)own, (double)other, painted, (double)uneven, (double)swayed, (double)swing); }
   }
   if (argc > 1 && argv[1][0] == 'l') {   /* each of the fifteen stages by its number */
     unsigned k;
@@ -295,10 +309,13 @@ class Provider(unittest.TestCase):
 
     def test_at_a_fork_the_way_goes_on_along_the_road_that_is_taken(self):
         forks = [list(map(float, l.split()[1:])) for l in self.run_host(1, "fork")[0].splitlines() if l.startswith("fork ")]
-        self.assertEqual(len(forks), 2)
-        for side, own, other, _ in forks:
+        self.assertEqual(len(forks), 3)
+        self.assertLess(forks[2][6], 0.06, "who goes over late sees the way turn, not jump: " + str(forks))
+        for side, own, other, _, uneven, swayed, _ in forks[:2]:
             self.assertLess(abs(own), 0.05, "it lies straight before the car: " + str(forks))
             self.assertGreater((other, -other)[int(side)], 0.1, "and the other one leads away from it: " + str(forks))
+            self.assertGreater(swayed, 4.0, "the car goes from lane to lane: " + str(forks))
+            self.assertLess(uneven, 0.2, "evenly, between the game's steps and where the roads part too: " + str(forks))
         self.assertNotEqual(forks[0][3], forks[1][3], "to another stage each: " + str(forks))
 
     def test_each_stage_has_its_own_sky(self):

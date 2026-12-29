@@ -362,7 +362,7 @@ int world_step(const SegaModCanvasApi *c) {
 #define SCALE 13.0
 #define CAR_AT 240.0 /* the car's depth, at 371 */
 float track_distance(float z) { return 371.0f + 13.0f * (240.0f - z); }
-static double at_x, at_y, at_turned, at_place;
+static double at_x, at_y, at_turned, at_place, way_turned, over, over_v; /* over: what the view has still to turn after the car went over to another road */
 static double knot(const double *v, double f) { /* Catmull-Rom */
   return v[1] + 0.5 * f * (v[2] - v[0] + f * (2.0 * v[0] - 5.0 * v[1] + 4.0 * v[2] - v[3] + f * (3.0 * (v[1] - v[2]) + v[3] - v[0])));
 }
@@ -370,7 +370,12 @@ static double lie(double place, int what) { /* 0 the left road, 1 the right one,
   const int s = vx_floor((float)(place / (double)SLAB));
   const double f = vx_clamp((float)(place / (double)SLAB - (double)s), 0.0f, 1.0f);
   double v[4];
-  int k, good = 0;
+  int k, good = 0, mine = 1;
+  for (k = 0; k < 4 && what < 2; ++k) { /* the road the way goes along needs no care where the other one begins or ends */
+    const CourseSlab *q = course_slab(s - 1 + k);
+    if (q != NULL && q->two && q->side != what) mine = 0;
+  }
+  if (what < 2 && mine) what = 2;
   for (k = 0; k < 4; ++k) {
     const CourseSlab *q = course_slab(s - 1 + k);
     v[k] = 0.0;
@@ -396,14 +401,24 @@ void track_make(Track *t, float pos) {
   const int s = vx_floor((float)(place / (double)SLAB));
   const float f = (float)(place / (double)SLAB - (double)s);
   const CourseSlab *a = course_slab(s), *b = course_slab(s + 1);
-  at_place = place;
   t->pos = pos;
   t->slope = t->turn = 0.0f;
   if (a == NULL || b == NULL) {
-    at_x = at_y = at_turned = 0.0;
+    at_x = at_y = at_turned = over = 0.0;
+    at_place = place;
     return;
   }
   at_turned = a->turned + (b->turned - a->turned) * (double)f;
+  {
+    const double by = way_turned - at_turned;
+    way_turned = at_turned;
+    over_v = over_v * 0.84 - over * 0.007;
+    over += over_v;
+    if (by > 0.04 || by < -0.04) over += by; /* no bend does that: it is another way from here on */
+    if (over > 0.6 || over < -0.6 || place < at_place || place > at_place + 64.0) over = over_v = 0.0;
+    at_turned += over;
+  }
+  at_place = place;
   at_x = lie(place, 2);
   at_y = lie(place, 3);
   t->slope = vx_mix(a->slope, b->slope, f);

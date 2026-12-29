@@ -370,7 +370,7 @@ typedef struct {
 } Thing;
 typedef struct {
   float x, y, z, vx, vy, size, grow;
-  int age, life, kind;
+  int age, life, kind, side; /* side: the road x counts from, as car_side */
   uint32_t id;
 } Puff;
 typedef struct {
@@ -394,7 +394,8 @@ static uint32_t step_n, step_at;
 static float road_l, road_r; /* where the game has its two roads now */
 static int roads_two, roads_joined, car_side, course_there;
 static int step_age, step_moved, pos_raw, pos_add, pos_step;
-static float play, pace, rate, last_cam_f, last_pos_f, wheel, slide, in_bend, lean;
+static float car_off, car_fix, fix_v, off_from, off_to, off_now, off_age, turns_off; /* the car across its road; how far the road turns aside before it */
+static float play, pace, rate, last_off, last_pos_f, wheel, slide, in_bend, lean;
 static Track track;
 static float view_slope; /* the camera follows the slope of the road softly */
 static Slot slots[64];
@@ -1230,7 +1231,8 @@ static void field(float z, int left, uint32_t def, float pos) {
 static void puff(float x, float y, float z, float vx, float vy, float size, float grow, int life, int kind) {
   Puff *p = &puffs[puff_next];
   puff_next = (puff_next + 1) % PUFFS;
-  p->x = x;
+  p->x = x; /* from the middle of the car's road */
+  p->side = car_side;
   p->y = y;
   p->z = z;
   p->vx = vx;
@@ -1616,7 +1618,7 @@ static void particles(float pos, float moved) {
     z = pos - p->z;
     d = track_distance(z);
     if (d < -300.0f || d > 4000.0f) continue;
-    in = pose(place(p->x, z) - cam, track_y(z) + p->y, d, 0.0f, 0.0f, 0.0f,
+    in = pose(road_x(z, p->side) + p->x - cam, track_y(z) + p->y, d, 0.0f, 0.0f, 0.0f,
               p->size + p->grow * (float)p->age);
     in.id = 0x64000000U + p->id;
     if (p->kind == 2) {
@@ -1629,7 +1631,7 @@ static void particles(float pos, float moved) {
       in.glow = p->kind == 1 ? 0.10f : 0.22f; /* the light goes through it */
       in.color[3] = (p->kind == 1 ? 0.55f : 0.62f) * (1.0f - age) * (age < 0.1f ? age * 10.0f : 1.0f);
       if (crash_t == 0) /* thin before the car's back: the driver must see it */
-        in.color[3] *= 1.0f - 0.80f * (1.0f - vx_smooth(34.0f, 84.0f, vx_abs(place(p->x, CAR_Z) - cam))) * (1.0f - vx_smooth(CAR_D - 60.0f, CAR_D - 34.0f, d));
+        in.color[3] *= 1.0f - 0.80f * (1.0f - vx_smooth(34.0f, 84.0f, vx_abs(road_x(CAR_Z, p->side) + p->x - cam))) * (1.0f - vx_smooth(CAR_D - 60.0f, CAR_D - 34.0f, d));
       add(card_mesh(), SOFT_TEXTURE, SEGA_MOD_CANVAS_BLEND | SEGA_MOD_CANVAS_BILLBOARD | SEGA_MOD_CANVAS_NO_SHADOW, ALWAYS, &in);
     }
   }
@@ -1818,7 +1820,6 @@ static void point(float *o, float x, float y, float d) {
   o[1] = y * U;
   o[2] = -d * U;
 }
-static float road_ahead(float z) { return road_x(z, car_side) - road_x(CAR_Z, car_side); } /* how far it has turned aside there */
 static void cameras(uint32_t frame, float yaw, float pitch, float car_y, float shake) {
   SegaModCanvasCamera c;
   When w = ALWAYS;
@@ -1835,7 +1836,7 @@ static void cameras(uint32_t frame, float yaw, float pitch, float car_y, float s
     switch (k) {
     case CAM_CHASE:
       point(c.eye, lag * 1.6f, vx_max(116.0f - 309.0f * v, track_y(257.0f) + 70.0f) + shake, 62.0f);
-      point(c.target, -lag * 0.5f + road_ahead(200.0f) * 0.35f, 58.0f + 289.0f * v, 660.0f);
+      point(c.target, -lag * 0.5f + turns_off * 0.35f, 58.0f + 289.0f * v, 660.0f);
       c.up[0] = -lag * 0.0011f;
       c.fov_y = 47.0f;
       break;
@@ -1852,7 +1853,7 @@ static void cameras(uint32_t frame, float yaw, float pitch, float car_y, float s
     case CAM_DRIVER: { /* his head goes with the car */
       const SegaModCanvasInstance q = pose(0.0f, car_y, CAR_D, yaw, pitch, -0.22f * yaw, 1.0f);
       const float *m = q.transform, at[3] = {-15.5f, 39.5f + shake * 0.6f, -2.0f};
-      const float ahead[3] = {-15.5f + 7.5f + road_ahead(185.0f) * 0.30f, -5.5f, -1000.0f};
+      const float ahead[3] = {-15.5f + 7.5f + 0.85f * turns_off * 0.30f, -5.5f, -1000.0f};
       float e[3], t[3];
       int i;
       for (i = 0; i < 3; ++i) {
@@ -1868,7 +1869,7 @@ static void cameras(uint32_t frame, float yaw, float pitch, float car_y, float s
     }
     case CAM_AIR:
       point(c.eye, lag * 2.0f, 660.0f, -330.0f);
-      point(c.target, road_ahead(200.0f) * 0.3f, 0.0f, 640.0f);
+      point(c.target, turns_off * 0.3f, 0.0f, 640.0f);
       c.fov_y = 46.0f;
       break;
     default: { /* a film of the drive: a new shot every few seconds */
@@ -2320,10 +2321,47 @@ static void step_read(const uint8_t *r, uint32_t frame, int fresh) {
 }
 
 /* ---- one frame ---- */
+/* Where the car is across its own road: the game's distance from the middle of that road alone, for its two roads part otherwise than those of the
+   course do. It moves evenly from one step of the game to the next, about one step late. */
+static void sideways(int fresh, int same) {
+  const Step *n = &steps[step_n % STEPS];
+  const float l = n->cam - n->left, r = n->cam - n->right;
+  /* 2 = the way, while the game has one road; when there are two, the one it is on */
+  const int side = !n->two ? 2 : vx_abs(l - r) < 24.0f ? l + r > 0.0f : vx_abs(vx_abs(l) - vx_abs(r)) >= 24.0f ? vx_abs(r) < vx_abs(l) : car_side < 2 ? car_side : l + r > 0.0f;
+  const float to = side == 1 ? r : l;
+  if (same && !fresh) return;
+  fix_v = fix_v * 0.80f - car_fix * 0.01f; /* it goes away without a jerk */
+  car_fix += fix_v;
+  if (side != car_side) { /* the same place, counted from the other road; what the two differ in goes away by and by */
+    const Step *o = step_age == 0 ? &steps[(step_n + STEPS - 1U) % STEPS] : n; /* what is known of the car is from there */
+    const float by = side > 1 || car_side > 1 ? 0.0f : side ? o->left - o->right : o->right - o->left;
+    car_fix += road_x(CAR_Z, car_side) - road_x(CAR_Z, side) - by;
+    off_from += by;
+    off_to += by;
+    off_now += by;
+    car_off += by;
+    last_off += by;
+    car_side = side;
+  }
+  if (fresh || vx_abs(to - off_to) > 200.0f) { /* put somewhere else */
+    off_from = off_to = off_now = car_off = to;
+    off_age = 0.0f;
+    if (fresh) car_fix = fix_v = 0.0f;
+  } else {
+    if (step_age == 0) {
+      off_from = off_now;
+      off_to = to;
+      off_age = 0.0f;
+    }
+    off_age += 1.0f;
+    off_now = vx_mix(off_from, off_to, vx_clamp(off_age / (vx_clamp(pace, 2.0f, 6.0f) + 0.35f), 0.0f, 1.0f));
+    car_off += (off_now - car_off) * 0.5f;
+  }
+}
 static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   const int speed = (int)u16(r, 0xF03EU), same = frame == last_frame;
   int k, fresh = 0;
-  float yaw, car_y, pitch, shake, pos, here, moved, part;
+  float yaw, car_y, pitch, shake, pos, moved, part;
   const Step *a, *b;
   uint32_t upto;
   if (!seen || frame - last_frame > 30U || ((int)u16(r, 0xF066U) + 64 < pos_raw && speed == 0)) {
@@ -2360,13 +2398,6 @@ static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   a = &steps[(upto - 1U) % STEPS];
   b = &steps[upto % STEPS];
   pos = vx_mix(a->pos, b->pos, part);
-  { /* the wheel answers at once: sideways the car is where the newest step has it, not where the road is drawn */
-    const float soon = vx_clamp(play + 1.1f, -1.0f, 0.0f);
-    const Step *c = &steps[(step_n + STEPS - 1U) % STEPS], *n = &steps[step_n % STEPS];
-    here = vx_abs(n->left - b->left) > 200.0f || vx_abs(n->right - b->right) > 200.0f || vx_abs(n->cam - a->cam) > 200.0f
-               ? vx_mix(a->cam, b->cam, part)
-               : vx_mix(c->cam, n->cam, soon + 1.0f);
-  }
   {
     const int jump = vx_abs(a->left - b->left) > 200.0f || vx_abs(a->right - b->right) > 200.0f || a->two != b->two;
     road_l = jump ? b->left : vx_mix(a->left, b->left, part);
@@ -2378,8 +2409,12 @@ static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   heading = track.heading;
   view_slope += (track.slope - view_slope) * (fresh ? 1.0f : same ? 0.0f : 0.07f);
   read_land(r, pos, fresh);
-  cam = place(here, CAR_Z);
-  car_side = vx_abs(cam - road_x(CAR_Z, 1)) < vx_abs(cam - road_x(CAR_Z, 0));
+  sideways(fresh, same);
+  cam = road_x(CAR_Z, car_side) + car_off + car_fix;
+  {
+    const float to = road_x(200.0f, car_side) - road_x(CAR_Z, car_side);
+    turns_off += (to - turns_off) * (fresh ? 1.0f : same ? 0.0f : 0.12f);
+  }
   {
     const int t = r[0xF130] * 10 + r[0xF131];
     if (!fresh && t > last_time + 5) {
@@ -2400,9 +2435,9 @@ static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
     wheel += ((float)held - wheel) * 0.12f;
     slide += (slides - slide) * 0.06f;
     in_bend += (to - in_bend) * 0.08f;
-    lean += (vx_clamp(here - last_cam_f, -8.0f, 8.0f) - lean) * 0.06f;
+    lean += (vx_clamp(car_off - last_off, -8.0f, 8.0f) - lean) * 0.06f;
     lag += (vx_clamp(lean * -4.0f, -24.0f, 24.0f) - lag) * 0.05f;
-    last_cam_f = here;
+    last_off = car_off;
   }
   last_frame = frame;
   yaw = wheel * 0.085f * vx_clamp((float)speed / 90.0f, 0.0f, 1.0f) + in_bend * (0.55f + 0.95f * slide);
@@ -2489,10 +2524,10 @@ static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
         ++crash_t;
         if (crash_t < 70 && speed > 20)
           for (k = 0; k < 2; ++k)
-            puff((vx_rnd((int)frame, k) - 0.5f) * 90.0f + here, 10.0f, pos - CAR_Z + away / 13.0f, (vx_rnd((int)frame, k + 4) - 0.5f) * 14.0f,
+            puff((vx_rnd((int)frame, k) - 0.5f) * 90.0f + car_off, 10.0f, pos - CAR_Z + away / 13.0f, (vx_rnd((int)frame, k + 4) - 0.5f) * 14.0f,
                  4.0f + 5.0f * vx_rnd((int)frame, k + 8), 2.2f, 0.0f, 30, 2);
         for (k = 0; k < (lands ? 14 : 0); ++k)
-          puff(here + (vx_rnd((int)frame, k + 12) - 0.5f) * 170.0f, 9.0f, pos - CAR_Z + away / 13.0f, (vx_rnd((int)frame, k + 40) - 0.5f) * 9.0f,
+          puff(car_off + (vx_rnd((int)frame, k + 12) - 0.5f) * 170.0f, 9.0f, pos - CAR_Z + away / 13.0f, (vx_rnd((int)frame, k + 40) - 0.5f) * 9.0f,
                0.8f + 1.6f * vx_rnd((int)frame, k + 60), 22.0f, 2.0f, 46, off ? 1 : 0);
       }
     } else crash_t = 0;
@@ -2501,7 +2536,7 @@ static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
       for (k = 0; k < 6; ++k) { /* thick from both wheels, billowing out to the sides */
         const float side = (k & 1) ? 1.0f : -1.0f, a = vx_rnd((int)frame, k), b = vx_rnd((int)frame, k + 7), wide = k < 2 ? 0.4f : k < 4 ? 1.6f : 2.9f;
         if (dust && k > 3) continue;
-        puff(here + side * (36.0f + 6.0f * a), 6.0f + 4.0f * b, pos - CAR_TAIL_Z + 1.0f + 1.5f * a, side * (wide + 1.2f * a), 0.5f + 1.0f * b,
+        puff(car_off + side * (36.0f + 6.0f * a), 6.0f + 4.0f * b, pos - CAR_TAIL_Z + 1.0f + 1.5f * a, side * (wide + 1.2f * a), 0.5f + 1.0f * b,
              11.0f + 6.0f * a, k < 4 ? 1.25f : 1.55f, 24 + (int)(12.0f * b), dust ? 1 : 0);
       }
     rumble_low = crash && crash_t < 40 ? 52000 - crash_t * 1000 : off && speed > 15 ? 16000 : 0;

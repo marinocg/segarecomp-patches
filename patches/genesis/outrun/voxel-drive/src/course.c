@@ -228,7 +228,7 @@ static void lay_slab(int s) {
   CourseSlab *q = &laid[s & (LAID - 1)], a;
   const int at = s * SLAB;
   const Block *here = block_of(at + 16), *car = block_of(at + BEFORE * 16), *next = block_of(at + BEFORE * 16 + 16);
-  double bend = 0.0, hill = 0.0, wide = 0.0;
+  double bend = 0.0, hill = 0.0, wide = 0.0, by;
   int k, n = 0;
   if (b->at != s - 1) {
     a.x = a.turned = a.y = a.wide = a.apart_by = 0.0;
@@ -249,6 +249,7 @@ static void lay_slab(int s) {
     ++n;
   }
   if (n) bend /= (double)n, hill /= (double)n;
+  by = bend * TURN * (double)SLAB;
   q->at = s;
   q->wet[0] = (uint8_t)is_wet(0, at, at + SLAB);
   q->wet[1] = (uint8_t)is_wet(1, at, at + SLAB);
@@ -262,15 +263,19 @@ static void lay_slab(int s) {
   q->since = q->stage != a.stage ? 0U : a.since < 255U ? (uint8_t)(a.since + 1U) : a.since;
   q->stage_before = q->stage != a.stage ? a.stage : a.stage_before;
   q->fork = here != NULL ? here->fork : 0U;
+  if (q->fork || (a.fork && here != NULL && here->two)) { /* the roads part as the game has it where the car is, and bend away from each other after that */
+    const double was = a.fork ? a.apart_by : 0.0;
+    q->apart_by = a.fork && a.wide > 560.0 ? was + 2.0 * (bend < 0.0 ? -bend : bend) * TURN * (double)SLAB : was < 0.17 ? was + 0.034 : was;
+    if (here->fork) by = (here->side ? 0.5 : -0.5) * (q->apart_by - was); /* both alike */
+  } else q->apart_by = 0.0;
   { /* from the slab before to here */
-    const double by = bend * TURN * (double)SLAB, up = hill * CLIMB * (double)SLAB * (double)q->calm;
+    const double up = hill * CLIMB * (double)SLAB * (double)q->calm;
     q->x = a.x + LONG * (a.turned + 0.5 * by);
     q->turned = a.turned + by;
     q->y = a.y + LONG * ((double)a.slope + 0.5 * up);
     q->slope = (float)(((double)a.slope + up) * (1.0 - (double)SLAB / (90.0 + 330.0 * (double)q->calm))); /* over the hills it always comes back to level */
   }
-  if (q->fork || (a.fork && here != NULL && here->two)) { /* both bend away from each other, alike */
-    q->apart_by = (a.fork ? a.apart_by : 0.0) + 2.0 * (bend < 0.0 ? -bend : bend) * TURN * (double)SLAB;
+  if (q->fork || (a.fork && here != NULL && here->two)) {
     wide = (a.wide > 0.0 ? a.wide : 0.0) + LONG * q->apart_by;
     q->two = wide < 5200.0;
     q->side = here->side;
@@ -278,7 +283,6 @@ static void lay_slab(int s) {
     q->fork = 1U;
   } else {
     const float part = (float)(at & 15) / 16.0f;
-    q->apart_by = 0.0;
     q->two = car != NULL && car->two && !car->fork && !(here != NULL && here->fork);
     if (q->two) wide = next != NULL && next->two ? vx_mix((float)car->wide, (float)next->wide, part) : (float)car->wide;
     if (car != NULL && car->fork && here != NULL && !here->fork && a.two) q->two = 1, wide = a.wide; /* the fork is ahead */
@@ -323,7 +327,7 @@ static void take(int choice) { /* the way beyond the fork, anew */
       b->side = (int8_t)choice;
     }
   }
-  k = reader.at * 16 / SLAB - 2 * BEFORE * 16 / SLAB;
+  k = (reader.at - 2 * BEFORE - 6) * 16 / SLAB; /* from before the first piece that knows of the fork: a bend begins gently */
   if (laid_to > k) laid_to = k;
 }
 static uint32_t word(const uint8_t *r, uint32_t a) { return (uint32_t)r[a] << 8U | r[a + 1U]; }
