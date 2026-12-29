@@ -850,7 +850,7 @@ static void ground(float pos, int road2, float x2) {
         in.gloss = 0.10f;
         w.sky = BIT(SKY_CLEAR);
         add(mesh, VOXEL_TEXTURE + 3U, flags, w, &in);
-        in.gloss = 0.72f;
+        in.gloss = 0.22f;
         tint(&in, road_c[0] * 0.66f, road_c[1] * 0.68f, road_c[2] * 0.72f);
         w.sky = WET;
         add(mesh, VOXEL_TEXTURE + 3U, flags | SEGA_MOD_CANVAS_MIRROR, w, &in);
@@ -1377,7 +1377,7 @@ static void light(uint32_t frame) {
       e.bloom = l.bloom;
       e.shadow_radius = 17.0f;
       e.mirror_height = (s == SKY_WET || s == SKY_RAIN ? track_y(&track, CAR_Z) + 0.3f : sea_y) * U;
-      e.ripple = s == SKY_RAIN ? 0.55f : s == SKY_WET ? 0.10f : 0.42f;
+      e.ripple = s == SKY_RAIN ? 0.55f : s == SKY_WET ? 0.24f : 0.42f;
       e.sky_turn = heading;
       w.time = (uint8_t)BIT(t);
       w.sky = (uint8_t)BIT(s);
