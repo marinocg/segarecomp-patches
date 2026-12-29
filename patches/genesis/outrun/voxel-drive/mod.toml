@@ -42,6 +42,22 @@ path = "src/world.c"
 kind = "native-c11"
 path = "src/world.h"
 
+[[source]]
+kind = "native-c11"
+path = "src/sky.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/sky.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/cars.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/cars.h"
+
 # The original picture's road, for the player who switches to it: the same edits as in ../road-fix.
 [[source]]
 kind = "rom-edit-set"

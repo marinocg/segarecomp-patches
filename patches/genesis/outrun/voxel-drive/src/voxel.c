@@ -1,6 +1,7 @@
 #include "src/voxel.h"
 
 /* ---- maths ---- */
+float vx_max(float a, float b) { return a > b ? a : b; }
 float vx_abs(float a) { return a < 0.0f ? -a : a; }
 float vx_clamp(float a, float lo, float hi) { return a < lo ? lo : a > hi ? hi : a; }
 float vx_mix(float a, float b, float t) { return a + (b - a) * t; }
@@ -31,6 +32,21 @@ float vx_exp(float a) { /* 2^n * e^r */
   for (i = 0; i < n && i < 60; ++i) v *= 2.0f;
   for (i = 0; i > n && i > -60; --i) v *= 0.5f;
   return v;
+}
+float vx_log(float a) { /* a = m * 2^n; log m by atanh */
+  int n = 0;
+  float t, u;
+  while (a > 1.4142136f && n < 60) {
+    a *= 0.5f;
+    ++n;
+  }
+  while (a < 0.7071068f && n > -60) {
+    a *= 2.0f;
+    --n;
+  }
+  t = (a - 1.0f) / (a + 1.0f);
+  u = t * t;
+  return (float)n * 0.69314718f + 2.0f * t * (1.0f + u * (1.0f / 3.0f + u * (0.2f + u / 7.0f)));
 }
 float vx_sqrt(float a) {
   float r = a > 1.0f ? a * 0.5f : 1.0f;
@@ -120,17 +136,20 @@ static const uint8_t PAL[K_COUNT][4] = {{0, 0, 0, 0},
                                         {255, 70, 52, PART_TAIL},
                                         {255, 246, 214, PART_HEAD},
                                         {48, 66, 88, 0},
-                                        {255, 214, 140, PART_HEAD}};
+                                        {255, 214, 140, PART_HEAD},
+                                        {70, 108, 144, 0},
+                                        {118, 118, 118, PART_PAINT}};
 
 /* ---- the grid ---- */
-uint8_t vx_grid[VX_MAX][VX_MAX][VX_MAX];
-static uint8_t spare[VX_MAX][VX_MAX][VX_MAX];
-int vx_w, vx_h, vx_l;
+uint8_t vx_grid[VX_L][VX_H][VX_W];
+static uint8_t spare[VX_L][VX_H][VX_W];
+int vx_sleek, vx_w, vx_h, vx_l;
 void vx_new(int w, int h, int l) {
   int x, y, z;
   vx_w = w;
   vx_h = h;
   vx_l = l;
+  vx_sleek = 0;
   for (z = 0; z < l; ++z)
     for (y = 0; y < h; ++y)
       for (x = 0; x < w; ++x) vx_grid[z][y][x] = 0U;
@@ -164,7 +183,7 @@ void vx_text(int x, int y, int z, const char *s, int scale, int c) {
 static int below(int x, int y, int z) { return y < 0 ? 1 : vx_at(x, y, z) != 0; } /* the ground counts as solid */
 void vx_refine(void) {
   int x, y, z;
-  if (vx_w * 2 > VX_MAX || vx_h * 2 > VX_MAX || vx_l * 2 > VX_MAX) return;
+  if (vx_w * 2 > VX_W || vx_h * 2 > VX_H || vx_l * 2 > VX_L) return;
   for (z = 0; z < 2 * vx_l; ++z)
     for (y = 0; y < 2 * vx_h; ++y)
       for (x = 0; x < 2 * vx_w; ++x) {
@@ -219,8 +238,8 @@ static void coarser(void) { /* each block of eight keeps its most frequent colou
 }
 
 /* ---- meshes ---- */
-#define VERTICES 200000U
-#define INDICES 300000U
+#define VERTICES 262144U
+#define INDICES 393216U
 SegaModCanvasVertex vx_vertex[VERTICES];
 uint32_t vx_index[INDICES], vx_vertices, vx_indices;
 void vx_begin(void) { vx_vertices = vx_indices = 0U; }
@@ -277,9 +296,63 @@ int vx_give(const SegaModCanvasApi *c, uint32_t id) {
   return vx_indices != 0U && c->mesh(id, 1U, vx_vertex, vx_vertices, vx_index, vx_indices, 0U) == SEGA_MOD_OK;
 }
 
+/* Which way the body faces about a block, from what is full around it, and how open it lies there: 3 x 5 bits, then 3. */
+static struct {
+  int by;
+  int8_t x, y, z;
+} ball[300];
+static int balls, reach;
+static void make_ball(void) {
+  int i, j, k;
+  reach = vx_w > 60 ? 4 : 2;
+  balls = 0;
+  for (i = -reach; i <= reach; ++i)
+    for (j = -reach; j <= reach; ++j)
+      for (k = -reach; k <= reach; ++k) {
+        if (i * i + j * j + k * k > reach * reach + 1 || balls >= 300) continue;
+        ball[balls].by = (i * VX_H + j) * VX_W + k;
+        ball[balls].x = (int8_t)k;
+        ball[balls].y = (int8_t)j;
+        ball[balls++].z = (int8_t)i;
+      }
+}
+static uint32_t round_about(int x, int y, int z, int axis, int sign) {
+  float n[3], len, open;
+  int k, full = 0, sum[3] = {0, 0, 0};
+  uint32_t code = 0U;
+  x += axis == 0 ? sign : 0; /* the block before the face */
+  y += axis == 1 ? sign : 0;
+  z += axis == 2 ? sign : 0;
+  if (x >= reach && y >= reach && z >= reach && x < VX_W - reach && y < VX_H - reach && z < VX_L - reach && x < vx_w - reach &&
+      y < vx_h - reach && z < vx_l - reach) {
+    const uint8_t *g = &vx_grid[0][0][0] + ((z * VX_H + y) * VX_W + x);
+    for (k = 0; k < balls; ++k)
+      if (g[ball[k].by]) {
+        ++full;
+        sum[0] += ball[k].x;
+        sum[1] += ball[k].y;
+        sum[2] += ball[k].z;
+      }
+  } else
+    for (k = 0; k < balls; ++k)
+      if (vx_at(x + ball[k].x, y + ball[k].y, z + ball[k].z)) {
+        ++full;
+        sum[0] += ball[k].x;
+        sum[1] += ball[k].y;
+        sum[2] += ball[k].z;
+      }
+  for (k = 0; k < 3; ++k) n[k] = -(float)sum[k];
+  n[axis] += (float)(sign * balls) * 0.10f; /* never away from the face itself */
+  len = vx_sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+  if (len <= 0.0f) len = 1.0f;
+  for (k = 0; k < 3; ++k) code |= (uint32_t)(vx_floor(n[k] / len * 15.0f + 0.5f) + 15) << (unsigned)(5 * k);
+  open = 7.0f * (1.0f - vx_clamp(((float)full / (float)balls - 0.44f) * 2.2f, 0.0f, 1.0f)); /* a flat place: a little under a half */
+  return code | (uint32_t)(int)(open + 0.5f) << 15U;
+}
+
 /* One part of the grid. Faces of one colour and one shade are joined; the corners between blocks are darker (ambient occlusion). */
 static void part_mesh(int part, float unit) {
-  static uint16_t mask[VX_MAX][VX_MAX];
+  static uint64_t mask[VX_L][VX_L];
   static const float SHADE[4] = {0.50f, 0.70f, 0.86f, 1.0f};
   const int size[3] = {vx_w, vx_h, vx_l};
   int axis, sign, s, u, v;
@@ -317,16 +390,18 @@ static void part_mesh(int part, float unit) {
               s3 = below(p[0], p[1], p[2]);
               code |= (unsigned)(s1 && s2 ? 0 : 3 - s1 - s2 - s3) << (unsigned)(2 * k);
             }
-            mask[v][u] = (uint16_t)code;
+            if (vx_sleek && part < PART_TAIL)
+              mask[v][u] = (uint64_t)((unsigned)c << 8U | 255U) | (uint64_t)round_about(at[0], at[1], at[2], axis, sign) << 16U;
+            else mask[v][u] = code;
             any = 1;
           }
         if (!any) continue;
         for (v = 0; v < size[b]; ++v)
           for (u = 0; u < size[a]; ++u) {
-            const uint16_t m = mask[v][u];
+            const uint64_t m = mask[v][u];
             int w = 1, h = 1, i, j, k;
             float p[4][3], uv[4][2], n[3] = {0, 0, 0}, rgb[3], shade[4];
-            const unsigned ao = m & 255U;
+            const unsigned ao = (unsigned)(m & 255U);
             if (m == 0U) continue;
             if (ao == 255U || ao == 170U || ao == 85U || ao == 0U) { /* one shade at all corners: join */
               while (u + w < size[a] && mask[v][u + w] == m) ++w;
@@ -375,7 +450,18 @@ static void part_mesh(int part, float unit) {
               }
             } /* z is turned over, so is the winding */
             n[axis] = axis == 2 ? (float)-sign : (float)sign;
-            for (k = 0; k < 3; ++k) rgb[k] = (float)PAL[m >> 8U][k] / 255.0f;
+            for (k = 0; k < 3; ++k) rgb[k] = (float)PAL[m >> 8U & 255U][k] / 255.0f;
+            if (m >> 16U) { /* sleek: its own direction and shade */
+              float len = 0.0f;
+              for (k = 0; k < 3; ++k) {
+                n[k] = (float)(int)(m >> (unsigned)(16 + 5 * k) & 31U) - 15.0f;
+                len += n[k] * n[k];
+              }
+              n[2] = -n[2];
+              len = len > 0.0f ? 1.0f / vx_sqrt(len) : 0.0f;
+              for (k = 0; k < 3; ++k) n[k] *= len;
+              for (k = 0; k < 4; ++k) shade[k] = 1.0f - 0.085f * (float)(7U - (m >> 31U & 7U));
+            }
             corners(p, n, uv, rgb, shade);
           }
       }
@@ -389,6 +475,7 @@ uint32_t vx_emit(const SegaModCanvasApi *c, uint32_t first_id, float unit, int l
       coarser();
       unit *= 2.0f;
     }
+    if (vx_sleek) make_ball();
     for (part = 0; part < apart; ++part) {
       const uint32_t k = (uint32_t)(level * PARTS + part);
       vx_begin();

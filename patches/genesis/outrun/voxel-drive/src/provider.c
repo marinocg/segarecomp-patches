@@ -3,7 +3,9 @@
  * and describes its own scene from them. Models, colours and pictures are made by the code in this package; nothing is taken from the
  * game's art. Every other screen (title, music, course, ending) stays the game's own. */
 #include "src/models.h"
+#include "src/cars.h"
 #include "src/world.h"
+#include "src/sky.h"
 #include <stddef.h>
 
 #define U 0.025f /* a unit of the game in the canvas's units */
@@ -525,7 +527,7 @@ static void model(int m, SegaModCanvasInstance in, const float paint[3], float t
       q.glow = part == PART_TAIL ? 1.6f * bright : 3.2f;
       if (d.time != 0U) add(model_id(m, l, part), 0U, 0U, d, &q);
       continue;
-    } else if (m == M_TRUCK || (m >= M_COUPE && m <= M_JEEP)) q.gloss = 0.25f;
+    } else if (m == M_TRUCK || (m >= M_COUPE && m <= M_FLATSIX)) q.gloss = 0.25f;
     add(model_id(m, l, part), VOXEL_TEXTURE, flags, w, &q);
   }
 }
@@ -622,25 +624,25 @@ static int model_of(uint32_t def, uint32_t kind, uint32_t fl, int salt) {
     return (fl & 0x3000U) ? M_MILL : M_BEAM;
   case 0x0D3F46U:
   case 0x014EECU:
-  case 0x0D002EU:
-  case 0x0E1AFAU:
-    return M_COUPE;
   case 0x0D1080U:
   case 0x015FEEU:
+    return M_COUPE;
+  case 0x0D002EU:
+  case 0x0E1AFAU:
     return M_BEETLE;
   case 0x0D3064U:
   case 0x01400AU:
-    return M_SALOON;
+    return M_ROADSTER;
   case 0x0D1FF2U:
   case 0x016F60U:
-    return M_JEEP;
+    return M_FLATSIX;
   case 0x0D5048U:
   case 0x0E2B4CU:
     return M_TRUCK;
   default:
     break;
   }
-  if ((fl & 0x800U) != 0U) return M_SALOON;
+  if ((fl & 0x800U) != 0U) return M_COUPE;
   if (kind == 0xF000U) return KIND_FIELD;
   if (kind == 0U || (fl & 0x3000U) == 0U) return KIND_NONE;
   if (kind == 0x8000U) return (fl & 0x2000U) ? KIND_WATER : KIND_WATER_R;
@@ -653,24 +655,24 @@ static int model_of(uint32_t def, uint32_t kind, uint32_t fl, int salt) {
                                                   : M_BUSH; /* scenery of a stage this version does not know by name */
 }
 static const float *paint_of(uint32_t def) {
-  static const float pink[3] = {0.95f, 0.36f, 0.62f}, blue[3] = {0.10f, 0.22f, 0.72f}, green[3] = {0.12f, 0.66f, 0.24f},
-                     orange[3] = {0.98f, 0.62f, 0.10f}, red[3] = {0.80f, 0.16f, 0.16f}, cream[3] = {0.92f, 0.86f, 0.74f};
+  static const float yellow[3] = {0.98f, 0.76f, 0.08f}, green[3] = {0.16f, 0.74f, 0.22f}, blue[3] = {0.08f, 0.20f, 0.88f},
+                     teal[3] = {0.02f, 0.62f, 0.62f}, brown[3] = {0.46f, 0.20f, 0.10f}, cream[3] = {0.92f, 0.86f, 0.74f};
   switch (def) {
   case 0x0D3F46U:
   case 0x014EECU:
-    return pink;
+    return yellow;
   case 0x0D002EU:
   case 0x0E1AFAU:
-    return blue;
+    return green;
   case 0x0D1080U:
   case 0x015FEEU:
-    return green;
+    return blue;
   case 0x0D3064U:
   case 0x01400AU:
-    return orange;
+    return teal;
   case 0x0D1FF2U:
   case 0x016F60U:
-    return red;
+    return brown;
   default:
     return cream;
   }
@@ -683,20 +685,234 @@ static const int8_t LAND_OF[15] = {
     LAND_COAST,  LAND_DESERT, LAND_FIELDS, LAND_DUNES, LAND_ALPS,  LAND_CLIFF,   LAND_SCRUB,  LAND_DUSK,
     LAND_FIELDS, LAND_SHORE,  LAND_VINES,  LAND_FARM,  LAND_STONE, LAND_EVENING, LAND_SAVANNA}; /* by the stage's number, first to last row
                                                                                                    of the map */
+/* How each stage looks: the colours of ground, shore, road and crops as they shall be on the screen, in the sun; and that sun. */
+typedef struct {
+  uint32_t ground, shore, road, leaf;
+  float sun[3], light[3], top[3], under[3], ambient, fog;
+} Tone;
+static const Tone TONE[SKY_STAGES] = {{0xFEDAA0,
+                                       0xFED8B5,
+                                       0x828286,
+                                       0x2F9A3A,
+                                       {-0.55f, 0.66f, 0.42f},
+                                       {2.30f, 2.20f, 2.00f},
+                                       {0.46f, 0.55f, 0.90f},
+                                       {0.74f, 0.66f, 0.52f},
+                                       0.95f,
+                                       0.00045f},
+                                      {0xC4540A,
+                                       0xC4540A,
+                                       0x5A5858,
+                                       0xE08A3C,
+                                       {0.60f, 0.46f, 0.34f},
+                                       {2.45f, 1.90f, 1.30f},
+                                       {0.90f, 0.56f, 0.26f},
+                                       {0.60f, 0.35f, 0.20f},
+                                       0.90f,
+                                       0.00055f},
+                                      {0xA4DC80,
+                                       0xA4DC80,
+                                       0x828282,
+                                       0x3FAE4A,
+                                       {-0.50f, 0.62f, 0.44f},
+                                       {2.25f, 2.20f, 2.05f},
+                                       {0.62f, 0.58f, 0.88f},
+                                       {0.45f, 0.55f, 0.35f},
+                                       0.95f,
+                                       0.00045f},
+                                      {0xF2CCA2,
+                                       0xF2CCA2,
+                                       0xC8A4A2,
+                                       0x9A8A4A,
+                                       {0.50f, 0.60f, 0.45f},
+                                       {2.35f, 2.20f, 1.95f},
+                                       {0.50f, 0.60f, 0.95f},
+                                       {0.76f, 0.64f, 0.50f},
+                                       0.95f,
+                                       0.00050f},
+                                      {0x8CF26A,
+                                       0x8CF26A,
+                                       0x828282,
+                                       0x62D040,
+                                       {0.55f, 0.60f, 0.42f},
+                                       {2.30f, 2.22f, 2.05f},
+                                       {0.46f, 0.54f, 0.90f},
+                                       {0.45f, 0.60f, 0.35f},
+                                       0.95f,
+                                       0.00040f},
+                                      {0xAEDE88,
+                                       0xAEDE88,
+                                       0xA29E7C,
+                                       0x1E7A1E,
+                                       {-0.50f, 0.62f, 0.44f},
+                                       {2.35f, 2.25f, 2.00f},
+                                       {0.55f, 0.78f, 0.98f},
+                                       {0.50f, 0.55f, 0.38f},
+                                       0.95f,
+                                       0.00045f},
+                                      {0xD0A67A,
+                                       0xD0A67A,
+                                       0xC09C7A,
+                                       0x7A7A3C,
+                                       {0.50f, 0.55f, 0.45f},
+                                       {2.45f, 2.20f, 1.75f},
+                                       {0.98f, 0.84f, 0.58f},
+                                       {0.70f, 0.54f, 0.36f},
+                                       0.92f,
+                                       0.00050f},
+                                      {0x400E08,
+                                       0x400E08,
+                                       0x121116,
+                                       0x54180E,
+                                       {0.45f, 0.42f, -0.40f},
+                                       {1.25f, 0.70f, 0.58f},
+                                       {0.42f, 0.26f, 0.78f},
+                                       {0.34f, 0.12f, 0.10f},
+                                       0.95f,
+                                       0.00030f},
+                                      {0xA4CA50,
+                                       0xA4CA50,
+                                       0x828282,
+                                       0x1E8460,
+                                       {-0.50f, 0.62f, 0.44f},
+                                       {2.30f, 2.22f, 2.05f},
+                                       {0.55f, 0.88f, 0.95f},
+                                       {0.45f, 0.55f, 0.32f},
+                                       0.95f,
+                                       0.00045f},
+                                      {0xFEC684,
+                                       0xFED090,
+                                       0xA4A4A4,
+                                       0x3C8A40,
+                                       {-0.45f, 0.62f, 0.48f},
+                                       {2.45f, 2.25f, 1.90f},
+                                       {0.42f, 0.58f, 0.88f},
+                                       {0.74f, 0.58f, 0.40f},
+                                       0.95f,
+                                       0.00040f},
+                                      {0xA8EC5C,
+                                       0xA8EC5C,
+                                       0xA4A4A4,
+                                       0x6E8A2C,
+                                       {0.55f, 0.60f, 0.44f},
+                                       {2.35f, 2.25f, 2.00f},
+                                       {0.32f, 0.60f, 0.98f},
+                                       {0.48f, 0.56f, 0.32f},
+                                       0.95f,
+                                       0.00040f},
+                                      {0xAE603A,
+                                       0xAE603A,
+                                       0x626262,
+                                       0x2C7A4A,
+                                       {-0.50f, 0.62f, 0.44f},
+                                       {2.30f, 2.20f, 2.00f},
+                                       {0.46f, 0.52f, 0.90f},
+                                       {0.55f, 0.38f, 0.28f},
+                                       0.95f,
+                                       0.00040f},
+                                      {0xF0C698,
+                                       0xF0C698,
+                                       0x828282,
+                                       0x8A7A4A,
+                                       {-0.50f, 0.62f, 0.40f},
+                                       {1.95f, 1.92f, 1.92f},
+                                       {0.66f, 0.66f, 0.70f},
+                                       {0.60f, 0.50f, 0.42f},
+                                       1.00f,
+                                       0.00030f},
+                                      {0xA6CA5A,
+                                       0xA6CA5A,
+                                       0x6E6E86,
+                                       0x4A9A50,
+                                       {0.50f, 0.46f, 0.36f},
+                                       {2.30f, 1.85f, 1.90f},
+                                       {0.62f, 0.42f, 0.95f},
+                                       {0.42f, 0.42f, 0.42f},
+                                       0.95f,
+                                       0.00040f},
+                                      {0xF0C698,
+                                       0xF0C698,
+                                       0x807E6E,
+                                       0x8A8A34,
+                                       {-0.52f, 0.44f, 0.36f},
+                                       {2.50f, 2.05f, 1.55f},
+                                       {0.95f, 0.64f, 0.36f},
+                                       {0.70f, 0.50f, 0.35f},
+                                       0.95f,
+                                       0.00050f}};
+static int stage_no, sky_cut, sky_on = -1, sky_next = -1;
+static float sky_fade;
+static float linear(float v) { return v > 0.0f ? vx_exp(2.2f * vx_log(v)) : 0.0f; }
+static float screen(float v) { return v > 0.0f ? vx_exp(vx_log(v) / 2.2f) : 0.0f; }
+static float before_film(float y) { /* the light that the canvas shows as this (linear) brightness: its tone curve backwards */
+  const float a = 2.51f - 2.43f * y, b = 0.03f - 0.59f * y;
+  return (vx_sqrt(b * b + 0.56f * a * y) - b) / (2.0f * a) / 0.72f;
+}
+static float most_of(const float *c) { return vx_max(vx_max(c[0], c[1]), vx_max(c[2], 1.0f)); }
+static void as_light(float *o, const float *c) { /* what the canvas makes of the colour of a light: a bright one keeps its hue */
+  const float most = most_of(c);
+  int k;
+  for (k = 0; k < 3; ++k) o[k] = linear(c[k] / most) * most;
+}
+static void of_light(float *o, const float *c) {
+  const float most = most_of(c);
+  int k;
+  for (k = 0; k < 3; ++k) o[k] = screen(c[k] / most) * most;
+}
+static void shown_as(float *o, uint32_t c, const float *lit) { /* the colour of a surface that looks like c in this light */
+  int k;
+  for (k = 0; k < 3; ++k)
+    o[k] = screen(before_film(linear(vx_clamp((float)((c >> (unsigned)(16 - 8 * k)) & 255U) / 255.0f, 0.02f, 0.94f))) / lit[k]);
+}
 static void read_land(const uint8_t *r, int fresh) { /* which country: the game numbers its fifteen stages */
   const float a = fresh ? 1.0f : 0.02f;
+  const Tone *n;
+  float want[3], lit[3], len;
+  Light l = LAND[land].light;
   int k;
-  if (r[0xF031] < 15U) land = LAND_OF[r[0xF031]];
-  blend3(ground_c, LAND[land].ground, a);
-  blend3(shore_c, LAND[land].shore, a);
-  blend3(road_c, LAND[land].road, a);
-  blend3(leaf_c, LAND[land].leaf, a);
+  if (r[0xF031] < SKY_STAGES) stage_no = r[0xF031];
+  land = LAND_OF[stage_no];
+  n = &TONE[stage_no];
+  l.ambient = n->ambient;
+  l.fog = n->fog;
+  l.stars = l.clouds = l.disc = 0.0f; /* the painted sky has its own */
+  l.exposure = 1.0f;
+  l.bloom = stage_no == 7 ? 0.7f : 0.40f;
+  {
+    const uint32_t haze = sky_haze(stage_no);
+    len = vx_sqrt(n->sun[0] * n->sun[0] + n->sun[1] * n->sun[1] + n->sun[2] * n->sun[2]);
+    float h[3], sunny[3], above[3];
+    for (k = 0; k < 3; ++k) {
+      h[k] = before_film(vx_clamp(linear((float)((haze >> (unsigned)(16 - 8 * k)) & 255U) / 255.0f), 0.0f, 0.80f));
+      l.sun[k] = n->sun[k];
+      l.light[k] = n->light[k];
+      l.top[k] = n->top[k];
+      l.under[k] = n->under[k];
+    }
+    of_light(l.low, h);
+    as_light(sunny, n->light);
+    as_light(above, n->top);
+    for (k = 0; k < 3; ++k) lit[k] = sunny[k] * n->sun[1] / len + (h[k] * 0.4f + above[k] * 0.6f) * n->ambient;
+  }
+  shown_as(want, n->ground, lit);
+  for (k = 0; k < 3; ++k) want[k] *= 1.07f; /* the blocks are a little darker than their tint */
+  blend3(ground_c, want, a);
+  shown_as(want, n->shore, lit);
+  blend3(shore_c, want, a);
+  shown_as(want, n->road, lit);
+  if (stage_no == 7) blend3(want, (const float[3]){0.09f, 0.10f, 0.11f}, 0.75f); /* nearly grey, for the head lamps */
+  for (k = 0; k < 3; ++k) want[k] /= 0.385f;
+  blend3(road_c, want, a);
+  shown_as(want, n->leaf, lit);
+  for (k = 0; k < 3; ++k) want[k] *= 1.16f;
+  blend3(leaf_c, want, a);
   for (k = 0; k < HILLS; ++k) hill_up[k] += ((k == LAND[land].hills ? 1.0f : 0.0f) - hill_up[k]) * a;
   {
     float *o = own.sun;
-    const float *t = LAND[land].light.sun;
+    const float *t = l.sun;
     for (k = 0; k < (int)(sizeof own / sizeof(float)); ++k) o[k] += (t[k] - o[k]) * a;
   }
+  if (fresh) sky_cut = 1;
 }
 
 /* ---- things ---- */
@@ -1118,8 +1334,43 @@ static void dressing(float pos, float road2,
 }
 
 /* ---- the sky's inhabitants, the hills, the weather ---- */
+static void sky_follow(void) {
+  if (sky_cut && stage_no != sky_on) {
+    sky_on = sky_step(canvas, stage_no, SKY_H) ? stage_no : -1;
+    sky_next = -1;
+  }
+  if (!sky_cut && stage_no != sky_on) { /* the next sky is painted on the way, then comes up over the old one */
+    if (sky_next != stage_no) sky_fade = 0.0f;
+    sky_next = stage_no;
+    if (sky_step(canvas, stage_no, 8) && (sky_fade += 0.015f) >= 1.0f) {
+      sky_on = stage_no;
+      sky_next = -1;
+    }
+  }
+  sky_cut = 0;
+}
 static void far_away(uint32_t frame) {
   int k;
+  sky_follow();
+  for (k = 0; k < 2; ++k) { /* the painted sky, for the stage's own time and dry air */
+    const int which = k ? sky_next : sky_on;
+    SegaModCanvasInstance in = pose(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+    const float c = vx_cos(heading), s = vx_sin(heading);
+    When w = ALWAYS;
+    if (which < 0 || !sky_ready(canvas, which) || (k && sky_fade <= 0.0f)) continue;
+    in.transform[0] = in.transform[10] = c;
+    in.transform[2] = s;
+    in.transform[8] = -s;
+    in.transform[5] = 1.0f;
+    in.color[3] = k ? sky_fade : 1.0f;
+    in.id = 0x60000100U + (uint32_t)k;
+    w.time = BIT(TIME_STAGE);
+    w.sky = BIT(SKY_CLEAR) | BIT(SKY_WET);
+    add(SKY_MESH, SKY_TEXTURE + (uint32_t)which,
+        SEGA_MOD_CANVAS_SKY | SEGA_MOD_CANVAS_NEAREST | SEGA_MOD_CANVAS_DOUBLE_SIDED | SEGA_MOD_CANVAS_NO_SHADOW |
+            (k ? SEGA_MOD_CANVAS_BLEND : 0U),
+        w, &in);
+  }
   for (k = 0; k < HILLS; ++k)
     if (hill_up[k] > 0.02f) {
       const float r = 31000.0f;
@@ -1135,7 +1386,12 @@ static void far_away(uint32_t frame) {
       if (land == LAND_DUSK) tint(&in, 0.55f, 0.38f, 0.42f);
       if (land == LAND_EVENING) tint(&in, 0.80f, 0.62f, 0.95f);
       w.sky = (uint8_t)~BIT(SKY_SNOW) & 15U;
+      w.time = (uint8_t)((BIT(TIMES) - 1U) & ~BIT(TIME_STAGE));
       add(hills_mesh(k), 0U, SEGA_MOD_CANVAS_NO_SHADOW, w, &in);
+      w.time = BIT(TIME_STAGE);
+      w.sky = BIT(SKY_RAIN);
+      add(hills_mesh(k), 0U, SEGA_MOD_CANVAS_NO_SHADOW, w, &in);
+      w.time = (uint8_t)(BIT(TIMES) - 1U);
       tint(&in, 1.5f, 1.4f, 1.5f);
       w.sky = BIT(SKY_SNOW);
       add(hills_mesh(k), 0U, SEGA_MOD_CANVAS_NO_SHADOW, w, &in);
@@ -1277,7 +1533,7 @@ static void car(float x, float y, float d, float yaw, float pitch, float roll, f
     w.paint = (uint8_t)BIT(k);
     if (!model_has(M_CAR, 0, PART_PAINT)) break;
     tint(&q, PAINT[k][0], PAINT[k][1], PAINT[k][2]);
-    q.gloss = 0.52f;
+    q.gloss = 0.34f;
     add(model_id(M_CAR, 0, PART_PAINT), VOXEL_TEXTURE, 0U, w, &q);
   }
   w = ALWAYS;
@@ -1289,7 +1545,9 @@ static void car(float x, float y, float d, float yaw, float pitch, float roll, f
     q.gloss = 0.95f;
     tint(&q, 0.75f, 0.90f, 1.0f);
     q.color[3] = 0.22f;
+    w.camera = (uint8_t)((BIT(CAMERAS) - 1U) & ~BIT(CAM_DRIVER)); /* he looks through it */
     add(model_id(M_CAR, 0, PART_GLASS), 0U, SEGA_MOD_CANVAS_BLEND | SEGA_MOD_CANVAS_NO_SHADOW | SEGA_MOD_CANVAS_DOUBLE_SIDED, w, &q);
+    w.camera = ALWAYS.camera;
     for (k = 0; k < 2; ++k) {
       w.time = k ? dark_times() : lit_times();
       q = in;
@@ -1300,11 +1558,11 @@ static void car(float x, float y, float d, float yaw, float pitch, float roll, f
     }
   }
   for (k = 0; k < 4; ++k) {
-    const float side = (k & 1) ? 38.0f : -38.0f, back = k < 2 ? 19.0f : 80.0f, a = roll_wheel;
+    const float side = (k & 1) ? 38.0f : -38.0f, back = (k < 2 ? (float)HERO_REAR : (float)HERO_FRONT) + 0.5f, a = roll_wheel;
     SegaModCanvasInstance q = in;
     const float c = vx_cos(a), s = vx_sin(a), e = k < 2 ? 0.0f : steer * 0.8f, ce = vx_cos(e), se = vx_sin(e);
     int i;
-    shift(&q, side, 9.0f * 1.15f, -back * 1.5f);
+    shift(&q, side, 9.5f * 1.15f, -back * HERO_UNIT);
     for (i = 0; i < 3; ++i) {
       const float r = q.transform[4 * i], b = q.transform[4 * i + 2];
       q.transform[4 * i] = r * ce - b * se;
@@ -1322,7 +1580,7 @@ static void car(float x, float y, float d, float yaw, float pitch, float roll, f
   }
   if (kmh > 25) {
     SegaModCanvasInstance q = in;
-    shift(&q, 15.0f, 32.5f, -57.0f);
+    shift(&q, 15.0f, 29.25f, -47.5f);
     q.id = 0U;
     add(model_id(((frame / 3U) & 1U) ? M_HAIR1 : M_HAIR0, 0, PART_PLAIN), VOXEL_TEXTURE, 0U, ALWAYS, &q);
   }
@@ -1339,7 +1597,7 @@ static void car(float x, float y, float d, float yaw, float pitch, float roll, f
     lamp.reserved = 0.0f;
     for (k = 0; k < 2; ++k) {
       SegaModCanvasInstance q = in;
-      shift(&q, k ? 30.0f : -30.0f, 16.0f, -152.0f);
+      shift(&q, k ? 26.0f : -26.0f, 14.0f, -170.0f);
       for (i = 0; i < 3; ++i) lamp.position[i] = q.transform[4 * i + 3];
       lamp.range = 85.0f;
       lamp.color[0] = 6.0f;
@@ -1402,11 +1660,11 @@ static void cameras(uint32_t frame, float yaw, float car_y, float shake) {
       c.fov_y = 58.0f;
       break;
     case CAM_DRIVER:
-      point(c.eye, -15.5f + yaw * 6.0f, car_y + 55.0f + shake * 0.6f, CAR_D - 14.0f);
+      point(c.eye, -15.5f + yaw * 6.0f, car_y + 39.5f + shake * 0.6f, CAR_D + 2.0f);
       point(c.target, -8.0f + yaw * 700.0f + track_x(&track, 170.0f) * 0.12f,
-            car_y + 55.0f - 95.0f + 1000.0f * vx_mix(tilt, (track_y(&track, 200.0f) - car_y) / 420.0f, 0.4f), CAR_D + 1000.0f);
+            car_y + 39.5f - 45.0f + 1000.0f * vx_mix(tilt, (track_y(&track, 200.0f) - car_y) / 420.0f, 0.4f), CAR_D + 1000.0f);
       c.up[0] = yaw * 0.25f;
-      c.fov_y = 60.0f;
+      c.fov_y = 64.0f;
       c.near_z = 0.12f;
       break;
     case CAM_AIR:
@@ -1771,6 +2029,7 @@ static void step_read(const uint8_t *r, uint32_t frame, int fresh) {
         q->yaw = 0.35f * out;
       } else if (m == M_CHECK || m == M_GOAL) q->x = 0.5f * (float)(l + e);
       else if (m == M_PILLAR) q->x += 50.0f * out;
+      else if (m == M_BEAM) q->x = 0.5f * (float)(l + e); /* from pillar to pillar */
       else if (m == M_FORK) q->x += 70.0f * out;
       else if (m == M_BUSH || m == M_FLOWER || m == M_CACTUS || m == M_ROCK || m == M_ROCK2 || m == M_DEAD || m == M_DEAD2 || m >= M_OAK) {
         float side = 30.0f, deep; /* its edge stands at the road, not its middle */
@@ -2056,7 +2315,7 @@ static int prepare(void) { /* one thing a frame, from the title on: no pause whe
     return 0;
   }
   if (made_all) return 1;
-  if (!world_step(canvas) && !models_step(canvas)) made_all = 1;
+  if (!world_step(canvas) && !models_step(canvas) && sky_dome(canvas, SKY_MESH) && sky_step(canvas, 0, 16)) made_all = 1;
   return made_all;
 }
 

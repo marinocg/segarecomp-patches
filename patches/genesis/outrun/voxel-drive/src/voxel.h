@@ -6,6 +6,7 @@
 
 /* maths: a package has no C library */
 float vx_abs(float a);
+float vx_max(float a, float b);
 float vx_clamp(float a, float lo, float hi);
 float vx_mix(float a, float b, float t);
 float vx_smooth(float lo, float hi, float a);
@@ -13,6 +14,7 @@ int vx_floor(float a);
 float vx_sin(float a);
 float vx_cos(float a);
 float vx_exp(float a);
+float vx_log(float a); /* of what is above 0 */
 float vx_sqrt(float a);
 float vx_atan(float a);
 uint32_t vx_hash(int a, int b);
@@ -70,19 +72,24 @@ enum {
   K_HEAD,
   K_WINDOW,
   K_SCREEN,
+  K_PANE,
+  K_DRED2, /* a gap between two panels, painted */
   K_COUNT
 };
 enum { PART_PLAIN, PART_PAINT, PART_TAIL, PART_HEAD, PART_GLASS, PARTS };
 #define LODS 3
-#define VX_MAX 120
-extern uint8_t vx_grid[VX_MAX][VX_MAX][VX_MAX]; /* [z away][y up][x right] */
+#define VX_W 128
+#define VX_H 136
+#define VX_L 224
+extern int vx_sleek; /* set after vx_new: light it as the smooth body that the blocks stand for, without a line at each step */
+extern uint8_t vx_grid[VX_L][VX_H][VX_W]; /* [z away][y up][x right] */
 extern int vx_w, vx_h, vx_l;
 void vx_new(int w, int h, int l);
 void vx_put(int x, int y, int z, int c);
 int vx_at(int x, int y, int z);
 void vx_box(int x0, int y0, int z0, int x1, int y1, int z1, int c);
 void vx_text(int x, int y, int z, const char *s, int scale, int c); /* faces the viewer; y = its top row */
-void vx_refine(void);                                               /* twice as fine, edges rounded; for grids up to VX_MAX / 2 */
+void vx_refine(void);                                               /* twice as fine, edges rounded; for grids up to half the size */
 
 /* meshes */
 extern SegaModCanvasVertex vx_vertex[];

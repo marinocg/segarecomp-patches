@@ -1,4 +1,5 @@
 #include "src/models.h"
+#include "src/cars.h"
 
 static uint32_t parts[M_COUNT];
 static int next_model;
@@ -17,267 +18,8 @@ static void disc(int x0, int x1, int cy, int cz, int r, int c) {
       if (z * z + y * y <= r * r + r / 2)
         for (x = x0; x <= x1; ++x) vx_put(x, cy + y, cz + z, c);
 }
-static void arch(int x0, int x1, int cz, int r) { disc(x0, x1, r - 1, cz, r, 0); }
 
-/* ---- cars: z = 0 is the tail ---- */
-static void sports(void) { /* the open two-seater, 56 x 26 x 100 blocks of 1.5 */
-  const int W = 56, L = 100;
-  int x, y, z, side;
-  vx_new(W, 34, L);
-  for (z = 0; z < L; ++z) {
-    const float fz = (float)z, deck = z < 34   ? 17.0f + vx_smooth(0.0f, 8.0f, fz) * 1.5f - vx_smooth(16.0f, 34.0f, fz) * 1.0f
-                                      : z < 62 ? 17.0f
-                                               : 17.0f - 8.0f * vx_smooth(60.0f, 104.0f, fz);
-    for (y = 3; y < 24; ++y)
-      for (x = 0; x < W; ++x) {
-        const float ax = vx_abs((float)x - 27.5f);
-        float half = 28.0f, top = deck;
-        const float fy = (float)y;
-        if (z < 5) half -= (5.0f - fz) * (5.0f - fz) * 0.10f;
-        if (z > 72) half -= (fz - 72.0f) * (fz - 72.0f) / 28.0f / 28.0f * 7.0f;
-        if (z > 30 && z < 58) half -= 1.2f * vx_smooth(30.0f, 36.0f, fz); /* the waist */
-        if (y < 6) half -= 1.5f;
-        if (fy > deck - 3.0f) half -= (fy - deck + 3.0f) * 0.9f;
-        if (ax > 13.0f) {
-          const float f = vx_abs(fz - 80.0f), r = vx_abs(fz - 19.0f);
-          if (f < 15.0f) top += 2.6f * (1.0f - f / 15.0f) * vx_smooth(13.0f, 20.0f, ax);
-          if (r < 18.0f) top += 2.2f * (1.0f - r / 18.0f) * vx_smooth(13.0f, 20.0f, ax);
-        }
-        if (z < 3 && y > 17) top = 17.0f;
-        if (ax <= half && fy <= top) vx_put(x, y, z, y < 5 ? K_BLACK : K_PAINT);
-      }
-  }
-  for (side = 0; side < 2; ++side) { /* strakes along the doors, an air intake behind them */
-    for (z = 32; z < 60; ++z)
-      for (y = 7; y <= 14; ++y)
-        if (y % 2 == 0) {
-          x = side ? W - 1 : 0;
-          while (!vx_at(x, y, z) && x > 0 - 1 && x < W) x += side ? -1 : 1;
-          if (z < 56 - (y - 6)) {
-            vx_put(x, y, z, 0);
-            vx_put(x + (side ? -1 : 1), y, z, K_BLACK);
-          }
-        }
-    arch(side ? 46 : 0, side ? 55 : 9, 19, 11);
-    arch(side ? 47 : 0, side ? 55 : 8, 80, 11);
-  }
-  vx_box(9, 3, 8, 46, 9, 30, K_BLACK);
-  vx_box(9, 3, 68, 46, 9, 92, K_BLACK); /* what one sees through the arches */
-  for (z = 6; z < 31; ++z)
-    for (x = 15; x < 41; ++x) {
-      y = 23;
-      while (y > 8 && !vx_at(x, y, z)) --y;
-      vx_put(x, y, z, z % 3 == 0 ? K_BLACK : K_PAINT2);
-    } /* slats over the engine */
-  for (x = 0; x < 2; ++x) {
-    const int a = x ? 40 : 11;
-    for (z = 20; z < 37; ++z) vx_box(a, 17, z, a + 4, 17 + (37 - z < 6 ? 37 - z : (z - 18) / 3 + 1), z, K_PAINT);
-  } /* the fins behind the seats */
-  vx_box(8, 9, 37, 47, 23, 60, 0);
-  vx_box(8, 8, 37, 47, 8, 60, K_BLACK); /* the cockpit */
-  for (z = 37; z < 60; ++z) {
-    vx_box(7, 9, z, 7, 17, z, K_LEATHER2);
-    vx_box(48, 9, z, 48, 17, z, K_LEATHER2);
-  }
-  vx_box(8, 9, 57, 47, 16, 61, K_BLACK);
-  vx_box(8, 9, 36, 47, 16, 36, K_LEATHER2);
-  vx_box(26, 9, 38, 29, 12, 57, K_LEATHER2);
-  for (side = 0; side < 2; ++side) { /* seats and people */
-    const int a = side ? 32 : 11;
-    vx_box(a, 9, 38, a + 12, 11, 50, K_LEATHER);
-    vx_box(a, 9, 37, a + 12, 20, 40, K_LEATHER);
-    vx_box(a + 3, 20, 38, a + 9, 23, 40, K_LEATHER2);
-    vx_box(a + 1, 12, 41, a + 11, 21, 45, side ? K_WHITE : K_NAVY);
-    vx_box(a + 2, 11, 46, a + 5, 13, 55, side ? K_PINK : K_NAVY);
-    vx_box(a + 7, 11, 46, a + 10, 13, 55, side ? K_PINK : K_NAVY);
-    vx_box(a + 5, 22, 42, a + 7, 22, 44, K_SKIN);
-    vx_box(a + 3, 23, 41, a + 9, 29, 46, K_SKIN);
-    vx_box(a + 3, 26, 40, a + 9, 31, 43, side ? K_BLOND : K_HAIR);
-    vx_box(a + 3, 29, 41, a + 9, 31, 46, side ? K_BLOND : K_HAIR);
-    vx_box(a + 2, 25, 40, a + 2, 30, 43, side ? K_BLOND : K_HAIR);
-    vx_box(a + 10, 25, 40, a + 10, 30, 43, side ? K_BLOND : K_HAIR);
-    if (side) {
-      vx_box(a + 3, 20, 39, a + 9, 26, 40, K_BLOND);
-    } else {
-      vx_box(a, 16, 44, a + 1, 19, 52, K_NAVY);
-      vx_box(a + 11, 16, 44, a + 12, 19, 52, K_NAVY);
-      vx_box(a + 1, 17, 52, a + 3, 19, 54, K_SKIN);
-      vx_box(a + 9, 17, 52, a + 11, 19, 54, K_SKIN);
-    }
-  }
-  for (x = 0; x < 9; ++x)
-    for (y = 0; y < 9; ++y) {
-      const int d = (x - 4) * (x - 4) + (y - 4) * (y - 4);
-      if (d <= 18 && d >= 10) vx_put(13 + x, 14 + y, 55, K_BLACK);
-    }
-  for (y = 0; y < 10; ++y) {
-    const int zz = 65 - y / 2;
-    vx_box(8, 17 + y, zz, 9, 17 + y, zz + 1, K_PAINT);
-    vx_box(46, 17 + y, zz, 47, 17 + y, zz + 1, K_PAINT);
-    vx_box(10, 17 + y, zz, 45, 17 + y, zz, K_GLASS);
-  }
-  vx_box(8, 27, 60, 47, 27, 61, K_PAINT);
-  vx_box(25, 24, 59, 30, 26, 59, K_BLACK);
-  for (side = 0; side < 2; ++side) {
-    const int a = side ? 48 : 2;
-    vx_box(side ? 48 : 5, 18, 60, side ? 50 : 7, 19, 61, K_PAINT);
-    vx_box(a, 18, 59, a + 5, 21, 62, K_PAINT);
-    vx_box(a + (side ? 0 : 1), 19, 59, a + 4, 20, 59, K_SILVER);
-  }
-  /* the tail: a black grille from side to side with the lamps behind it */
-  vx_box(2, 11, 0, 53, 16, 2, 0);
-  vx_box(3, 11, 1, 52, 16, 2, K_BLACK);
-  for (y = 11; y <= 16; y += 2) vx_box(3, y, 0, 52, y, 0, K_DGREY);
-  for (side = 0; side < 2; ++side) {
-    const int a = side ? 41 : 4;
-    vx_box(a, 12, 0, a + 10, 15, 0, K_TAIL);
-    vx_box(side ? 41 : 11, 12, 0, side ? 44 : 14, 15, 0, K_ORANGE);
-  }
-  vx_box(20, 5, 0, 35, 10, 0, K_WHITE);
-  vx_text(23, 10, 0, "VOX", 1, K_NAVY);
-  vx_box(2, 4, 0, 53, 4, 1, K_BLACK);
-  vx_box(8, 3, 0, 47, 4, 2, K_BLACK);
-  for (side = 0; side < 2; ++side) {
-    disc(0, -1, 0, 0, 0, 0);
-    vx_box(side ? 38 : 13, 3, 0, side ? 39 : 14, 4, 0, K_SILVER);
-    vx_box(side ? 41 : 16, 3, 0, side ? 42 : 17, 4, 0, K_SILVER);
-  }
-  /* the nose */
-  for (z = 88; z < L; ++z)
-    for (side = 0; side < 2; ++side)
-      if (z > 95) vx_box(side ? 38 : 8, 8, z, side ? 47 : 17, 9, z, vx_at(side ? 42 : 12, 8, z) ? K_HEAD : 0);
-  vx_box(14, 5, 97, 41, 7, 99, K_BLACK);
-}
-static void wheel(void) { /* its middle on the axle: y = 9 */
-  int y, z;
-  vx_new(8, 19, 19);
-  disc(0, 7, 9, 9, 9, K_BLACK);
-  disc(0, 0, 9, 9, 6, K_SILVER);
-  disc(7, 7, 9, 9, 6, K_SILVER);
-  for (y = 0; y < 19; ++y)
-    for (z = 0; z < 19; ++z) {
-      const int a = y - 9, b = z - 9, d = a * a + b * b;
-      if (d < 34 && d > 5 && !(a == 0 || b == 0 || a == b || a == -b)) {
-        vx_put(0, y, z, K_DGREY);
-        vx_put(7, y, z, K_DGREY);
-      }
-      if (d <= 4) {
-        vx_put(0, y, z, K_YELLOW);
-        vx_put(7, y, z, K_YELLOW);
-      }
-    }
-}
-static void hair(int k) {
-  int i;
-  vx_new(13, 12, 12);
-  for (i = 0; i < 10; ++i) {
-    const int w = i < 6 ? 0 : 1, y = 6 - (i * (k ? 3 : 5)) / 9 + ((i >> 1) & 1) * k;
-    vx_box(2 + w, y, 11 - i, 5, y + 2 - w, 11 - i, K_BLOND);
-    vx_box(6, y - 1 + k, 11 - i, 10 - w, y + 1, 11 - i, K_BLOND);
-  }
-}
-
-typedef struct {
-  int w, l, belt, hood, trunk, roof, r0, r1, r2, r3, round, wheel;
-} Shape; /* the roof rises r0..r1 and falls r2..r3 */
-static void body(const Shape *s) {
-  int x, y, z, side;
-  const float mid = (float)(s->w - 1) * 0.5f;
-  vx_new(s->w, s->roof + 3, s->l);
-  for (z = 0; z < s->l; ++z) {
-    const float f = (float)z,
-                e = f < 5.0f                       ? 5.0f - f
-                    : (float)(s->l - 1) - f < 7.0f ? 7.0f - ((float)(s->l - 1) - f)
-                                                   : 0.0f,
-                in = e * e * (s->round ? 0.11f : 0.06f);
-    const float deck =
-        (float)s->belt + (f < (float)s->r0 + 2.0f ? (float)(s->trunk - s->belt) : 0.0f) +
-        (f > (float)s->r3 - 2.0f ? (float)(s->hood - s->belt) * vx_smooth((float)s->r3 - 3.0f, (float)s->l, f) - 0.0f : 0.0f) -
-        (s->round ? e * 0.7f : e * 0.25f);
-    const float cabin = (float)s->belt + (float)(s->roof - s->belt) * vx_smooth((float)s->r0, (float)s->r1, f) *
-                                             (1.0f - vx_smooth((float)s->r2, (float)s->r3, f));
-    for (y = 3; y <= s->roof; ++y)
-      for (x = 0; x < s->w; ++x) {
-        const float ax = vx_abs((float)x - mid), fy = (float)y;
-        float half = mid - in + 0.5f;
-        int c = 0;
-        if (y < 6) half -= 1.0f;
-        if (s->round && ax > mid - 8.0f && f > 10.0f && f < (float)s->l - 10.0f && fy > 11.0f) half -= 3.0f;
-        if (fy > deck - 2.0f) half -= 1.0f;
-        if (fy <= deck && ax <= half) c = y < 5 ? K_BLACK : y == 5 ? K_PAINT2 : K_PAINT;
-        if (fy > deck && f > (float)s->r0 && f < (float)s->r3 && fy <= cabin) {
-          const float up = fy - (float)s->belt, wide = mid - 3.5f - up * (s->round ? 0.62f : 0.42f);
-          if (ax <= wide) {
-            const int post = ax > wide - 2.0f && (vx_abs(f - ((float)s->r1 + (float)s->r2) * 0.5f) < 1.5f || cabin - fy < 0.0f),
-                      rim = fy > (float)s->roof - 2.0f || (up < 1.5f),
-                      pillar = ax > wide - 2.5f && ax < wide - 0.5f + 1.0f && (f < (float)s->r1 || f > (float)s->r2) && ax > wide - 1.6f;
-            c = post || rim || pillar ? K_PAINT : K_WINDOW;
-          }
-        }
-        if (c) vx_put(x, y, z, c);
-      }
-  }
-  for (side = 0; side < 2; ++side) {
-    const int a = side ? s->w - 7 : 0, r = s->wheel;
-    const int z0 = s->l / 5, z1 = s->l - s->l / 5;
-    int k;
-    for (k = 0; k < 2; ++k) {
-      const int cz = k ? z1 : z0;
-      disc(a, a + 6, r, cz, r + 1, 0);
-      disc(a + (side ? 0 : 1), a + (side ? 5 : 6), r, cz, r, K_BLACK);
-      disc(side ? a + 5 : a + 1, side ? a + 5 : a + 1, r, cz, r / 2, K_SILVER);
-    }
-  }
-}
-static void lamps(int w, int l, int y, int h, int d) { /* the tail and head lamps of traffic */
-  int side;
-  vx_box(w / 2 - 6, y - 4, 0, w / 2 + 5, y - 2, 0, K_WHITE);
-  for (side = 0; side < 2; ++side) {
-    vx_box(side ? w - 3 - d : 2, y, 0, side ? w - 3 : 2 + d, y + h, 1, K_TAIL);
-    vx_box(side ? w - 3 - d : 2, y - 1, l - 3, side ? w - 3 : 2 + d, y + h, l - 1, K_HEAD);
-  }
-  vx_box(2, 4, 0, w - 3, 5, 0, K_DGREY);
-  vx_box(5, 4, l - 1, w - 6, 5, l - 1, K_DGREY);
-}
-static void coupe(void) {
-  static const Shape s = {46, 88, 15, 11, 16, 25, 4, 26, 40, 58, 0, 6};
-  body(&s);
-  lamps(46, 88, 10, 3, 9);
-  vx_box(12, 11, 0, 33, 13, 0, K_BLACK);
-  vx_box(4, 19, 1, 41, 20, 5, K_PAINT);
-  vx_box(6, 16, 2, 8, 19, 4, K_PAINT2);
-  vx_box(37, 16, 2, 39, 19, 4, K_PAINT2);
-}
-static void saloon(void) {
-  static const Shape s = {46, 92, 16, 14, 16, 28, 16, 28, 50, 64, 0, 6};
-  body(&s);
-  lamps(46, 92, 11, 3, 7);
-  vx_box(11, 11, 0, 34, 14, 0, K_PAINT2);
-}
-static void beetle(void) {
-  static const Shape s = {46, 78, 15, 9, 9, 33, 4, 34, 40, 62, 1, 7};
-  body(&s);
-  lamps(46, 78, 9, 4, 4);
-  vx_box(17, 14, 2, 28, 16, 4, K_BLACK);
-  vx_box(1, 5, 0, 44, 6, 1, K_SILVER);
-  vx_box(1, 5, 76, 44, 6, 77, K_SILVER);
-}
-static void jeep(void) {
-  static const Shape s = {46, 74, 22, 22, 22, 36, 2, 5, 40, 47, 0, 9};
-  body(&s);
-  lamps(46, 74, 14, 4, 4);
-  disc(0, -1, 0, 0, 0, 0);
-  {
-    int x, y;
-    for (y = -7; y <= 7; ++y)
-      for (x = -7; x <= 7; ++x)
-        if (x * x + y * y <= 50) {
-          vx_put(23 + x, 21 + y, 0, x * x + y * y < 14 ? K_SILVER : K_BLACK);
-          vx_put(23 + x, 21 + y, 1, K_BLACK);
-        }
-  }
-  vx_box(2, 9, 0, 43, 11, 1, K_BLACK);
-}
+/* ---- the lorry; the other vehicles are in cars.c ---- */
 static void truck(void) {
   int z, side, k;
   vx_new(50, 66, 108);
@@ -872,48 +614,47 @@ int models_step(const SegaModCanvasApi *c) {
   if (m >= M_COUNT) return 0;
   switch (m) {
   case M_CAR:
-    sports();
-    unit = 1.5f;
+    car_hero();
+    unit = HERO_UNIT;
     fine = 0;
     levels = 2;
     break;
   case M_WHEEL:
-    wheel();
-    unit = 1.15f;
+    car_wheel();
+    unit = 0.575f;
     fine = 0;
     levels = 1;
     break;
   case M_HAIR0:
   case M_HAIR1:
-    hair(m - M_HAIR0);
-    unit = 1.5f;
+    car_hair(m - M_HAIR0);
+    unit = HERO_UNIT;
     fine = 0;
     levels = 1;
     break;
   case M_COUPE:
-    coupe();
-    unit = 1.9f;
+    car_coupe();
+    unit = TRAFFIC_UNIT;
     fine = 0;
     break;
-  case M_SALOON:
-    saloon();
-    unit = 1.9f;
+  case M_ROADSTER:
+    car_roadster();
+    unit = TRAFFIC_UNIT;
     fine = 0;
     break;
   case M_BEETLE:
-    beetle();
-    unit = 1.9f;
+    car_beetle();
+    unit = TRAFFIC_UNIT;
     fine = 0;
     break;
-  case M_JEEP:
-    jeep();
-    unit = 2.0f;
+  case M_FLATSIX:
+    car_flatsix();
+    unit = TRAFFIC_UNIT;
     fine = 0;
     break;
   case M_TRUCK:
     truck();
     unit = 2.35f;
-    fine = 0;
     break;
   case M_PALM:
     palm(9, 3U);

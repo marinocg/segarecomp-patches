@@ -34,7 +34,7 @@ static int option(uint32_t id, const char *l, const char *c, uint32_t i) { uint3
 static int when(uint32_t o, uint32_t c) { mix(&o, 4); mix(&c, 4); return o > 8U && o != SEGA_MOD_CANVAS_DETAIL ? bad("when") : 0; }
 static int show(void) { ++shows; return 0; }
 static int camera(const SegaModCanvasCamera *c) { ++cams; mix(c, sizeof *c); return floats(c->eye, 15) && c->fov_y >= 10.0f && c->fov_y <= 120.0f && c->near_z > 0.0f && c->far_z > c->near_z ? 0 : bad("camera"); }
-static float sky_seen[3];
+static float sky_seen[3]; static uint32_t painted;
 static int environment(const SegaModCanvasEnvironment *e) { ++envs; mix(e, sizeof *e); if (envs == 1U) memcpy(sky_seen, e->sky_horizon, sizeof sky_seen); return floats((const float *)e, (int)(sizeof *e / 4U)) ? 0 : bad("environment"); }
 static int lamp(const SegaModCanvasLamp *l) { return floats((const float *)l, (int)(sizeof *l / 4U)) ? 0 : bad("lamp"); }
 static float road_x[2], rock_x, rock_y, slab_z[2]; static uint32_t slab_id; static int rock_seen;
@@ -45,7 +45,7 @@ static void look(const SegaModCanvasInstance *in) {   /* a stretch of road (0 th
   if (in->id >> 24U == 0x20U && in->id % 8U == 0U && slab_id == 0U && z < -60.0f && z > -90.0f) { slab_id = in->id; slab_z[0] = slab_z[1] = z; }
   if (in->id != 0U && in->id < 0x100000U && in->id % 8U == 1U && z < -20.0f) { rock_x = in->transform[3]; rock_y = in->transform[7]; rock_seen = 1; } }
 static int draw(uint32_t m, uint32_t t, uint32_t f, const SegaModCanvasInstance *in, uint32_t n) {
-  uint32_t i; (void)f; if (m < 1U || m > 1024U || mesh_rev[m] == 0U) return bad("draw mesh"); if (t != 0U && t != SEGA_MOD_CANVAS_GAME && (t > 256U || tex_rev[t] == 0U)) return bad("draw texture");
+  uint32_t i; if (f & SEGA_MOD_CANVAS_SKY) painted = t; if (m < 1U || m > 1024U || mesh_rev[m] == 0U) return bad("draw mesh"); if (t != 0U && t != SEGA_MOD_CANVAS_GAME && (t > 256U || tex_rev[t] == 0U)) return bad("draw texture");
   for (i = 0; i < n; ++i) if (!floats(in[i].transform, 18)) return bad("instance");
   for (i = 0; i < n; ++i) look(&in[i]);
   mix(in, n * sizeof *in); ++draws; instances += n; return draws > SEGA_MOD_CANVAS_DRAWS || instances > SEGA_MOD_CANVAS_INSTANCES ? bad("too much") : 0; }
@@ -102,12 +102,13 @@ int main(int argc, char **argv) {
     for (k = 0; k < 15U; ++k) {
       memset(ram, 0, sizeof ram); ram[0xF031U] = (uint8_t)k; host.frame = 100000UL + 1000UL * k;
       for (n = 0; n < 5UL; ++n) { draws = instances = envs = 0U; ++host.frame; race(0, -256, 640, 384, 0, 1000, 180); host.phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); }
-      printf("land %u %.2f %.2f %.2f\n", k, (double)sky_seen[0], (double)sky_seen[1], (double)sky_seen[2]);
+      printf("land %u %u %.2f %.2f %.2f\n", k, painted, (double)sky_seen[0], (double)sky_seen[1], (double)sky_seen[2]);
     }
     for (k = 0; k < 5U; k += k ? k : 1U) {   /* one picture, neither left nor right of the road: leaves above it, a beam over it, crops beside it */
       memset(ram, 0, sizeof ram); ram[0xF031U] = 8U; host.frame = 200000UL + 1000UL * k;
       for (n = 0; n < 5UL; ++n) { draws = instances = envs = 0U; rock_seen = 0; ++host.frame; race(0, -256, 640, 384, 0, 1000, 180); put(0xA044U, 0x000BU); put(0xA046U, 0x371AU); if (k) put(0xA040U, 0x8100U + k); host.phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); }
       printf("middle %u %d %d\n", k, rock_seen, rock_seen && rock_y > 2.0f);
+      if (k == 2U) printf("beam %.3f %.3f %.3f\n", (double)road_x[0], (double)rock_x, (double)road_x[1]);
     }
   }
   printf("shows %u first %lu faults %u digest %016llx\n", shows, first, faults, digest);
@@ -176,11 +177,15 @@ class Provider(unittest.TestCase):
     def test_each_stage_has_its_own_sky(self):
         skies = [tuple(l.split()[2:]) for l in self.run_host(1, "lands")[0].splitlines() if l.startswith("land ")]
         self.assertEqual(len(skies), 15)
-        self.assertEqual(skies[8], skies[2], "two of the fifteen are green fields")
-        self.assertEqual(len(set(skies)), 14, skies)
+        self.assertEqual(len({s[0] for s in skies}), 15, "each has a picture of its own: " + str(skies))
+        self.assertEqual(len({s[1:] for s in skies}), 15, "and the air of that picture: " + str(skies))
 
     def test_what_stands_in_the_middle_goes_above_the_road_or_beside_it(self):
-        seen = [tuple(map(int, l.split()[1:])) for l in self.run_host(1, "lands")[0].splitlines() if l.startswith("middle ")]
+        lines = self.run_host(1, "lands")[0].splitlines()
+        left, beam, right = next(tuple(map(float, l.split()[1:])) for l in lines if l.startswith("beam "))
+        self.assertLess(left, right)
+        self.assertAlmostEqual(beam, (left + right) / 2, 1, "a beam lies across, from pillar to pillar")
+        seen = [tuple(map(int, l.split()[1:])) for l in lines if l.startswith("middle ")]
         self.assertEqual(seen, [(0, 1, 0), (1, 0, 0), (2, 1, 1), (4, 0, 0)], "a board at the left; leaves; a beam up high; crops")
 
 
