@@ -346,8 +346,8 @@
     },
     {
       "path": "patches/genesis/earthworm-jim-2/widescreen/mod.toml",
-      "sha256": "58105d21c9f63e7af8b73806bb010eb13d8010947b074c41984cef45e884e247",
-      "size": 4345,
+      "sha256": "d9e45f41fa5276b02f0885f00bc3d4e10029f8653ca48c1fc7516434e03be215",
+      "size": 5076,
       "longest_byte_literal_run": 0,
       "class": "mod-manifest-source",
       "decision": "published",
@@ -355,8 +355,8 @@
     },
     {
       "path": "patches/genesis/earthworm-jim-2/widescreen/edits/earthworm-jim-2.edits",
-      "sha256": "fac51a6b75bc6d0f3a3df0995364f7445fe10263c8af43e6ba6bb7752e7482e0",
-      "size": 2355,
+      "sha256": "74773ada4c5ed91414064294cfba32e70984505fa244449f318ffc7689362c30",
+      "size": 2653,
       "longest_byte_literal_run": 0,
       "class": "rom-edit-set",
       "decision": "published",
@@ -373,8 +373,8 @@
     },
     {
       "path": "patches/genesis/earthworm-jim-2/widescreen/src/streaming.asm",
-      "sha256": "22f753d3d069320ddf13a37f07cce02a2f5b2dc2cd5e4b4f329489626306b9d8",
-      "size": 2877,
+      "sha256": "42e1d58c0029c8067069828e0fc9b9f11968b5344b1b4e752a83b6129594536d",
+      "size": 10785,
       "longest_byte_literal_run": 0,
       "class": "guest-asm-source",
       "decision": "published",
