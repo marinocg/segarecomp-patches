@@ -2116,20 +2116,23 @@ static void plate(float x, float y, float w, uint32_t anchor, uint32_t ink, cons
 }
 static char lap[9]; /* the time of the stage that is over, for the ribbon */
 static void window_of_original(void) {
+  const int music = showing == SHOW_MUSIC; /* there it lies over the glove box, clear of the names */
+  const uint32_t at = music ? SEGA_MOD_CANVAS_RIGHT : SEGA_MOD_CANVAS_LEFT;
+  const float x = music ? -108.0f : 8.0f, y = music ? 147.0f : 50.0f;
   SegaModCanvasQuad q;
   When w = ALWAYS;
   (void)canvas->when(OPT_WINDOW, 2U);
   when(w);
-  bar(8.0f, 50.0f, 100.0f, 71.0f, 0x0A1020E0U, 3.0f, SEGA_MOD_CANVAS_LEFT);
-  q.x = 10.0f;
-  q.y = 52.0f;
+  bar(x, y, 100.0f, 71.0f, 0x0A1020E0U, 3.0f, at);
+  q.x = x + 2.0f;
+  q.y = y + 2.0f;
   q.w = 96.0f;
   q.h = 67.0f;
   q.uv[0] = q.uv[1] = 0.0f;
   q.uv[2] = q.uv[3] = 1.0f;
   q.color[0] = q.color[1] = q.color[2] = q.color[3] = 255U;
   q.texture = SEGA_MOD_CANVAS_GAME;
-  q.anchor = SEGA_MOD_CANVAS_LEFT;
+  q.anchor = at;
   q.radius = 2.0f;
   (void)canvas->quad(&q, 1U);
   (void)canvas->when(OPT_WINDOW, 0U);
@@ -2840,7 +2843,7 @@ static void words(SegaModCanvasInstance at, const char *s, float wide, float hig
     stretch(&q, wide / LETTER_STEP, high / 28.0f, 0.6f);
     q.glow = 0.55f;
     q.id = id + (uint32_t)k;
-    solo(m, &q);
+    add(model_id(M_FRONT + m, 0, PART_PLAIN), VOXEL_TEXTURE, SEGA_MOD_CANVAS_NO_SHADOW, ALWAYS, &q);
   }
 }
 static void front_camera(uint32_t frame, float sway) { /* the same one for every choice */
@@ -3027,7 +3030,7 @@ static void music_scene(const uint8_t *r, uint32_t frame) {
     frame_nod(&q, 0.12f * turn);
     shift(&q, -64.0f, 76.0f, 0.0f);
     shift(&q, 110.0f + 64.0f - 160.0f, 112.0f - 260.0f, 0.0f);
-    tint(&q, 1.0f, 0.86f, 0.74f);
+    tint(&q, 0.84f, 0.58f, 0.42f);
     q.id = 0x69000021U;
     solo(FRONT_HAND, &q);
   }
@@ -3113,7 +3116,7 @@ static void music_scene(const uint8_t *r, uint32_t frame) {
   flush();
   front_camera(frame, 5.0f);
   {
-    static const float SUN[3] = {-0.45f, 0.70f, 0.75f}, LIGHT[3] = {1.9f, 1.8f, 1.6f}, TOP[3] = {0.03f, 0.26f, 0.92f},
+    static const float SUN[3] = {-0.45f, 0.70f, 0.75f}, LIGHT[3] = {1.9f, 1.8f, 1.6f}, TOP[3] = {0.04f, 0.34f, 0.98f},
                        LOW[3] = {0.16f, 0.50f, 0.98f}, UNDER[3] = {0.42f, 0.46f, 0.60f};
     SegaModCanvasEnvironment e;
     for (i = 0; i < 3; ++i) {
