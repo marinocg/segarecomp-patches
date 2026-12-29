@@ -1081,6 +1081,7 @@ static void thing(const Thing *t, float pos, float road2, uint32_t frame) { /* h
       }
       w.camera = (uint8_t)((BIT(CAMERAS) - 1U) & ~(eyes[0] | eyes[1]));
     }
+    if (m == M_BEAM) w.camera = (uint8_t)((BIT(CAMERAS) - 1U) & ~BIT(CAM_AIR)); /* from the air it would be all there is to see */
     model(m, in, paint_of((uint32_t)t->def), 1.0f, w, l);
     w = ALWAYS;
   }
