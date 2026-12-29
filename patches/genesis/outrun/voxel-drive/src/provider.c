@@ -558,6 +558,21 @@ static void blend3(float *v, const float *to, float k) {
   int i;
   for (i = 0; i < 3; ++i) v[i] += (to[i] - v[i]) * k;
 }
+static const struct {
+  uint32_t sky, ground;
+  int land;
+} KNOWN[] = {{0x4848FFU, 0xFFDA91U, LAND_COAST}, {0xDA4800U, 0xB64800U, LAND_DESERT}, {0xDAB6FFU, 0x91DA6DU, LAND_FIELDS},
+             {0xFFDA91U, 0xFFDAB6U, LAND_DUNES}, {0x2491FFU, 0x91DA6DU, LAND_ALPS},   {0xDA6D24U, 0x240000U, LAND_DUSK},
+             {0x242424U, 0xDAB691U, LAND_SCRUB}, {0xDA6D24U, 0x91B648U, LAND_FIELDS}, {0x91DAFFU, 0x914824U, LAND_FARM},
+             {0x6D4824U, 0xDAB691U, LAND_STONE}}; /* one colour of the sky's and one of the ground's, by stage */
+static unsigned apart(const uint8_t *c, uint32_t to) {
+  unsigned i, sum = 0U;
+  for (i = 0; i < 3U; ++i) {
+    const int d = (int)c[i] - (int)((to >> (16U - 8U * i)) & 255U);
+    sum += (unsigned)(d < 0 ? -d : d);
+  }
+  return sum;
+}
 static void read_land(const SegaGenesisFeatures *f, int fresh) { /* which country: from the colours the game gives its sky and its ground */
   const SegaGenesisFrameView *v = f->frame;
   uint8_t g[3], s[3];
@@ -565,15 +580,16 @@ static void read_land(const SegaGenesisFeatures *f, int fresh) { /* which countr
   float a;
   if (v->lines != NULL && v->line_count > 200U && f->vdp != NULL && f->vdp->cram_rgb(v->lines[200].cram, 12U, g) == 0 &&
       f->vdp->cram_rgb(v->lines[8].cram, 4U, s) == 0) {
-    const int r = g[0], n = g[1], b = g[2], sum = r + n + b, grey = s[0] > 110 && s[2] < s[0] + 45 && s[2] + 45 > s[0];
-    is = sum < 230                                             ? LAND_DUSK
-         : n > r + 12                                          ? (s[0] > 90 ? LAND_FIELDS : LAND_ALPS)
-         : b > 200 && r > 190                                  ? LAND_SNOW
-         : r > n + 60                                          ? (s[2] > 200 ? LAND_FARM : LAND_DESERT)
-         : s[0] > 200 && s[2] + 60 < s[0]                      ? LAND_SCRUB
-         : s[0] > 90 && s[0] < 130 && s[1] > 125 && s[2] > 200 ? LAND_DUNES
-         : grey                                                ? LAND_STONE
-                                                               : LAND_COAST;
+    const int r = g[0], n = g[1], b = g[2];
+    unsigned best = 60U; /* near enough to be that stage */
+    is = r + n + b < 230 ? LAND_DUSK : n > r + 12 ? LAND_FIELDS : b > 200 && r > 230 ? LAND_SNOW : r > n + 60 ? LAND_DESERT : LAND_COAST;
+    for (k = 0; k < (int)(sizeof KNOWN / sizeof KNOWN[0]); ++k) {
+      const unsigned d = apart(s, KNOWN[k].sky) + apart(g, KNOWN[k].ground);
+      if (d < best) {
+        best = d;
+        is = KNOWN[k].land;
+      }
+    }
     if (is != land_wish) {
       land_wish = is;
       land_wait = 0;
