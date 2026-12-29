@@ -37,13 +37,13 @@ static int camera(const SegaModCanvasCamera *c) { ++cams; mix(c, sizeof *c); ret
 static float sky_seen[3];
 static int environment(const SegaModCanvasEnvironment *e) { ++envs; mix(e, sizeof *e); if (envs == 1U) memcpy(sky_seen, e->sky_horizon, sizeof sky_seen); return floats((const float *)e, (int)(sizeof *e / 4U)) ? 0 : bad("environment"); }
 static int lamp(const SegaModCanvasLamp *l) { return floats((const float *)l, (int)(sizeof *l / 4U)) ? 0 : bad("lamp"); }
-static float road_x[2], rock_x, slab_z[2]; static uint32_t slab_id; static int rock_seen;
+static float road_x[2], rock_x, rock_y, slab_z[2]; static uint32_t slab_id; static int rock_seen;
 static void look(const SegaModCanvasInstance *in) {   /* a stretch of road (0 the left one, 1 the right one) before the car, and the one thing beside it */
   const float z = in->transform[11];
   if (in->id >> 24U == 0x20U && in->id % 8U < 2U && z < -8.0f && z > -30.0f) road_x[in->id % 8U] = in->transform[3];
   if (in->id == slab_id) slab_z[1] = z;
   if (in->id >> 24U == 0x20U && in->id % 8U == 0U && slab_id == 0U && z < -60.0f && z > -90.0f) { slab_id = in->id; slab_z[0] = slab_z[1] = z; }
-  if (in->id != 0U && in->id < 0x100000U && in->id % 8U == 1U && z < -20.0f) { rock_x = in->transform[3]; rock_seen = 1; } }
+  if (in->id != 0U && in->id < 0x100000U && in->id % 8U == 1U && z < -20.0f) { rock_x = in->transform[3]; rock_y = in->transform[7]; rock_seen = 1; } }
 static int draw(uint32_t m, uint32_t t, uint32_t f, const SegaModCanvasInstance *in, uint32_t n) {
   uint32_t i; (void)f; if (m < 1U || m > 1024U || mesh_rev[m] == 0U) return bad("draw mesh"); if (t != 0U && t != SEGA_MOD_CANVAS_GAME && (t > 256U || tex_rev[t] == 0U)) return bad("draw texture");
   for (i = 0; i < n; ++i) if (!floats(in[i].transform, 18)) return bad("instance");
@@ -103,6 +103,11 @@ int main(int argc, char **argv) {
       memset(ram, 0, sizeof ram); ram[0xF031U] = (uint8_t)k; host.frame = 100000UL + 1000UL * k;
       for (n = 0; n < 5UL; ++n) { draws = instances = envs = 0U; ++host.frame; race(0, -256, 640, 384, 0, 1000, 180); host.phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); }
       printf("land %u %.2f %.2f %.2f\n", k, (double)sky_seen[0], (double)sky_seen[1], (double)sky_seen[2]);
+    }
+    for (k = 0; k < 5U; k += k ? k : 1U) {   /* one picture, neither left nor right of the road: leaves above it, a beam over it, crops beside it */
+      memset(ram, 0, sizeof ram); ram[0xF031U] = 8U; host.frame = 200000UL + 1000UL * k;
+      for (n = 0; n < 5UL; ++n) { draws = instances = envs = 0U; rock_seen = 0; ++host.frame; race(0, -256, 640, 384, 0, 1000, 180); put(0xA044U, 0x000BU); put(0xA046U, 0x371AU); if (k) put(0xA040U, 0x8100U + k); host.phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); }
+      printf("middle %u %d %d\n", k, rock_seen, rock_seen && rock_y > 2.0f);
     }
   }
   printf("shows %u first %lu faults %u digest %016llx\n", shows, first, faults, digest);
@@ -173,6 +178,10 @@ class Provider(unittest.TestCase):
         self.assertEqual(len(skies), 15)
         self.assertEqual(skies[8], skies[2], "two of the fifteen are green fields")
         self.assertEqual(len(set(skies)), 14, skies)
+
+    def test_what_stands_in_the_middle_goes_above_the_road_or_beside_it(self):
+        seen = [tuple(map(int, l.split()[1:])) for l in self.run_host(1, "lands")[0].splitlines() if l.startswith("middle ")]
+        self.assertEqual(seen, [(0, 1, 0), (1, 0, 0), (2, 1, 1), (4, 0, 0)], "a board at the left; leaves; a beam up high; crops")
 
 
 if __name__ == "__main__":

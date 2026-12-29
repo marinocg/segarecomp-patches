@@ -545,6 +545,11 @@ static float height_at(float x, int s, float road2) { /* the ground under a thin
 }
 enum { KIND_NONE = -1, KIND_FIELD = -2, KIND_WATER = -3, KIND_WATER_R = -4 };
 static int model_of(uint32_t def, uint32_t kind, uint32_t fl, int salt) {
+  if ((fl & 0x3900U) == 0x0100U && kind != 0U) { /* neither left nor right: the low bits say what it is, whatever its picture */
+    if ((fl & 7U) == 1U) return KIND_NONE;       /* leaves above the road; the trees bring their own */
+    if ((fl & 7U) == 2U) return M_BEAM;
+    return KIND_FIELD;
+  }
   switch (def) {
   case 0x08D29EU: {
     static const int8_t P[3] = {M_PALM, M_PALM2, M_PALM3};
