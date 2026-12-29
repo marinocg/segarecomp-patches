@@ -1712,41 +1712,84 @@ static void thrown(float t, float y) {
     add(model_id((who ? M_WOMAN : M_MAN) + sits, 0, PART_PLAIN), VOXEL_TEXTURE, 0U, ALWAYS, &in);
   }
 }
+/* The car that falls to pieces at some of the goals: frames since each thing happened to it, 0 = not yet. */
+static struct {
+  int on, door, off, lids;
+} broken;
+static float sprung(int age, float to) { /* flies open and swings until it rests */
+  const float t = (float)age;
+  return age <= 0 ? 0.0f : to * (1.0f - vx_cos(t * 0.28f) * (1.0f - vx_smooth(0.0f, 46.0f, t)));
+}
+static void lid(int k, SegaModCanvasInstance q) {
+  When w = ALWAYS;
+  int i;
+  add(model_id(M_LIDS + 2 * k + 1, 0, PART_PLAIN), VOXEL_TEXTURE, 0U, ALWAYS, &q);
+  for (i = 0; i < (int)PAINTS; ++i) {
+    SegaModCanvasInstance p = q;
+    w.paint = (uint8_t)BIT(i);
+    tint(&p, PAINT[i][0], PAINT[i][1], PAINT[i][2]);
+    p.gloss = 0.26f;
+    add(model_id(M_LIDS + 2 * k, 0, PART_PLAIN), VOXEL_TEXTURE, 0U, w, &p);
+  }
+}
+static void lids(SegaModCanvasInstance car_) { /* in the car's own frame: 0 at its tail, forward is away */
+  SegaModCanvasInstance q = car_;
+  const float drop = vx_smooth(0.0f, 26.0f, (float)broken.off), hop = vx_abs(vx_sin(drop * 9.4f)) * (1.0f - drop);
+  shift(&q, 1.5f, 25.0f, -109.0f); /* the bonnet, by the windscreen; one hinge has given way */
+  frame_turn(&q, sprung(broken.lids - 3, 0.62f));
+  frame_nod(&q, -0.15f + sprung(broken.lids, 1.05f));
+  lid(LID_BONNET, q);
+  q = car_;
+  shift(&q, 0.0f, 28.0f, -49.5f); /* the engine's, by the seats */
+  frame_turn(&q, PI + sprung(broken.lids - 6, 0.30f));
+  frame_nod(&q, sprung(broken.lids - 4, 1.10f));
+  lid(LID_ENGINE, q);
+  q = car_;
+  shift(&q, -39.5f - 13.0f * drop, 18.0f - 15.5f * drop + 5.0f * hop, -101.0f); /* the door: at its front hinge, then on the road */
+  frame_turn(&q, PI);
+  frame_turn(&q, -sprung(broken.door, 0.95f) * (1.0f - 0.75f * drop));
+  frame_tip(&q, vx_mix(0.5f * PI, 0.04f, drop) + 0.5f * hop);
+  lid(LID_DOOR, q);
+}
 static void car(float x, float y, float d, float yaw, float pitch, float roll, float steer, uint32_t frame, int kmh, int crash, int crew) {
   SegaModCanvasInstance in = pose(x, y, d, yaw, pitch, roll, 1.0f);
+  const int shell = broken.on ? M_WRECK : M_CAR;
   int k;
   When w = ALWAYS;
+  const float sag = sprung(broken.lids - 2, 1.0f);
   if (crash) shift(&in, 0.0f, -20.0f, 0.0f); /* it tumbles about its middle */
   shift(&in, 0.0f, 0.0f, 75.0f);
+  if (broken.lids > 0) shift(&in, 0.0f, -2.5f * sag, 0.0f);
   in.id = 1U;
   for (k = 0; k < (int)PAINTS; ++k) {
     SegaModCanvasInstance q = in;
     w.paint = (uint8_t)BIT(k);
-    if (!model_has(M_CAR, 0, PART_PAINT)) break;
+    if (!model_has(shell, 0, PART_PAINT)) break;
     tint(&q, PAINT[k][0], PAINT[k][1], PAINT[k][2]);
     q.gloss = 0.26f;
-    add(model_id(M_CAR, 0, PART_PAINT), VOXEL_TEXTURE, 0U, w, &q);
+    add(model_id(shell, 0, PART_PAINT), VOXEL_TEXTURE, 0U, w, &q);
   }
+  if (broken.on) lids(in);
   w = ALWAYS;
   {
     SegaModCanvasInstance q = in;
     q.gloss = 0.12f;
-    add(model_id(M_CAR, 0, PART_PLAIN), VOXEL_TEXTURE, 0U, w, &q);
+    add(model_id(shell, 0, PART_PLAIN), VOXEL_TEXTURE, 0U, w, &q);
     if (crew) add(model_id(M_CREW, 0, PART_PLAIN), VOXEL_TEXTURE, 0U, w, &q);
     q = in;
     q.gloss = 0.95f;
     tint(&q, 0.75f, 0.90f, 1.0f);
     q.color[3] = 0.22f;
     w.camera = (uint8_t)((BIT(CAMERAS) - 1U) & ~BIT(CAM_DRIVER)); /* he looks through it */
-    add(model_id(M_CAR, 0, PART_GLASS), 0U, SEGA_MOD_CANVAS_BLEND | SEGA_MOD_CANVAS_NO_SHADOW | SEGA_MOD_CANVAS_DOUBLE_SIDED, w, &q);
+    add(model_id(shell, 0, PART_GLASS), 0U, SEGA_MOD_CANVAS_BLEND | SEGA_MOD_CANVAS_NO_SHADOW | SEGA_MOD_CANVAS_DOUBLE_SIDED, w, &q);
     w.camera = ALWAYS.camera;
     for (k = 0; k < 2; ++k) {
       w.time = k ? dark_times() : lit_times();
       q = in;
       q.glow = brake ? 5.0f : k ? 1.7f : 0.30f;
-      add(model_id(M_CAR, 0, PART_TAIL), 0U, 0U, w, &q);
+      add(model_id(shell, 0, PART_TAIL), 0U, 0U, w, &q);
       q.glow = k ? 5.0f : 0.4f;
-      add(model_id(M_CAR, 0, PART_HEAD), 0U, 0U, w, &q);
+      add(model_id(shell, 0, PART_HEAD), 0U, 0U, w, &q);
     }
   }
   for (k = 0; k < 4; ++k) {
@@ -1755,6 +1798,10 @@ static void car(float x, float y, float d, float yaw, float pitch, float roll, f
     const float c = vx_cos(a), s = vx_sin(a), e = k < 2 ? 0.0f : steer * 0.8f, ce = vx_cos(e), se = vx_sin(e);
     int i;
     shift(&q, side, 9.5f * 1.15f, -back * HERO_UNIT);
+    if (broken.lids > 0) { /* the axles have given way */
+      shift(&q, 0.0f, -3.0f * sag, 0.0f);
+      frame_tip(&q, (side > 0.0f ? 0.34f : -0.34f) * sag);
+    }
     for (i = 0; i < 3; ++i) {
       const float r = q.transform[4 * i], b = q.transform[4 * i + 2];
       q.transform[4 * i] = r * ce - b * se;
@@ -2018,7 +2065,6 @@ static const uint8_t DIGIT[DIGITS][7] = {{14, 17, 17, 17, 17, 17, 14}, {4, 12, 4
                                          {14, 17, 1, 6, 1, 17, 14},    {2, 6, 10, 18, 31, 2, 2}, {31, 16, 30, 1, 1, 17, 14},
                                          {6, 8, 16, 30, 17, 17, 14},   {31, 1, 2, 4, 4, 8, 8},   {14, 17, 17, 14, 17, 17, 14},
                                          {14, 17, 17, 15, 1, 2, 12},   {4, 4, 8, 0, 0, 0, 0},    {10, 10, 20, 0, 0, 0, 0}};
-#define COUNT_ON 0x100U /* with CENTER: x counts from the middle, but it is their left */
 static void number(float x, float y, float h, uint32_t anchor, uint32_t rgba,
                    const char *s) { /* the package's own figures: h = their height; x = their left, middle or right */
   SegaModCanvasQuad q[24];
@@ -2029,8 +2075,7 @@ static void number(float x, float y, float h, uint32_t anchor, uint32_t rgba,
   while (s[len] != 0 && len < 11) ++len;
   wide = (float)len * step - dot;
   if (anchor & SEGA_MOD_CANVAS_RIGHT) x -= wide;
-  else if ((anchor & SEGA_MOD_CANVAS_CENTER) && !(anchor & COUNT_ON)) x -= wide * 0.5f;
-  anchor &= ~COUNT_ON;
+  else if (anchor & SEGA_MOD_CANVAS_CENTER) x -= wide * 0.5f;
   for (pass = 0; pass < 2; ++pass)
     for (i = 0; i < len; ++i) {
       const int g = s[i] >= '0' && s[i] <= '9' ? s[i] - '0' : s[i] == '\'' ? 10 : s[i] == '"' ? 11 : -1;
@@ -2088,15 +2133,15 @@ static const char *trim(const char *s) {
   return s;
 }
 static void course_map(uint32_t frame) { /* the way through the fifteen stages, as on the original's panel */
-  const float w = 4.4f, h = 2.2f, wide = 5.0f * w + 5.0f, x = -12.0f, top = 25.0f; /* no larger than there, and in the same corner */
+  const float w = 4.4f, h = 2.2f, wide = 5.0f * w + 5.0f, x = -12.0f, top = 34.0f; /* no larger than there, and in the same corner */
   const uint32_t at = SEGA_MOD_CANVAS_RIGHT;
   char b[2];
   int c, r, stage = 1;
   while (stage < 5 && way_taken[stage] != 0U) ++stage;
   b[0] = (char)('0' + stage);
   b[1] = 0;
-  say(x - wide - 15.0f, top + 8.0f, 8.0f, at, 0xFFF08CFFU, "STAGE");
-  number(x - wide - 5.0f, top + 7.0f, 10.0f, at, 0xFF3A30FFU, b);
+  say(x - wide - 15.0f, top + 8.0f, 8.0f, at, 0xFFFFFFFFU, "STAGE");
+  number(x - wide - 5.0f, top + 7.0f, 10.0f, at, 0xFFD838FFU, b);
   bar(x - wide, top, wide, 9.0f * h + 4.6f, 0xFCFCFCF0U, 2.0f, at);
   for (c = 0; c < 5; ++c)
     for (r = 0; r <= c; ++r) {
@@ -2105,20 +2150,10 @@ static void course_map(uint32_t frame) { /* the way through the fifteen stages, 
           here && ((frame / 16U) & 1U) ? 0xFF7060FFU : on ? 0xC00808FFU : 0x10106CFFU, 0.0f, at);
     }
 }
-#define L_ SEGA_MOD_CANVAS_LEFT
-static void plate(float x, float y, float w, uint32_t anchor, uint32_t ink, const char *s) { /* a word on a white plate with a blue rim */
-  bar(x - 1.2f, y - 1.2f, w + 2.4f, 15.4f, 0x101060FFU, 5.0f, anchor);
-  bar(x, y, w, 13.0f, 0xFFFFFFFFU, 4.0f, anchor);
-  (void)canvas->text(x + (anchor & SEGA_MOD_CANVAS_RIGHT    ? w - 4.0f
-                          : anchor & SEGA_MOD_CANVAS_CENTER ? w * 0.5f
-                                                            : 4.0f),
-                     y + 1.6f, 10.0f, anchor, ink, s, length(s));
-}
-static char lap[9]; /* the time of the stage that is over, for the ribbon */
 static void window_of_original(void) {
   const int music = showing == SHOW_MUSIC; /* there it lies over the glove box, clear of the names */
   const uint32_t at = music ? SEGA_MOD_CANVAS_RIGHT : SEGA_MOD_CANVAS_LEFT;
-  const float x = music ? -108.0f : 8.0f, y = music ? 147.0f : 50.0f;
+  const float x = music ? -108.0f : 10.0f, y = music ? 147.0f : 42.0f;
   SegaModCanvasQuad q;
   When w = ALWAYS;
   (void)canvas->when(OPT_WINDOW, 2U);
@@ -2137,59 +2172,63 @@ static void window_of_original(void) {
   (void)canvas->quad(&q, 1U);
   (void)canvas->when(OPT_WINDOW, 0U);
 }
-static void display(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
+static void speedometer(const uint8_t *r) { /* and the gear, and how fast the engine turns; away while they celebrate there */
   char b[16];
-  const int speed = (int)u16(r, 0xF03EU), t = r[0xF130] * 10 + r[0xF131], low = t < 10;
+  const int speed = (int)u16(r, 0xF03EU);
   int k;
   When w = ALWAYS;
-  w.display = 3U;
-  when(w);
-  plate(8.0f, 7.0f, 34.0f, L_, 0x780010FFU, "TIME");
-  digits(b, t, 2, 0);
-  number(47.0f, 6.0f, 15.0f, L_, low && (frame & 16U) ? 0xFF4038FFU : 0xFFF08CFFU, trim(b));
-  digits(b, speed, 3, 1);
-  number(8.0f, 27.0f, 14.0f, L_, 0xFF3A30FFU, b);
-  say(46.0f, 34.0f, 7.0f, L_, 0xFFFFFFFFU, "KM/H");
+  digits(b, speed, 3, 0);
+  number(-43.0f, -33.0f, 21.0f, SEGA_MOD_CANVAS_RIGHT | SEGA_MOD_CANVAS_BOTTOM, 0xFFFFFFFFU, trim(b));
+  say(-10.0f, -21.0f, 9.0f, SEGA_MOD_CANVAS_RIGHT | SEGA_MOD_CANVAS_BOTTOM, 0xFFD838FFU, "KM/H");
   { /* the gear, as the original shows it: H or L on black */
+    const uint32_t at = SEGA_MOD_CANVAS_RIGHT | SEGA_MOD_CANVAS_BOTTOM;
     const int high = (r[0xF038] & 0x20) != 0;
-    bar(70.0f, 25.0f, 15.0f, 17.0f, 0x101010F0U, 2.0f, L_);
-    bar(73.0f, 28.0f, 2.6f, 11.0f, 0xFFFFFFFFU, 0.0f, L_);
-    if (high) bar(79.4f, 28.0f, 2.6f, 11.0f, 0xFFFFFFFFU, 0.0f, L_);
-    bar(75.0f, high ? 32.0f : 36.4f, high ? 5.0f : 7.0f, 2.6f, 0xFFFFFFFFU, 0.0f, L_);
+    bar(-114.0f, -32.0f, 16.0f, 19.0f, 0x101010F0U, 2.0f, at);
+    bar(-111.0f, -29.0f, 3.0f, 13.0f, 0xFFFFFFFFU, 0.0f, at);
+    if (high) bar(-104.0f, -29.0f, 3.0f, 13.0f, 0xFFFFFFFFU, 0.0f, at);
+    bar(-108.0f, high ? -24.0f : -19.0f, high ? 4.0f : 7.0f, 3.0f, 0xFFFFFFFFU, 0.0f, at);
   }
   w.display = 1U;
   when(w);
-  for (k = 0; k < 16; ++k) { /* as many as the engine turns; the last are red */
-    const int on = speed * 16 > k * 293;
-    bar(88.0f + (float)k * 3.7f, 31.0f, 2.9f, 9.0f,
-        on ? (k > 14  ? 0xFF4038FFU
-              : k > 9 ? 0x30E030FFU
-                      : 0x3050E0FFU)
-           : 0x10182870U,
-        0.6f, L_);
+  for (k = 0; k < 24; ++k) {
+    const int on = speed * 24 > k * 190;
+    const float h = 4.0f + (float)(k * k) * 0.022f;
+    bar(-10.0f - (float)(24 - k) * 4.2f, -36.0f - h, 3.2f, h,
+        on ? (k > 20   ? 0xFF4038FFU
+              : k > 14 ? 0xFFD838FFU
+                       : 0x50E878FFU)
+           : 0x10182880U,
+        1.0f, SEGA_MOD_CANVAS_RIGHT | SEGA_MOD_CANVAS_BOTTOM);
   }
+}
+static void display(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
+  char b[16];
+  const int t = r[0xF130] * 10 + r[0xF131], low = t < 10;
+  When w = ALWAYS;
+  w.display = 3U;
+  when(w);
+  if (!party && !(start_line && last_pos_f < (float)start_pos + 28.0f)) { /* START and GOAL hang there; then the time is not running */
+    digits(b, t, 2, 0);
+    number(0.0f, 19.0f, 22.0f, SEGA_MOD_CANVAS_CENTER, low && (frame & 16U) ? 0xFF4038FFU : 0xFFD838FFU, trim(b));
+    say(0.0f, 8.0f, 8.0f, SEGA_MOD_CANVAS_CENTER, 0xFFFFFFFFU, "TIME");
+  }
+  if (!party) speedometer(r);
+  w.display = 1U;
+  when(w);
   if (vram != NULL) {
     cells(b, vram, 0xD922U, 8);
-    plate(-62.0f, 7.0f, 42.0f, SEGA_MOD_CANVAS_CENTER, 0x484848FFU, "SCORE");
-    number(-15.0f, 9.0f, 10.0f, SEGA_MOD_CANVAS_CENTER | COUNT_ON, 0xFFFFFFFFU, trim(b));
+    say(12.0f, 8.0f, 8.0f, SEGA_MOD_CANVAS_LEFT, 0xFFFFFFFFU, "SCORE");
+    number(12.0f, 19.0f, 10.0f, SEGA_MOD_CANVAS_LEFT, 0xFFD838FFU, trim(b));
     cells(b, vram, 0xD93EU, 8);
-    if (banner <= 0)
-      for (k = 0; k < 9; ++k) lap[k] = b[k];
-    plate(-118.0f, 7.0f, 27.0f, SEGA_MOD_CANVAS_RIGHT, 0x101878FFU, "LAP");
-    number(-10.0f, 9.0f, 10.0f, SEGA_MOD_CANVAS_RIGHT, 0xFFFFFFFFU, trim(b));
+    say(-12.0f, 8.0f, 8.0f, SEGA_MOD_CANVAS_RIGHT, 0xFFFFFFFFU, "LAP");
+    number(-12.0f, 19.0f, 10.0f, SEGA_MOD_CANVAS_RIGHT, 0xFFD838FFU, trim(b));
   }
   course_map(frame);
   w.display = 3U;
   when(w);
-  if (banner > 0 && (banner / 10) % 5 != 0) { /* the ribbon of the original */
-    const uint32_t at = SEGA_MOD_CANVAS_CENTER;
-    bar(-75.0f, 60.0f, 150.0f, 19.0f, 0x780010FFU, 2.0f, at);
-    bar(-74.0f, 61.0f, 148.0f, 17.0f, 0xFFFFFFFFU, 1.0f, at);
-    (void)canvas->text(0.0f, 63.0f, 13.0f, at, 0xA00810FFU, "EXTENDED PLAY!", 14U);
-    if (lap[0] != 0) {
-      say(-44.0f, 85.0f, 12.0f, at, 0xFFD838FFU, "LAP");
-      number(-26.0f, 85.0f, 12.0f, at | COUNT_ON, 0xFFFFFFFFU, trim(lap));
-    }
+  if (banner > 0 && (banner / 10) % 5 != 0) {
+    say(0.0f, 60.0f, 20.0f, SEGA_MOD_CANVAS_CENTER, 0xFFD838FFU, "CHECKPOINT!");
+    say(0.0f, 84.0f, 10.0f, SEGA_MOD_CANVAS_CENTER, 0xFFFFFFFFU, "EXTENDED PLAY");
   }
   window_of_original();
 }
@@ -2485,12 +2524,6 @@ static const Pose EASY = {0.0f,
                            0.0f,
                            {{2.85f, 0.22f, 0.10f, 0.0f}, {2.85f, 0.22f, 0.10f, 0.0f}},
                            {{0.04f, 0.08f, 0.0f}, {-0.04f, 0.08f, 0.0f}}},
-                  LIFT = {0.45f,
-                          0.0f,
-                          -0.25f,
-                          0.0f,
-                          {{0.85f, 0.10f, 1.15f, 0.10f}, {0.85f, 0.10f, 1.15f, 0.10f}},
-                          {{0.75f, 0.12f, 1.15f}, {0.45f, 0.12f, 1.05f}}},
                   SEATED = {-0.18f,
                             0.0f,
                             0.10f,
@@ -2503,12 +2536,36 @@ static const Pose EASY = {0.0f,
                              0.3f,
                              {{-0.75f, 0.25f, 0.0f, 0.0f}, {0.95f, 0.0f, 0.55f, 0.35f}},
                              {{1.55f, 0.10f, 0.25f}, {1.95f, 0.05f, 1.45f}}},
-                  STRETCHED = {-0.10f,
-                               0.0f,
-                               0.10f,
-                               0.0f,
-                               {{0.35f, 1.10f, 0.25f, 0.0f}, {2.30f, 0.75f, 0.35f, 0.0f}},
-                               {{0.35f, 0.15f, 0.55f}, {0.05f, 0.18f, 0.15f}}},
+                  READY = {0.30f, /* to catch him: a little in the knees, the arms before them */
+                           0.0f,
+                           -0.35f,
+                           0.0f,
+                           {{0.70f, 0.10f, 1.00f, 0.0f}, {0.70f, 0.10f, 1.00f, 0.0f}},
+                           {{0.62f, 0.12f, 1.05f}, {0.38f, 0.12f, 0.95f}}},
+                  UPRIGHT = {0.0f,
+                             0.0f,
+                             -0.45f,
+                             0.0f,
+                             {{2.70f, 0.18f, 0.20f, 0.0f}, {2.70f, 0.18f, 0.20f, 0.0f}},
+                             {{0.05f, 0.09f, 0.02f}, {-0.05f, 0.09f, 0.02f}}},
+                  WAVES = {0.0f,
+                           0.05f,
+                           0.0f,
+                           0.0f,
+                           {{-0.15f, 0.55f, 0.6f, 0.9f}, {0.50f, 1.45f, 1.45f, -0.4f}},
+                           {{0.03f, 0.05f, 0.0f}, {-0.03f, 0.06f, 0.0f}}},
+                  LYING = {0.0f, /* on his back */
+                           0.0f,
+                           0.25f,
+                           0.0f,
+                           {{0.35f, 0.85f, 0.45f, 0.0f}, {0.30f, 0.90f, 0.40f, 0.0f}},
+                           {{0.16f, 0.10f, 0.14f}, {0.08f, 0.12f, 0.06f}}},
+                  FLYING = {0.10f,
+                            0.0f,
+                            0.10f,
+                            0.0f,
+                            {{1.70f, 0.90f, 0.35f, 0.0f}, {1.75f, 0.85f, 0.30f, 0.0f}},
+                            {{0.65f, 0.20f, 0.70f}, {0.35f, 0.22f, 0.45f}}},
                   CLAP = {0.0f,
                           0.0f,
                           0.0f,
@@ -2624,6 +2681,8 @@ static void start_scene(const uint8_t *r, float pos, uint32_t frame) {
     add(model_id(M_DISC, 0, PART_PLAIN), 0U, SEGA_MOD_CANVAS_NO_SHADOW, ALWAYS, &in);
   }
 }
+static const Look DRIVER = {0, SLEEVES_NONE, LEGS_LONG, HEAD_BARE, 1, 0, 0x1C2C88, 0xBCE8F0, 0x5A3C24, 0x4A2C1C, 0U},
+                  BLONDE = {1, SLEEVES_NONE, LEGS_BARE, HEAD_BARE, 0, 0, 0xB02060, 0x2028A0, 0xF0D8C0, 0xFCD848, 0U};
 /* The celebration, told by the game's own figures: where each of them is on its screen, and in which picture of their play. */
 typedef struct {
   float from, to, now;
@@ -2643,28 +2702,134 @@ static void glide(Glide *g, float to, int steps, int fresh) {
   if (g->age < steps) ++g->age;
   g->now = vx_mix(g->from, g->to, (float)g->age / (float)steps);
 }
+/* The tossing. In the original he is in their hands once in 96 frames, and rises and falls in between. Here he follows one line without a
+ * break: they give way under him, push, let go, and he flies. The hands go with him, so far as the arms are long. */
+#define TOSS_HANDS 68.0f /* as high as they still have hold of him */
+#define TOSS_GIVE 28.0f  /* so far down they give way */
+#define TOSS_AIR 56.0f   /* so much higher he flies */
+#define TOSS_HOLD 16.0f  /* frames from the lowest place to letting go; flies twice as long to the top */
+#define TOSS_TURN 96
+#define TOSS_FIRST 108 /* taken hold of, laid down, a little throw to begin with, and into the hands */
+#define TOSS_LAID 36
+static float toss_high(int t) { /* t: from the lowest place in their hands, as they go on with it */
+  const float a = vx_abs((float)t), up = (48.0f - a) / 32.0f, in = a / TOSS_HOLD;
+  return a <= TOSS_HOLD ? TOSS_HANDS - TOSS_GIVE * (1.0f - in * in) : TOSS_HANDS + TOSS_AIR * (1.0f - up * up);
+}
+static float toss_begin(int g) { /* g: from when they take hold of him; from TOSS_LAID on */
+  const float in = (float)(g - TOSS_LAID) / TOSS_HOLD, up = ((float)g - 72.0f) / 20.0f;
+  return in <= 1.0f ? TOSS_HANDS - 17.5f * (1.0f - in * in) : g < 92 ? TOSS_HANDS + 21.875f * (1.0f - up * up) : toss_high(g - TOSS_FIRST);
+}
+static float toss_drop(int t) { /* t: from where they should have caught him */
+  const float a = (float)t;
+  return vx_max(7.0f, TOSS_HANDS - 3.5f * a - (TOSS_AIR / 1024.0f) * a * a);
+}
+#define TOSS_FLOOR 15 /* as long as that takes */
+typedef struct {
+  Pose from, now;
+  int does, age;
+} Actor; /* from what he does to the next thing without a jump */
+static Pose act(Actor *a, int does, const Pose *p, int same) {
+  if (a->does == 0) {
+    a->does = does;
+    a->age = 14;
+  } else if (a->does != does) {
+    a->from = a->now;
+    a->does = does;
+    a->age = 0;
+  }
+  if (!same && a->age < 14) ++a->age;
+  a->now = a->age < 14 ? pose_mix(&a->from, p, vx_smooth(0.0f, 14.0f, (float)a->age)) : *p;
+  return a->now;
+}
 #define FIGURE(s) (0xA000U + 32U * (uint32_t)(s))
-static void celebration(const uint8_t *r, float ground, uint32_t frame, int same) {
-  static const Look DRIVER = {0, SLEEVES_NONE, LEGS_LONG, HEAD_BARE, 1, 0, 0x1C2C88, 0xBCE8F0, 0x5A3C24, 0x4A2C1C, 0U},
-                    BLONDE = {1, SLEEVES_NONE, LEGS_BARE, HEAD_BARE, 0, 0, 0xB02060, 0x2028A0, 0xF0D8C0, 0xFCD848, 0U},
-                    SWIMMER = {1, SLEEVES_NONE, LEGS_BARE, HEAD_BARE, 0, 0, 0xB01020, 0xB01020, 0x209030, 0x8A5028, 0U};
+static void breakdown(const uint8_t *r, SegaModCanvasInstance middle, float pos, uint32_t frame, Actor *cast, int out, int same) {
+  static int up, shrugs, grief; /* frames since he and she did this */
+  const uint32_t man = FIGURE(7), her = FIGURE(8), door = FIGURE(9);
+  const float beat = (float)frame * 0.09f;
+  SegaModCanvasInstance in = middle;
+  Pose p;
+  float hand[2][3];
+  int k, i;
+  if (!same) {
+    if (!broken.on) up = shrugs = grief = 0;
+    broken.on = 1;
+    ++broken.door;
+    if (broken.off > 0 || (u16(r, door + 16U) >= 4U && u16(r, door + 16U) <= 7U)) ++broken.off;
+    if (broken.lids > 0 || r[FIGURE(6) + 17U] >= 2U) ++broken.lids;
+    if (up > 0 || s16(r, her + 12U) <= 332) ++up;
+    if (shrugs > 0 || (u16(r, man + 6U) == 0x01B4U && u16(r, man + 16U) >= 8U)) ++shrugs;
+    if (grief > 0 || u16(r, her + 6U) == 0x01B4U) ++grief;
+    if (frame % 4U == 0U && (broken.lids == 0 ? (r[FIGURE(10)] & 0x80) != 0 : 1)) /* the engine is on fire, or nearly */
+      puff(car_off + 48.0f + 14.0f * vx_rnd((int)frame, 3), 30.0f, pos - CAR_Z, 0.25f + 0.3f * vx_rnd((int)frame, 5), 1.1f,
+           6.0f + 4.0f * vx_rnd((int)frame, 7), 0.45f, 52, 0);
+    if (broken.lids == 1)
+      for (k = 0; k < 12; ++k)
+        puff(car_off + (k & 1 ? 52.0f : -62.0f), 24.0f, pos - CAR_Z, (vx_rnd((int)frame, k) - 0.5f) * 3.0f,
+             0.8f + vx_rnd((int)frame, k + 20), 9.0f, 0.9f, 34, 0);
+  }
+  if (out >= 80) { /* he looks at it, and has no idea */
+    const float fell = vx_smooth(0.0f, 10.0f, (float)broken.lids);
+    frame_shift(&in, -10.0f, 0.0f, 52.0f);
+    frame_turn(&in, PI - 0.15f);
+    p = EASY;
+    if (shrugs) p.look = 0.12f * vx_sin(beat * 0.5f), p.side = 0.03f * vx_sin(beat * 0.5f);
+    else p.look = vx_mix(0.0f, vx_sin(beat * 0.55f) > 0.0f ? 0.9f : -0.9f, fell);
+    p = act(&cast[8], shrugs ? 2 : p.look < -0.5f ? 3 : p.look > 0.5f ? 4 : 1, &p, same);
+    for (k = 0; k < 2; ++k) { /* both hands out, the palms up */
+      SegaModCanvasInstance at = in;
+      const float lift = 1.5f * vx_sin(beat * 0.9f + (float)k);
+      frame_shift(&at, k ? 24.0f : -24.0f, 42.0f + lift, -8.0f);
+      for (i = 0; i < 3; ++i) hand[k][i] = at.transform[4 * i + 3];
+    }
+    person_reach(in, &DRIVER, &p, 1, 0x67000000U, person_part, hand, vx_smooth(0.0f, 16.0f, (float)shrugs));
+  }
+  in = middle;
+  {
+    const float rose = vx_smooth(0.0f, 26.0f, (float)up), round = vx_smooth(0.0f, 22.0f, (float)grief);
+    if (up == 0) {
+      frame_turn(&in, 0.5f * PI);
+      frame_shift(&in, 15.5f, 12.5f, 3.0f);
+      p = SEATED;
+      p.look = -0.7f;
+    } else { /* on the seat; she calls to the people, then sees it */
+      frame_shift(&in, 3.0f, vx_mix(12.5f, 47.0f, rose), -15.5f);
+      frame_turn(&in, vx_mix(0.5f * PI, vx_mix(-0.35f, PI + 0.1f, round), rose));
+      p = WAVES;
+      p.arm[1][0] += 0.35f * vx_sin(beat * 2.2f);
+      if (grief) p = EASY, p.nod = 0.22f, p.look = 0.35f * vx_sin(beat * 0.9f);
+      p = pose_mix(&SEATED, &p, rose);
+    }
+    p = act(&cast[6], up == 0 ? 1 : grief ? 3 : 2, &p, same);
+    for (k = 0; k < 2; ++k) { /* both hands to her head */
+      SegaModCanvasInstance at = in;
+      frame_shift(&at, k ? 5.5f : -5.5f, 30.5f, -1.0f);
+      for (i = 0; i < 3; ++i) hand[k][i] = at.transform[4 * i + 3];
+    }
+    person_reach(in, &BLONDE, &p, 0, 0x67000010U, person_part, hand, round);
+  }
+}
+static void celebration(const uint8_t *r, float ground, float pos, uint32_t frame, int same) {
+  static const Look SWIMMER = {1, SLEEVES_NONE, LEGS_BARE, HEAD_BARE, 0, 0, 0xB01020, 0xB01020, 0x209030, 0x8A5028, 0U};
   static const Look FRIEND[6] = {{0, SLEEVES_SHORT, LEGS_LONG, HEAD_BARE, 0, 0, 0x781828, 0x0C4C24, 0x5A3018, 0x20140E, 0U},
                                  {0, SLEEVES_LONG, LEGS_LONG, HEAD_STRAW, 0, 0, 0x28A8D0, 0xB01078, 0xC87028, 0x20140E, 0xF4F4F0},
                                  {0, SLEEVES_SHORT, LEGS_LONG, HEAD_BARE, 0, 0, 0xE0E0E8, 0xF4D818, 0xC87028, 0x4A2C1C, 0U},
                                  {0, SLEEVES_SHORT, LEGS_LONG, HEAD_BARE, 0, 1, 0x901850, 0x5C3820, 0x402818, 0x181010, 0U},
                                  {0, SLEEVES_SHORT, LEGS_LONG, HEAD_BARE, 0, 0, 0x202830, 0xF08018, 0xC87028, 0x20140E, 0U},
                                  {0, SLEEVES_SHORT, LEGS_LONG, HEAD_BARE, 0, 0, 0xF4F4F4, 0x1828A8, 0xC87028, 0x4A2C1C, 0U}};
-  static const float SPOT[6][3] = {{-46.0f, 64.0f, 0.9f}, {-29.0f, 82.0f, 0.4f}, {-9.0f, 62.0f, 0.2f},
-                                   {6.0f, 83.0f, -0.1f},  {24.0f, 64.0f, -0.5f}, {42.0f, 80.0f, -0.9f}};
+  static const float SPOT[6][2] = {{-63.0f, 57.0f}, {-53.0f, 88.0f}, {-35.0f, 57.0f},
+                                   {-25.0f, 88.0f}, {-6.0f, 57.0f},  {4.0f, 88.0f}}; /* three on either side of him */
   static Glide man_x, man_y, her_x, her_y, them, swimmer;
-  static int out, tossed, fallen;
+  static int out, held, beat_, watch, missed, lies, turn_no, her_up, man_was, wrecked;
+  static float her_way;
+  static Actor cast[9];
   const uint32_t man = FIGURE(7), her = FIGURE(8), us = FIGURE(9), guest = FIGURE(10);
   const int here[4] = {(r[man] & 0x80) != 0, (r[her] & 0x80) != 0,
                        (r[us] & 0x80) != 0 && u16(r, us + 10U) != 0U && u16(r, us + 10U) != 0x8000U,
                        (r[guest] & 0x80) != 0 && u16(r, guest + 10U) != 0U && u16(r, guest + 10U) != 0x8000U};
   const float beat = (float)frame * 0.09f;
   const SegaModCanvasInstance middle = pose(0.0f, ground, CAR_D, 0.0f, 0.0f, 0.0f, 1.0f);
-  SegaModCanvasInstance in;
+  SegaModCanvasInstance in, body = middle;
+  float high = 0.0f;
   Pose p;
   int k;
   crowd_when = ALWAYS;
@@ -2672,16 +2837,30 @@ static void celebration(const uint8_t *r, float ground, uint32_t frame, int same
     const int first = party_age == 0;
     const float mx = (float)(int)(u16(r, man + 10U) & 0x7FFFU), my = (float)s16(r, man + 12U),
                 hx = (float)(int)(u16(r, her + 10U) & 0x7FFFU);
-    if (first) out = tossed = fallen = 0;
+    if (first) {
+      out = held = beat_ = watch = missed = lies = turn_no = her_up = man_was = wrecked = 0;
+      her_way = 0.0f;
+      for (k = 0; k < 9; ++k) cast[k].does = 0;
+    }
     ++party_age;
     if (here[0] && my > 200.0f) {
       if (my < 350.0f || out) ++out;
-      if (my < 330.0f) tossed = 1;
-      if (tossed && my > 340.0f) fallen += 1;
       glide(&man_x, mx, 12, first || out < 2);
       glide(&man_y, my, 12, first || out < 2);
     }
+    if (held == 0 && !wrecked && here[0] && here[2] && them.to >= 231.0f && my > 330.0f && my <= 346.0f) held = 1;
+    else if (held) ++held;
+    ++beat_;
+    if (held && my == 320.0f && man_was != 320 && !missed) { /* he is in their hands */
+      beat_ = 0;
+      ++turn_no;
+      missed = watch;
+    }
+    man_was = (int)my;
+    if (here[2] && u16(r, us + 6U) == 0x8076U) watch = 1; /* there comes something better to look at */
+    if (missed && beat_ > TOSS_TURN - (int)TOSS_HOLD) ++lies;
     if (here[1] && hx > 100.0f) {
+      if ((float)s16(r, her + 12U) >= 331.0f && her_up < 1000) ++her_up;
       glide(&her_x, hx, 12, her_x.to == 0.0f || first);
       glide(&her_y, (float)s16(r, her + 12U), 12, her_y.to == 0.0f || first);
     } else her_x.to = her_y.to = 0.0f;
@@ -2690,27 +2869,35 @@ static void celebration(const uint8_t *r, float ground, uint32_t frame, int same
     if (here[3]) glide(&swimmer, (float)(int)(u16(r, guest + 10U) & 0x7FFFU), 12, swimmer.to == 0.0f);
     else swimmer.to = 0.0f;
   }
+  if (!same && here[0] && here[1] && u16(r, her + 6U) == 0x000CU) wrecked = 1;
+  if (wrecked) {
+    breakdown(r, middle, pos, frame, cast, out, same);
+    if (out >= 80) return;
+  }
   { /* he: at the wheel, over the door, on his feet, in the air, and on the ground */
-    const float t = vx_clamp((float)out / 80.0f, 0.0f, 1.0f), up = vx_clamp((320.0f - man_y.now) / 64.0f, 0.0f, 1.0f),
-                high = 90.0f + 38.0f * (1.0f - (1.0f - up) * (1.0f - up));
+    const float t = vx_clamp((float)out / 80.0f, 0.0f, 1.0f);
     in = middle;
-    if (fallen) { /* they forgot to catch him */
-      const float down = vx_smooth(0.0f, 16.0f, (float)fallen);
-      frame_shift(&in, 20.0f + 14.0f * down, vx_mix(70.0f, 6.0f, down * down), 60.0f);
-      frame_turn(&in, 0.5f * PI + 0.12f);
-      frame_nod(&in, 0.5f * PI);
-      p = STRETCHED;
-      person_draw(in, &DRIVER, &p, 0, 0x67000000U, person_part);
-    } else if (tossed) {
-      const float a = (float)party_age * 0.052f;
-      frame_shift(&in, -10.0f + 1.2f * (man_x.now - 264.0f), man_y.now > 320.0f ? vx_mix(90.0f, 46.0f, (man_y.now - 320.0f) / 26.0f) : high,
-                  72.0f);
-      frame_turn(&in, 0.5f * PI + 0.25f * vx_sin(a));
-      frame_nod(&in, 0.5f * PI * vx_smooth(346.0f, 316.0f, man_y.now) + 0.45f * vx_sin(a * 1.9f) * (1.0f - 0.6f * up));
-      p = STRETCHED;
-      p.arm[0][0] += 0.5f * vx_sin(a * 4.0f);
-      p.arm[1][0] += 0.5f * vx_cos(a * 4.0f);
-      p.leg[0][2] += 0.4f * vx_sin(a * 3.0f);
+    if (held) {
+      const int g = held - 1, k_ = beat_ <= TOSS_TURN / 2 ? beat_ : beat_ < TOSS_TURN ? beat_ - TOSS_TURN : 0, small = turn_no == 0;
+      const float laid = vx_smooth(0.0f, (float)TOSS_LAID, (float)g),
+                  free_ = small ? vx_smooth(52.0f, 72.0f, (float)g) * vx_smooth(92.0f, 72.0f, (float)g)
+                                : vx_smooth(TOSS_HOLD, 48.0f, vx_abs((float)k_)),
+                  way = (turn_no & 1) ? 1.0f : -1.0f, tumble = lies ? vx_smooth(0.0f, 12.0f, (float)lies) : 0.0f,
+                  hop = lies ? vx_clamp(((float)lies - (float)TOSS_FLOOR) / 26.0f, 0.0f, 1.0f) : 0.0f;
+      Pose fly = FLYING;
+      if (lies) high = toss_drop(lies) + 36.0f * hop * (1.0f - hop);
+      else if (small) high = g < TOSS_LAID ? vx_mix(32.0f, toss_begin(TOSS_LAID), laid) : toss_begin(g);
+      else high = toss_high(k_);
+      frame_shift(&in, vx_mix(-10.0f, -26.0f, laid) + 62.0f * hop, high, vx_mix(52.0f, 72.0f, laid));
+      frame_turn(&in, vx_mix(PI - 0.15f, 0.5f * PI, laid) + 0.30f * way * free_);
+      frame_nod(&in, 0.5f * PI * laid + (small ? 0.15f : 0.38f) * way * free_ + 0.22f * vx_sin(PI * hop));
+      fly.arm[0][0] += 0.6f * vx_sin(beat * 2.2f);
+      fly.arm[1][0] += 0.6f * vx_cos(beat * 2.0f);
+      fly.leg[0][0] += 0.3f * vx_sin(beat * 1.9f);
+      fly.leg[1][0] -= 0.3f * vx_sin(beat * 1.9f);
+      p = pose_mix(&LYING, &fly, vx_clamp(free_ + tumble * (1.0f - hop), 0.0f, 1.0f));
+      if (laid < 1.0f) p = pose_mix(&AKIMBO, &p, laid);
+      body = in;
       person_draw(in, &DRIVER, &p, 0, 0x67000000U, person_part);
     } else if (out == 0) {
       frame_turn(&in, 0.5f * PI);
@@ -2736,8 +2923,9 @@ static void celebration(const uint8_t *r, float ground, uint32_t frame, int same
       person_draw(in, &DRIVER, &p, t >= 1.0f, 0x67000000U, person_part);
     }
   }
+  if (wrecked) return;
   if (her_x.to != 0.0f) { /* she climbs out at the far side, comes round the tail and watches */
-    const float rose = vx_smooth(330.0f, 332.0f, her_y.now), round = vx_smooth(332.0f, 346.0f, her_y.now), gone_by = her_x.now - 288.0f,
+    const float rose = vx_smooth(0.0f, 34.0f, (float)her_up), round = vx_smooth(332.0f, 346.0f, her_y.now), gone_by = her_x.now - 288.0f,
                 x = vx_min(12.0f + 1.62f * gone_by, 112.0f), back = vx_mix(-62.0f, 66.0f, round);
     const int walks = her_x.age < 12 || her_y.age < 12, angry = u16(r, her + 6U) == 0xADA4U;
     in = middle;
@@ -2749,22 +2937,28 @@ static void celebration(const uint8_t *r, float ground, uint32_t frame, int same
       person_draw(in, &BLONDE, &p, 0, 0x67000010U, person_part);
     } else {
       const float facing = her_y.now < 332.5f ? -0.5f * PI : her_y.now < 345.5f ? PI : 0.5f * PI + 0.2f;
-      static float turned;
+      static float turned, her_at[2];
       const float by = facing - turned - 2.0f * PI * (float)vx_floor((facing - turned) / (2.0f * PI) + 0.5f);
-      if (!same) turned += by * 0.09f;
-      frame_shift(&in, vx_mix(6.0f, x, rose), 0.0f, vx_mix(-15.5f, back, rose));
-      frame_shift(&in, 0.0f, 40.0f * vx_sin(PI * rose), 0.0f);
-      frame_turn(&in, turned);
-      p = pose_walk((float)frame * 0.021f);
+      if (rose < 1.0f) turned = 0.5f * PI;
+      else if (!same) turned += by * 0.09f;
+      if (!same) her_way += vx_abs(x - her_at[0]) + vx_abs(back - her_at[1]);
+      her_at[0] = x;
+      her_at[1] = back;
+      frame_shift(&in, vx_mix(3.0f, x, rose), vx_mix(12.5f, 32.0f, rose) + 24.0f * vx_sin(PI * rose), vx_mix(-15.5f, back, rose));
+      frame_turn(&in, rose < 1.0f ? 0.5f * PI : turned);
+      p = pose_walk(her_way / 48.0f);
       if (!walks) {
         p = angry ? AKIMBO : CLAP;
         if (angry) p.look = 0.3f * vx_sin(beat * 1.5f), p.nod = 0.15f;
         else {
           p.arm[0][3] = p.arm[1][3] = 0.45f + 0.25f * vx_sin(beat * 3.0f);
-          p.nod = tossed ? -0.25f : 0.0f;
+          p.nod = held && !lies ? -0.10f - 0.006f * vx_max(0.0f, high - 50.0f) : 0.0f;
         }
       }
-      person_draw(in, &BLONDE, &p, 1, 0x67000010U, person_part);
+      if (rose < 1.0f) p = pose_mix(&SEATED, &EASY, rose);
+      p = act(&cast[6], rose < 1.0f ? 1 : walks ? 2 : angry ? 3 : 4, &p, same);
+      if (rose >= 1.0f) frame_shift(&in, 0.0f, -32.0f, 0.0f);
+      person_draw(in, &BLONDE, &p, rose >= 1.0f, 0x67000010U, person_part);
     }
   } else if (!here[1] || party_age < 40) {
     in = middle;
@@ -2775,31 +2969,42 @@ static void celebration(const uint8_t *r, float ground, uint32_t frame, int same
   }
   if (them.to != 0.0f) { /* six friends come in from the left, take hold of him, and up he goes */
     const float left = (232.0f - them.now) * 1.2f, near_ = vx_smooth(60.0f, 0.0f, left),
-                up = tossed ? vx_clamp((320.0f - man_y.now) / 64.0f, 0.0f, 1.0f) : 0.0f;
+                took = vx_smooth(0.0f, (float)TOSS_LAID, (float)held),
+                deep = held == 0 ? 0.0f : vx_smooth(TOSS_HANDS, TOSS_HANDS - TOSS_GIVE, high) * took,
+                up = vx_clamp((high - 60.0f) / 64.0f, 0.0f, 1.0f),
+                away = missed ? vx_smooth(TOSS_HOLD, 44.0f, (float)beat_) : 0.0f; /* they look somewhere else */
     for (k = 0; k < 6; ++k) {
-      const float *s = SPOT[k];
+      const float *s = SPOT[k], side = k & 1 ? 1.0f : -1.0f, x = vx_mix(15.5f * (float)k - 78.0f, s[0], near_) - left;
+      const int walks = left > 0.5f;
+      float hand[2][3];
+      int i, n;
       in = middle;
-      frame_shift(&in, -30.0f - left + vx_mix(15.5f * (float)k - 48.0f, s[0] + 4.0f, near_), 0.0f,
-                  vx_mix(k & 1 ? 83.0f : 68.0f, s[1], near_));
-      if (left > 0.5f) {
-        p = pose_walk((float)frame * 0.0207f + 0.31f * (float)k);
-        frame_turn(&in, vx_mix(-0.5f * PI, -s[2], near_ * 0.6f));
-      } else {
-        const float lift = fallen ? 1.0f : vx_smooth(0.05f, 0.75f, up);
-        p = pose_mix(&LIFT, &CHEER, lift);
-        p.arm[0][0] += 0.10f * vx_sin(beat * 2.0f + (float)k);
-        p.look = 0.15f * vx_sin(beat + (float)k * 2.0f);
-        frame_turn(&in, -s[2]);
+      frame_shift(&in, x, 0.0f, vx_mix(k & 1 ? 84.0f : 64.0f, s[1], near_));
+      frame_turn(&in, vx_mix(-0.5f * PI, k & 1 ? 0.0f : -PI, vx_smooth(26.0f, 0.0f, left)));
+      if (walks) p = pose_walk(0.31f * (float)k - left / 48.0f);
+      else {
+        p = pose_mix(&UPRIGHT, &READY, deep * (1.0f - away));
+        if (held == 0) p = EASY;
+        p.nod = (held ? -0.10f - 0.50f * up : 0.0f) * (1.0f - away);
+        p.look = -1.15f * side * away;
+        for (n = 0; n < 2; ++n) p.arm[n][0] += 0.12f * away * vx_sin(beat * 2.0f + (float)k);
       }
-      person_draw(in, &FRIEND[k], &p, 1, 0x67000020U + (uint32_t)k * 16U, person_part);
+      p = act(&cast[k], walks ? 1 : 2, &p, same);
+      for (n = 0; n < 2; ++n) { /* under his back and his legs, wherever he is */
+        SegaModCanvasInstance at = body;
+        frame_shift(&at, -2.0f * side, vx_clamp(s[0] + 26.0f + (n ? 6.0f : -6.0f) * side, -29.0f, 25.0f), 5.5f);
+        for (i = 0; i < 3; ++i) hand[n][i] = at.transform[4 * i + 3];
+      }
+      person_reach(in, &FRIEND[k], &p, 1, 0x67000020U + (uint32_t)k * 16U, person_part, hand, took * (1.0f - away));
     }
   }
   if (swimmer.to != 0.0f) {
     in = middle;
     frame_shift(&in, -178.0f + 1.2f * (swimmer.now - 132.0f), 0.0f, 84.0f);
     frame_turn(&in, swimmer.age < 12 ? -0.5f * PI : -0.5f * PI - 0.5f);
-    p = swimmer.age < 12 ? pose_walk((float)frame * 0.021f) : CLAP;
+    p = swimmer.age < 12 ? pose_walk(swimmer.now * 1.2f / 48.0f) : CLAP;
     if (swimmer.age >= 12) p.arm[0][3] = p.arm[1][3] = 0.45f + 0.25f * vx_sin(beat * 3.0f);
+    p = act(&cast[7], swimmer.age < 12 ? 1 : 2, &p, same);
     person_draw(in, &SWIMMER, &p, 1, 0x670000A0U, person_part);
   }
 }
@@ -3223,7 +3428,7 @@ static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
                 by = to - spin - 2.0f * PI * (float)vx_floor((to - spin) / (2.0f * PI) + 0.5f);
     spin += by * (fresh ? 1.0f : whirl >= 0 ? 0.30f : 0.14f);
   }
-  if (!party) party_age = 0;
+  if (!party) party_age = broken.on = broken.door = broken.off = broken.lids = 0;
   brake = speed < last_speed - 1 || speed < 4;
   last_speed = speed;
   moved = fresh ? 0.0f : pos - last_pos_f;
@@ -3290,7 +3495,7 @@ static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
 
   if (showing == SHOW_TITLE) title_scene(r, pos, frame, same);
   else if (start_line && pos < (float)start_pos + 420.0f) start_scene(r, pos, frame);
-  if (party) celebration(r, car_y, frame, same);
+  if (party) celebration(r, car_y, pos, frame, same);
 
   { /* the car */
     const uint32_t does = u16(r, 0xA004U) << 16U | u16(r, 0xA006U), step = frame / 3U; /* what the game shows about it */

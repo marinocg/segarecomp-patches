@@ -2,6 +2,9 @@
 #ifndef VOXEL_DRIVE_CARS_H
 #define VOXEL_DRIVE_CARS_H
 #include "src/voxel.h"
+void car_wreck(void); /* the player's, with nothing where its three lids were */
+enum { LID_BONNET, LID_ENGINE, LID_DOOR, LIDS };
+void car_lid(int lid, int inside); /* one of them, flat: white outside, to be painted, or its inside. Its hinge is at the near end */
 #define HERO_UNIT 0.75f
 #define HERO_REAR 34   /* the axles, in blocks from the tail */
 #define HERO_FRONT 178 /* the car is 224 long */

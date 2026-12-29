@@ -153,10 +153,72 @@ static void put(SegaModCanvasInstance at, int limb, uint32_t rgb, uint32_t id, P
   at.id = id;
   part(limb, &at);
 }
+static void normal(float v[3]) {
+  const float n = vx_sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+  int i;
+  for (i = 0; i < 3; ++i) v[i] /= vx_max(n, 1.0e-6f);
+}
+static float along(const float a[3], const float b[3]) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+static void hang(SegaModCanvasInstance *in, const float from[3], const float to[3],
+                 float size) { /* a limb from here to there; its own right stays */
+  float *m = in->transform, right[3], up[3];
+  int i;
+  for (i = 0; i < 3; ++i) up[i] = from[i] - to[i], right[i] = m[4 * i];
+  normal(up);
+  {
+    const float d = along(right, up);
+    for (i = 0; i < 3; ++i) right[i] -= d * up[i];
+  }
+  normal(right);
+  for (i = 0; i < 3; ++i) {
+    const int j = (i + 1) % 3, k = (i + 2) % 3;
+    m[4 * i] = right[i] * size;
+    m[4 * i + 1] = up[i] * size;
+    m[4 * i + 2] = (right[j] * up[k] - right[k] * up[j]) * size;
+    m[4 * i + 3] = from[i];
+  }
+}
+static void place(const SegaModCanvasInstance *in, float v[3]) {
+  int i;
+  for (i = 0; i < 3; ++i) v[i] = in->transform[4 * i + 3];
+}
+/* the arm from the shoulder to the goal, bent at the elbow where it has to be; it starts from the arm of the pose */
+static void reach_out(SegaModCanvasInstance *arm, SegaModCanvasInstance *low, const float hand[3], const float goal[3], float side,
+                      float how) {
+  const float *m = arm->transform;
+  const float size = vx_sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]), a = ARM * PERSON_UNIT * size,
+              b = (FOREARM + 2.0f) * PERSON_UNIT * size;
+  float s[3], e[3], h[3], d[3], bend[3], n, t;
+  int i;
+  place(arm, s);
+  place(low, e);
+  for (i = 0; i < 3; ++i) {
+    d[i] = vx_mix(hand[i], goal[i], how) - s[i];
+    bend[i] = e[i] - s[i];
+  }
+  n = vx_clamp(vx_sqrt(along(d, d)), 0.35f * (a + b), 0.995f * (a + b));
+  normal(d);
+  normal(bend);
+  for (i = 0; i < 3; ++i) bend[i] = vx_mix(bend[i], (side * m[4 * i] - 0.7f * m[4 * i + 1] + 0.3f * m[4 * i + 2]) / size, how);
+  t = along(bend, d);
+  for (i = 0; i < 3; ++i) bend[i] -= t * d[i];
+  normal(bend);
+  t = (a * a - b * b + n * n) / (2.0f * n);
+  for (i = 0; i < 3; ++i) {
+    e[i] = s[i] + t * d[i] + vx_sqrt(vx_max(0.0f, a * a - t * t)) * bend[i];
+    h[i] = s[i] + n * d[i];
+  }
+  hang(arm, s, e, size);
+  hang(low, e, h, size);
+}
 void person_draw(SegaModCanvasInstance base, const Look *look, const Pose *pose, int stands, uint32_t id, PersonPart part) {
+  person_reach(base, look, pose, stands, id, part, NULL, 0.0f);
+}
+void person_reach(SegaModCanvasInstance base, const Look *look, const Pose *pose, int stands, uint32_t id, PersonPart part,
+                  float goal[2][3], float how) {
   const uint32_t skin = look->dark ? 0xA86C44U : 0xEFB48AU;
   const float u = PERSON_UNIT, wide = look->woman ? 6.4f : 8.6f;
-  SegaModCanvasInstance hips = base, waist, at;
+  SegaModCanvasInstance hips = base, waist, at, low_arm;
   int k;
   if (stands) { /* as high as the longer leg reaches */
     float high = 0.0f;
@@ -191,10 +253,21 @@ void person_draw(SegaModCanvasInstance base, const Look *look, const Pose *pose,
     frame_shift(&at, s * wide * u, 17.0f * u, 0.0f);
     frame_tip(&at, s * a[1]);
     frame_nod(&at, a[0]);
+    low_arm = at;
+    frame_shift(&low_arm, 0.0f, -ARM * u, 0.0f);
+    frame_tip(&low_arm, -s * a[3]);
+    frame_nod(&low_arm, a[2]);
+    if (goal != NULL && how > 0.0f) {
+      SegaModCanvasInstance end = low_arm, shoulder = waist;
+      float hand[3];
+      frame_shift(&end, 0.0f, -(FOREARM + 2.0f) * u, 0.0f);
+      place(&end, hand);
+      frame_shift(&shoulder, s * wide * u, 17.0f * u, 0.0f);
+      at = shoulder;
+      reach_out(&at, &low_arm, hand, goal[k], s, how);
+    }
     put(at, LIMB_ARM, up, id + 9U + (uint32_t)k, part);
-    frame_shift(&at, 0.0f, -ARM * u, 0.0f);
-    frame_tip(&at, -s * a[3]);
-    frame_nod(&at, a[2]);
+    at = low_arm;
     put(at, LIMB_FOREARM, low, id + 11U + (uint32_t)k, part);
     frame_shift(&at, 0.0f, -FOREARM * u, 0.0f);
     put(at, LIMB_HAND, skin, 0U, part);

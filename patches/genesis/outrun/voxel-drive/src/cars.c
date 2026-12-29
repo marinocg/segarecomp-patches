@@ -289,6 +289,70 @@ void car_hero(void) {
   for (x = 46; x < 66; ++x)
     for (z = 146; z < 154; z += 3) on_top(x, z, 1, K_BLACK);
 }
+void car_wreck(void) {
+  int x, y, z, k;
+  car_hero();
+  for (z = 146; z < 210; ++z) /* under the bonnet */
+    for (x = 23; x < 89; ++x) {
+      const int bed = 13 + (x < 26 || x > 85 || z < 149 || z > 206 ? 3 : 0);
+      for (y = bed; y < 48; ++y) vx_put(x, y, z, 0);
+      vx_put(x, bed - 1, z, K_DGREY);
+    }
+  vx_box(30, 13, 152, 48, 20, 164, K_BLACK);
+  vx_box(32, 21, 154, 35, 22, 157, K_RED);
+  vx_box(42, 21, 154, 45, 22, 157, K_SILVER);
+  vx_box(58, 13, 154, 82, 17, 200, K_LEATHER2); /* a bag */
+  vx_box(66, 18, 170, 74, 19, 172, K_BLACK);
+  vx_box(66, 18, 182, 74, 19, 184, K_BLACK);
+  vx_box(30, 13, 172, 46, 16, 200, K_GREY);
+  for (z = 13; z < 66; ++z) /* the engine */
+    for (x = 25; x < 87; ++x) {
+      for (y = 19; y < 48; ++y) vx_put(x, y, z, 0);
+      vx_put(x, 18, z, K_BLACK);
+    }
+  vx_box(34, 18, 18, 77, 25, 60, K_DGREY);
+  for (k = 0; k < 2; ++k) {
+    const int a = k ? 60 : 38;
+    vx_box(a, 26, 18, a + 13, 29, 60, K_DRED);
+    vx_box(a + 1, 30, 19, a + 12, 30, 59, K_RED);
+    for (z = 22; z < 60; z += 7) vx_box(a + 4, 31, z, a + 9, 31, z + 3, K_BLACK);
+  }
+  for (z = 20; z < 58; z += 7) vx_box(52, 26, z, 59, 28, z + 3, K_SILVER);
+  vx_box(27, 19, 22, 31, 27, 34, K_SILVER);
+  vx_box(80, 19, 40, 84, 26, 56, K_GREY);
+  for (z = 76; z < 135; ++z) { /* where his door was */
+    for (y = 12; y < 40; ++y)
+      for (x = 0; x < 13; ++x) vx_put(x, y, z, 0);
+    vx_box(3, 11, z, 12, 11, z, K_LEATHER2);
+    vx_put(12, 12, z, K_GREY);
+  }
+}
+void car_lid(int lid, int inside) { /* it lies: across is x, away from its hinge z */
+  static const int SIZE[LIDS][2] = {{66, 64}, {62, 53}, {24, 59}};
+  const int w = SIZE[lid][0], l = SIZE[lid][1];
+  int x, z;
+  vx_new(w, 5, l);
+  vx_sleek = 1;
+  if (inside) {
+    vx_box(1, 1, 1, w - 2, 1, l - 2, lid == LID_DOOR ? K_LEATHER2 : K_GREY);
+    vx_box(1, 0, 1, w - 2, 0, 3, K_DGREY);
+    vx_box(1, 0, l - 4, w - 2, 0, l - 2, K_DGREY);
+    for (z = 4; z < l - 4; ++z) { /* its ribs, crosswise */
+      const int at = 2 + (z - 2) * (w - 8) / (l - 4);
+      vx_box(at, 0, z, at + 3, 0, z, lid == LID_DOOR ? K_LEATHER : K_DGREY);
+      if (lid != LID_DOOR) vx_box(w - 4 - at, 0, z, w - 1 - at, 0, z, K_DGREY);
+    }
+    if (lid == LID_DOOR) vx_box(14, 0, 34, 17, 0, 46, K_BLACK);
+    return;
+  }
+  vx_box(0, 2, 0, w - 1, 2, l - 1, K_WHITE);
+  vx_box(1, 3, 1, w - 2, 3, l - 2, K_WHITE);
+  if (lid == LID_ENGINE)
+    for (z = 6; z < l - 6; ++z)
+      if (z % 6 < 3) vx_box(3, 3, z, w - 4, 3, z, K_BLACK);
+  if (lid == LID_DOOR)
+    for (x = 5; x < 15; x += 3) vx_box(x, 3, 4, x + 1, 3, l - 4, K_BLACK); /* its strakes */
+}
 void car_crew(void) { /* the two of them, in the car's own grid: they do not always stay in it */
   int side, z;
   vx_new(112, 68, 224);

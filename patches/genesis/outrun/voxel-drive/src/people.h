@@ -39,6 +39,9 @@ typedef void (*PersonPart)(int limb, const SegaModCanvasInstance *in);
 void person_make(int limb); /* into the grid */
 void person_draw(SegaModCanvasInstance base, const Look *look, const Pose *pose, int stands, uint32_t id,
                  PersonPart part); /* stands: the lower foot is at the base; otherwise the hips are. 16 ids from id on */
+void person_reach(SegaModCanvasInstance base, const Look *look, const Pose *pose, int stands, uint32_t id, PersonPart part,
+                  float goal[2][3],
+                  float how); /* the same, with the hands on their way (0 to 1) to two places in the scene, as far as the arms go */
 Pose pose_mix(const Pose *a, const Pose *b, float t);
 Pose pose_walk(float turns); /* a pace with each foot is one turn */
 /* frames of reference */

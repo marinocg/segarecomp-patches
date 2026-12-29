@@ -70,13 +70,13 @@ The title and the choice of the music are drawn too. On the title the badge stan
 station and the name of the tune comes round letter by letter.
 
 The start, the checkpoints and the goal follow the original too. The car slides in sideways under the START cloth, between the crowd, the photographers and the boards; the lamps and the starter's flag go with the game's. CHECK hangs out over
-the road from a tower at each edge. At the GOAL the car stops across the road before the stands, and the celebration is played by people with joints, each where the game has its own figure.
+the road from a tower at each edge. At the GOAL the car stops across the road before the stands, and people with joints play the ending. Which of the two endings it is depends on the way taken, as in the game: friends throw the driver up and catch him, until once they do not, or the car falls to pieces.
 
 The game has a second road, at the left or at the right of the first, and moves its origin when roads part or join. The mod follows both.
 
 Rocks, houses, signs and bare trees that would come between a camera behind the car and the car sink out of the way.
 
-The display shows the gear, H or L, beside the speed. The small map of the fifteen stages shows the way taken in red. The panel is laid out as in the original: time, score and lap in a row, the speed under the time. The options, the big map and the score table are the original pictures. The world fades in when the race begins.
+The display shows the gear, H or L, beside the speed. The small map of the fifteen stages shows the way taken in red. The score is at the top left, the time in the middle and the lap at the right; the speed, the gear and the bar of the engine's turns are at the bottom right. The options, the big map and the score table are the original pictures. The world fades in when the race begins.
 
 Extras: a live picture of the original on a board by the road, smoke, dust and sparks, confetti at a checkpoint, balloons and gulls, and gamepad rumble for the roadside and a crash.
 

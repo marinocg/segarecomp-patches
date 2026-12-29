@@ -3,7 +3,7 @@
 
 static uint32_t parts[M_COUNT];
 static int next_model;
-_Static_assert(MODEL_ID + M_ONE * LODS * PARTS + (M_SOLO - M_ONE) * LODS + FRONT_MODELS <= WORLD_ID,
+_Static_assert(MODEL_ID + M_ONE * LODS * PARTS + (M_SOLO - M_ONE) * LODS + 2 * LIDS + FRONT_MODELS <= WORLD_ID,
                "the models' meshes run into those of the world");
 uint32_t model_id(int m, int level, int part) { /* from M_ONE on: one part */
   if (m >= M_SOLO) return MODEL_ID + (uint32_t)(M_ONE * LODS * PARTS + (M_SOLO - M_ONE) * LODS + (m - M_SOLO));
@@ -944,6 +944,12 @@ int models_step(const SegaModCanvasApi *c) {
     fine = 0;
     levels = 2;
     break;
+  case M_WRECK:
+    car_wreck();
+    unit = HERO_UNIT;
+    fine = 0;
+    levels = 1;
+    break;
   case M_CREW:
     car_crew();
     unit = HERO_UNIT;
@@ -1171,7 +1177,12 @@ int models_step(const SegaModCanvasApi *c) {
     break;
   default:
     vx_new(1, 1, 1);
-    if (m >= M_FRONT) {
+    if (m >= M_LIDS && m < M_FRONT) {
+      car_lid((m - M_LIDS) / 2, (m - M_LIDS) & 1);
+      unit = HERO_UNIT;
+      fine = 0;
+      levels = 1;
+    } else if (m >= M_FRONT) {
       unit = front_make(m - M_FRONT);
       fine = 0;
       levels = 1;
