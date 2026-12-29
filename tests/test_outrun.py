@@ -69,7 +69,8 @@ static int draw(uint32_t m, uint32_t t, uint32_t f, const SegaModCanvasInstance 
     if (in[i].id != 0U && in[i].id < 0x100000U && in[i].id % 8U == 1U && q[11] < -20.0f && foot[m][0] < foot[m][1])
       for (c = 0; c < 4; ++c) { const float x = q[3] + q[0] * foot[m][c & 1] + q[2] * foot[m][2 + (c >> 1)]; span[0] = fminf(span[0], x); span[1] = fmaxf(span[1], x); } }
   mix(in, n * sizeof *in); ++draws; instances += n; return draws > SEGA_MOD_CANVAS_DRAWS || instances > SEGA_MOD_CANVAS_INSTANCES ? bad("too much") : 0; }
-static int quad(const SegaModCanvasQuad *q, uint32_t n) { uint32_t i; for (i = 0; i < n; ++i) if (q[i].texture != 0U && q[i].texture != SEGA_MOD_CANVAS_GAME && tex_rev[q[i].texture] == 0U) return bad("quad"); if (n == 1U && q->texture == 0U && q->radius == 0.0f && q->w < 5.0f && q->color[3] == 255U && q->color[1] < 0x71U && q->h < 2.5f) { ++cells; red += q->color[0] > 150U; } mix(q, n * sizeof *q); return 0; }
+static uint32_t bars;
+static int quad(const SegaModCanvasQuad *q, uint32_t n) { uint32_t i; bars += n; for (i = 0; i < n; ++i) if (q[i].texture != 0U && q[i].texture != SEGA_MOD_CANVAS_GAME && tex_rev[q[i].texture] == 0U) return bad("quad"); if (n == 1U && q->texture == 0U && q->radius == 0.0f && q->w < 5.0f && q->color[3] == 255U && q->color[1] < 0x71U && q->h < 2.5f) { ++cells; red += q->color[0] > 150U; } mix(q, n * sizeof *q); return 0; }
 static int text(float x, float y, float h, uint32_t a, uint32_t c, const char *s, uint32_t n) { (void)x; (void)y; (void)h; (void)a; (void)c; mix(s, n); return 0; }
 static int rumble(uint32_t port, uint32_t low, uint32_t high, uint32_t ms) { return port < 1U || port > 2U || low > 65535U || high > 65535U || ms > 2000U ? bad("rumble") : 0; }
 static void put(unsigned a, unsigned v) { ram[a] = (uint8_t)(v >> 8); ram[a + 1U] = (uint8_t)v; }
@@ -148,6 +149,14 @@ int main(int argc, char **argv) {
       if (n > 62UL) { const float by = (slab_z[1] - before) / -before; if (by < least) least = by; if (by > most) most = by; }
     }
     printf("pace %.5f %.5f\n", (double)least, (double)most);
+  }
+  if (argc > 1 && argv[1][0] == 'g') {   /* the gear: an H has one stroke more than an L */
+    uint32_t drawn[2]; int high;
+    memset(ram, 0, sizeof ram); course = 15U;
+    for (high = 0; high < 2; ++high)
+      for (n = 0; n < 40UL; ++n) { host.frame = 600000UL + 40UL * (unsigned long)high + n; race(0xE1, -256, 256, 0, 0, 256, 180); ram[0xF038] = high ? 0x20U : 0U; bars = 0U;
+        host.phase = host_phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); drawn[high] = bars; }
+    printf("gear %u %u\n", drawn[0], drawn[1]);
   }
   if (argc > 1 && argv[1][0] == 'f') {   /* a fork, taken to the left and to the right */
     int run;
@@ -317,6 +326,11 @@ class Provider(unittest.TestCase):
             self.assertGreater(swayed, 4.0, "the car goes from lane to lane: " + str(forks))
             self.assertLess(uneven, 0.2, "evenly, between the game's steps and where the roads part too: " + str(forks))
         self.assertNotEqual(forks[0][3], forks[1][3], "to another stage each: " + str(forks))
+
+    def test_the_display_shows_the_gear(self):
+        low, high = [list(map(int, l.split()[1:])) for l in self.run_host(1, "gear")[0].splitlines() if l.startswith("gear ")][0]
+        self.assertGreater(low, 5)
+        self.assertEqual(high, low + 1)
 
     def test_each_stage_has_its_own_sky(self):
         skies = [tuple(l.split()[2:]) for l in self.run_host(1, "lands")[0].splitlines() if l.startswith("land ")]

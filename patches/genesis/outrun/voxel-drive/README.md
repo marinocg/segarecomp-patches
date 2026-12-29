@@ -70,7 +70,7 @@ The game has a second road, at the left or at the right of the first, and moves 
 
 Rocks, houses, signs and bare trees that would come between a camera behind the car and the car sink out of the way.
 
-The small map of the fifteen stages shows the way taken in red. Menus, the music choice, the big map and the ending are the original pictures. The world fades in when the race begins.
+The display shows the gear, H or L, beside the speed. The small map of the fifteen stages shows the way taken in red. Menus, the music choice, the big map and the ending are the original pictures. The world fades in when the race begins.
 
 Extras: a live picture of the original on a board by the road, smoke, dust and sparks, confetti at a checkpoint, balloons and gulls, and gamepad rumble for the roadside and a crash.
 

@@ -2081,6 +2081,14 @@ static void display(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   digits(b, speed, 3, 0);
   number(-43.0f, -33.0f, 21.0f, SEGA_MOD_CANVAS_RIGHT | SEGA_MOD_CANVAS_BOTTOM, 0xFFFFFFFFU, trim(b));
   say(-10.0f, -21.0f, 9.0f, SEGA_MOD_CANVAS_RIGHT | SEGA_MOD_CANVAS_BOTTOM, 0xFFD838FFU, "KM/H");
+  { /* the gear, as the original shows it: H or L on black */
+    const uint32_t at = SEGA_MOD_CANVAS_RIGHT | SEGA_MOD_CANVAS_BOTTOM;
+    const int high = (r[0xF038] & 0x20) != 0;
+    bar(-114.0f, -32.0f, 16.0f, 19.0f, 0x101010F0U, 2.0f, at);
+    bar(-111.0f, -29.0f, 3.0f, 13.0f, 0xFFFFFFFFU, 0.0f, at);
+    if (high) bar(-104.0f, -29.0f, 3.0f, 13.0f, 0xFFFFFFFFU, 0.0f, at);
+    bar(-108.0f, high ? -24.0f : -19.0f, high ? 4.0f : 7.0f, 3.0f, 0xFFFFFFFFU, 0.0f, at);
+  }
   w.display = 1U;
   when(w);
   for (k = 0; k < 24; ++k) {
