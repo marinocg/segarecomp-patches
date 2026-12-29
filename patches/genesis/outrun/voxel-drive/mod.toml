@@ -44,6 +44,14 @@ path = "src/world.h"
 
 [[source]]
 kind = "native-c11"
+path = "src/course.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/course.h"
+
+[[source]]
+kind = "native-c11"
 path = "src/sky.c"
 
 [[source]]
@@ -68,5 +76,13 @@ native = 2
 minor = 9
 
 [capabilities]
-required = ["frame.vdp", "frame.work_ram", "render.canvas"]
+required = ["frame.vdp", "frame.work_ram", "memory.read.m68k.rom", "render.canvas"]
 optional = ["output.rumble"]
+
+# The lists of the stages: bends, hills, forks and what stands beside the road. Read while the game runs, from the player's own cartridge.
+[[memory]]
+revision = "world"
+space = "m68k.rom"
+offset = 53248
+length = 10496
+access = "read"

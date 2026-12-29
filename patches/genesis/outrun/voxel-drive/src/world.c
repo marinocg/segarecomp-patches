@@ -1,5 +1,6 @@
 #include "src/world.h"
 #include "src/models.h"
+#include "src/course.h"
 
 #define FIRST WORLD_ID
 #define BAND_SLABS 3 /* the two bands together */
@@ -7,7 +8,8 @@ enum {
   AT_ROAD = 0,
   AT_MARK = ROAD_SLABS * 3,
   AT_LAND = AT_MARK + MARKS * BAND_SLABS * 3,
-  AT_LITTER = AT_LAND + LAND_SLABS * 4,
+  AT_FAR = AT_LAND + LAND_SLABS * 4,
+  AT_LITTER = AT_FAR + LAND_SLABS / FAR_SLABS * 4,
   AT_CROP = AT_LITTER + LITTERS * LITTER_SLABS * 2,
   AT_HILLS = AT_CROP + CROP_SLABS * 4,
   AT_WATER = AT_HILLS + HILLS,
@@ -20,6 +22,9 @@ uint32_t mark_mesh(int mark, int slab, int kerbs) {
   return FIRST + (uint32_t)(AT_MARK + (mark * BAND_SLABS + slab % BAND_SLABS) * 3 + kerbs);
 }
 uint32_t land_mesh(int slab, int left, int shore) { return FIRST + (uint32_t)(AT_LAND + slab * 4 + left * 2 + shore); }
+uint32_t far_land_mesh(int slab, int left, int shore) {
+  return FIRST + (uint32_t)(AT_FAR + slab / FAR_SLABS * 4 + left * 2 + shore);
+}
 uint32_t litter_mesh(int kind, int slab, int left) { return FIRST + (uint32_t)(AT_LITTER + (kind * LITTER_SLABS + slab) * 2 + left); }
 uint32_t crop_mesh(int slab, int left, int blossom) { return FIRST + (uint32_t)(AT_CROP + slab * 4 + left * 2 + blossom); }
 uint32_t hills_mesh(int kind) { return FIRST + (uint32_t)(AT_HILLS + kind); }
@@ -147,6 +152,27 @@ static void land(int slab, int left, int shore) {
         side_block(left, a, b, r == 0 && near_ >= h ? h - 90.0f : near_ - (r == 0 ? 90.0f : 0.0f), h, z0, z1, rgb,
                    1U); /* the ends reach down: the neighbour may be of another kind */
       if (r == 1 || h > far_) side_block(left, a, b, r == 1 && far_ >= h ? h - 90.0f : far_ - (r == 1 ? 90.0f : 0.0f), h, z0, z1, rgb, 16U);
+    }
+}
+static void far_land(int part, int left, int shore) { /* FAR_SLABS of them in one, coarser */
+  const int rows = LAND_SLABS * 2, step = 2, count = FAR_SLABS * 2 / step;
+  int r, c;
+  for (r = 0; r < count; ++r)
+    for (c = 0; c < COLUMNS; c += 2) {
+      const int row = (part * FAR_SLABS * 2 + r * step) % rows;
+      const float a = column(c), b = column(c + 2 > COLUMNS ? COLUMNS : c + 2), m = (a + b) * 0.5f, z1 = -(float)r / (float)count,
+                  z0 = z1 - 1.0f / (float)count, h = relief(m, row, left, shore),
+                  in = c == 0 ? 0.0f : relief((column(c - 2) + a) * 0.5f, row, left, shore),
+                  out = c + 4 > COLUMNS ? h : relief((b + column(c + 4)) * 0.5f, row, left, shore),
+                  near_ = relief(m, (row + rows - step) % rows, left, shore);
+      float n = 0.93f + 0.05f * vx_rnd(c, row + (left ? 64 : 0)), rgb[3];
+      if (shore && m > 1900.0f) break;
+      tone(rgb, 1.0f, 1.0f, 1.0f, n * (shore && h < -14.0f ? 0.80f : 1.0f));
+      side_block(left, a, b, h - 8.0f, h, z0, z1, rgb, 2U);
+      if (h > in) side_block(left, a, b, in, h, z0, z1, rgb, 4U);
+      if (h > out) side_block(left, a, b, out, h, z0, z1, rgb, 8U);
+      side_block(left, a, b, vx_min(near_, h) - (r == 0 ? 90.0f : 0.0f), h, z0, z1, rgb, 1U);
+      if (r == count - 1) side_block(left, a, b, h - 90.0f, h, z0, z1, rgb, 16U);
     }
 }
 static void litter(int kind, int slab, int left) { /* small things on the ground, thicker near the road */
@@ -289,9 +315,12 @@ int world_step(const SegaModCanvasApi *c) {
   else if (k < AT_LAND) {
     const int q = k - AT_MARK;
     mark(q / 3 / BAND_SLABS, q / 3 % BAND_SLABS, q % 3);
-  } else if (k < AT_LITTER) {
+  } else if (k < AT_FAR) {
     const int q = k - AT_LAND;
     land(q / 4, (q >> 1) & 1, q & 1);
+  } else if (k < AT_LITTER) {
+    const int q = k - AT_FAR;
+    far_land(q / 4, (q >> 1) & 1, q & 1);
   } else if (k < AT_CROP) {
     const int q = k - AT_LITTER;
     litter(q / 2 / LITTER_SLABS, q / 2 % LITTER_SLABS, q & 1);
@@ -330,186 +359,58 @@ int world_step(const SegaModCanvasApi *c) {
 }
 
 /* ---- the course ---- */
-static int word(const uint8_t *r, uint32_t a) { return (int)(((uint32_t)r[a & 0xFFFFU] << 8U) | r[(a + 1U) & 0xFFFFU]); }
-static int sword(const uint8_t *r, uint32_t a) {
-  const int v = word(r, a);
-  return v >= 0x8000 ? v - 0x10000 : v;
+#define SCALE 13.0
+#define CAR_AT 240.0 /* the car's depth, at 371 */
+float track_distance(float z) { return 371.0f + 13.0f * (240.0f - z); }
+static double at_x, at_y, at_turned, at_place;
+static double knot(const double *v, double f) { /* Catmull-Rom */
+  return v[1] + 0.5 * f * (v[2] - v[0] + f * (2.0 * v[0] - 5.0 * v[1] + 4.0 * v[2] - v[3] + f * (3.0 * (v[1] - v[2]) + v[3] - v[0])));
 }
-#define SCALE 13.0f
-#define CAR_AT 240.0f /* the car's depth, at 371 */
-#define FAR_FROM 120.0f
-float track_distance(float z) { /* even all the way, but for the far end, which reaches on to the horizon */
-  const float n = CAR_AT - z, u = (n - FAR_FROM) / 45.0f;
-  return 371.0f + SCALE * (n + (u > 0.0f ? 5.0f * (vx_exp(u) - 1.0f - u) : 0.0f));
+static double lie(double place, int what) { /* 0 the left road, 1 the right one, 2 the way of the drive, 3 the height */
+  const int s = vx_floor((float)(place / (double)SLAB));
+  const double f = vx_clamp((float)(place / (double)SLAB - (double)s), 0.0f, 1.0f);
+  double v[4];
+  int k, good = 0;
+  for (k = 0; k < 4; ++k) {
+    const CourseSlab *q = course_slab(s - 1 + k);
+    v[k] = 0.0;
+    if (q == NULL) continue;
+    if (what == 3) v[k] = q->y;
+    else if (what == 2 || !q->two) v[k] = q->x;
+    else v[k] = q->x + (what > q->side ? q->wide : what < q->side ? -q->wide : 0.0);
+    if (what == 2 || what == 3 || q->two) good |= 1 << k;
+  }
+  if (what < 2 && good != 15 && good != 0) { /* where another road begins or ends: no curve through the gap */
+    if (!(good & 2) && !(good & 4)) return v[1] + (v[2] - v[1]) * f;
+    if (!(good & 2)) return v[2];
+    if (!(good & 4)) return v[1];
+    return v[1] + (v[2] - v[1]) * f;
+  }
+  if (what == 2) /* the way may go over from one road to the other */
+    for (k = 0; k < 4; k += 3)
+      if (v[k] - v[k ? 2 : 1] > 100.0 * SCALE || v[k] - v[k ? 2 : 1] < -100.0 * SCALE) v[k] = v[k ? 2 : 1];
+  return knot(v, f);
 }
-/* The game's own picture of the road: line = 35840 / d, with d growing by the same part with every unit of track. */
-#define ROWS 22
-#define SLABS 44
-#define HELD 3 /* the nearest slabs are known by now, and hardly show in the tables */
-#define FREE (SLABS - HELD)
-#define ALL (FREE + 2) /* and what the slabs behind the car add: a shift and a lean of the whole picture */
-#define SMOOTH 6.0e5
-#define KEPT 256
-static const uint8_t ROW[ROWS] = {1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96};
-static float turn[KEPT], climb[KEPT], turn_now[KEPT], climb_now[KEPT], slope_car, last_at;
-static int kept[KEPT];
-static float gain[SLAB][ROWS][SLABS];
-static double root[SLAB][ALL][ALL];
-static int solver;
-static double grown(double n) { return 248.0 * (double)vx_exp((float)(0.0183 * n)); }
-static double effect(int ph, int row, int j) {
-  return j < FREE ? (double)gain[ph][row][j + HELD] : j == FREE ? 1.0 : (double)ROW[row] / 32.0;
-}
-static void prepare_solver(void) {
-  int ph, i, j, k;
-  for (ph = 0; ph < SLAB; ++ph) {
-    for (i = 0; i < ROWS; ++i)
-      for (j = 0; j < SLABS; ++j) { /* what a turn of 1 in slab j does to the road's middle on that line */
-        const double r = 0.0183, line = (double)ROW[i], n = (double)vx_log((float)(35840.0 / line / 248.0)) / r, whole = 35840.0 / line;
-        double a = (double)(j * SLAB - ph), b = a + (double)SLAB, x = 0.0, far_ = 1.0;
-        const float middle = (float)((double)j + 0.5) * (float)SLAB - (float)ph, u = (middle > 0.0f ? middle : 0.0f) / 70.0f;
-        if (a < 0.0) a = 0.0;
-        if (n > a && b > a) {
-          const double e = n < b ? n : b;
-          x = grown(e) * ((e - a) - 1.0 / r) + grown(a) / r;
-          if (n > b) x += (b - a) * (whole - grown(b));
-        }
-        far_ = 0.1 + 0.9 * (double)vx_exp(-u * vx_sqrt(u)); /* the game's bends grow weaker with distance */
-        gain[ph][i][j] = (float)(280.0 * x / whole * far_);
-      }
-    for (i = 0; i < ALL; ++i)
-      for (j = 0; j <= i; ++j) {
-        double s = 0.0;
-        if (i == j) /* a slab grows surer as it comes nearer */
-          s = i >= FREE ? 0.01
-                        : 1.0e4 * (double)vx_exp(vx_max(0.0f, (float)(20 - HELD - i) / 3.0f)) + SMOOTH * (i == FREE - 1 ? 1.0 : 2.0);
-        else if (i - j == 1 && i < FREE) s = -SMOOTH;
-        for (k = 0; k < ROWS; ++k) s += effect(ph, k, i) * effect(ph, k, j);
-        for (k = 0; k < j; ++k) s -= root[ph][i][k] * root[ph][j][k];
-        root[ph][i][j] = i == j ? (double)vx_sqrt((float)s) : s / root[ph][j][j];
-      }
-  }
-  solver = 1;
-}
-static void solve(float *v, int first, int ph, const float *seen) { /* the least change that explains the lines, and stays smooth */
-  double b[ALL], r[ROWS], k[SLABS];
-  int i, j;
-  for (j = 0; j < SLABS; ++j) k[j] = (double)v[(first + j) & (KEPT - 1)];
-  for (i = 0; i < ROWS; ++i) {
-    r[i] = (double)seen[i];
-    for (j = HELD; j < SLABS; ++j) r[i] -= (double)gain[ph][i][j] * k[j];
-  }
-  for (j = 0; j < ALL; ++j) {
-    const int q = j + HELD;
-    b[j] = j < FREE ? -SMOOTH * ((k[q] - k[q - 1]) - (q < SLABS - 1 ? k[q + 1] - k[q] : 0.0)) : 0.0;
-    for (i = 0; i < ROWS; ++i) b[j] += effect(ph, i, j) * r[i];
-  }
-  for (i = 0; i < ALL; ++i) {
-    for (j = 0; j < i; ++j) b[i] -= root[ph][i][j] * b[j];
-    b[i] /= root[ph][i][i];
-  }
-  for (i = ALL - 1; i >= 0; --i) {
-    for (j = i + 1; j < ALL; ++j) b[i] -= root[ph][j][i] * b[j];
-    b[i] /= root[ph][i][i];
-  }
-  for (j = 0; j < FREE; ++j) v[(first + j + HELD) & (KEPT - 1)] += (float)b[j];
-}
-void course_read(const uint8_t *ram, int pos, int fresh) {
-  const int near_ = pos - 262, first = vx_floor((float)near_ / (float)SLAB), ph = near_ - first * SLAB;
-  float bend[ROWS], rise[ROWS];
-  int i, j, pass;
-  if (!solver) prepare_solver();
-  for (i = 0; i < ROWS; ++i) {
-    bend[i] = (float)sword(ram, 0xB200U + 2U * (uint32_t)ROW[i]);
-    rise[i] = -((float)(word(ram, 0xB300U + 2U * (uint32_t)ROW[i]) & 0x1FF) - 160.25f - 0.5f * (float)ROW[i]);
-  }
-  if (fresh) {
-    for (i = 0; i < KEPT; ++i) turn[i] = climb[i] = turn_now[i] = climb_now[i] = 0.0f, kept[i] = -1000000;
-    slope_car = 0.0f;
-    last_at = (float)pos;
-  }
-  for (j = -BEHIND - 2; j < SLABS; ++j) {
-    const int q = (first + j) & (KEPT - 1), before = (first + j - 1) & (KEPT - 1);
-    if (kept[q] == first + j) continue;
-    kept[q] = first + j;
-    turn[q] = turn_now[q] = fresh ? 0.0f : turn[before];
-    climb[q] = climb_now[q] = fresh ? 0.0f : climb[before];
-  }
-  for (pass = 0; pass < (fresh ? 12 : 1); ++pass) {
-    solve(turn, first, ph, bend);
-    solve(climb, first, ph, rise);
-  }
-  if (fresh)
-    for (i = 0; i < KEPT; ++i) turn_now[i] = turn[i], climb_now[i] = climb[i];
-}
-static float bend_of(const float *v, int slab) { return kept[slab & (KEPT - 1)] == slab ? v[slab & (KEPT - 1)] : 0.0f; }
-#define TURN 0.55f
-#define CLIMB 0.45f
-float track_make(Track *t, float pos) {
-  const float at = (pos - CAR_AT) / (float)SLAB, moved = vx_clamp(pos - last_at, -40.0f, 40.0f);
-  const int car = vx_floor(at);
-  float h, p, d;
-  int k;
-  for (k = 0; k < KEPT; ++k) {
-    turn_now[k] += (turn[k] - turn_now[k]) * 0.15f;
-    climb_now[k] += (climb[k] - climb_now[k]) * 0.15f;
-  }
-  { /* over hills the road keeps the slope it was given; where the land is flat again it comes back to level */
-    float hills = 0.0f;
-    for (k = 0; k < 24; ++k) hills += vx_abs(bend_of(climb_now, car + k)) / 24.0f;
-    slope_car = (slope_car + bend_of(climb_now, car) * moved * CLIMB) *
-                (1.0f - vx_clamp(vx_abs(moved) / vx_mix(100.0f, 900.0f, vx_smooth(0.00015f, 0.0007f, hills)), 0.0f, 1.0f));
-  }
-  last_at = pos;
-  t->first = vx_floor((pos - 262.0f) / (float)SLAB) - BEHIND - 1;
+void track_make(Track *t, float pos) {
+  const double place = (double)pos - CAR_AT;
+  const int s = vx_floor((float)(place / (double)SLAB));
+  const float f = (float)(place / (double)SLAB - (double)s);
+  const CourseSlab *a = course_slab(s), *b = course_slab(s + 1);
+  at_place = place;
   t->pos = pos;
-  t->slope = slope_car;
-  t->turn = bend_of(turn_now, car) * TURN;
-  t->fresh = 0;
-  { /* from the car on, and back from it */
-    float x = 0.0f, y = 0.0f, part = (float)(car + 1) - at;
-    h = 0.0f;
-    p = slope_car;
-    d = 371.0f;
-    for (k = car + 1; k < t->first + KNOTS; ++k) {
-      const float z = pos - (float)(k * SLAB), d1 = track_distance(z), dh = bend_of(turn_now, k - 1) * part * (float)SLAB * TURN,
-                  dp = bend_of(climb_now, k - 1) * part * (float)SLAB * CLIMB;
-      x += (d1 - d) * (h + 0.5f * dh);
-      y += (d1 - d) * (p + 0.5f * dp);
-      h += dh;
-      p += dp;
-      if (z < 0.0f) { /* what the game does not know yet lies level */
-        p *= 0.75f;
-        y *= 0.90f;
-      }
-      d = d1;
-      part = 1.0f;
-      t->x[k - t->first] = x;
-      t->y[k - t->first] = y;
-    }
-    x = y = h = 0.0f;
-    p = slope_car;
-    d = 371.0f;
-    part = at - (float)car;
-    for (k = car; k >= t->first; --k) {
-      const float d1 = track_distance(pos - (float)(k * SLAB)), dh = bend_of(turn_now, k) * part * (float)SLAB * TURN,
-                  dp = bend_of(climb_now, k) * part * (float)SLAB * CLIMB;
-      x += (d1 - d) * (h - 0.5f * dh);
-      y += (d1 - d) * (p - 0.5f * dp);
-      h -= dh;
-      p -= dp;
-      d = d1;
-      part = 1.0f;
-      t->x[k - t->first] = x;
-      t->y[k - t->first] = y;
-    }
+  t->slope = t->turn = 0.0f;
+  if (a == NULL || b == NULL) {
+    at_x = at_y = at_turned = 0.0;
+    return;
   }
-  return bend_of(turn_now, car) * moved * TURN;
+  at_turned = a->turned + (b->turned - a->turned) * (double)f;
+  at_x = lie(place, 2);
+  at_y = lie(place, 3);
+  t->slope = vx_mix(a->slope, b->slope, f);
+  t->turn = (float)((b->turned - a->turned) / (double)SLAB);
+  t->heading = (float)(at_turned - 6.283185307179586 * (double)vx_floor((float)(at_turned / 6.283185307179586)));
 }
-static float knot(const float *v, float n) { /* Catmull-Rom */
-  const int last = KNOTS - 2, k = vx_floor(n) < 0 ? 0 : vx_floor(n) > last ? last : vx_floor(n);
-  const float f = vx_clamp(n - (float)k, 0.0f, 1.0f), a = v[k > 0 ? k - 1 : 0], b = v[k], c = v[k + 1], d = v[k < last ? k + 2 : last + 1];
-  return b + 0.5f * f * (c - a + f * (2.0f * a - 5.0f * b + 4.0f * c - d + f * (3.0f * (b - c) + d - a)));
-}
-float track_x(const Track *t, float z) { return knot(t->x, (t->pos - z) / (float)SLAB - (float)t->first); }
-float track_y(const Track *t, float z) { return knot(t->y, (t->pos - z) / (float)SLAB - (float)t->first); }
+float road_x(float z, int right) { return (float)(lie(at_place + CAR_AT - (double)z, right) - at_x - at_turned * SCALE * (CAR_AT - (double)z)); }
+float track_x(float z) { return road_x(z, 2); }
+float track_y(float z) { return (float)(lie(at_place + CAR_AT - (double)z, 3) - at_y); }
+float track_level(double y) { return (float)(y - at_y); }

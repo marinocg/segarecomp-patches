@@ -20,25 +20,43 @@ static void disc(int x0, int x1, int cy, int cz, int r, int c) {
 }
 
 /* ---- the lorry; the other vehicles are in cars.c ---- */
+static int stroke(int letter, int x, int r) { /* seen from behind: N, I, R, I, B the wrong way round, 15 rows each */
+  if (letter == 0) return x < 3 || x > 5 || (x - 8 + r * 8 / 14 <= 1 && x - 8 + r * 8 / 14 >= -1);
+  if (letter == 1 || letter == 3) return 1;
+  if (x > 4) return 1;
+  if (r < 3 || (r > 5 && r < 9)) return x > (r == 0 ? 1 : 0) - (r > 6) || r == 1;
+  if (r < 6 || letter == 4) return r < 12 ? x < 3 : x > (r == 14 ? 1 : -1);
+  return x >= (14 - r) / 3 && x < (14 - r) / 3 + 3;
+}
+static void haulier(void) { /* the haulier's name, as on the original's lorries */
+  static const int WIDE[5] = {9, 3, 8, 3, 8};
+  int pass, k, r, x;
+  for (pass = 0; pass < 2; ++pass) { /* its shadow first */
+    int at = 8;
+    for (k = 0; k < 5; ++k) {
+      for (r = 0; r < 15; ++r)
+        for (x = 0; x < WIDE[k]; ++x)
+          if (stroke(k, x, r)) vx_put(at + x - (pass == 0), 49 - r, 0, pass ? K_CYAN : K_DRED);
+      at += WIDE[k] + 1;
+    }
+  }
+}
 static void truck(void) {
-  int z, side, k;
+  int z, side, k, y;
   vx_new(50, 66, 108);
-  vx_box(2, 11, 0, 47, 60, 78, K_YELLOW);
+  for (y = 11; y <= 60; ++y) /* a grey container, darker towards the road */
+    vx_box(2, y, 0, 47, y, 78, y > 46 ? K_SILVER : y > 24 ? K_GREY : K_DGREY);
   for (z = 0; z <= 78; z += 6) {
-    vx_box(1, 11, z, 1, 60, z + 1, K_ORANGE);
-    vx_box(48, 11, z, 48, 60, z + 1, K_ORANGE);
+    vx_box(1, 11, z, 1, 60, z + 1, K_DGREY);
+    vx_box(48, 11, z, 48, 60, z + 1, K_DGREY);
   }
   vx_box(1, 60, 0, 48, 61, 78, K_SILVER);
-  vx_box(1, 10, 0, 48, 11, 78, K_DGREY);
-  vx_box(24, 13, 0, 25, 58, 0, K_ORANGE);
-  vx_box(1, 12, 0, 1, 60, 0, K_ORANGE);
-  vx_box(48, 12, 0, 48, 60, 0, K_ORANGE);
-  vx_box(7, 28, 0, 42, 44, 0, K_CYAN);
-  vx_text(9, 43, 0, "VOX", 3, K_WHITE);
-  for (side = 0; side < 2; ++side)
-    for (z = 14; z < 66; ++z)
-      for (k = 0; k < 14; ++k)
-        if (vx_hash(z / 4, k / 4) % 3U == 0U) vx_put(side ? 47 : 2, 28 + k, z, K_CYAN);
+  vx_box(1, 10, 0, 48, 11, 78, K_BLACK);
+  for (k = 0; k < 5; ++k) vx_box(k * 23 / 2 + (k < 3), 13, 0, k * 23 / 2 + 1 + (k < 3), 59, 0, k == 2 ? K_BLACK : K_DGREY);
+  vx_box(3, 62, 1, 7, 63, 3, K_TAIL);
+  vx_box(42, 62, 1, 46, 63, 3, K_TAIL);
+  haulier();
+  vx_box(2, 11, 0, 47, 14, 0, K_CYAN); /* the bar at the back */
   vx_box(4, 8, 0, 45, 10, 104, K_BLACK);
   vx_box(3, 11, 82, 46, 42, 104, K_PAINT);
   vx_box(5, 28, 96, 44, 40, 105, K_WINDOW);

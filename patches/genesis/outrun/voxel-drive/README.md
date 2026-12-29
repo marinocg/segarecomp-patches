@@ -10,9 +10,9 @@
 | Platform | Sega Genesis / Mega Drive |
 | Revision | the one image below (World). A title, region or file name is never an identity |
 | Package schema / ABI | schema 3, native ABI 2 (minor 9). Trusted native C11 source: executable, **not sandboxed**. The user approves this exact package identity |
-| Sources | `src/provider.c` (the race, the cameras, the light, the display), `src/world.c` (road, land, hills, water), `src/models.c` (the models), `src/voxel.c` (from blocks to meshes), and `edits/raster.edits` (the [road fix](../road-fix/README.md) for the original picture) |
-| Capabilities | required: `frame.vdp`, `frame.work_ram`, `render.canvas`. Optional: `output.rumble` |
-| Guest memory | read only. The mod writes nothing |
+| Sources | `src/provider.c` (the race, the cameras, the light, the display), `src/course.c` (the way ahead, read from the game's own lists), `src/world.c` (road, land, hills, water), `src/models.c` (the models), `src/voxel.c` (from blocks to meshes), and `edits/raster.edits` (the [road fix](../road-fix/README.md) for the original picture) |
+| Capabilities | required: `frame.vdp`, `frame.work_ram`, `memory.read.m68k.rom` (10,496 bytes: the stage lists), `render.canvas`. Optional: `output.rumble` |
+| Guest memory | read only, work RAM and the declared range of the cartridge. The mod writes nothing |
 | Licence | MIT |
 
 | Original image | SHA-256 |
@@ -56,8 +56,10 @@ The mod reads the state of the race from the game's memory for each frame: the r
 its own models. What the game decides stays the game's: where a car is, when you crash, what the time is. Each of the fifteen stages has its own land, with its own trees, rocks and light, under a sky painted for it:
 the night over the last line of dawn, the savanna's orange, the storm above the rocks. The road wears each stage's own lines and kerbs, or none in the dunes. Another time of day or weather brings the plain sky of the canvas back.
 
-The game does not keep a world: for each picture it bends and lifts the lines of the road on the screen. The mod works out the bends and hills of the course from those lines, keeps each stretch where it is, and drives
-through it: near and far things come on at one speed, and a bend keeps its shape while the car comes to it. The cameras follow the hills and bends softly.
+The game does not keep a world: for each picture it bends and lifts the lines of the road on the screen, and a thing exists only from the moment it is seen. But the lists it lays its stages out from are in the
+cartridge: bends, hills, second roads, forks, bays, and what stands beside the road. The mod reads the same lists from your cartridge while the game runs, and lays the way out once, far
+beyond what is in view. So the road and all that stands beside it are there from the horizon on, a stretch of road or a tree keeps its shape and place while the car comes to it, and a bay is one sea at one level. Hills are lower near the
+sea, so that the road stays at the shore. After a fork, the way that was taken goes on. Only the traffic, and the little that is not in the lists, comes from the game's memory as it appears.
 
 The game moves 15 to 20 times a second, and not evenly. The mod keeps the last steps and draws between them, so the drive is even; the road is about two steps of the game late for it (roughly a tenth of a second), the car's own
 place on the road about one.
@@ -76,5 +78,7 @@ Extras: a live picture of the original on a board by the road, smoke, dust and s
 
 * Tested with a software Vulkan and scripted input only. No graphics card, no Metal device and no full play-through by hand yet.
 * The models are made in small steps while the title is shown. A race that starts sooner shows the original picture for a moment.
+* If the mod cannot tell where on the course the game is, the road is drawn straight, with what the game shows beside it, until it can.
+* Before a fork the mod takes the side of the road the car is on for the way you mean, while the fork is still out of view. Change sides late, and the far part of the other way is exchanged for the right one.
 * What the game does not place, such as lamps, houses far away and litter, is decoration. It never stands on the road.
 * The package holds the road fix, so do not install it together with OutRun Road Fix.

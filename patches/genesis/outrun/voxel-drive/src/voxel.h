@@ -7,6 +7,7 @@
 /* maths: a package has no C library */
 float vx_abs(float a);
 float vx_max(float a, float b);
+float vx_min(float a, float b);
 float vx_clamp(float a, float lo, float hi);
 float vx_mix(float a, float b, float t);
 float vx_smooth(float lo, float hi, float a);

@@ -1,6 +1,7 @@
 #include "src/voxel.h"
 
 /* ---- maths ---- */
+float vx_min(float a, float b) { return a < b ? a : b; }
 float vx_max(float a, float b) { return a > b ? a : b; }
 float vx_abs(float a) { return a < 0.0f ? -a : a; }
 float vx_clamp(float a, float lo, float hi) { return a < lo ? lo : a > hi ? hi : a; }
