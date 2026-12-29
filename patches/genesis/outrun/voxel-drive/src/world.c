@@ -354,6 +354,16 @@ void track_read(Track *t, const uint8_t *ram) {
   }
   t->fresh = 0;
 }
+void track_blend(Track *t, const Track *a, const Track *b, float part) { /* what is drawn: between two steps, and softly */
+  const float k = t->fresh ? 1.0f : 0.45f;
+  int i;
+  for (i = 0; i < 64; ++i) {
+    t->bend[i] += (vx_mix(a->bend[i], b->bend[i], part) - t->bend[i]) * k;
+    t->rise[i] += (vx_mix(a->rise[i], b->rise[i], part) - t->rise[i]) * k;
+  }
+  t->tilt += (vx_mix(a->tilt, b->tilt, part) - t->tilt) * (t->fresh ? 1.0f : 0.12f);
+  t->fresh = 0;
+}
 static float knot(const float *v, float n) { /* Catmull-Rom */
   const int k = vx_floor(n) < 0 ? 0 : vx_floor(n) > 62 ? 62 : vx_floor(n);
   const float f = n - (float)k, a = v[k > 0 ? k - 1 : 0], b = v[k], c = v[k + 1], d = v[k < 62 ? k + 2 : 63];

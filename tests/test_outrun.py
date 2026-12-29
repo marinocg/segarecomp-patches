@@ -36,15 +36,30 @@ static int show(void) { ++shows; return 0; }
 static int camera(const SegaModCanvasCamera *c) { ++cams; mix(c, sizeof *c); return floats(c->eye, 15) && c->fov_y >= 10.0f && c->fov_y <= 120.0f && c->near_z > 0.0f && c->far_z > c->near_z ? 0 : bad("camera"); }
 static int environment(const SegaModCanvasEnvironment *e) { ++envs; mix(e, sizeof *e); return floats((const float *)e, (int)(sizeof *e / 4U)) ? 0 : bad("environment"); }
 static int lamp(const SegaModCanvasLamp *l) { return floats((const float *)l, (int)(sizeof *l / 4U)) ? 0 : bad("lamp"); }
+static float road_x[2], rock_x, slab_z[2]; static uint32_t slab_id; static int rock_seen;
+static void look(const SegaModCanvasInstance *in) {   /* a stretch of road (0 the left one, 1 the right one) before the car, and the one thing beside it */
+  const float z = in->transform[11];
+  if (in->id >> 24U == 0x20U && in->id % 8U < 2U && z < -8.0f && z > -30.0f) road_x[in->id % 8U] = in->transform[3];
+  if (in->id == slab_id) slab_z[1] = z;
+  if (in->id >> 24U == 0x20U && in->id % 8U == 0U && slab_id == 0U && z < -60.0f && z > -90.0f) { slab_id = in->id; slab_z[0] = slab_z[1] = z; }
+  if (in->id != 0U && in->id < 0x100000U && in->id % 8U == 1U && z < -20.0f) { rock_x = in->transform[3]; rock_seen = 1; } }
 static int draw(uint32_t m, uint32_t t, uint32_t f, const SegaModCanvasInstance *in, uint32_t n) {
   uint32_t i; (void)f; if (m < 1U || m > 1024U || mesh_rev[m] == 0U) return bad("draw mesh"); if (t != 0U && t != SEGA_MOD_CANVAS_GAME && (t > 256U || tex_rev[t] == 0U)) return bad("draw texture");
   for (i = 0; i < n; ++i) if (!floats(in[i].transform, 18)) return bad("instance");
+  for (i = 0; i < n; ++i) look(&in[i]);
   mix(in, n * sizeof *in); ++draws; instances += n; return draws > SEGA_MOD_CANVAS_DRAWS || instances > SEGA_MOD_CANVAS_INSTANCES ? bad("too much") : 0; }
 static int quad(const SegaModCanvasQuad *q, uint32_t n) { uint32_t i; for (i = 0; i < n; ++i) if (q[i].texture != 0U && q[i].texture != SEGA_MOD_CANVAS_GAME && tex_rev[q[i].texture] == 0U) return bad("quad"); mix(q, n * sizeof *q); return 0; }
 static int text(float x, float y, float h, uint32_t a, uint32_t c, const char *s, uint32_t n) { (void)x; (void)y; (void)h; (void)a; (void)c; mix(s, n); return 0; }
 static int rumble(uint32_t port, uint32_t low, uint32_t high, uint32_t ms) { return port < 1U || port > 2U || low > 65535U || high > 65535U || ms > 2000U ? bad("rumble") : 0; }
 static void put(unsigned a, unsigned v) { ram[a] = (uint8_t)(v >> 8); ram[a + 1U] = (uint8_t)v; }
-int main(void) {
+static void race(int mirror, int left, int right, int apart, int car, int pos, int things_pos) {
+  unsigned a;
+  put(0xF000U, 0x0800U); put(0xF00CU, 0x0800U); put(0xF002U, 0x8164U); put(0xF03EU, 200U); put(0xA004U, 0U); ram[0xF053U] = mirror ? 0x80U : 0U;
+  put(0xF088U, (unsigned)(left + 0x8000)); put(0xF08AU, (unsigned)(right + 0x8000)); put(0xF08CU, (unsigned)(car + 0x8000)); put(0xF076U, (unsigned)apart); put(0xF066U, (unsigned)pos);
+  for (a = 0; a < 128U; ++a) { put(0xB200U + 2U * a, 0U); put(0xB300U + 2U * a, 161U + a / 2U); }
+  put(0xA040U, 0xA000U); put(0xA042U, 0x6000U); put(0xA044U, 0x0004U); put(0xA046U, 0xDAE4U); put(0xA04AU, 0U); put(0xA04EU, (unsigned)(things_pos % 250));   /* a rock at the left edge */
+}
+int main(int argc, char **argv) {
   static const SegaModCanvasApi canvas = {sizeof canvas, 0U, revision_of, mesh, texture, option, when, show, camera, environment, lamp, draw, quad, text, {0}};
   static SegaGenesisFrameView view; static SegaGenesisFeatures f; static SegaModHost host; void *state = NULL; const SegaModProvider *p = segarecomp_mod_provider(&state); unsigned long n, first = 0;
   view.work_ram = ram; view.vram = vram; f.size = sizeof f; f.frame = &view; f.canvas = &canvas; f.rumble = rumble;
@@ -62,6 +77,24 @@ int main(void) {
       if (!race && shows != before) bad("shown outside the race");
       if (race && shows != before && first == 0UL) first = n;
       if (shows != before && (cams == 0U || envs == 0U || draws < 10U)) bad("an incomplete picture"); }
+  }
+  if (argc > 1 && argv[1][0] == 'c') {
+    static const int C[4][5] = {{0, -256, 640, 384, 0}, {1, -688, 272, 448, 16}, {1, -240, 272, 512, 16}, {0, -32, 480, 544, 224}};   /* the other road right, left, left and right */
+    int k, pos = 1000; float least = 1.0e9f, most = 0.0f;
+    for (k = 0; k < 4; ++k) {
+      memset(ram, 0, sizeof ram); host.frame = 10000UL + 1000UL * (unsigned long)k;
+      for (n = 0; n < 30UL; ++n) { rock_seen = 0; draws = instances = 0U; ++host.frame; race(C[k][0], C[k][1], C[k][2], C[k][3], C[k][4], 1000, 180); host.phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); }
+      printf("road %d %d %.2f %.2f %.2f\n", k, rock_seen, (double)road_x[0], (double)road_x[1], (double)rock_x);
+    }
+    memset(ram, 0, sizeof ram); host.frame = 50000UL; slab_id = 0U;
+    for (n = 0; n < 90UL; ++n) {   /* a step every third frame, the things a frame after the course */
+      const float before = slab_z[1]; draws = instances = 0U;
+      if (n % 3UL == 0UL) pos += 9;
+      race(0, -256, 640, 384, 0, pos, pos - 1000 - (n % 3UL == 0UL ? 9 : 0)); if (n == 60UL) slab_id = 0U; if (n == 61UL) slab_z[0] = slab_z[1];
+      ++host.frame; host.phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host);
+      if (n > 62UL) { const float by = (slab_z[1] - before) / -before; if (by < least) least = by; if (by > most) most = by; }
+    }
+    printf("pace %.5f %.5f\n", (double)least, (double)most);
   }
   printf("shows %u first %lu faults %u digest %016llx\n", shows, first, faults, digest);
   return 0;
@@ -94,18 +127,37 @@ class Manifests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_CANVAS and shutil.which(os.environ.get("CC", "cc")), "set SEGARECOMP_SDK_DIR to the platforms directory of a product with segarecomp_mod_canvas.h")
 class Provider(unittest.TestCase):
-    def test_it_draws_the_race_only_breaks_no_rule_and_is_the_same_twice(self):
+    def run_host(self, times, *args):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = pathlib.Path(tmp)
             (tmp / "host.c").write_text(HOST)
             sources = sorted((ROOT / "voxel-drive/src").glob("*.c"))
             subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-ffp-contract=off", f"-I{ROOT / 'voxel-drive'}", *(f"-I{pathlib.Path(SDK) / d}" for d in ("sdk", "genesis/sdk", "genesis/runtime")),
                             tmp / "host.c", *sources, "-lm", "-o", tmp / "host"], check=True)
-            one, two = (subprocess.run([tmp / "host"], capture_output=True, text=True, timeout=120, check=True).stdout for _ in range(2))
-            self.assertEqual(one, two)
-            words = one.split()
-            self.assertEqual(words[words.index("faults") + 1], "0", one)
-            self.assertEqual(words[words.index("first") + 1], "2000", "the models are ready before the race and the first frame of it is drawn: " + one)
+            return [subprocess.run([tmp / "host", *args], capture_output=True, text=True, timeout=120, check=True).stdout for _ in range(times)]
+
+    def test_it_draws_the_race_only_breaks_no_rule_and_is_the_same_twice(self):
+        one, two = self.run_host(2)
+        self.assertEqual(one, two)
+        words = one.split()
+        self.assertEqual(words[words.index("faults") + 1], "0", one)
+        self.assertEqual(words[words.index("first") + 1], "2000", "the models are ready before the race and the first frame of it is drawn: " + one)
+
+    def test_the_roads_lie_where_the_game_has_them_and_the_drive_is_even(self):
+        out = self.run_host(1, "course")[0]
+        lines = [l.split() for l in out.splitlines()]
+        roads = [list(map(float, l[1:])) for l in lines if l[0] == "road"]
+        self.assertEqual(len(roads), 4, out)
+        for (_, seen, left, right, rock), (car, a, b) in zip(roads, ((0, 0, 384), (16, -432, 16), (16, -496, 16), (224, 224, 768))):
+            self.assertEqual(seen, 1, out)
+            self.assertAlmostEqual((right - left) / (b - a), (roads[0][3] - roads[0][2]) / 384, 3, out)
+            scale = (roads[0][3] - roads[0][2]) / 384
+            self.assertAlmostEqual(left / scale, a - car, 0, out)
+            self.assertAlmostEqual(right / scale, b - car, 0, out)
+        for _, _, left, right, rock in (roads[0], roads[1]):
+            self.assertLess(rock / scale, left / scale - 208, "a rock at the left edge stands beside the road: " + out)
+        least, most = next(list(map(float, l[1:])) for l in lines if l[0] == "pace")
+        self.assertGreater(least, 0.5 * most, "the game steps every third frame; the drive does not: " + out)
 
 
 if __name__ == "__main__":

@@ -31,6 +31,7 @@ typedef struct {
   int fresh;
 } Track; /* knots SLAB apart, 0 = nearest */
 void track_read(Track *t, const uint8_t *ram);
+void track_blend(Track *t, const Track *a, const Track *b, float part);
 float track_distance(float z);          /* the game's depth 0 (far) .. 262 (near), and on behind the eye */
 float track_x(const Track *t, float z); /* the road's middle, before the camera */
 float track_y(const Track *t, float z);

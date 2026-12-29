@@ -199,9 +199,9 @@ static const Light NIGHT = {{-0.42f, 0.58f, -0.52f},
 
 /* ---- state: all of it only shapes the picture ---- */
 typedef struct {
-  int model, def, first, left;
-  float x, z, yaw;
-  uint32_t id, fl;
+  int model, def, first, left; /* first: the frame it was first seen, -1 = it was always there */
+  float x, z, yaw;             /* x: from the origin of the game; z: its depth, or where it stands on the course */
+  uint32_t id, fl, tick;
 } Thing;
 typedef struct {
   float x, y, z, vx, vy, size, grow;
@@ -211,16 +211,31 @@ typedef struct {
 typedef struct {
   int live, made, def, kind;
   uint32_t fl;
-  float x, z;
+  float x, z, yaw;
   uint32_t id;
-  int since;
+  int since; /* the frame it came, -1 = it was there */
 } Slot;
+/* The game moves its world 15 to 20 times a second. Each of its steps is kept, and a frame is drawn between two of them, one step late:
+ * so the drive is as smooth as the screen, whatever the pace of the game. */
+typedef struct {
+  float pos, cam, left, right; /* the course driven, the car, and the middle of the left and of the right road */
+  int split, mirror;           /* the roads bend apart; the one that does is the left one */
+  Track track;
+  Thing thing[64];
+  int things;
+} Step;
+#define STEPS 4U
+static Step steps[STEPS];
+static uint32_t step_n, step_sum;
+static float x2_now; /* from the left road to the right one, 0 = there is one */
+static int step_age, pos_raw, pos_add, pos_step;
+static float play, pace, origin, last_cam_f, last_pos_f, steer, bend_l = 1.0f, bend_r = 1.0f;
 static Track track;
 static Slot slots[64];
 static Thing gone[48];
 static Puff puffs[96];
-static int gone_next, puff_next, land, land_wish, land_wait, seen, made_all, start_line, start_pos, last_pos, last_cam, banner, last_time,
-    crash_t, wreck, last_speed, brake, drop, confetti;
+static int gone_next, puff_next, land, land_wish, land_wait, seen, made_all, start_line, start_pos, banner, last_time, crash_t, wreck,
+    last_speed, brake, drop, confetti;
 static uint32_t next_id = 1U, last_frame;
 static float cam, heading, yaw_s, ground_c[3], shore_c[3], road_c[3], leaf_c[3], hill_up[HILLS], sea_y, lag, roll_wheel;
 static Light own;
@@ -528,6 +543,23 @@ static int bulk(int m, float *side, float *deep) { /* what is wide enough to hid
   case M_SHACK:
     *side = *deep = 115.0f;
     return 1;
+  case M_DEAD:
+  case M_DEAD2:
+    *side = *deep = 80.0f;
+    return 1;
+  case M_SIGNL:
+  case M_SIGNR:
+    *side = 80.0f;
+    *deep = 12.0f;
+    return 1;
+  case M_BOARD1:
+  case M_BOARD2:
+  case M_BOARD3:
+  case M_SCREEN:
+  case M_FORK:
+    *side = 180.0f;
+    *deep = 20.0f;
+    return 1;
   default:
     return 0;
   }
@@ -537,16 +569,17 @@ static float in_the_way(float x, float d, float side, float deep, float eye) {
   const float at = vx_clamp(d / CAR_D, 0.0f, 1.0f), gap = vx_abs(x - eye * (1.0f - at)) - side - 60.0f * at;
   return (1.0f - vx_smooth(0.0f, 45.0f, gap)) * (1.0f - vx_smooth(CAR_D - 30.0f, CAR_D + 130.0f, d - deep));
 }
-static void thing(const Thing *t, int pos, float road2, uint32_t frame) {
-  const float d = track_distance(t->z);
-  const int s = pos - (int)t->z, l = level_of(vx_abs(d));
-  float x = track_x(&track, t->z) + t->x - cam, y = track_y(&track, t->z), yaw = t->yaw, grow = 1.0f;
+static float bend_at(float x, float road2) { return road2 > 0.0f && x > road2 * 0.5f ? bend_r : bend_l; }
+static void thing(const Thing *t, float pos, float road2, uint32_t frame) { /* here x is from the middle of the left road */
+  const float d = track_distance(t->z), bent = bend_at(t->x, road2);
+  const int s = vx_floor(pos - t->z + 0.5f), l = level_of(vx_abs(d));
+  float x = track_x(&track, t->z) * bent + t->x - cam, y = track_y(&track, t->z), yaw = t->yaw, grow = 1.0f;
   int m = t->model;
   SegaModCanvasInstance in;
   When w = ALWAYS;
   if (d < -1400.0f) return;
   if (m == M_BEAM) y += 104.0f * 3.4f; /* it rests on the pillars */
-  if (t->first >= 0 && t->first < 12) grow = 0.15f + 0.85f * vx_smooth(0.0f, 12.0f, (float)t->first);
+  if (t->first >= 0) grow = 0.15f + 0.85f * vx_smooth(0.0f, 14.0f, (float)((int)frame - t->first));
   if (m == M_BOAT) {
     y = sea_y - 6.0f;
     in = pose(x, y, d, yaw + 0.5f, 0.03f * vx_sin((float)frame * 0.031f + (float)(t->id % 7U)),
@@ -555,7 +588,7 @@ static void thing(const Thing *t, int pos, float road2, uint32_t frame) {
     if (!(t->fl & 0x800U) && m != M_CHECK && m != M_START && m != M_BEAM) y += height_at(t->x, s, road2);
     if (t->fl & 0x800U) {
       const float z2 = t->z - 10.0f, d2 = track_distance(z2);
-      yaw = vx_clamp((track_x(&track, z2) - track_x(&track, t->z)) / (d2 - d), -0.7f, 0.7f);
+      yaw = vx_clamp((track_x(&track, z2) - track_x(&track, t->z)) * bent / (d2 - d), -0.7f, 0.7f);
       in = pose(x, y + ((frame / 4U + t->id) & 1U ? 0.5f : 0.0f), d, yaw, vx_atan((track_y(&track, z2) - track_y(&track, t->z)) / (d2 - d)),
                 0.0f, 1.0f);
     } else
@@ -580,8 +613,9 @@ static void thing(const Thing *t, int pos, float road2, uint32_t frame) {
     if (way[0] > 0.0f || way[1] > 0.0f) { /* it sinks out of the view of the car, for the cameras it would block */
       for (k = 0; k < 2; ++k) {
         SegaModCanvasInstance q = in;
+        if (way[k] > 0.97f) continue;
         w.camera = (uint8_t)eyes[k];
-        for (i = 0; i < 3; ++i) q.transform[4 * i + 1] *= 1.0f - 0.88f * way[k];
+        for (i = 0; i < 3; ++i) q.transform[4 * i + 1] *= 1.0f - way[k];
         model(m, q, paint_of((uint32_t)t->def), 1.0f, w, l);
       }
       w.camera = (uint8_t)((BIT(CAMERAS) - 1U) & ~(eyes[0] | eyes[1]));
@@ -633,15 +667,17 @@ static void thing(const Thing *t, int pos, float road2, uint32_t frame) {
         w, &q);
   }
 }
-static void field(float z, int left, uint32_t def, int pos, float road2) {
+static void field(float z, int left, uint32_t def, float pos, float road2) {
   static const float yellow[3] = {1.0f, 0.84f, 0.16f}, pink[3] = {0.98f, 0.42f, 0.70f}, white[3] = {0.98f, 0.96f, 0.92f},
                      rust[3] = {0.90f, 0.42f, 0.34f};
   const float *flower = def == 0x03AA92U ? yellow : def == 0x03962EU ? pink : def == 0x03818AU ? rust : white;
   const float z1 = z + 1.0f, z0 = z - 9.0f, d1 = track_distance(z1), d0 = track_distance(z0);
   int b;
-  const int slab = (((pos - (int)z) / 7) % CROP_SLABS + CROP_SLABS) % CROP_SLABS;
-  const float base = left ? -(ROAD_HALF + KERB) : (road2 > 0.0f ? road2 : 0.0f) + ROAD_HALF + KERB, x1 = track_x(&track, z1) + base - cam,
-              x0 = track_x(&track, z0) + base - cam, y1 = track_y(&track, z1), y0 = track_y(&track, z0);
+  const int at = vx_floor(pos - z + 0.5f), slab = ((at / 7) % CROP_SLABS + CROP_SLABS) % CROP_SLABS;
+  const float bent = left ? bend_l : bend_r;
+  const float base = left ? -(ROAD_HALF + KERB) : (road2 > 0.0f ? road2 : 0.0f) + ROAD_HALF + KERB,
+              x1 = track_x(&track, z1) * bent + base - cam, x0 = track_x(&track, z0) * bent + base - cam, y1 = track_y(&track, z1),
+              y0 = track_y(&track, z0);
   for (b = 0; b < 2; ++b) {
     SegaModCanvasInstance in = pose(x1, y1, d1, 0.0f, 0.0f, 0.0f, 1.0f);
     When w = ALWAYS;
@@ -653,7 +689,7 @@ static void field(float z, int left, uint32_t def, int pos, float road2) {
       tint(&in, flower[0], flower[1], flower[2]);
       w.detail = 6U;
     } else tint(&in, leaf_c[0], leaf_c[1], leaf_c[2]);
-    in.id = 0x40000000U + (uint32_t)((pos - (int)z + 65536) * 4 + left * 2 + b);
+    in.id = 0x40000000U + (uint32_t)((at + 65536) * 4 + left * 2 + b);
     add(crop_mesh(slab, left, b), 0U, d1 > 6000.0f ? SEGA_MOD_CANVAS_NO_SHADOW : 0U, w, &in);
   }
 }
@@ -674,12 +710,12 @@ static void puff(float x, float y, float z, float vx, float vy, float size, floa
 }
 
 /* ---- the land under everything ---- */
-static void ground(int pos, int road2, float x2, int split) {
-  const int first = vx_floor((float)(pos - 262) / (float)SLAB) - 46;
+static void ground(float pos, int road2, float x2) {
+  const int first = vx_floor((pos - 262.0f) / (float)SLAB) - 46;
   int k;
   for (k = first; k < first + 46 + 45;
        ++k) { /* slab k lies between track positions k * SLAB and (k + 1) * SLAB; the track's position of a thing is pos - z */
-    const float z1 = (float)(pos - k * SLAB), z0 = z1 - (float)SLAB, d1 = track_distance(z1), d0 = track_distance(z0);
+    const float z1 = pos - (float)(k * SLAB), z0 = z1 - (float)SLAB, d1 = track_distance(z1), d0 = track_distance(z0);
     const float c1 = track_x(&track, z1), c0 = track_x(&track, z0), y1 = track_y(&track, z1), y0 = track_y(&track, z0);
     const int k6 = ((k % ROAD_SLABS) + ROAD_SLABS) % ROAD_SLABS, k16 = ((k % LAND_SLABS) + LAND_SLABS) % LAND_SLABS, wl = water_l[k & 255],
               wr = water_r[k & 255], joined = road2 && x2 < 2.0f * (ROAD_HALF + KERB);
@@ -688,17 +724,15 @@ static void ground(int pos, int road2, float x2, int split) {
     if (d1 < -1500.0f) continue;
     for (part = 0; part < 6; ++part) {
       SegaModCanvasInstance in = pose(0.0f, 0.0f, d1, 0.0f, 0.0f, 0.0f, 1.0f);
-      float base = 0.0f, a = c1, b = c0, up = 0.0f;
+      float base = 0.0f, a = c1 * bend_l, b = c0 * bend_l, up = 0.0f;
       uint32_t mesh, flags = far_ | SEGA_MOD_CANVAS_NO_SHADOW;
       When w = ALWAYS;
       const int second = part == 1 || part == 3 || part == 5;
       if ((part == 1) && !road2) continue;
       if (second && road2) {
         base = x2;
-        if (split) {
-          a = -c1;
-          b = -c0;
-        }
+        a = c1 * bend_r;
+        b = c0 * bend_r;
       }
       if (part == 0) mesh = road_mesh(k6, joined ? 1 : 0);
       else if (part == 1) {
@@ -750,7 +784,8 @@ static void ground(int pos, int road2, float x2, int split) {
         add(mesh, 0U, flags, w, &in);
       }
       if (part == 1 && !joined) { /* the ground between the two roads */
-        const float m1 = (c1 + a + x2) * 0.5f, m0 = (c0 + b + x2) * 0.5f, wide = vx_abs(x2 + a - c1) - 2.0f * (ROAD_HALF + KERB) + 40.0f;
+        const float m1 = (c1 * bend_l + a + x2) * 0.5f, m0 = (c0 * bend_l + b + x2) * 0.5f,
+                    wide = vx_abs(x2 + a - c1 * bend_l) - 2.0f * (ROAD_HALF + KERB) + 40.0f;
         if (wide > 0.0f) {
           SegaModCanvasInstance q = pose(m1 - cam, y1 - 1.5f, d1, 0.0f, 0.0f, 0.0f, 1.0f);
           q.transform[0] = wide * U;
@@ -770,7 +805,7 @@ static void ground(int pos, int road2, float x2, int split) {
       for (side = 0; side < 2; ++side)
         if (side ? wr : wl) { /* the sea, always level, and the foam at its edge */
           const float mid = (d0 + d1) * 0.5f, len = d0 - d1, wide = 30000.0f,
-                      edge1 = side ? ROAD_HALF + KERB + c1 - cam : -(ROAD_HALF + KERB) + c1 - cam;
+                      edge1 = side ? (road2 ? x2 : 0.0f) + ROAD_HALF + KERB + c1 * bend_r - cam : -(ROAD_HALF + KERB) + c1 * bend_l - cam;
           SegaModCanvasInstance q =
               pose(side ? edge1 + wide * 0.5f + 30.0f : edge1 - wide * 0.5f - 30.0f, sea_y, mid, 0.0f, 0.0f, 0.0f, 1.0f);
           const float drop_ = vx_clamp((track_y(&track, z1) - sea_y) / 0.17f, 0.0f, 1500.0f) + 40.0f,
@@ -800,15 +835,15 @@ static void ground(int pos, int road2, float x2, int split) {
     }
   }
 }
-static void dressing(int pos, float road2,
+static void dressing(float pos, float road2,
                      uint32_t frame) { /* the package's own scenery, well away from the road so nobody takes it for something to hit */
-  const int step = 9, first = vx_floor((float)(pos - 262) / (float)step) - 8;
+  const int step = 9, first = vx_floor((pos - 262.0f) / (float)step) - 8;
   int k, i;
   for (k = first; k < first + 37; ++k)
     for (i = 0; i < 6; ++i) {
       const uint32_t h = vx_hash(k * 8 + i, 77 + land);
       const int left = i & 1, slab = vx_floor((float)(k * step) / (float)SLAB) & 255, wet = left ? water_l[slab] : water_r[slab];
-      const float off = 620.0f + (float)((h >> 4U) % 3000U) * (1.0f + (float)(i / 2)), z = (float)(pos - k * step),
+      const float off = 620.0f + (float)((h >> 4U) % 3000U) * (1.0f + (float)(i / 2)), z = pos - (float)(k * step),
                   x = side_to_x(left, off) + (left ? 0.0f : road2);
       Thing t;
       When w = ALWAYS;
@@ -838,11 +873,12 @@ static void dressing(int pos, float road2,
       (void)w;
       thing(&t, pos, road2, frame);
     }
-  for (k = vx_floor((float)(pos - 262) / 40.0f) - 1; k < vx_floor((float)(pos - 262) / 40.0f) + 8;
+  for (k = vx_floor((pos - 262.0f) / 40.0f) - 1; k < vx_floor((pos - 262.0f) / 40.0f) + 8;
        ++k) { /* lamps along the road, only after dark */
     const int left = k & 1;
-    const float z = (float)(pos - k * 40), d = track_distance(z),
-                x = track_x(&track, z) + (left ? 0.0f : road2) + side_to_x(left, 16.0f) - cam, y = track_y(&track, z);
+    const float z = pos - (float)(k * 40), d = track_distance(z),
+                x = track_x(&track, z) * (left ? bend_l : bend_r) + (left ? 0.0f : road2) + side_to_x(left, 16.0f) - cam,
+                y = track_y(&track, z);
     SegaModCanvasInstance in = pose(x, y, d, left ? 0.0f : PI, 0.0f, 0.0f, 1.0f);
     When w = ALWAYS;
     SegaModCanvasLamp lamp;
@@ -952,7 +988,7 @@ static void weather(uint32_t frame, float speed) {
     add(cube_mesh(), 0U, SEGA_MOD_CANVAS_NO_SHADOW, w, &in);
   }
 }
-static void particles(int pos) {
+static void particles(float pos) {
   int k;
   for (k = 0; k < 96; ++k) {
     Puff *p = &puffs[k];
@@ -969,10 +1005,11 @@ static void particles(int pos) {
       p->vy = p->kind == 2 ? -p->vy * 0.4f : 0.0f;
     }
     p->vx *= 0.95f;
-    z = (float)pos - p->z;
+    z = pos - p->z;
     d = track_distance(z);
     if (d < -300.0f || d > 4000.0f) continue;
-    in = pose(track_x(&track, z) + p->x - cam, track_y(&track, z) + p->y, d, 0.0f, 0.0f, 0.0f, p->size + p->grow * (float)p->age);
+    in = pose(track_x(&track, z) * bend_at(p->x - origin, x2_now) + p->x - origin - cam, track_y(&track, z) + p->y, d, 0.0f, 0.0f, 0.0f,
+              p->size + p->grow * (float)p->age);
     in.id = 0x64000000U + p->id;
     if (p->kind == 2) {
       in.glow = 5.0f;
@@ -1082,7 +1119,9 @@ static void car(float x, float y, float d, float yaw, float pitch, float roll, f
     w = ALWAYS;
     w.time = dark_times();
     when(w);
-    for (i = 0; i < 3; ++i) { lamp.direction[i] = -in.transform[4 * i + 2] / U; }
+    for (i = 0; i < 3; ++i) {
+      lamp.direction[i] = -in.transform[4 * i + 2] / U;
+    }
     lamp.direction[1] -= 0.05f;
     lamp.reserved = 0.0f;
     for (k = 0; k < 2; ++k) {
@@ -1411,36 +1450,191 @@ static void display(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   }
 }
 
+static int step_due(const uint8_t *r) { /* the game has finished a step: it moves the course first and the things one frame later */
+  uint32_t sum = 0U;
+  int s;
+  for (s = 2; s < 64; ++s) {
+    const uint32_t a = 0xA000U + 32U * (uint32_t)s;
+    sum = sum * 31U + (u16(r, a) ^ (u16(r, a + 0xEU) << 8U) ^ (u16(r, a + 0xAU) << 16U));
+  }
+  ++step_age;
+  if (sum == step_sum && step_age < 8) return 0;
+  step_sum = sum;
+  return 1;
+}
+static void step_read(const uint8_t *r, uint32_t frame, int fresh) {
+  const int raw = (int)u16(r, 0xF066U), apart = s16(r, 0xF076U), l = (int)u16(r, 0xF088U) - 0x8000, e = (int)u16(r, 0xF08AU) - 0x8000;
+  const float before = steps[step_n % STEPS].pos;
+  Step *t;
+  int s, k, pos;
+  if (!fresh) {
+    if (raw + 64 < pos_raw) pos_add += pos_raw + pos_step - raw; /* the count begins again with a stage; the course goes on */
+    else pos_step = raw - pos_raw;
+  }
+  pos_raw = raw;
+  pos = raw + pos_add;
+  ++step_n;
+  t = &steps[step_n % STEPS];
+  t->pos = (float)pos;
+  t->cam = (float)((int)u16(r, 0xF08CU) - 0x8000);
+  t->mirror = (r[0xF053] & 0x80) != 0;
+  t->split = (r[0xF053] & 0x20) != 0;
+  t->left = (float)(l + 256);
+  t->right = (float)(e - 256);
+  if (e - l < 520 && apart > 0) { /* the limits hold one road only: the other one is beside it, on the side it left or will come from */
+    if (t->mirror) t->left = t->right - (float)apart;
+    else t->right = t->left + (float)apart;
+  }
+  t->track.fresh = 1;
+  track_read(&t->track, r);
+  t->things = 0;
+  for (k = 40; k < 48; ++k) {
+    const int far_slab = vx_floor((float)pos / (float)SLAB) + k - 40;
+    water_l[(far_slab + 1) & 255] = water_r[(far_slab + 1) & 255] = 0U;
+  }
+  for (s = 2; s < 64; ++s) {
+    const uint32_t a = 0xA000U + 32U * (uint32_t)s, fl = u16(r, a), kind = u16(r, a + 2U), def = (u16(r, a + 4U) << 16U) | u16(r, a + 6U);
+    const int zi = s16(r, a + 0xEU), ex = (int)u16(r, a + 0xAU), m0 = model_of(def, kind, fl, s * 7),
+              live = (fl & 0x8000U) != 0U && zi >= 0 && zi <= 262 && (fl & 0x3900U) != 0U;
+    const float z = (float)zi;
+    Slot *o = &slots[s];
+    Thing *q = &t->thing[t->things];
+    int m = m0, slab; /* the game draws a car from two definitions in turn: the model tells whether it is still the same thing */
+    if (o->live && (!live || m0 != o->made || z < o->z - 40.0f)) {
+      if (o->z > 225.0f && o->kind >= 0 && !(o->fl & 0x800U)) {
+        Thing *g = &gone[gone_next];
+        gone_next = (gone_next + 1) % 48;
+        g->model = o->kind;
+        g->def = o->def;
+        g->x = o->x;
+        g->z = before - o->z;
+        g->id = o->id;
+        g->fl = o->fl;
+        g->yaw = o->yaw;
+        g->first = -1;
+        g->tick = step_n;
+      }
+      o->live = 0;
+    }
+    if (!live || m == KIND_NONE || (m == M_CHECK && (fl & 0x2000U))) continue;
+    if (!o->live) {
+      o->live = 1;
+      o->made = m0;
+      o->id = next_id++;
+      o->since = z > 40.0f && !fresh ? (int)frame : -1;
+    }
+    o->def = (int)def;
+    o->fl = fl;
+    o->z = z;
+    o->kind = m;
+    q->x = q->yaw = 0.0f;
+    if (m == KIND_WATER || m == KIND_WATER_R) {
+      for (slab = vx_floor((float)(pos - zi) / (float)SLAB) - 1; slab <= vx_floor((float)(pos - zi + 14) / (float)SLAB); ++slab) {
+        if (m == KIND_WATER) water_l[slab & 255] = 1U;
+        else water_r[slab & 255] = 1U;
+      }
+      continue;
+    }
+    if (m != KIND_FIELD) {
+      const int left = (fl & 0x2000U) != 0U;
+      const float out = left ? -1.0f : 1.0f;
+      q->x = (fl & 0x800U)    ? (float)(ex - 0x8000)
+             : left           ? (float)(l + 32) - (float)(int16_t)ex
+             : (fl & 0x1000U) ? (float)(e - 32) + (float)(int16_t)ex
+                              : 0.0f;
+      if (m == M_SIGNL && left) m = M_SIGNR; /* a bend to the right has its sign on the left */
+      if (m == M_STAND) {
+        q->x += 120.0f * out;
+        q->yaw = 0.12f * out;
+      } else if (m == M_SHACK) {
+        q->x += 135.0f * out;
+        q->yaw = 0.25f * out;
+      } else if (m == M_BOARD1 || m == M_BOARD2 || m == M_BOARD3 || m == M_SCREEN) {
+        q->x += 80.0f * out;
+        q->yaw = 0.20f * out;
+      } else if (m == M_BOAT) q->x -= 420.0f;
+      else if (m == M_MILL) {
+        q->x += 120.0f * out;
+        q->yaw = 0.35f * out;
+      } else if (m == M_CHECK) q->x = 0.5f * (float)(l + e);
+      else if (m == M_PILLAR) q->x += 50.0f * out;
+      else if (m == M_FORK) q->x += 70.0f * out;
+      else if (m == M_BUSH || m == M_FLOWER || m == M_CACTUS || m == M_ROCK || m == M_ROCK2 || m == M_DEAD || m == M_DEAD2)
+        q->yaw = (float)(vx_hash(s, 4) % 63U) * 0.1f;
+    }
+    o->x = q->x;
+    o->yaw = q->yaw;
+    o->kind = m;
+    q->model = m;
+    q->def = (int)def;
+    q->z = z;
+    q->first = (fl & 0x800U) ? -1 : o->since;
+    q->left = 0;
+    q->id = o->id;
+    q->fl = fl;
+    q->tick = step_n;
+    ++t->things;
+  }
+  if (fresh)
+    for (k = 0; k < (int)STEPS; ++k)
+      if (&steps[k] != t) steps[k] = *t;
+}
+
 /* ---- one frame ---- */
 static void scene(const SegaGenesisFeatures *f, const uint8_t *r, const uint8_t *vram, uint32_t frame) {
-  const int pos = (int)u16(r, 0xF066U), speed = (int)u16(r, 0xF03EU), x2i = s16(r, 0xF076U), split = (r[0xF053] & 0x20) != 0,
-            same = frame == last_frame;
-  int s, k, fresh = 0, road2 = x2i > 0;
-  const float x2 = (float)x2i, right2 = road2 ? x2 : 0.0f;
-  const float lx = (float)((int)u16(r, 0xF088U) - 0x8000) + 32.0f - (float)s16(r, 0xF154U),
-              rx = (float)((int)u16(r, 0xF08AU) - 0x8000) - 32.0f + (float)s16(r, 0xF154U);
-  float yaw, car_y, pitch, shake, sea = 1.0e5f;
-  int moved;
-  if (!seen || frame - last_frame > 30U || pos + 64 < last_pos) {
+  const int speed = (int)u16(r, 0xF03EU), same = frame == last_frame;
+  int k, fresh = 0, road2;
+  float yaw, car_y, pitch, shake, sea = 1.0e5f, pos, x2, right2, here, moved, part;
+  const Step *a, *b;
+  uint32_t upto;
+  if (!seen || frame - last_frame > 30U || ((int)u16(r, 0xF066U) + 64 < pos_raw && speed == 0)) {
     fresh = 1;
-    start_line = pos < 700;
+    start_line = (int)u16(r, 0xF066U) < 700;
     start_pos = 256;
-    last_pos = pos;
     for (k = 0; k < 64; ++k) slots[k].live = 0;
     for (k = 0; k < 48; ++k) gone[k].model = -1;
     for (k = 0; k < 96; ++k) puffs[k].life = 0;
     for (k = 0; k < 256; ++k) water_l[k] = water_r[k] = 0U;
     track.fresh = 1;
     confetti = banner = 0;
-    yaw_s = lag = 0.0f;
-    last_cam = (int)u16(r, 0xF08CU) - 0x8000;
-    drop = 0;
+    yaw_s = lag = steer = 0.0f;
+    drop = pos_add = pos_step = 0;
+    pace = 3.0f;
   }
-  moved = pos - last_pos;
   seen = 1;
   read_land(f, fresh);
-  track_read(&track, r);
-  cam = (float)((int)u16(r, 0xF08CU) - 0x8000);
+  if (fresh || (!same && step_due(r))) {
+    if (!fresh && step_age < 8) pace += ((float)step_age - pace) * 0.12f;
+    step_read(r, frame, fresh);
+    step_age = 0;
+    if (fresh) play = 0.0f; /* counted back from the newest step: 0 = there */
+    else play -= 1.0f;
+  }
+  if (!same && !fresh) {
+    const float want = vx_clamp((float)(step_age + 1) / pace, 0.0f, 1.0f) - 1.0f;
+    play += 1.0f / pace;
+    play = vx_clamp(play + (want - play) * 0.10f, -2.0f, 0.0f);
+  }
+  k = vx_floor(play);
+  if (k > -1) k = -1;
+  part = play - (float)k;
+  upto = step_n + (uint32_t)(k + 1);
+  a = &steps[(upto - 1U) % STEPS];
+  b = &steps[upto % STEPS];
+  pos = vx_mix(a->pos, b->pos, part);
+  here = vx_mix(a->cam, b->cam, part);
+  {
+    const int jump = vx_abs(a->left - b->left) > 200.0f || vx_abs(a->right - b->right) > 200.0f;
+    origin = jump ? b->left : vx_mix(a->left, b->left, part);
+    x2 = (jump ? b->right : vx_mix(a->right, b->right, part)) - origin;
+  }
+  road2 = x2 > 0.5f;
+  if (!road2) x2 = 0.0f;
+  x2_now = right2 = x2;
+  bend_l = b->split && b->mirror ? -1.0f : 1.0f;
+  bend_r = b->split && !b->mirror ? -1.0f : 1.0f;
+  if (!same || track.fresh) track_blend(&track, &a->track, &b->track, part);
+  cam = here - origin;
   {
     const int t = r[0xF130] * 10 + r[0xF131];
     if (!fresh && t > last_time + 5) {
@@ -1451,142 +1645,71 @@ static void scene(const SegaGenesisFeatures *f, const uint8_t *r, const uint8_t 
   }
   brake = speed < last_speed - 1 || speed < 4;
   last_speed = speed;
-  heading += track.bend[20] / track_distance(142.0f) * (float)moved * 0.0030f;
-  last_pos = pos;
-  roll_wheel += (float)moved * 0.9f;
-  if (!same) {
-    const int dc = (int)cam - last_cam;
-    yaw_s = yaw_s * 0.875f + vx_clamp((float)dc, -1.0f, 1.0f) * 0.125f;
-    lag = lag * 0.92f - vx_clamp((float)dc, -14.0f, 14.0f) * 0.55f;
-    last_cam = (int)cam;
+  moved = fresh ? 0.0f : pos - last_pos_f;
+  last_pos_f = pos;
+  heading += track.bend[20] / track_distance(142.0f) * moved * 0.0030f;
+  roll_wheel += moved * 0.9f;
+  if (!same) { /* the body and the camera follow the car softly */
+    const float to = fresh ? 0.0f : vx_clamp(here - last_cam_f, -8.0f, 8.0f);
+    steer += (to - steer) * 0.09f;
+    yaw_s += (vx_clamp(steer * 0.28f, -1.0f, 1.0f) - yaw_s) * 0.12f;
+    lag += (vx_clamp(steer * -5.0f, -34.0f, 34.0f) - lag) * 0.07f;
+    last_cam_f = here;
   }
   last_frame = frame;
-  yaw = yaw_s * 0.24f + vx_clamp(track_x(&track, 215.0f) / 640.0f * 0.5f, -0.2f, 0.2f);
+  yaw = yaw_s * 0.24f + vx_clamp(track_x(&track, 215.0f) * bend_at(cam, x2) / 640.0f * 0.5f, -0.2f, 0.2f);
   car_y = track_y(&track, CAR_Z);
   pitch = vx_atan((track_y(&track, CAR_Z - 9.0f) - track_y(&track, CAR_Z + 9.0f)) /
                   (track_distance(CAR_Z - 9.0f) - track_distance(CAR_Z + 9.0f)));
 
   /* the game's objects */
-  {
-    static Thing list[80];
-    int n = 0, slab;
-    for (k = 40; k < 48; ++k) {
-      const int far_slab = vx_floor((float)pos / (float)SLAB) + k - 40;
-      water_l[(far_slab + 1) & 255] = water_r[(far_slab + 1) & 255] = 0U;
+  for (k = -46; k < 45; ++k) {
+    const int q = vx_floor((pos - 262.0f) / (float)SLAB) + k;
+    if (water_l[q & 255] || water_r[q & 255]) {
+      const float y = track_y(&track, pos - (float)(q * SLAB));
+      if (y < sea && track_distance(pos - (float)(q * SLAB)) < 12000.0f) sea = y;
     }
-    for (s = 2; s < 64; ++s) {
-      const uint32_t a = 0xA000U + 32U * (uint32_t)s, fl = u16(r, a), kind = u16(r, a + 2U), def = (u16(r, a + 4U) << 16U) | u16(r, a + 6U);
-      const int zi = s16(r, a + 0xEU), ex = (int)u16(r, a + 0xAU);
-      Slot *o = &slots[s];
-      Thing t;
-      const int m0 = model_of(def, kind, fl, s * 7);
-      int m = m0; /* the game draws a car from two definitions in turn: the model tells whether it is still the same thing */
-      const int live = (fl & 0x8000U) != 0U && zi >= 0 && zi <= 262 && (fl & 0x3900U) != 0U;
-      const float z = (float)zi;
-      if (o->live && (!live || m0 != o->made || z < o->z - 40.0f)) {
-        if (o->z > 225.0f && o->kind >= 0 && !(o->fl & 0x800U)) {
-          Thing *g = &gone[gone_next];
-          gone_next = (gone_next + 1) % 48;
-          g->model = o->kind;
-          g->def = o->def;
-          g->x = o->x;
-          g->z = (float)(pos - moved) - o->z;
-          g->id = o->id;
-          g->fl = o->fl;
-          g->yaw = 0.0f;
-          g->first = -1;
-        }
-        o->live = 0;
-      }
-      if (!live) continue;
-      if (m == KIND_NONE) continue;
-      if (m == M_CHECK && (fl & 0x2000U)) continue;
-      if (!o->live) {
-        o->live = 1;
-        o->made = m0;
-        o->id = next_id++;
-        o->since = z > 40.0f && !fresh ? 0 : 1000;
-      }
-      o->def = (int)def;
-      o->fl = fl;
-      o->z = z;
-      o->kind = m;
-      if (m == KIND_FIELD) {
-        if (fl & 0x2000U || (fl & 0x3000U) == 0U) field(z, 1, def, pos, right2);
-        if (fl & 0x1000U || (fl & 0x3000U) == 0U) field(z, 0, def, pos, right2);
-        continue;
-      }
-      if (m == KIND_WATER || m == KIND_WATER_R) {
-        for (slab = vx_floor((float)(pos - zi) / (float)SLAB) - 1; slab <= vx_floor((float)(pos - zi + 14) / (float)SLAB); ++slab) {
-          if (m == KIND_WATER) water_l[slab & 255] = 1U;
-          else water_r[slab & 255] = 1U;
-        }
-        continue;
-      }
-      t.x = (fl & 0x800U)    ? (float)(ex - 0x8000)
-            : (fl & 0x2000U) ? lx - (float)(int16_t)ex
-            : (fl & 0x1000U) ? rx + (float)(int16_t)ex
-                             : 0.0f;
-      t.yaw = 0.0f;
-      t.left = t.x < 0.0f;
-      if (m == M_SIGNL && (fl & 0x2000U)) m = M_SIGNR; /* a bend to the right has its sign on the left */
-      if (m == M_STAND) {
-        t.x += t.left ? -120.0f : 120.0f;
-        t.yaw = t.left ? -0.12f : 0.12f;
-      } else if (m == M_SHACK) {
-        t.x += t.left ? -90.0f : 90.0f;
-        t.yaw = t.left ? -0.25f : 0.25f;
-      } else if (m == M_BOARD1 || m == M_BOARD2 || m == M_BOARD3 || m == M_SCREEN) {
-        t.x += t.left ? -80.0f : 80.0f;
-        t.yaw = t.left ? -0.20f : 0.20f;
-      } else if (m == M_BOAT) t.x -= 420.0f;
-      else if (m == M_MILL) {
-        t.x += t.left ? -120.0f : 120.0f;
-        t.yaw = t.left ? -0.35f : 0.35f;
-      } else if (m == M_CHECK) t.x = 0.5f * (lx + rx);
-      else if (m == M_PILLAR) t.x += t.left ? -50.0f : 50.0f;
-      else if (m == M_FORK) t.x += t.left ? -70.0f : 70.0f;
-      else if (m == M_BUSH || m == M_FLOWER || m == M_CACTUS || m == M_ROCK || m == M_ROCK2 || m == M_DEAD || m == M_DEAD2)
-        t.yaw = (float)(vx_hash(s, 4) % 63U) * 0.1f;
-      o->x = t.x;
-      o->kind = m;
-      t.model = m;
-      t.def = (int)def;
-      t.z = z;
-      t.first = (fl & 0x800U) ? -1 : o->since;
-      if (!same && o->since < 1000) ++o->since;
-      t.id = o->id;
-      t.fl = fl;
-      if (n < 80) list[n++] = t;
+  }
+  if (sea < 9.0e4f) {
+    const float to = sea - 13.0f;
+    sea_y = drop ? sea_y + (to - sea_y) * 0.10f : to;
+    drop = 1;
+  } else drop = 0;
+  for (k = 0; k < b->things; ++k) {
+    Thing t = b->thing[k];
+    int i;
+    for (i = 0; i < a->things && a->thing[i].id != t.id; ++i) {
     }
-    for (k = -46; k < 45; ++k) {
-      const int q = vx_floor((float)(pos - 262) / (float)SLAB) + k;
-      if (water_l[q & 255] || water_r[q & 255]) {
-        const float y = track_y(&track, (float)(pos - q * SLAB));
-        if (y < sea && track_distance((float)(pos - q * SLAB)) < 12000.0f) sea = y;
-      }
+    if (i < a->things) {
+      t.x = vx_mix(a->thing[i].x, t.x, part);
+      t.z = vx_mix(a->thing[i].z, t.z, part);
+    } else if (!(t.fl & 0x800U)) t.z += pos - b->pos;
+    if (t.z < 0.0f) continue;
+    if (t.model == KIND_FIELD) {
+      if (t.fl & 0x2000U || (t.fl & 0x3000U) == 0U) field(t.z, 1, (uint32_t)t.def, pos, right2);
+      if (t.fl & 0x1000U || (t.fl & 0x3000U) == 0U) field(t.z, 0, (uint32_t)t.def, pos, right2);
+      continue;
     }
-    if (sea < 9.0e4f) {
-      const float to = sea - 13.0f;
-      sea_y = drop ? sea_y + (to - sea_y) * 0.10f : to;
-      drop = 1;
-    } else drop = 0;
-    for (k = 0; k < n; ++k) { thing(&list[k], pos, right2, frame); }
+    t.x -= origin;
+    t.left = t.x < 0.0f;
+    thing(&t, pos, right2, frame);
   }
   for (k = 0; k < 48; ++k)
     if (gone[k].model >= 0) {
       Thing t = gone[k];
-      t.z = (float)pos - gone[k].z;
+      if ((int32_t)(upto - t.tick) < 0) continue; /* it still stands in the step that is drawn */
+      t.z = pos - t.z;
       if (t.z > 520.0f) {
         gone[k].model = -1;
         continue;
       }
+      t.x -= origin;
       thing(&t, pos, right2, frame);
     }
-  if (start_line && pos < start_pos + 420) { /* the start line's own dressing: a gate, the crowd and the starter */
+  if (start_line && pos < (float)start_pos + 420.0f) { /* the start line's own dressing: a gate, the crowd and the starter */
     for (k = 0; k < 14; ++k) {
       Thing t;
-      t.z = (k == 0 ? 205.0f : k == 13 ? 234.0f : 192.0f + 9.0f * (float)((k - 1) / 2)) + (float)(pos - start_pos);
+      t.z = (k == 0 ? 205.0f : k == 13 ? 234.0f : 192.0f + 9.0f * (float)((k - 1) / 2)) + pos - (float)start_pos;
       if (t.z > 420.0f) continue;
       t.model = k == 0 ? M_START : k == 13 ? M_FLAG : M_FAN0 + (k * 3) % 4;
       t.x = k == 0 ? 0.0f : k == 13 ? -262.0f : ((k & 1) ? -1.0f : 1.0f) * (350.0f + 7.0f * (float)k);
@@ -1594,12 +1717,12 @@ static void scene(const SegaGenesisFeatures *f, const uint8_t *r, const uint8_t 
       t.def = 0;
       t.first = -1;
       t.left = t.x < 0.0f;
-      t.fl = 0U;
+      t.fl = t.tick = 0U;
       t.id = 0x900000U + (uint32_t)k;
       thing(&t, pos, right2, frame);
     }
   }
-  ground(pos, road2, x2, split);
+  ground(pos, road2, x2);
   dressing(pos, right2, frame);
   far_away(frame);
   weather(frame, (float)speed);
@@ -1609,7 +1732,7 @@ static void scene(const SegaGenesisFeatures *f, const uint8_t *r, const uint8_t 
     float x = 0.0f, y = car_y, d = CAR_D, roll = yaw_s * 0.030f, turn = yaw;
     int show = 1;
     const uint32_t step = frame / 3U;
-    shake = off && speed > 15 ? 3.0f * (vx_rnd((int)(frame / 2U), 1) - 0.5f) : 0.0f;
+    shake = off && speed > 15 ? 1.3f * vx_sin((float)(frame % 4096U) * 0.83f) * vx_sin((float)(frame % 4096U) * 0.19f) : 0.0f;
     if (speed > 15) y += off ? 2.4f * vx_rnd((int)(frame / 2U), 2) : (step & 1U) ? 0.35f : 0.0f;
     if (crash) {
       const float t = vx_clamp((float)crash_t / 130.0f, 0.0f, 1.0f), left = 1.0f - t, e = left * left;
@@ -1620,10 +1743,10 @@ static void scene(const SegaGenesisFeatures *f, const uint8_t *r, const uint8_t 
       y += 90.0f * vx_abs(vx_sin(9.4248f * t)) * left + 20.0f + 6.0f * (1.0f - vx_cos(roll));
       if (crash_t < 90 && !same) {
         for (k = 0; k < 2; ++k)
-          puff((vx_rnd((int)frame, k) - 0.5f) * 90.0f + cam, 10.0f, (float)pos - CAR_Z, (vx_rnd((int)frame, k + 4) - 0.5f) * 14.0f,
+          puff((vx_rnd((int)frame, k) - 0.5f) * 90.0f + here, 10.0f, pos - CAR_Z, (vx_rnd((int)frame, k + 4) - 0.5f) * 14.0f,
                4.0f + 5.0f * vx_rnd((int)frame, k + 8), 2.2f, 0.0f, 30, 2);
-        puff(cam + (vx_rnd((int)frame, 12) - 0.5f) * 80.0f, 14.0f, (float)pos - CAR_Z, (vx_rnd((int)frame, 13) - 0.5f) * 8.0f, 1.5f, 34.0f,
-             2.2f, 44, off ? 1 : 0);
+        puff(here + (vx_rnd((int)frame, 12) - 0.5f) * 80.0f, 14.0f, pos - CAR_Z, (vx_rnd((int)frame, 13) - 0.5f) * 8.0f, 1.5f, 34.0f, 2.2f,
+             44, off ? 1 : 0);
       }
     } else {
       crash_t = 0;
@@ -1633,7 +1756,7 @@ static void scene(const SegaGenesisFeatures *f, const uint8_t *r, const uint8_t 
     if (show) car(x, y, d, turn, pitch, roll, yaw_s * 0.5f, frame, speed, crash);
     if (!crash && !same && speed > 18 && (off || speed < 62 || vx_abs(yaw_s) > 0.82f) && (frame & 1U) == 0U)
       for (k = 0; k < 2; ++k)
-        puff(cam + (k ? 36.0f : -36.0f), 7.0f, (float)pos - CAR_TAIL_Z + 3.0f, (k ? 1.4f : -1.4f) + 1.5f * (vx_rnd((int)frame, k) - 0.5f),
+        puff(here + (k ? 36.0f : -36.0f), 7.0f, pos - CAR_TAIL_Z + 3.0f, (k ? 1.4f : -1.4f) + 1.5f * (vx_rnd((int)frame, k) - 0.5f),
              0.7f + 0.8f * vx_rnd((int)frame, k + 3), 17.0f, 1.5f, off ? 40 : 34, off ? 1 : 0);
     rumble_low = crash && crash_t < 40 ? 52000 - crash_t * 1000 : off && speed > 15 ? 16000 : 0;
     rumble_high = crash && crash_t < 24 ? 40000 : off && speed > 15 ? 6000 : 0;
