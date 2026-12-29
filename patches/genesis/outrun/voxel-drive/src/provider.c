@@ -1088,12 +1088,10 @@ static void thing(const Thing *t, float pos, float road2, uint32_t frame) { /* h
       way[1] = in_the_way(x, d, side, deep, lag - 74.0f);
     }
     if (crash_t > 0) { /* in an accident all there is to see is the car: trees with thin trunks go too, and what stands where it rolls */
-      const float soon = vx_clamp((float)crash_t / 4.0f, 0.0f, 1.0f);
+      const float eyes_x[2] = {lag * 1.6f, lag - 74.0f};
       if (m == M_PALM || m == M_PALM2 || m == M_PALM3) side = deep = 135.0f;
-      if (side > 0.0f) {
-        way[0] = vx_max(way[0], soon * in_the_way(x, d - 190.0f, side, deep, lag * 1.6f));
-        way[1] = vx_max(way[1], soon * in_the_way(x, d - 190.0f, side, deep, lag - 74.0f));
-      }
+      for (k = 0; k < 2 && side > 0.0f; ++k)
+        if (in_the_way(x, d - 190.0f, side, deep, eyes_x[k]) > 0.2f) way[k] = 1.0f; /* at once: a crown that sinks would pass the eye */
     }
     if (way[0] > 0.0f || way[1] > 0.0f) { /* it sinks out of the view of the car, for the cameras it would block */
       for (k = 0; k < 2; ++k) {
