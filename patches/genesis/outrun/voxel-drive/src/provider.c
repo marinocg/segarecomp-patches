@@ -656,7 +656,7 @@ static int model_of(uint32_t def, uint32_t kind, uint32_t fl, int salt) {
 }
 static const float *paint_of(uint32_t def) {
   static const float yellow[3] = {0.98f, 0.76f, 0.08f}, green[3] = {0.16f, 0.74f, 0.22f}, blue[3] = {0.08f, 0.20f, 0.88f},
-                     teal[3] = {0.02f, 0.62f, 0.62f}, brown[3] = {0.46f, 0.20f, 0.10f}, cream[3] = {0.92f, 0.86f, 0.74f};
+                     teal[3] = {0.02f, 0.62f, 0.62f}, dark[3] = {0.20f, 0.21f, 0.25f}, cream[3] = {0.92f, 0.86f, 0.74f};
   switch (def) {
   case 0x0D3F46U:
   case 0x014EECU:
@@ -672,7 +672,7 @@ static const float *paint_of(uint32_t def) {
     return teal;
   case 0x0D1FF2U:
   case 0x016F60U:
-    return brown;
+    return dark;
   default:
     return cream;
   }
@@ -1519,7 +1519,7 @@ static void particles(float pos) {
 
 /* ---- the player's car ---- */
 #define PAINTS 7U
-static const float PAINT[PAINTS][3] = {{0.93f, 0.07f, 0.08f}, {1.0f, 0.74f, 0.05f},  {0.05f, 0.25f, 0.80f}, {0.95f, 0.95f, 0.93f},
+static const float PAINT[PAINTS][3] = {{0.84f, 0.02f, 0.03f}, {1.0f, 0.74f, 0.05f},  {0.05f, 0.25f, 0.80f}, {0.95f, 0.95f, 0.93f},
                                        {0.06f, 0.06f, 0.08f}, {0.02f, 0.55f, 0.42f}, {0.95f, 0.32f, 0.62f}};
 static void car(float x, float y, float d, float yaw, float pitch, float roll, float steer, uint32_t frame, int kmh, int crash) {
   SegaModCanvasInstance in = pose(x, y, d, yaw, pitch, roll, 1.0f);
@@ -1533,7 +1533,7 @@ static void car(float x, float y, float d, float yaw, float pitch, float roll, f
     w.paint = (uint8_t)BIT(k);
     if (!model_has(M_CAR, 0, PART_PAINT)) break;
     tint(&q, PAINT[k][0], PAINT[k][1], PAINT[k][2]);
-    q.gloss = 0.34f;
+    q.gloss = 0.26f;
     add(model_id(M_CAR, 0, PART_PAINT), VOXEL_TEXTURE, 0U, w, &q);
   }
   w = ALWAYS;

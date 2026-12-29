@@ -33,10 +33,10 @@ static const Sky SKY[SKY_STAGES] = {
     /* 1 the desert: amber, with red clouds torn along the horizon */
     {{{0, 0xFF8A12}, {14, 0xFF9E18}, {40, 0xFFB422}, {120, 0xFFB824}, {220, 0xF59A14}, END},
      STREAKS,
-     10,
-     74,
-     0.50f,
-     {0xFF9A10, 0xF46A0C, 0xD84404},
+     7,
+     46,
+     0.42f,
+     {0xFF9A3C, 0xF87A18, 0xE05A08},
      CRAGS,
      9,
      2,
@@ -154,8 +154,8 @@ static const Sky SKY[SKY_STAGES] = {
     {{{0, 0x7AA8FF}, {14, 0x5C6CFF}, {40, 0x4848FF}, {120, 0x3C3AF4}, {220, 0x2A28D0}, END},
      STREAKS,
      8,
-     66,
-     0.46f,
+     50,
+     0.35f,
      {0xF0FCFF, 0x8CDCFF, 0x3C90FF},
      TREES,
      5,
@@ -163,7 +163,7 @@ static const Sky SKY[SKY_STAGES] = {
      {0x3CB07C, 0x2C8060, 0x6C3C28, 0xA45C38},
      0xB06844},
     /* 12 the rocks: a storm: light grey above, black where it comes from */
-    {{{0, 0x141418}, {7, 0x2A2A30}, {16, 0x55555C}, {30, 0x86868C}, {48, 0xB2B2B6}, {76, 0xD8D8DA}, {200, 0xC4C4C8}},
+    {{{0, 0x141418}, {7, 0x2A2A30}, {16, 0x55555C}, {30, 0x86868C}, {44, 0xB2B2B6}, {62, 0xD8D8DA}, {200, 0xDADADC}},
      STORM,
      0,
      90,
@@ -175,11 +175,11 @@ static const Sky SKY[SKY_STAGES] = {
      {0xF2C68E, 0xC89464, 0x7C5638, 0xE8BC88},
      0xECC494},
     /* 13 the evening: violet to rose, golden clouds */
-    {{{0, 0xFF9CC0}, {10, 0xFF70BC}, {24, 0xF068DC}, {40, 0xD468FF}, {62, 0xB046FF}, {90, 0x9022FF}, {200, 0x6A10D4}},
+    {{{0, 0xFF9CC0}, {8, 0xFF70BC}, {17, 0xF068DC}, {28, 0xD468FF}, {42, 0xB046FF}, {60, 0x9022FF}, {200, 0x7A18E8}},
      STREAKS,
-     14,
-     60,
-     0.33f,
+     12,
+     50,
+     0.31f,
      {0xFFE070, 0xFF9C8C, 0xE05CC8},
      ROUND,
      22,
@@ -187,10 +187,10 @@ static const Sky SKY[SKY_STAGES] = {
      {0x74C474, 0x3C9078, 0x3C5C7C, 0x8CB44C},
      0xA0C258},
     /* 14 the savanna: orange to a yellow horizon */
-    {{{0, 0xFFE428}, {12, 0xFFD420}, {28, 0xFFB420}, {48, 0xFF9020}, {76, 0xFF6C20}, {200, 0xE84C10}, END},
+    {{{0, 0xFFF040}, {7, 0xFFD420}, {16, 0xFFB420}, {27, 0xFF9020}, {42, 0xFF6C20}, {200, 0xFA5C14}, END},
      STREAKS,
-     30,
-     74,
+     12,
+     44,
      0.24f,
      {0xFFC840, 0xFF7C18, 0xE85410},
      CRAGS,
@@ -313,7 +313,7 @@ static void sky_px(const Sky *s, int x, int e, const Blob *const *near_, int cou
     int roll;
     for (roll = 0; roll < 6; ++roll) {
       const float seed = (float)roll * 7.0f,
-                  top = 12.0f + (float)roll * 14.0f + 15.0f * (n1_(fx, 14 + roll * 3, 60.0f + seed) - 0.4f) +
+                  top = 9.0f + (float)roll * 9.5f + 15.0f * (n1_(fx, 14 + roll * 3, 60.0f + seed) - 0.4f) +
                         10.0f * (vx_abs(n1_(fx, 46, 61.0f + seed) - 0.5f) * -2.0f + 1.0f) +
                         5.0f * (1.0f - 2.0f * vx_abs(n1_(fx, 130, 62.0f + seed) - 0.5f)),
                   in = top - (float)e;
