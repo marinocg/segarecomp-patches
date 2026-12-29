@@ -2667,6 +2667,10 @@ static void drive_phase(void *state, const SegaModHost *host) {
     rumble_low = rumble_high = 0;
     return;
   } /* only the race; every other screen stays the game's own */
+  if (seen && u16(r, 0xF03EU) == 0U && course_goal(r, pos_raw + pos_add, (int)u16(r, 0xF066U))) { /* it has stopped at the goal: the celebration is the game's own */
+    rumble_low = rumble_high = 0;
+    return;
+  }
   (void)canvas->show();
   scene(r, f->frame->vram, (uint32_t)host->frame);
 }

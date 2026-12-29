@@ -27,6 +27,7 @@ typedef struct {
   uint32_t id;
 } CourseThing;
 int course_load(const SegaModHost *host);                    /* a part a frame; 1 = all is there */
+int course_goal(const uint8_t *ram, int at, int raw); /* whether the car is past the last fork, on the way to the goal */
 int course_follow(const uint8_t *ram, int at, int raw);      /* a step of the game; 0 = lost, begin with course_find */
 int course_find(const uint8_t *ram, int raw, int must);      /* where on the course the game is: the place; < 0 = nowhere, then the road is straight */
 const CourseSlab *course_slab(int slab);                     /* NULL = not laid out */

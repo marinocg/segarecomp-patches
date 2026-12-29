@@ -14,6 +14,9 @@ HAS_CANVAS = bool(SDK) and (pathlib.Path(SDK) / "sdk/segarecomp_mod_canvas.h").i
 
 HOST = r"""
 #include <segarecomp_mod_genesis.h>
+#define road_x its_road_x   /* the host has its own */
+#include "src/course.h"
+#undef road_x
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -91,7 +94,8 @@ static void cart_make(void) {
   new_list(0U, 0U); c8(8U); c8(0U); c16(BASE + bends);            /* a bend to the right, a hill, rows of things and a bay with boats */
   block_at(20U); row(1, 0x40U, 2, 32U, 60U); row(0, 0x41U, 2, 32U, 60U);
   block_at(200U); row(1, 1U, 0, 60U, 40U); row(1, 0x42U, 4, 32U, 60U); end_list();
-  for (k = 0U; k < 2U; ++k) { branch[k] = cart_at; block_at(0U); c8(0x86U); c8(k + 1U); end_list(); }
+  bends = cart_at; c16(0U); c8(0U); c8((unsigned)-3); c16(0x7FFFU); c16(0U);   /* behind the last fork: one long descent, as the game's table has it */
+  for (k = 0U; k < 2U; ++k) { branch[k] = cart_at; block_at(0U); c8(8U); c8(0U); c16(BASE + bends); c8(0x86U); c8(k + 1U); end_list(); }
   bends = cart_at; c16(0U); c8(0U); c8(0U); c16(40U); c8((unsigned)-14); c8(0U); c16(0x7FFFU); c16(0U);
   for (k = 1U; k < 15U; ++k) { new_list(k, k - 1U); end_list(); }  /* a plain road in each stage's land */
   new_list(15U, 14U); c8(8U); c8(0U); c16(BASE + bends); block_at(20U); c8(1U); c8(0xF0U); c8(6U); c8(0U); c16(BASE + branch[0]); c16(0U); c16(BASE + branch[1]); block_at(35U); c8(1U); c8(0xF0U); end_list();   /* a fork */
@@ -154,9 +158,10 @@ int main(int argc, char **argv) {
     uint32_t drawn[2]; int high;
     memset(ram, 0, sizeof ram); course = 15U;
     for (high = 0; high < 2; ++high)
-      for (n = 0; n < 40UL; ++n) { host.frame = 600000UL + 40UL * (unsigned long)high + n; race(0xE1, -256, 256, 0, 0, 256, 180); ram[0xF038] = high ? 0x20U : 0U; bars = 0U;
+      for (n = 0; n < 40UL; ++n) { host.frame = 600000UL + 40UL * (unsigned long)high + n; race(0xE1, -256, 256, 0, 0, 256, 180); ram[0xF038] = high ? 0x20U : 0U; bars = 0U; reads = draws = instances = envs = 0U;
         host.phase = host_phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); drawn[high] = bars; }
     printf("gear %u %u\n", drawn[0], drawn[1]);
+    race(0, -256, 256, 0, 0, 256, 180); put(0xF03EU, 0U); ++host.frame; draws = instances = 0U; p->phase(state, &host); printf("standing %u\n", draws > 0U);
   }
   if (argc > 1 && argv[1][0] == 'f') {   /* a fork, taken to the left and to the right */
     int run;
@@ -181,6 +186,9 @@ int main(int argc, char **argv) {
         if (n > 30UL && pos / 16 < 72) { const float d = fork_turn[0] - led; if (d > swing) swing = d; if (-d > swing) swing = -d; }
         led = fork_turn[0];
         if (n % 3UL == 0UL) pos += 9; }
+      { const CourseSlab *q = course_slab(pos / SLAB); if (q != NULL && q->at == pos / SLAB) printf("level %.4f\n", (double)q->slope); }
+      if (run == 0) { put(0xF03EU, 0U); host.frame += 1U; draws = instances = 0U; p->phase(state, &host); printf("celebration %u", draws > 0U);   /* it has stopped at the goal */
+        put(0xF03EU, 90U); host.frame += 1U; draws = instances = 0U; p->phase(state, &host); printf(" %u\n", draws > 0U); }
       printf("fork %d %.4f %.4f %u %.4f %.4f %.4f\n", run, (double)own, (double)other, painted, (double)uneven, (double)swayed, (double)swing); }
   }
   if (argc > 1 && argv[1][0] == 'l') {   /* each of the fifteen stages by its number */
@@ -327,10 +335,19 @@ class Provider(unittest.TestCase):
             self.assertLess(uneven, 0.2, "evenly, between the game's steps and where the roads part too: " + str(forks))
         self.assertNotEqual(forks[0][3], forks[1][3], "to another stage each: " + str(forks))
 
+    def test_the_way_to_the_goal_is_level(self):
+        slopes = [float(l.split()[1]) for l in self.run_host(1, "fork")[0].splitlines() if l.startswith("level ")]
+        self.assertEqual(slopes, [0.0] * 3)
+
     def test_the_display_shows_the_gear(self):
         low, high = [list(map(int, l.split()[1:])) for l in self.run_host(1, "gear")[0].splitlines() if l.startswith("gear ")][0]
         self.assertGreater(low, 5)
         self.assertEqual(high, low + 1)
+
+    def test_the_celebration_at_the_goal_is_the_games_own(self):
+        out = self.run_host(1, "fork")[0]
+        self.assertIn("celebration 0 1\n", out, "not when it stands at the goal; on the way there it is drawn")
+        self.assertIn("standing 1\n", self.run_host(1, "gear")[0], "a car that stands in the race is drawn")
 
     def test_each_stage_has_its_own_sky(self):
         skies = [tuple(l.split()[2:]) for l in self.run_host(1, "lands")[0].splitlines() if l.startswith("land ")]

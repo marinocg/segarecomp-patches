@@ -22,6 +22,7 @@ static uint32_t to(uint32_t a) { return b8(a + 1U) << 16U | b16(a + 2U); } /* an
 
 /* ---- reading a stage as the game does: a block of 16 units at a time ---- */
 #define STAGES 17U
+#define LAST_STAGES 10 /* 10 to 14: behind their forks lies the goal */
 #define BLOCKS 1024
 #define BEFORE 15 /* the car is so many blocks behind the place where the lists are read */
 typedef struct {
@@ -30,14 +31,14 @@ typedef struct {
   uint32_t fork[2];
   int bend, hill, turn_over, stage, two, side, forking, choice; /* forking: 1 = ordered, 2 = the roads part */
   int apart, apart_to, apart_by;
-  int things, waters;
+  int things, waters, goal;   /* goal: past the last stage's fork, on the way to the finish */
 } Reader;
 typedef struct {
   int at;
   int16_t local, bend, wide; /* bend: to the left < 0, as strong as the game's table has it */
   uint16_t list;
   int8_t hill, side, two;
-  uint8_t stage, fork;
+  uint8_t stage, fork, goal;
 } Block;
 typedef struct {
   int from, till, side, set;
@@ -101,6 +102,7 @@ static void read_block(Reader *d) {
       d->local = 0;
       d->list = d->fork[d->choice];
       d->side = d->choice;
+      d->goal = d->stage >= LAST_STAGES;
     }
   }
   if (d->list != 0U && b16(d->list + 2U) == (uint32_t)d->local) {
@@ -171,7 +173,7 @@ static void read_block(Reader *d) {
   if (d->way != 0U && b16(d->way) == (uint32_t)d->local) {
     const int before = d->bend;
     d->bend = strength((int)(int8_t)b8(d->way + 2U));
-    d->hill = (int)(int8_t)b8(d->way + 3U);
+    d->hill = d->goal ? 0 : (int)(int8_t)b8(d->way + 3U); /* the table has one long descent there, but the game draws the way to the goal level */
     d->way += 4U;
     if (d->forking == 2 && before != 0 && d->bend == 0) {
       d->forking = 0; /* the other road is gone */
@@ -189,6 +191,7 @@ static void read_block(Reader *d) {
   q->list = (uint16_t)d->list;
   q->stage = (uint8_t)d->stage;
   q->fork = d->forking && d->bend != 0;
+  q->goal = (uint8_t)d->goal;
   if (d->forking == 1 && at_fork.at == d->at) { /* the state to come back to, if the other way is taken */
     const int choice = d->choice;
     at_fork = *d;
@@ -335,6 +338,7 @@ static int agrees(const uint8_t *r, int at, int raw) {
   const Block *b = block_of(at);
   return b != NULL && b->list == (uint16_t)word(r, 0xF0C2U) && b->local == raw >> 4;
 }
+int course_goal(const uint8_t *ram, int at, int raw) { return agrees(ram, at, raw) && block_of(at)->goal; }
 int course_follow(const uint8_t *ram, int at, int raw) {
   if (have < COURSE_BYTES) return 0;
   lay(at + COURSE_AHEAD);
@@ -363,6 +367,7 @@ int course_follow(const uint8_t *ram, int at, int raw) {
 }
 static int enter(uint32_t k) { /* a stage from its own beginning, or as it is entered from a fork */
   uint32_t side = k / STAGES;
+  int goal;
   const uint32_t list = to(COURSE_FROM + 4U * (k % STAGES));
   begin(list);
   if (k % STAGES > 0U) reader.stage = (int)(k % STAGES) - 1;
@@ -371,7 +376,9 @@ static int enter(uint32_t k) { /* a stage from its own beginning, or as it is en
     while (!fork_known && reader.at < 1200) read_block(&reader);
     if (!fork_known) return 0;
     side = at_fork.fork[side - 1U];
+    goal = at_fork.stage >= LAST_STAGES;
     begin(side);
+    reader.goal = goal;
     reader.forking = 2;
     reader.two = 1;
     reader.choice = reader.side = (int)(k / STAGES) - 1;
