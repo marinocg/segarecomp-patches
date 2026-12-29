@@ -51,6 +51,11 @@ enum {
   M_GULL0,
   M_GULL1,
   M_BALLOON,
+  M_OAK,
+  M_BLOSSOM,
+  M_BARE,
+  M_SCRUB,
+  M_DUNE,
   M_COUNT
 };
 #define MODEL_ID 1U

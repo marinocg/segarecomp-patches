@@ -198,7 +198,8 @@ static void coarser(void) { /* each block of eight keeps its most frequent colou
               int q;
               if (c == 0) continue;
               ++all;
-              for (q = 0; q < n && color[q] != c; ++q) {}
+              for (q = 0; q < n && color[q] != c; ++q) {
+              }
               if (q == n) {
                 color[n] = c;
                 count[n++] = 0;

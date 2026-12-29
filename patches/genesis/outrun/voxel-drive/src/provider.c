@@ -25,7 +25,7 @@ typedef struct {
 static const When ALWAYS = {0U, 0U, 0U, 0U, 0U, 0U};
 
 /* ---- lands ---- */
-enum { LAND_COAST, LAND_DESERT, LAND_ALPS, LAND_DUSK, LAND_STONE, LAND_FIELDS, LAND_SNOW, LANDS };
+enum { LAND_COAST, LAND_DESERT, LAND_ALPS, LAND_DUSK, LAND_STONE, LAND_FIELDS, LAND_SNOW, LAND_DUNES, LAND_SCRUB, LAND_FARM, LANDS };
 typedef struct {
   float sun[3], light[3], top[3], low[3], under[3], ambient, fog, disc, stars, clouds, exposure, bloom;
 } Light;
@@ -159,6 +159,60 @@ static const Land LAND[LANDS] = {{{0.93f, 0.80f, 0.57f},
                                    0.0f,
                                    0.60f,
                                    0.95f,
+                                   0.45f}},
+                                 {{0.94f, 0.80f, 0.62f},
+                                  {0.92f, 0.78f, 0.60f},
+                                  {1.55f, 1.26f, 1.08f},
+                                  {0.60f, 0.56f, 0.32f},
+                                  LITTERS,
+                                  HILLS_DUNES,
+                                  {{-0.50f, 0.60f, 0.45f},
+                                   {2.45f, 2.20f, 1.80f},
+                                   {0.20f, 0.46f, 0.92f},
+                                   {0.78f, 0.88f, 0.98f},
+                                   {0.76f, 0.64f, 0.50f},
+                                   0.98f,
+                                   0.0013f,
+                                   1.8f,
+                                   0.0f,
+                                   0.25f,
+                                   1.0f,
+                                   0.5f}},
+                                 {{0.74f, 0.58f, 0.42f},
+                                  {0.72f, 0.58f, 0.42f},
+                                  {1.60f, 1.30f, 0.98f},
+                                  {0.52f, 0.46f, 0.24f},
+                                  LITTER_DESERT,
+                                  HILLS_LOW,
+                                  {{0.60f, 0.42f, 0.48f},
+                                   {2.5f, 2.05f, 1.45f},
+                                   {0.82f, 0.68f, 0.46f},
+                                   {1.0f, 0.88f, 0.64f},
+                                   {0.62f, 0.48f, 0.34f},
+                                   1.0f,
+                                   0.0015f,
+                                   2.4f,
+                                   0.0f,
+                                   0.35f,
+                                   1.0f,
+                                   0.55f}},
+                                 {{0.66f, 0.34f, 0.22f},
+                                  {0.66f, 0.40f, 0.26f},
+                                  {0.95f, 0.92f, 0.92f},
+                                  {0.36f, 0.48f, 0.20f},
+                                  LITTER_DESERT,
+                                  HILLS_LOW,
+                                  {{-0.55f, 0.62f, 0.42f},
+                                   {2.4f, 2.2f, 1.85f},
+                                   {0.10f, 0.30f, 0.84f},
+                                   {0.64f, 0.82f, 0.98f},
+                                   {0.56f, 0.42f, 0.34f},
+                                   0.95f,
+                                   0.0011f,
+                                   1.6f,
+                                   0.0f,
+                                   0.60f,
+                                   1.0f,
                                    0.45f}}};
 static const Light DAY = {{-0.55f, 0.66f, 0.42f},
                           {2.4f, 2.2f, 1.85f},
@@ -419,6 +473,21 @@ static int model_of(uint32_t def, uint32_t kind, uint32_t fl, int salt) {
     return M_FORK;
   case 0x0980BAU:
     return M_FLOWER;
+  case 0x0A6A62U:
+    return M_OAK;
+  case 0x0AB184U:
+    return M_BLOSSOM;
+  case 0x0A26FEU:
+    return (vx_hash(salt, 8) & 1U) ? M_FLOWER : M_BUSH;
+  case 0x050738U:
+  case 0x049516U:
+    return M_SCRUB;
+  case 0x04A868U:
+  case 0x04F746U:
+    return M_BARE;
+  case 0x035E4EU:
+  case 0x035F4EU:
+    return M_DUNE;
   case 0x0940AEU:
   case 0x07CAC8U:
     return M_SHACK;
@@ -456,6 +525,8 @@ static int model_of(uint32_t def, uint32_t kind, uint32_t fl, int salt) {
   if (kind == 0x8000U) return (fl & 0x2000U) ? KIND_WATER : KIND_WATER_R;
   return land == LAND_DESERT                      ? M_CACTUS
          : land == LAND_STONE                     ? M_ROCK2
+         : land == LAND_DUNES                     ? M_DUNE
+         : land == LAND_SCRUB                     ? M_SCRUB
          : land == LAND_ALPS || land == LAND_SNOW ? M_PINE
          : land == LAND_DUSK                      ? M_DEAD
                                                   : M_BUSH; /* scenery of a stage this version does not know by name */
@@ -495,12 +566,14 @@ static void read_land(const SegaGenesisFeatures *f, int fresh) { /* which countr
   if (v->lines != NULL && v->line_count > 200U && f->vdp != NULL && f->vdp->cram_rgb(v->lines[200].cram, 12U, g) == 0 &&
       f->vdp->cram_rgb(v->lines[8].cram, 4U, s) == 0) {
     const int r = g[0], n = g[1], b = g[2], sum = r + n + b, grey = s[0] > 110 && s[2] < s[0] + 45 && s[2] + 45 > s[0];
-    is = sum < 230            ? LAND_DUSK
-         : n > r + 12         ? (s[0] > 110 ? LAND_FIELDS : LAND_ALPS)
-         : b > 200 && r > 190 ? LAND_SNOW
-         : r > n + 60         ? LAND_DESERT
-         : grey               ? LAND_STONE
-                              : LAND_COAST;
+    is = sum < 230                                             ? LAND_DUSK
+         : n > r + 12                                          ? (s[0] > 90 ? LAND_FIELDS : LAND_ALPS)
+         : b > 200 && r > 190                                  ? LAND_SNOW
+         : r > n + 60                                          ? (s[2] > 200 ? LAND_FARM : LAND_DESERT)
+         : s[0] > 200 && s[2] + 60 < s[0]                      ? LAND_SCRUB
+         : s[0] > 90 && s[0] < 130 && s[1] > 125 && s[2] > 200 ? LAND_DUNES
+         : grey                                                ? LAND_STONE
+                                                               : LAND_COAST;
     if (is != land_wish) {
       land_wish = is;
       land_wait = 0;
@@ -526,6 +599,20 @@ static int bulk(int m, float *side, float *deep) { /* what is wide enough to hid
   case M_BUSH:
   case M_FLOWER:
     *side = *deep = 105.0f;
+    return 1;
+  case M_OAK:
+    *side = *deep = 120.0f;
+    return 1;
+  case M_BLOSSOM:
+    *side = *deep = 95.0f;
+    return 1;
+  case M_BARE:
+  case M_SCRUB:
+    *side = *deep = 70.0f;
+    return 1;
+  case M_DUNE:
+    *side = 230.0f;
+    *deep = 130.0f;
     return 1;
   case M_ROCK:
     *side = 112.0f;
@@ -858,7 +945,10 @@ static void dressing(float pos, float road2,
                                                             : (h >> 20U) % 4U == 0U                ? M_BUSH
                                                                                                    : M_PALM + (int)((h >> 22U) % 3U))
                 : land == LAND_ALPS || land == LAND_SNOW ? M_PINE
-                : land == LAND_FIELDS                    ? ((h >> 20U) % 3U ? M_BUSH : M_PINE)
+                : land == LAND_FIELDS                    ? ((h >> 20U) % 3U ? M_BUSH : M_OAK)
+                : land == LAND_DUNES                     ? M_DUNE
+                : land == LAND_SCRUB                     ? ((h >> 20U) % 3U ? M_SCRUB : M_BARE)
+                : land == LAND_FARM                      ? ((h >> 20U) % 3U ? M_BUSH : M_OAK)
                 : land == LAND_DESERT                    ? ((h >> 20U) % 3U ? M_CACTUS : M_ROCK)
                 : land == LAND_STONE                     ? M_ROCK
                                                          : M_DEAD2;
@@ -1559,11 +1649,15 @@ static void step_read(const uint8_t *r, uint32_t frame, int fresh) {
       } else if (m == M_CHECK) q->x = 0.5f * (float)(l + e);
       else if (m == M_PILLAR) q->x += 50.0f * out;
       else if (m == M_FORK) q->x += 70.0f * out;
-      else if (m == M_BUSH || m == M_FLOWER || m == M_CACTUS || m == M_ROCK || m == M_ROCK2 || m == M_DEAD || m == M_DEAD2) {
+      else if (m == M_BUSH || m == M_FLOWER || m == M_CACTUS || m == M_ROCK || m == M_ROCK2 || m == M_DEAD || m == M_DEAD2 || m >= M_OAK) {
         float side = 30.0f, deep; /* its edge stands at the road, not its middle */
         (void)bulk(m, &side, &deep);
-        q->x += (m == M_DEAD || m == M_DEAD2 ? 40.0f : side) * out;
-        q->yaw = (float)(vx_hash(s, 4) % 63U) * 0.1f;
+        q->x += (m == M_DEAD || m == M_DEAD2 || m == M_BARE ? 40.0f
+                 : m == M_OAK || m == M_BLOSSOM             ? 85.0f
+                 : m == M_DUNE                              ? 300.0f
+                                                            : side) *
+                out;
+        q->yaw = m == M_DUNE ? 0.0f : (float)(vx_hash(s, 4) % 63U) * 0.1f;
       }
     }
     o->x = q->x;

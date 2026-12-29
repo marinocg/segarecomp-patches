@@ -408,6 +408,64 @@ static void pine(void) {
       }
   }
 }
+static void oak(int blossom) { /* a broad crown of a few round masses on a short trunk */
+  static const float C[6][4] = {{24, 38, 24, 14}, {13, 32, 20, 10}, {35, 33, 27, 11}, {22, 33, 36, 11}, {27, 34, 12, 10}, {24, 47, 25, 9}};
+  int x, y, z, k;
+  vx_new(48, 58, 48);
+  for (y = 0; y < 30; ++y) {
+    const int r = y < 4 ? 4 : blossom ? 2 : 3;
+    vx_box(24 - r, y, 24 - r, 23 + r, y, 23 + r, (y / 3) % 3 ? K_BARK : K_BARK2);
+  }
+  for (k = 0; k < 5; ++k) twig(24.0f, 16.0f, 24.0f, (C[k + 1][0] - 24.0f) * 0.07f, 1.0f, (C[k + 1][2] - 24.0f) * 0.07f, 17, K_BARK2);
+  for (z = 0; z < 48; ++z)
+    for (y = 18; y < 58; ++y)
+      for (x = 0; x < 48; ++x) {
+        const uint32_t h = vx_hash(x + 61 * y, z + 5);
+        const float n = vx_noise((float)x * 0.3f + (float)y * 0.21f, (float)z * 0.3f + (float)y * 0.17f);
+        float in = -1.0f;
+        for (k = 0; k < 6; ++k) {
+          const float a = (float)x - C[k][0], b = ((float)y - C[k][1]) * 1.25f, c = (float)z - C[k][2],
+                      v = 1.0f - (a * a + b * b + c * c) / (C[k][3] * C[k][3]);
+          if (v > in) in = v;
+        }
+        if (in + 0.5f * (n - 0.5f) < (blossom ? 0.16f : 0.0f)) continue;
+        if (blossom && h % 7U < 3U) continue;
+        vx_put(x, y, z, blossom && (h >> 8U) % 4U == 0U ? K_PINK : n > 0.62f ? K_LEAF3 : n > 0.38f ? K_LEAF : K_LEAF2);
+      }
+}
+static void bare(void) { /* a small dry tree, forked low */
+  int k;
+  vx_new(40, 60, 40);
+  vx_box(18, 0, 18, 21, 16, 21, K_BARK);
+  for (k = 0; k < 7; ++k) {
+    const float an = (float)k * 2.399f, c = vx_cos(an), s = vx_sin(an), lean = 0.35f + 0.25f * vx_rnd(k, 3);
+    const int n = 22 + (int)(12.0f * vx_rnd(k, 4));
+    twig(20.0f, 13.0f, 20.0f, c * lean, 1.0f, s * lean, n, K_BARK2);
+    twig(21.0f, 13.0f, 20.0f, c * lean, 1.0f, s * lean, n / 2, K_BARK);
+    twig(20.0f + c * lean * 12.0f, 25.0f, 20.0f + s * lean * 12.0f, c * 0.6f - s * 0.4f, 0.7f, s * 0.6f + c * 0.4f, 13, K_BARK);
+    twig(20.0f + c * lean * 18.0f, 31.0f, 20.0f + s * lean * 18.0f, c * 0.4f + s * 0.6f, 0.8f, s * 0.4f - c * 0.6f, 10, K_BARK2);
+  }
+}
+static void scrub(void) { /* a thorn bush: twigs from one root, a few leaves */
+  int k;
+  vx_new(36, 20, 36);
+  for (k = 0; k < 46; ++k) {
+    const float an = (float)k * 2.399f, c = vx_cos(an), s = vx_sin(an), up = 0.25f + 0.9f * vx_rnd(k, 5);
+    const int n = 9 + (int)(8.0f * vx_rnd(k, 6));
+    twig(18.0f + c * 2.0f, 0.0f, 18.0f + s * 2.0f, c, up, s, n, k % 3 == 0 ? K_BARK2 : k % 3 == 1 ? K_BARK : K_LEAF2);
+  }
+}
+static void dune(void) { /* sand blown to a crest */
+  int x, y, z;
+  vx_new(76, 14, 44);
+  for (z = 0; z < 44; ++z)
+    for (x = 0; x < 76; ++x) {
+      const float a = ((float)x - 37.5f) / 38.0f, c = ((float)z - 21.5f) / 22.0f, e = 1.0f - a * a - c * c,
+                  crest = 6.0f + 4.0f * vx_sin((float)x * 0.09f), side = (float)z < 22.0f + crest ? 1.0f : 0.55f;
+      const int top = e <= 0.0f ? 0 : (int)(13.0f * e * side * (0.75f + 0.4f * vx_noise((float)x * 0.08f, (float)z * 0.1f)) + 0.4f);
+      for (y = 0; y < top; ++y) vx_put(x, y, z, K_SAND);
+    }
+}
 static void rock(int w, int h, int l, int seed, float sharp) {
   int x, y, z;
   vx_new(w, h, l);
@@ -983,6 +1041,31 @@ int models_step(const SegaModCanvasApi *c) {
   case M_BALLOON:
     balloon();
     unit = 14.0f;
+    fine = 0;
+    break;
+  case M_OAK:
+    oak(0);
+    unit = 5.4f;
+    fine = 0;
+    break;
+  case M_BLOSSOM:
+    oak(1);
+    unit = 4.2f;
+    fine = 0;
+    break;
+  case M_BARE:
+    bare();
+    unit = 3.6f;
+    fine = 0;
+    break;
+  case M_SCRUB:
+    scrub();
+    unit = 4.0f;
+    fine = 0;
+    break;
+  case M_DUNE:
+    dune();
+    unit = 6.4f;
     fine = 0;
     break;
   default:
