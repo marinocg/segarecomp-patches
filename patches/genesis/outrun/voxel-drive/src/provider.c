@@ -1559,8 +1559,12 @@ static void step_read(const uint8_t *r, uint32_t frame, int fresh) {
       } else if (m == M_CHECK) q->x = 0.5f * (float)(l + e);
       else if (m == M_PILLAR) q->x += 50.0f * out;
       else if (m == M_FORK) q->x += 70.0f * out;
-      else if (m == M_BUSH || m == M_FLOWER || m == M_CACTUS || m == M_ROCK || m == M_ROCK2 || m == M_DEAD || m == M_DEAD2)
+      else if (m == M_BUSH || m == M_FLOWER || m == M_CACTUS || m == M_ROCK || m == M_ROCK2 || m == M_DEAD || m == M_DEAD2) {
+        float side = 30.0f, deep; /* its edge stands at the road, not its middle */
+        (void)bulk(m, &side, &deep);
+        q->x += (m == M_DEAD || m == M_DEAD2 ? 40.0f : side) * out;
         q->yaw = (float)(vx_hash(s, 4) % 63U) * 0.1f;
+      }
     }
     o->x = q->x;
     o->yaw = q->yaw;
