@@ -1081,11 +1081,19 @@ static void thing(const Thing *t, float pos, float road2, uint32_t frame) { /* h
   if (m == M_FLAG && ((frame / 8U) & 1U)) m = M_FLAG2;
   {
     const uint32_t eyes[2] = {BIT(CAM_CHASE) | BIT(CAM_ORIGINAL), BIT(CAM_LOW)};
-    float side, deep, way[2] = {0.0f, 0.0f};
+    float side = 0.0f, deep = 0.0f, way[2] = {0.0f, 0.0f};
     int k, i;
     if (bulk(m, &side, &deep)) {
       way[0] = in_the_way(x, d, side, deep, lag * 1.6f);
       way[1] = in_the_way(x, d, side, deep, lag - 74.0f);
+    }
+    if (crash_t > 0) { /* in an accident all there is to see is the car: trees with thin trunks go too, and what stands where it rolls */
+      const float soon = vx_clamp((float)crash_t / 4.0f, 0.0f, 1.0f);
+      if (m == M_PALM || m == M_PALM2 || m == M_PALM3) side = deep = 135.0f;
+      if (side > 0.0f) {
+        way[0] = vx_max(way[0], soon * in_the_way(x, d - 190.0f, side, deep, lag * 1.6f));
+        way[1] = vx_max(way[1], soon * in_the_way(x, d - 190.0f, side, deep, lag - 74.0f));
+      }
     }
     if (way[0] > 0.0f || way[1] > 0.0f) { /* it sinks out of the view of the car, for the cameras it would block */
       for (k = 0; k < 2; ++k) {
@@ -1571,6 +1579,8 @@ static void particles(float pos, float moved) {
       const float *c = p->kind == 1 ? ground_c : LAND[LAND_SNOW].ground;
       tint(&in, c[0], c[1], c[2]);
       in.color[3] = (p->kind == 1 ? 0.55f : 0.62f) * (1.0f - age) * (age < 0.1f ? age * 10.0f : 1.0f);
+      if (crash_t == 0) /* thin before the car's back: the driver must see it */
+        in.color[3] *= 1.0f - 0.80f * (1.0f - vx_smooth(34.0f, 84.0f, vx_abs(p->x - origin - cam))) * (1.0f - vx_smooth(CAR_D - 60.0f, CAR_D - 34.0f, d));
       add(card_mesh(), SOFT_TEXTURE, SEGA_MOD_CANVAS_BLEND | SEGA_MOD_CANVAS_BILLBOARD | SEGA_MOD_CANVAS_NO_SHADOW, ALWAYS, &in);
     }
   }
@@ -1759,7 +1769,7 @@ static void point(float *o, float x, float y, float d) {
   o[1] = y * U;
   o[2] = -d * U;
 }
-static void cameras(uint32_t frame, float yaw, float car_y, float shake) {
+static void cameras(uint32_t frame, float yaw, float pitch, float car_y, float shake) {
   SegaModCanvasCamera c;
   When w = ALWAYS;
   int k;
@@ -1789,14 +1799,23 @@ static void cameras(uint32_t frame, float yaw, float car_y, float shake) {
       point(c.target, 34.0f + yaw * 200.0f, 52.0f + 389.0f * v, 760.0f);
       c.fov_y = 58.0f;
       break;
-    case CAM_DRIVER:
-      point(c.eye, -15.5f + yaw * 6.0f, car_y + 39.5f + shake * 0.6f, CAR_D + 2.0f);
-      point(c.target, -8.0f + yaw * 700.0f + track_x(&track, 185.0f) * 0.30f,
-            car_y + 39.5f - 45.0f + 1000.0f * v, CAR_D + 1000.0f);
+    case CAM_DRIVER: { /* his head goes with the car */
+      const SegaModCanvasInstance q = pose(0.0f, car_y, CAR_D, yaw, pitch, -0.22f * yaw, 1.0f);
+      const float *m = q.transform, at[3] = {-15.5f, 39.5f + shake * 0.6f, -2.0f};
+      const float ahead[3] = {-15.5f + 7.5f + track_x(&track, 185.0f) * 0.30f, -5.5f, -1000.0f};
+      float e[3], t[3];
+      int i;
+      for (i = 0; i < 3; ++i) {
+        e[i] = (m[4 * i] * at[0] + m[4 * i + 1] * at[1] + m[4 * i + 2] * at[2] + m[4 * i + 3]) / U;
+        t[i] = (m[4 * i] * ahead[0] + m[4 * i + 1] * ahead[1] + m[4 * i + 2] * ahead[2] + m[4 * i + 3]) / U;
+      }
+      point(c.eye, e[0], e[1], -e[2]);
+      point(c.target, t[0], t[1], -t[2]);
       c.up[0] = yaw * 0.25f;
       c.fov_y = 64.0f;
       c.near_z = 0.12f;
       break;
+    }
     case CAM_AIR:
       point(c.eye, lag * 2.0f, 660.0f, -330.0f);
       point(c.target, track_x(&track, 200.0f) * 0.3f, 0.0f, 640.0f);
@@ -2399,7 +2418,7 @@ static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   }
   particles(pos, moved);
   flush();
-  cameras(frame, yaw, car_y, shake);
+  cameras(frame, yaw, pitch, car_y, shake);
   light(frame);
   {
     When w = ALWAYS;
