@@ -12,7 +12,7 @@ The current package of each game. The limits of each one are in its README and i
 | Castlevania: Bloodlines (usa) | `castlevania-bloodlines-widescreen` | 0.1.0 | `5bfe171f5c251600972c412d30a7a2e751c8ab4098163920e51a280298818ebd` | 3 | v0.13.0 |
 | Comix Zone (rev-a) | `comix-zone-widescreen` | 0.1.1 | `6b0b00905ee519bf5ad04d6ab598190a7c9c140fffbffb8ae0ed54eca2d1cdf0` | 3 | v0.13.0 |
 | Dynamite Headdy (ue) | `dynamite-headdy-widescreen` | 0.1.0 | `697af64f489935f9d2ca5f1b89b2467c042a0113edfbe913e354f4765ce221e0` | 3 | v0.13.0 |
-| Earthworm Jim 2 (usa) | `earthworm-jim-2-widescreen` | 0.1.0 | `2ad42010f092b7f481bd0079a385e8bc3e856eb29d8977803208d2bda81cf755` | 3 | v0.13.0 |
+| Earthworm Jim 2 (usa) | `earthworm-jim-2-widescreen` | 0.1.1 | `2ad42010f092b7f481bd0079a385e8bc3e856eb29d8977803208d2bda81cf755` | 3 | v0.13.0 |
 | Earthworm Jim Special Edition (disc) | `earthworm-jim-se-widescreen` | 0.1.0 | `df37b55d74514b23eb755e5175795d5fe79a6c8c47b72f8184664de40fc52333` | 3 | v0.14.0 |
 | Ecco the Dolphin (world) | `ecco-the-dolphin-widescreen` | 0.1.0 | `48b280520c4f1b36d43a252d4a137443a714f78832e17b729811ac0d28eefef7` | 3 | v0.13.0 |
 | Ecco: The Tides of Time (usa) | `ecco-the-tides-of-time-widescreen` | 0.1.0 | `f185a304522cb3dddb7459c85d429d61ac15f11760fa057d3f8857b717164df7` | 3 | v0.13.0 |
@@ -40,6 +40,7 @@ The current package of each game. The limits of each one are in its README and i
 | The Lion King (uej) | `lion-king-widescreen` | 0.1.0 | `e112d181189304b2d2900bdc0d6d615211d547a544121921878c199e412170f5` | 3 | v0.13.0 |
 | Thunder Force II (usa) | `thunder-force-ii-widescreen` | 0.1.0 | `d7015bd489cd6168d300f80f219d24007e590cbb1b7455fa2ef6ec7b734c4173` | 3 | v0.13.0 |
 | Thunder Force III (usa) | `thunder-force-iii-widescreen` | 0.1.0 | `ca2db5bca57f09f0c4d81ba0d4785adb35af7b4e84e3d6efe5fb0e7cd88bb048` | 3 | v0.13.0 |
+| Thunder Force IV (japan) | `thunder-force-iv-widescreen` | 0.1.0 | `1950560594416d2bba700c05c6ce21591647c59863fa4afe2d10f871f290679d` | 3 | v0.13.0 |
 | Toy Story (usa) | `toy-story-widescreen` | 0.1.0 | `6f6557ad20811d377606264a9c616a88ffc72e0299b18dac1cb1f3388566d587` | 3 | v0.13.0 |
 
 Unpublished compatibility candidates (packages that make a game run at all, recorded as metadata only, with no package to install) are listed in [compatibility-candidates.md](compatibility-candidates.md).

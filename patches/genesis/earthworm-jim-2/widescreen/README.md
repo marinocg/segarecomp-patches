@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in all seventeen levels**, the energy, the ammunition and the counters at the two ends of the view, a theatre curtain where a level ends, a pause menu, a level choice on the title and gamepad rumble. One native provider, typed edits and a few short 68000 routines; with the default options the provider writes no guest memory.
 
-**Status: version 0.1.0, published in patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
+**Status: version 0.1.1, published in patches release v0.10.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|
@@ -33,7 +33,7 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **The level beside the picture.** A plane of the console is 512 pixels wide, and the game fills 368 of them. The edits make it fill all 512: 64 pixels and more on both sides of the picture, in the plane in front and in the backdrop. Doors, bags and everything else the levels change are therefore right beside the picture too.
 
-**Things beside the picture.** What stands in a level wakes in the columns the game loads, so it wakes a little earlier than in the original. The game drops every sprite piece that lies outside the television picture; eight edits widen that window.
+**Things beside the picture.** What stands in a level sleeps until the game loads its column or its row. Everything still wakes at exactly the game's own columns and rows: a lift chair, for one, hangs up to 320 pixels from its place in the map and is removed at once when it wakes any earlier. Only simple things, which depend on nothing but their place, also wake up to 80 pixels earlier for the wide picture, and only while there is plenty of room for the others; when room gets short they go back to sleep. The game drops every sprite piece that lies outside the television picture; eight edits widen that window.
 
 **The ends of a level.** The view stays inside the level: near an end the picture moves sideways in the view. A picture that is narrower than the view, as in LORENZEN'S SOIL's tunnel, stands between two halves of a theatre curtain.
 
@@ -62,6 +62,11 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 The options are mod state: save states, rewind and replay carry them, and a reset restores the defaults.
 
+## Changes
+
+- **0.1.1**: lift chairs, cats and other things are there again when the original has them. In 0.1.0 everything woke 64 pixels earlier: a lift chair was removed in the moment it woke when Jim came from the right, the big cats refused to wake until he came back, and at the ends of a level some things never woke.
+- **0.1.0**: first version.
+
 ## Suggested enhancements
 
 The segarecomp viewer has an **Enhancements** section in Video & Display. They belong to the player; the package turns on **Dither Blending** (Checkerboard) by itself through `[presentation]`, because the game shades its backdrops with checkerboards; a change in the menu wins and is saved for this package. In a wide view it needs a segarecomp with marinocg/segarecomp#352; up to v0.13.0 the viewer leaves this picture unblended there. The other enhancements start off and were not judged with this game.
@@ -72,8 +77,10 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 | Check | Result |
 |---|---|
-| Every level played by a script with random input at 2:1, 8,000 frames, twice | 34 runs, no stop, no fault |
-| The same at 16:9, 6,000 and 7,000 frames | 34 runs, no stop, no fault |
+| Every level played by a script with random input | 0.1.1: 17 runs in the default wide view (5,000 frames); 0.1.0: 34 at 2:1 (8,000) and 34 at 16:9 (6,000 and 7,000): no stop, no fault |
+| 0.1.1 beside the original image in an emulator, the first level: Jim flown over the same 12 random paths of 4,000 frames | every kind of thing that is awake on the screen in the original is awake here too; none sleeps on the screen longer than in the original |
+| The same in the other levels, 6 to 14 paths of 2,000 frames | the same but for moments: a thing that walks away from its place goes back to sleep a little sooner or later; in ISO 9000, where room is short, fewer things sleep on the screen than in the original |
+| A lift chair approached from the right | the original and 0.1.1: on the screen for the same 102 frames; 0.1.0: never there |
 | Pictures of these runs | a sample from every level looked at: no gap and no repeated scenery seen beside the picture |
 | Every option of the menu and the level chooser | used in the running game |
 | The provider's own tests, in [`tests/`](../../../../tests) | the options, the menu, the chooser, the walls, the status bar, the rumble and the edges of the view |
@@ -83,6 +90,6 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 ## Limitations
 
 - The rightmost 64 pixels a sprite can reach end at 383 pixels from the left of the picture. At the start of a level, where the whole margin is at the right, things further out appear when they come nearer.
-- Things wake up to 64 pixels earlier than in the original game.
+- Simple things (platforms, items and the like) wake up to 80 pixels earlier than in the original game. Lift chairs, cats and other things that depend on more than their place wake where the original wakes them, so in a wide view they can appear inside the margin instead of coming in from its edge.
 - THE FLYIN' KING has black corners inside the picture where its map is empty. They are the game's own.
 - For the USA image only. Other releases are other programs.

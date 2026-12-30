@@ -1,6 +1,6 @@
 """Earthworm Jim 2 Widescreen (patches/genesis/earthworm-jim-2/widescreen): the shared contract of menu_kit_provider.py, and what only this game has: the digits it keeps its numbers in, the order of its levels, the ends of a level,
 the backdrops carried on, the figures at the ends of the view and the curtain."""
-import pathlib, sys
+import pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import menu_kit_provider as S
 
@@ -13,7 +13,7 @@ digits = lambda n: int.from_bytes(b"%04d" % n, "big")
 @S.needs_sdk
 class Provider(S.Common):
     PROJECT = S.P.ROOT / "patches/genesis/earthworm-jim-2/widescreen"
-    IDENTITY = ("earthworm-jim-2-widescreen", "0.1.0", ["2ad42010f092b7f481bd0079a385e8bc3e856eb29d8977803208d2bda81cf755"])
+    IDENTITY = ("earthworm-jim-2-widescreen", "0.1.1", ["2ad42010f092b7f481bd0079a385e8bc3e856eb29d8977803208d2bda81cf755"])
     SOURCES = [("native-c11", "src/provider.c"), ("rom-edit-set", "edits/earthworm-jim-2.edits"), ("guest-asm", "src/streaming.asm")]
     FULL, STAGES, MENU_W = 100, 17, 224
     SCENES = ["level-%02d" % l for l in LEVELS]
@@ -94,6 +94,39 @@ class Provider(S.Common):
         cows = ["init"] + self.registers() + self.picture() + ["ram a20e 1 0", "hscroll 0", "margin 64"] + self.frames(2)
         self.assertEqual(self.walls(self.wide(cows + self.STRIPES)), {0: 64, 2: 64})
         self.assertEqual(self.walls(self.wide(cows)), {}, "one colour goes on by itself")
+
+
+class Waking(S.unittest.TestCase):
+    """What stands in a level wakes when the game loads its column or row. Only what depends on nothing but its place may wake earlier, for the wide picture."""
+    ASM = (S.P.ROOT / "patches/genesis/earthworm-jim-2/widescreen/src/streaming.asm").read_text()
+    EDITS = (S.P.ROOT / "patches/genesis/earthworm-jim-2/widescreen/edits/earthworm-jim-2.edits").read_text()
+    CODE = [l for l in (l.split(";")[0].strip() for l in ASM.splitlines()) if l]
+
+    def routine(self, name, end): return self.CODE[self.CODE.index(name + ":"):self.CODE.index(end + ":")]
+
+    def test_the_four_edges_lead_to_their_own_routine(self):
+        entries = re.findall(r"^usa bytes 0x(\w+) 33fc(\w{4})00fffe(f[24]) 4ef9(\w{8})4e71$", self.EDITS, re.M)
+        self.assertEqual(entries, [("00256510", "0ff0", "f2", "002ff000"), ("0025651a", "1150", "f2", "002ff004"), ("002565b4", "0ff0", "f4", "002ff008"), ("002565be", "10e0", "f4", "002ff00c")])
+        at = self.CODE.index("org usa 0x002ff000")
+        self.assertEqual(self.CODE[at + 1:at + 5], ["bra.w wake_left", "bra.w wake_right", "bra.w wake_top", "bra.w wake_bottom"], "four bytes each")
+
+    def test_every_thing_wakes_at_the_games_own_columns_and_rows(self):
+        for name, end, place in (("game_left", "wake_right", "move.w #0x0ff0,0xfffef2"), ("game_right", "game_column", "move.w #0x1150,0xfffef2"),
+                                 ("wake_top", "wake_bottom", "move.w #0x0ff0,0xfffef4"), ("wake_bottom", "wake_row", "move.w #0x10e0,0xfffef4")):
+            self.assertIn(place, self.routine(name, end))
+        self.assertIn("jsr @wake_column", self.routine("game_column", "place"))
+        self.assertIn("jsr @wake_row_game", self.routine("wake_row", "early_row"))
+        self.assertNotIn("usa u16 0x002565fc", self.EDITS, "a row of the game's own length")
+
+    def test_only_simple_kinds_wake_early_and_only_with_room_to_spare(self):
+        kinds = [int(n) for l in self.CODE[self.CODE.index("kinds:") + 1:] for n in l.replace("dc.b", "").split(",")]
+        self.assertEqual(len(kinds), 256)
+        self.assertLessEqual(set(kinds), {0, 1, 2, 3})
+        self.assertEqual([kinds[k] for k in (0x71, 0x77, 0x4B)], [3, 2, 2], "the lift chair, the cats, and what stands with the chair")
+        self.assertEqual(kinds[0], 0)
+        early = self.routine("early_here", "put_back")
+        self.assertIn("cmpi.w #1,d1", early)
+        self.assertEqual(self.CODE.count("bsr.s early_here") + self.CODE.count("bsr.w early_here"), 2, "asked in the row and in the column")
 
 
 if __name__ == "__main__": S.unittest.main()

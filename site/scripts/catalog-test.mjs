@@ -5,14 +5,15 @@
 //  4. a malformed catalog fails `astro build` (non-zero exit), so it can never be deployed;
 //  5. the current-package view (scenarios A-F) on the published catalog and on SYNTHETIC successors added to a copy of it (nothing here is a real publication);
 //  6. the catalog_format 3 document (catalog/index-3.json) is read strictly, served byte for byte, and lists every format-2 entry unchanged;
-//  7. the pages are generated from that format 3 document: data-only and minimum-version packages are listed with their pages, downloads and requirement.
+//  7. the pages are generated from the format 4 document: data-only and minimum-version packages are listed with their pages, downloads and requirement;
+//  8. Luau and Saturn entries (catalog_format 4 only) are read strictly and get a page that says what they are.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { currentPackages, onlyFormat3, parseCatalog, ref } from '../src/lib/catalog.mjs';
+import { currentPackages, onlyFormat3, onlyFormat4, parseCatalog, parseCatalog4, ref } from '../src/lib/catalog.mjs';
 
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const example = path.resolve(site, '../catalog/examples/valid-catalog.json');
@@ -30,7 +31,7 @@ check(rejects((d) => delete d.packages[0].package_sha256), 'reader rejects a mis
 check(rejects((d) => { d.packages[0].source_revision.commit = 'abc'; }), 'reader rejects an unpinned source revision');
 check(rejects((d) => { d.packages[0].asset.url = 'http://example.com/x'; }), 'reader rejects a non-HTTPS asset URL');
 check(rejects((d) => { d.packages[1] = d.packages[0]; }), 'reader rejects a duplicate (id, version)');
-check(rejects((d) => { d.catalog_format = 4; }), 'reader rejects an unknown catalog_format');
+check(rejects((d) => { d.catalog_format = 5; }), 'reader rejects an unknown catalog_format');
 const MODI = 2;
 check(rejects((d) => { d.packages[MODI].bps_sha256 = 'a'.repeat(64); }), 'reader rejects a fabricated BPS digest on a schema 3 mod');
 check(rejects((d) => { d.packages[MODI].patched_image_sha256 = 'a'.repeat(64); }), 'reader rejects a fabricated patched-image digest on a schema 3 mod');
@@ -53,13 +54,36 @@ check(rejects3((d) => { d.packages[DATA].executable_code = true; }), 'reader rej
 check(rejects3((d) => { d.packages[DATA].license = 'not applicable (data-only BPS)'; }), 'reader rejects a data-only schema 3 entry without an MIT or MPL-2.0 license');
 check(!rejects3((d) => { d.packages[DATA].native_abi = null; d.packages[DATA].capabilities = []; }), 'reader accepts a data-only schema 3 entry with a null native ABI and empty capabilities');
 
+// catalog_format 4: format 3 plus `presentation`, Luau packages and Saturn packages. SYNTHETIC entry.
+const luau = { ...structuredClone(doc3.packages[MODI]), id: 'synthetic-luau-mod', version: '1.0.0', platform: 'saturn', game: 'Synthetic Saturn Example', game_path: 'patches/saturn/synthetic-example', source_path: 'patches/saturn/synthetic-example/hud', source_identity_kind: 'disc-image-identity', bios_requirement: 'required', trust: 'trusted-luau-source',
+  capabilities: ['drawing.edit', 'drawing.read'], images: [{ label: 'disc', sha256: '7'.repeat(64) }], package_sha256: '8'.repeat(64), package_identity: '9'.repeat(64) };
+delete luau.native_abi; delete luau.superseded_by;
+luau.asset = { name: 'synthetic-luau-mod.segapatch', url: luau.asset.url.replace(/[^/]+$/, 'synthetic-luau-mod.segapatch') };
+const doc4 = { catalog_format: 4, packages: [...doc3.packages, luau] };
+const rejects4 = (mutate) => { const d = structuredClone(doc4); mutate(d.packages.at(-1), d); try { parseCatalog4(JSON.stringify(d)); return false; } catch { return true; } };
+check(!rejects4(() => {}) && onlyFormat4(luau) && onlyFormat3(luau), 'reader accepts a Luau package of a Saturn disc in format 4');
+check(rejects4((e, d) => { d.catalog_format = 3; }), 'the format 4 endpoint refuses a document of another format');
+check(rejects3((d) => { d.packages.push(structuredClone(luau)); }), 'reader rejects a Luau entry in a format 3 document');
+check(rejects3((d) => { d.packages[MODI].platform = 'saturn'; }), 'reader rejects a Saturn entry in a format 3 document');
+check(rejects4((e) => { e.native_abi = 2; }), 'reader rejects a Luau entry with a native ABI');
+check(rejects4((e) => { e.executable_code = false; }), 'reader rejects a Luau entry that claims to carry no code');
+check(rejects4((e) => { e.capabilities = []; }), 'reader rejects a Luau entry without capabilities');
+
 const tmp = mkdtempSync(path.join(tmpdir(), 'catalog-test-'));
 const tree = (dir) => readdirSync(dir, { recursive: true }).filter((f) => statSync(path.join(dir, f)).isFile()).sort();
 const digest = (dir) => createHash('sha256').update(tree(dir).map((f) => f + '\0' + createHash('sha256').update(readFileSync(path.join(dir, f))).digest('hex')).join('\n')).digest('hex');
-const build = (out, catalog, catalog3 = example3) => spawnSync('npx', ['astro', 'build', '--outDir', out], { cwd: site, env: { ...process.env, CATALOG_PATH: catalog, CATALOG3_PATH: catalog3 }, encoding: 'utf8' });
+// The pages come from the format 4 document. A fixture's is its format 3 one, with the live presentation of the packages it still has.
+const livePresentation = new Map(JSON.parse(readFileSync(path.resolve(site, '../catalog/index-4.json'), 'utf8')).packages.map((p) => [ref(p), p.presentation]));
+const build = (out, catalog, catalog3 = example3, extra = []) => {
+  const catalog4 = `${out}-4.json`;
+  let text = readFileSync(catalog3, 'utf8');
+  try { text = JSON.stringify({ catalog_format: 4, packages: [...JSON.parse(text).packages.map((p) => (livePresentation.get(ref(p)) ? { ...p, presentation: livePresentation.get(ref(p)) } : p)), ...extra] }); } catch { /* a malformed fixture is passed on as it is */ }
+  writeFileSync(catalog4, text);
+  return spawnSync('npx', ['astro', 'build', '--outDir', out], { cwd: site, env: { ...process.env, CATALOG_PATH: catalog, CATALOG3_PATH: catalog3, CATALOG4_PATH: catalog4 }, encoding: 'utf8' });
+};
 try {
   const a = path.join(tmp, 'a'), b = path.join(tmp, 'b');
-  const ra = build(a, example), rb = build(b, example);
+  const ra = build(a, example, example3, [luau]), rb = build(b, example, example3, [luau]);
   check(ra.status === 0 && rb.status === 0, 'example catalog builds');
   if (ra.status === 0 && rb.status === 0) {
     check(digest(path.join(a, 'catalog')) === digest(path.join(b, 'catalog')), 'catalog pages are byte-identical across two builds');
@@ -76,6 +100,9 @@ try {
       } else check(html.includes('BPS SHA-256') && html.includes(p.patched_image_sha256), `${p.id}@${p.version} legacy page still shows the BPS and patched-image digests`);
       check(p.minimum_product_version ? html.includes(`Requires Segarecomp ${p.minimum_product_version} or newer.`) : !html.includes('Requires Segarecomp'), `${p.id}@${p.version} page shows a minimum product version exactly when the entry declares one`);
     }
+    const scripted = readFileSync(path.join(a, 'catalog', luau.id, luau.version, 'index.html'), 'utf8');
+    check(scripted.includes(luau.package_sha256) && scripted.includes('Trusted Luau source') && scripted.includes('mod package with Luau scripts') && scripted.includes('catalog/index-4.json') && !scripted.includes('native ABI 2')
+      && !scripted.includes('no script'), 'the page of a Luau package says that it carries scripts and where it is listed');
     // The public machine-readable catalog is the validated input, byte for byte, and the schemas are served at their `$id` URLs.
     check(readFileSync(path.join(a, 'catalog', 'index.json'), 'utf8') === readFileSync(example, 'utf8'), 'public /catalog/index.json equals the validated catalog');
     check(readFileSync(path.join(a, 'catalog', 'index-3.json'), 'utf8') === readFileSync(example3, 'utf8'), 'public /catalog/index-3.json equals the validated format 3 catalog');
@@ -85,7 +112,7 @@ try {
     }
     const idx = readFileSync(path.join(a, 'catalog', 'index.html'), 'utf8');
     check(doc3.packages.every((p) => idx.includes(`/catalog/${p.id}/${p.version}/`)), 'index links every package of the format 3 catalog (current in the list, superseded in the collapsed history)');
-    check((idx.match(/<a [^>]*data-patch-download/g) ?? []).length === currentPackages(parseCatalog(JSON.stringify(doc3))).length, 'the catalog list has one download button per current package');
+    check((idx.match(/<a [^>]*data-patch-download/g) ?? []).length === currentPackages(parseCatalog(JSON.stringify(doc3))).length + 1, 'the catalog list has one download button per current package');
     execFileSync('python3', [path.resolve(site, '../scripts/check_site_a11y.py'), a, '--only', 'catalog/']);
     check(true, 'catalog pages pass the accessibility checks');
     try { execFileSync('python3', [path.resolve(site, '../scripts/check_site_seo.py'), a], { stdio: 'pipe' }); check(true, 'fixture site passes the SEO, JSON-LD, sitemap, robots and public-catalog checks'); }

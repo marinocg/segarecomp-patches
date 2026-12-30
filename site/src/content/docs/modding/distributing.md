@@ -55,11 +55,11 @@ What you can rely on across versions, per interface and per platform, and what o
 
 ## Publishing in this catalog
 
-This repository accepts reviewed schema 1, 2, native schema 3 and data-only schema 3 packages. A schema 3 entry is under MIT or MPL-2.0 and is either **trusted native source** or **data-only** (typed edits, guest assembly or a delta: no provider, no script; listed only in the format 3 catalog, which needs a launcher that reads it). **Luau-only schema 3 packages are not catalogued today** (so the [Luau tutorial](/modding/first-mod/)'s mod cannot be published here; distribute it yourself). Sources must be text.
+This repository accepts reviewed schema 1, 2 and schema 3 packages. A schema 3 entry is under MIT or MPL-2.0 and is **trusted native source**, **trusted Luau source** (scripts and no provider; listed only in the format 4 catalog) or **data-only** (typed edits, guest assembly or a delta: no provider, no script; listed only in the format 3 catalog, which needs a launcher that reads it). Sources must be text.
 
 **What you do, as a contributor** (fork the repository and open a pull request):
 
-1. Add `patches/<platform>/<game>/<patch>/` with `README.md` (required), `mod.toml` and its sources. Before recording it, set in `mod.toml`: `license` to `MIT` or `MPL-2.0` (the `init` templates write `CC0-1.0`), `author` to yourself (the C11 template writes `you`), and, for a native mod, a `[capabilities]` table whose `required` list names at least one capability your provider uses (a data-only mod has none).
+1. Add `patches/<platform>/<game>/<patch>/` with `README.md` (required), `mod.toml` and its sources. Before recording it, set in `mod.toml`: `license` to `MIT` or `MPL-2.0` (the `init` templates write `CC0-1.0`), `author` to yourself (the C11 template writes `you`), and, for a native or Luau mod, a `[capabilities]` table whose `required` list names at least one capability it uses (a data-only mod has none).
 2. Record the version with `scripts/prepare_release.py pin`. It refuses, and records nothing, if the repository would reject the record. A recorded version is never rewritten.
 
 **What maintainers do:**

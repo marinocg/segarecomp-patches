@@ -943,6 +943,87 @@
         "name": "earthworm-jim-2-widescreen.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/earthworm-jim-2-widescreen.segapatch"
       },
+      "superseded_by": "earthworm-jim-2-widescreen@0.1.1",
+      "minimum_product_version": "0.13.0",
+      "presentation": {
+        "title": "Widescreen",
+        "summary": "All seventeen levels in widescreen, with a level choice, optional helpers and rumble.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/earthworm-jim-2-widescreen.png",
+          "sha256": "2b3f44ccc61d8286d1975788a6ebeff180194bb5cade7019100bc31d261a22cf",
+          "size": 78154
+        },
+        "images": [
+          {
+            "sha256": "2ad42010f092b7f481bd0079a385e8bc3e856eb29d8977803208d2bda81cf755",
+            "name": "USA"
+          }
+        ]
+      }
+    },
+    {
+      "platform": "genesis",
+      "game": "Earthworm Jim 2",
+      "game_path": "patches/genesis/earthworm-jim-2",
+      "source_path": "patches/genesis/earthworm-jim-2/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.10.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "faa7f6ff225a5fe8ec0f7ced0bfff07a105cb9e1",
+        "tag": "v0.10.0",
+        "tag_commit": "faa7f6ff225a5fe8ec0f7ced0bfff07a105cb9e1"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "earthworm-jim-2-widescreen",
+      "version": "0.1.1",
+      "name": "Earthworm Jim 2 Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "5de33e710b1331f667478cadd48f4cbf5f2a1f66235673f679498221d32bd5f7",
+      "package_size": 64835,
+      "package_identity": "51cedd263d8ef232e28c590b3e233191dd17d4fc7c48fb09b822a023e4cabc3f",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "2ad42010f092b7f481bd0079a385e8bc3e856eb29d8977803208d2bda81cf755"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Everything in a level wakes at the game's own columns and rows; simple things (platforms, items) also up to 80 pixels earlier, at 4:3 too. Otherwise unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, INFINITE LIVES, INVINCIBLE, ENDLESS AMMO and REFILL. Only these and the level chooser on the title write guest memory. Also a status bar position and rumble.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in all seventeen levels, from the game's own planes, with the view placed inside the level; a drawn theatre curtain past the end of a level and beside the title and the story; the figures at the two ends of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every level with scripted input, not a full play-through by hand.",
+        "Simple things (platforms, items) wake up to 80 pixels earlier than in the original game. Lift chairs, cats and other things that depend on more than their place wake where the original wakes them, so in a wide view they can appear inside the margin.",
+        "THE FLYIN' KING has black corners inside the picture, as the original has.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "earthworm-jim-2-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.10.0/earthworm-jim-2-widescreen.segapatch"
+      },
       "minimum_product_version": "0.13.0",
       "presentation": {
         "title": "Widescreen",
@@ -3583,6 +3664,86 @@
     },
     {
       "platform": "genesis",
+      "game": "Thunder Force IV",
+      "game_path": "patches/genesis/thunder-force-iv",
+      "source_path": "patches/genesis/thunder-force-iv/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.10.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "faa7f6ff225a5fe8ec0f7ced0bfff07a105cb9e1",
+        "tag": "v0.10.0",
+        "tag_commit": "faa7f6ff225a5fe8ec0f7ced0bfff07a105cb9e1"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "thunder-force-iv-widescreen",
+      "version": "0.1.0",
+      "name": "Thunder Force IV Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "d337b0b84ab20fd14d89efc196b23781610ddee1910218d02c639bb887defbce",
+      "package_size": 72744,
+      "package_identity": "a62bee5513e38c247e2f914c0f398a6f36d60d8b22935d8c3353e9118178f4e5",
+      "images": [
+        {
+          "label": "japan",
+          "sha256": "1950560594416d2bba700c05c6ce21591647c59863fa4afe2d10f871f290679d"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Enemies come in from the end of the wide view and act at the moment the game has for them; they live up to 64 pixels outside the original picture, at 4:3 too. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, ENDLESS SHIPS, ALL WEAPONS, SHIELD and CLAW. Only these and the stage chooser on the title write the game's own memory. This is the Japanese release. The American one, Lightening Force, is another program.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in all ten stages, from the game's own maps of the stage; the status bar in three parts over the whole view; a ship's hull, drawn, beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region, revision or copy is refused by digest.",
+        "Measured in every stage with scripted and random input, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Title, options and texts have a ship's hull beside them, not scenery: the game has none there.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "thunder-force-iv-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.10.0/thunder-force-iv-widescreen.segapatch"
+      },
+      "minimum_product_version": "0.13.0",
+      "presentation": {
+        "title": "Widescreen",
+        "summary": "All ten stages in widescreen, with a stage choice, optional helpers and rumble.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/thunder-force-iv-widescreen.png",
+          "sha256": "12d831c0849030593987f3141db783ec1ff317cb9e1186abe364a0fe6ac2f45d",
+          "size": 165760
+        },
+        "images": [
+          {
+            "sha256": "1950560594416d2bba700c05c6ce21591647c59863fa4afe2d10f871f290679d",
+            "name": "Japan",
+            "size": 1048576
+          }
+        ]
+      }
+    },
+    {
+      "platform": "genesis",
       "game": "Toy Story",
       "game_path": "patches/genesis/toy-story",
       "source_path": "patches/genesis/toy-story/widescreen",
@@ -3801,6 +3962,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "Widescreen levels with side art, a pause menu, a level choice and rumble.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/earthworm-jim-se-widescreen.png",
+          "sha256": "b73c0080985e4de035b49d748b43c1e7f7bf02b501f67434c3e5f99bdb0b5997",
+          "size": 83045
+        },
         "images": [
           {
             "sha256": "df37b55d74514b23eb755e5175795d5fe79a6c8c47b72f8184664de40fc52333",
@@ -3872,6 +4038,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "Widescreen levels drawn from the game's own data, with the counters at the edges.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/mickey-mania-widescreen.png",
+          "sha256": "308d3329cbcd917f3a3503d65d5b14834c84bb8bf53381f4afcd1305669b00e8",
+          "size": 62548
+        },
         "images": [
           {
             "sha256": "f641e9a40fd7fb75265e1627849d66ad50ef49be51261fcfc343b8e27df1057b",
@@ -3944,6 +4115,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "All seven zones in 16:9, with objects and rings past the old edges. Experimental.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/sonic-cd-widescreen.png",
+          "sha256": "d17aacf46556fdde6e7f0205ead6312ada3039cbb4e7ee60dbe4b037b6722a26",
+          "size": 84762
+        },
         "images": [
           {
             "sha256": "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92",
@@ -4016,6 +4192,11 @@
       "presentation": {
         "title": "Widescreen",
         "summary": "All seven zones in 16:9, with objects and rings past the old edges. Experimental.",
+        "screenshot": {
+          "url": "https://marinocg.github.io/segarecomp-patches/catalog/screenshots/sonic-cd-widescreen.png",
+          "sha256": "d17aacf46556fdde6e7f0205ead6312ada3039cbb4e7ee60dbe4b037b6722a26",
+          "size": 84762
+        },
         "images": [
           {
             "sha256": "f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92",

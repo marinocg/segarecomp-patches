@@ -102,6 +102,19 @@ class Eligibility(unittest.TestCase):
         (s.patch("castle", "widescreen") / "src/provider.c").write_text("/* changed after review */\n"); e = []; check_source_review.check(s.d, e)
         self.assertTrue(any("sha256 differs" in x for x in e), "changed source needs a fresh review")
 
+    def test_a_reviewed_table_is_accepted_for_one_exact_file_only(self):
+        s = self.prep(); f = s.patch("castle", "widescreen") / "src/provider.c"; rec = s.d / "docs/source-review.json"; rel = "patches/genesis/castle/widescreen/src/provider.c"
+        table = "static const unsigned char t[] = {" + "0x01, " * 20 + "};\n"; f.write_text(table)
+        rec.write_text(json.dumps({"record_format": 1, "files": [], "excluded": [{"item": "x", "reason": "y"}]}))
+        def problems(): e = []; check_source_review.write(s.d); check_source_review.check(s.d, e); return e
+        self.assertTrue(any("consecutive byte literals" in x for x in problems()))
+        doc = json.loads(rec.read_text()); doc["reviewed_tables"] = [{"path": rel, "sha256": hashlib.sha256(f.read_bytes()).hexdigest(), "reason": "made for this patch"}]; rec.write_text(json.dumps(doc))
+        self.assertEqual(problems(), [], "and --write keeps the entry")
+        f.write_text(table + table); self.assertTrue(any("consecutive byte literals" in x for x in problems()), "a changed file is another file")
+        doc["reviewed_tables"][0].update(path="patches/genesis/castle/widescreen/src/other.c"); rec.write_text(json.dumps(doc))
+        self.assertTrue(any("reviewed table for" in x for x in problems()))
+        del doc["reviewed_tables"][0]["reason"]; rec.write_text(json.dumps(doc)); self.assertTrue(any("needs path, sha256 and reason" in x for x in problems()))
+
 
 class SchemaThree(unittest.TestCase):
     def published(self):
@@ -198,11 +211,19 @@ class DataOnly(unittest.TestCase):
         self.assertNotEqual(s.pin(s.patch("game", "data"), minimum="0.12.0", check=False).returncode, 0, "a recorded version is never rewritten")
         self.assertNotIn("minimum_product_version", self.record(self.repo(minimum=None)))
 
-    def test_luau_and_any_other_trust_class_are_refused(self):
-        s = Synthetic(self); s.data_patch("game", "data", "synthetic-data", pin=False); d = s.patch("game", "data")
+    def test_a_luau_package_is_recorded_and_listed_only_in_format_4(self):
+        s = Synthetic(self); s.data_patch("game", "script", "synthetic-script", pin=False, state="eligible"); d = s.patch("game", "script")
         (d / "scripts").mkdir(); (d / "scripts/main.luau").write_text("-- synthetic\n")
         (d / "mod.toml").write_text((d / "mod.toml").read_text() + '\n[[source]]\nkind = "luau-source"\npath = "scripts/main.luau"\n')
-        r = s.pin(d, check=False); self.assertNotEqual(r.returncode, 0); self.assertIn("trust class 'luau'", r.stderr); self.assertFalse((d / "package.json").exists())
+        r = s.pin(d, check=False); self.assertNotEqual(r.returncode, 0); self.assertIn("nothing was recorded", r.stderr); self.assertFalse((d / "package.json").exists())   # no capability
+        (d / "mod.toml").write_text((d / "mod.toml").read_text() + '\n[capabilities]\nrequired = ["host.log"]\n'); s.pin(d, minimum="0.14.0"); p = self.record(s, "script")
+        self.assertEqual((p["trust"], p["executable_code"], p["capabilities"], "native_abi" in p), ("trusted-luau-source", True, ["host.log"], False))
+        s.begin("v0.2.0", "synthetic-script@0.1.0"); s.notes("v0.2.0"); s.catalog(); s.commit("prepare"); s.publish("v0.2.0")
+        listed = {f: [e["id"] for e in json.loads((s.d / "catalog" / f).read_text())["packages"]] for f in ("index.json", "index-3.json", "index-4.json")}
+        self.assertEqual(listed, {"index.json": [], "index-3.json": [], "index-4.json": ["synthetic-script"]})
+        for r in s.checks(): self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        (d / "mod.toml").write_text((d / "mod.toml").read_text().replace('kind = "luau-source"', 'kind = "rom-edit-set"')); e = []
+        check_repo.check_mod_facts(s.d, release_meta.Patch(s.d, d), e); self.assertTrue(any("recorded as a Luau package but" in x for x in e), e)
 
     def test_a_hand_edited_data_only_record_over_host_code_is_rejected(self):
         s = self.repo(); d = s.patch("game", "data"); (d / "scripts").mkdir(); (d / "scripts/main.luau").write_text("-- synthetic\n")

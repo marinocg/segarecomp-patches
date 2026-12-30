@@ -52,6 +52,56 @@
         "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
         "deterministic": true
       },
+      "minimum_product_version": "0.13.0",
+      "superseded_by": "earthworm-jim-2-widescreen@0.1.1"
+    },
+    {
+      "id": "earthworm-jim-2-widescreen",
+      "version": "0.1.1",
+      "name": "Earthworm Jim 2 Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "5de33e710b1331f667478cadd48f4cbf5f2a1f66235673f679498221d32bd5f7",
+      "package_size": 64835,
+      "package_identity": "51cedd263d8ef232e28c590b3e233191dd17d4fc7c48fb09b822a023e4cabc3f",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "2ad42010f092b7f481bd0079a385e8bc3e856eb29d8977803208d2bda81cf755"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Everything in a level wakes at the game's own columns and rows; simple things (platforms, items) also up to 80 pixels earlier, at 4:3 too. Otherwise unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, INFINITE LIVES, INVINCIBLE, ENDLESS AMMO and REFILL. Only these and the level chooser on the title write guest memory. Also a status bar position and rumble.",
+      "supported_scope": "Widescreen up to 2:1 in all seventeen levels, from the game's own planes, with the view placed inside the level; a drawn theatre curtain past the end of a level and beside the title and the story; the figures at the two ends of the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured from the start of every level with scripted input, not a full play-through by hand.",
+        "Simple things (platforms, items) wake up to 80 pixels earlier than in the original game. Lift chairs, cats and other things that depend on more than their place wake where the original wakes them, so in a wide view they can appear inside the margin.",
+        "THE FLYIN' KING has black corners inside the picture, as the original has.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
       "minimum_product_version": "0.13.0"
     }
   ]

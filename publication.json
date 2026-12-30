@@ -127,7 +127,7 @@
     },
     "genesis/earthworm-jim-2/widescreen": {
       "state": "eligible",
-      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-29 (patches release v0.10.0, version 0.1.1), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The guest assembly has one table of 256 small numbers, written for this package: which kinds of things may wake early. An earlier version was approved and published before. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/golden-axe/widescreen": {
       "state": "eligible",
@@ -147,15 +147,15 @@
     },
     "saturn/nights-into-dreams/widescreen-hud": {
       "state": "candidate",
-      "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods (product ADR 0403). Installed from its file: the catalog formats up to 3 know no Saturn entry, and a released launcher refuses a whole catalog that holds one."
+      "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods in the catalog (product ADR 0415). Listed only in catalog/index-4.json once released."
     },
     "saturn/panzer-dragoon/widescreen-hud": {
       "state": "candidate",
-      "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods (product ADR 0403). Installed from its file: the catalog formats up to 3 know no Saturn entry, and a released launcher refuses a whole catalog that holds one."
+      "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods in the catalog (product ADR 0415). Listed only in catalog/index-4.json once released."
     },
     "saturn/sonic-3d-blast/widescreen-hud": {
       "state": "candidate",
-      "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods and the machine corrections this title needs (product ADR 0403 and 0412). Installed from its file: the catalog formats up to 3 know no Saturn entry, and a released launcher refuses a whole catalog that holds one."
+      "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods in the catalog (product ADR 0415). Listed only in catalog/index-4.json once released."
     },
     "genesis/thunder-force-ii/widescreen": {
       "state": "eligible",
@@ -166,8 +166,8 @@
       "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/thunder-force-iv/widescreen": {
-      "state": "internal",
-      "note": "New schema 3 / native ABI 2 widescreen package for Thunder Force IV (Japan). Internal until a maintainer selects it for publication."
+      "state": "eligible",
+      "review": "Approved for release selection by the maintainer's instruction of 2026-12-29 (patches release v0.10.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The guest assembly has one table of 360 bytes, written for this package: which enemies fly in early in each stage, and how fast. It is recorded as a reviewed table. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/kid-chameleon/widescreen": {
       "state": "eligible",

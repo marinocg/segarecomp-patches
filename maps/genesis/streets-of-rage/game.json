@@ -7,6 +7,7 @@
   "limitations": [
     "Not played from start to finish by a person: checked with scripted input.",
     "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "Checked as a USA and as a Japanese NTSC console. A European (PAL) console was not checked.",
     "For the 512 KiB World image only; other releases of the game need their own map."
   ]
 }

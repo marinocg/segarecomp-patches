@@ -1,0 +1,48 @@
+{
+  "package_format": 1,
+  "platform": "saturn",
+  "source_identity_kind": "disc-image-identity",
+  "bios_requirement": "required",
+  "game": "Sonic 3D Blast",
+  "packages": [
+    {
+      "id": "sonic3d-wide-hud",
+      "version": "0.1.0",
+      "name": "Sonic 3D Blast: widescreen with the status display at the edges",
+      "schema_version": 3,
+      "capabilities": [
+        "drawing.edit",
+        "drawing.read"
+      ],
+      "trust": "trusted-luau-source",
+      "executable_code": true,
+      "package_sha256": "f5acdbe8358c16e82539efcbeefb42a8c6fefe9504e46fc77c1e8287f7d8a3ad",
+      "package_size": 2404,
+      "package_identity": "fa021e711b8bda61526e9f31c84f248d604d5a29ed972b14f74743c7304d9bdd",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "f76c7a303fb99c8ef300a6e89bcb517ced896921af2d2cfd1d07b81485d7141e"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged: the script reads and writes no game memory and touches no controls. Only where the picture shows the display changes.",
+      "supported_scope": "Starts the game in widescreen. The rings and the lives go to the left edge of the window, the five Flickies to the right edge. The scenery at the sides is drawn by the game itself, through its recompilation map.",
+      "limitations": [
+        "Requires segarecomp v0.14.0 or later, and the hardware renderer.",
+        "Applies only to the one disc this entry lists, by the digest of its data track; any other release is refused.",
+        "All 22 acts and the special stage were started directly and looked at in 16:9 on Windows with an AMD card, the first act also in 4:3 and 21:9. macOS and Linux were not tested.",
+        "The special stage's ring counter stays in the middle. The pause picture, the menus and the movies stay 4:3.",
+        "The package is a script that the user confirms before it is installed. It gets no file, network or process functions, but that is not a security boundary."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.14.0"
+    }
+  ]
+}

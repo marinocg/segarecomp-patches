@@ -111,7 +111,7 @@ class FormatThree(unittest.TestCase):
         only_3 = sorted(f"{p['id']}@{p['version']}" for p in REAL_3["packages"] if (p["id"], p["version"]) not in ids)
         for new, old in zip(shared, REAL["packages"]):
             if new != old: self.assertNotIn("superseded_by", old); self.assertIn(new["superseded_by"], only_3)
-        self.assertEqual(only_3, ["aladdin-widescreen@0.1.0", "beyond-oasis-enhanced@0.2.0", "castle-of-illusion-widescreen@0.1.0", "castlevania-bloodlines-widescreen@0.1.0", "comix-zone-scheduler-compat@0.1.0", "comix-zone-widescreen@0.1.1", "dynamite-headdy-widescreen@0.1.0", "earthworm-jim-2-widescreen@0.1.0", "earthworm-jim-se-widescreen@0.1.0", "ecco-the-dolphin-widescreen@0.1.0", "ecco-the-tides-of-time-widescreen@0.1.0", "golden-axe-2-widescreen@0.1.0", "golden-axe-3-widescreen@0.1.0", "golden-axe-widescreen@0.1.0", "gunstar-heroes-widescreen@0.1.0", "kid-chameleon-widescreen@0.1.0", "lion-king-widescreen@0.1.0", "mega-man-the-wily-wars-widescreen@0.1.1", "mickey-mania-widescreen@0.1.0", "ristar-widescreen@0.1.0", "rocket-knight-adventures-widescreen@0.1.0", "sonic-3d-blast-directors-cut-widescreen@0.1.0", "sonic-cd-widescreen-gameplay@0.1.0", "sonic-cd-widescreen-gameplay@0.1.1", "sonic-spinball-widescreen@0.1.0", "sonic1-native-widescreen-abi2@0.3.0", "sonic2-native-widescreen-abi2-rev00@0.2.0", "sonic2-native-widescreen-abi2-rev01@0.2.0", "sonic3k-native-widescreen-abi2@0.3.0", "sparkster-widescreen@0.1.0", "streets-of-rage-2-native-widescreen@0.2.0", "streets-of-rage-3-widescreen@0.1.0", "streets-of-rage-widescreen@0.1.0", "streets-of-rage-widescreen@0.2.0", "thunder-force-ii-widescreen@0.1.0", "thunder-force-iii-widescreen@0.1.0", "toy-story-widescreen@0.1.0"], "the format-3-only entries are exactly the published ones that need format 3")
+        self.assertEqual(only_3, ["aladdin-widescreen@0.1.0", "beyond-oasis-enhanced@0.2.0", "castle-of-illusion-widescreen@0.1.0", "castlevania-bloodlines-widescreen@0.1.0", "comix-zone-scheduler-compat@0.1.0", "comix-zone-widescreen@0.1.1", "dynamite-headdy-widescreen@0.1.0", "earthworm-jim-2-widescreen@0.1.0", "earthworm-jim-2-widescreen@0.1.1", "earthworm-jim-se-widescreen@0.1.0", "ecco-the-dolphin-widescreen@0.1.0", "ecco-the-tides-of-time-widescreen@0.1.0", "golden-axe-2-widescreen@0.1.0", "golden-axe-3-widescreen@0.1.0", "golden-axe-widescreen@0.1.0", "gunstar-heroes-widescreen@0.1.0", "kid-chameleon-widescreen@0.1.0", "lion-king-widescreen@0.1.0", "mega-man-the-wily-wars-widescreen@0.1.1", "mickey-mania-widescreen@0.1.0", "ristar-widescreen@0.1.0", "rocket-knight-adventures-widescreen@0.1.0", "sonic-3d-blast-directors-cut-widescreen@0.1.0", "sonic-cd-widescreen-gameplay@0.1.0", "sonic-cd-widescreen-gameplay@0.1.1", "sonic-spinball-widescreen@0.1.0", "sonic1-native-widescreen-abi2@0.3.0", "sonic2-native-widescreen-abi2-rev00@0.2.0", "sonic2-native-widescreen-abi2-rev01@0.2.0", "sonic3k-native-widescreen-abi2@0.3.0", "sparkster-widescreen@0.1.0", "streets-of-rage-2-native-widescreen@0.2.0", "streets-of-rage-3-widescreen@0.1.0", "streets-of-rage-widescreen@0.1.0", "streets-of-rage-widescreen@0.2.0", "thunder-force-ii-widescreen@0.1.0", "thunder-force-iii-widescreen@0.1.0", "thunder-force-iv-widescreen@0.1.0", "toy-story-widescreen@0.1.0"], "the format-3-only entries are exactly the published ones that need format 3")
 
     def test_valid_minimums(self):
         for v in ("0.0.0", "0.11.0", "1.2.3", "999999999.999999999.999999999"):
@@ -153,6 +153,37 @@ class FormatThree(unittest.TestCase):
             self.assertTrue(vc.validate_package(dict(meta, packages=[dict(native, minimum_product_version=v)])), v)
         self.assertTrue(vc.validate_package(dict(meta, packages=[dict(data, native_abi=2)])))
         self.assertTrue(vc.validate_package(dict(meta, packages=[dict(data, executable_code=True)])))
+
+
+class FormatFour(unittest.TestCase):
+    """catalog/index-4.json alone lists Luau packages and Saturn packages (product ADR 0415): readers of the older formats refuse a whole document that holds one."""
+    def entry(self, **over):
+        e = {k: v for k, v in copy.deepcopy(EXAMPLE_3["packages"][LATE]).items() if k not in ("native_abi", "superseded_by")}
+        e.update(id="synthetic-luau", platform="saturn", source_identity_kind="disc-image-identity", bios_requirement="required", trust="trusted-luau-source", capabilities=["drawing.read"],
+                 package_sha256="a1" * 32, package_identity="a2" * 32, asset={"name": "synthetic-luau.segapatch", "url": e["asset"]["url"].rsplit("/", 1)[0] + "/synthetic-luau.segapatch"})
+        return {**e, **over}
+    def errors(self, fmt=4, **over): return vc.validate_catalog({"catalog_format": fmt, "packages": EXAMPLE_3["packages"] + [self.entry(**over)]})
+
+    def test_a_luau_package_is_listed_only_in_format_4(self):
+        self.assertEqual(self.errors(), []); self.assertEqual(self.errors(native_abi=None), []); self.assertTrue(self.errors(3)); self.assertTrue(self.errors(2))
+    def test_it_says_what_it_is(self):
+        for over, needle in (({"native_abi": 2}, "native_abi"), ({"executable_code": False}, "executable"), ({"capabilities": []}, "fewer than 1"), ({"trust": "from-the-future"}, "not one of"), ({"bps_sha256": "0" * 64}, "unknown field")):
+            self.assertTrue(any(needle in x for x in self.errors(**over)), (over, self.errors(**over)))
+    def test_a_saturn_entry_needs_format_4_whatever_its_trust(self):
+        native = self.entry(trust="trusted-native-source", native_abi=2)
+        self.assertEqual(vc.validate_catalog({"catalog_format": 4, "packages": [native]}), []); self.assertTrue(vc.validate_catalog({"catalog_format": 3, "packages": [native]}))
+    def test_the_older_documents_leave_it_out(self):
+        import build_catalog
+        old = {**copy.deepcopy(EXAMPLE_3["packages"][LATE]), "superseded_by": f"synthetic-luau@{self.entry()['version']}"}
+        self.assertEqual(build_catalog.format_3_view([old, self.entry()]), [{k: v for k, v in old.items() if k != "superseded_by"}])
+        self.assertEqual(build_catalog.format_2_view([self.entry()]), [])
+        doc4 = {"packages": EXAMPLE_3["packages"] + [self.entry()]}
+        self.assertEqual(vc.presentation_errors(EXAMPLE_3, doc4), [])
+        self.assertTrue(vc.presentation_errors({"packages": doc4["packages"]}, doc4), "a Luau entry in index-3.json")
+    def test_a_published_one_never_changes(self):
+        base = {"catalog/index-3.json": {"packages": []}, "catalog/index-4.json": {"packages": [{**self.entry(), "presentation": {"title": "Old"}}]}}
+        self.assertEqual(vc._baseline_errors(base, "catalog/index-4.json", {"packages": [{**self.entry(), "presentation": {"title": "New"}}]}), [])
+        self.assertTrue(vc._baseline_errors(base, "catalog/index-4.json", {"packages": []}))
 
 
 class Immutability(unittest.TestCase):
