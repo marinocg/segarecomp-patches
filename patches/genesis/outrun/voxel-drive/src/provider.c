@@ -1165,7 +1165,7 @@ static void thing(const Thing *t, float pos, uint32_t frame) {
     SegaModCanvasInstance q = in;
     const float k = 2.5f;
     int i;
-    shift(&q, 0.0f, 40.0f * k, -0.9f * k);
+    shift(&q, 0.0f, 40.0f * k, (l == 0 ? 0.2f : l == 1 ? 0.8f : 2.5f) * k); /* before the board: the hollow in it is gone in the coarse boards of the distance */
     for (i = 0; i < 3; ++i) {
       q.transform[4 * i] *= 71.0f * k;
       q.transform[4 * i + 1] *= 35.0f * k;
