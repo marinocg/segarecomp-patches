@@ -31,15 +31,17 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 ## How it works
 
-**The stage beside the picture.** The game keeps its planes current for 64 pixels and more on both sides of the picture and draws its sprites there, so the viewer shows them. Where the view stands at the end of a stage and looks further, and on the deck of the airship and in deep space, where the planes end with the picture, the columns come from the game's own map of the stage in memory. The view stays inside the stage. On the pyramid of the first stage it goes back to the middle at the top, because the map holds nothing right of the steps. The steps themselves and the walls of the railway's shafts end in the map a little beside the picture; they go on with their own stones and panels.
+**The stage beside the picture.** The game keeps its planes current for 64 pixels and more on both sides of the picture and draws its sprites there, so the viewer shows them. Where the view stands at the end of a stage and looks further, and on the deck of the airship and in deep space, where the planes end with the picture, the columns come from the game's own map of the stage in memory. The view stays inside the stage. On the pyramid of the first stage it goes back to the middle at the top, because the map holds nothing right of the steps; along the hull of the airship it does the same while the picture rises to the deck. The steps themselves and the walls of the railway's shafts end in the map a little beside the picture; they go on with their own stones and panels.
 
-**Backdrops.** The sky of the space port and the halls of the last fortress are only as wide as the picture. They go on as their own mirror image.
+**Backdrops.** The sky of the space port, the starship that takes off there and the halls of the last fortress are only as wide as the picture. They go on as their own mirror image.
+
+**The fight on the aeroplane.** The game scrolls that plane in columns, and the console shows garbage in the first one; the game hides it under black pieces. The wide view has the whole column, so the package leaves those pieces out.
 
 **The status bar.** Its left half stands at the left end of the view, its right half at the right end, the bar's own empty cell between them. CLASSIC keeps the halves where the game has them, and only makes the bar longer.
 
 **Effects that are back.** The game copies a short routine into work memory and lets the picture's line interrupt run it there. A recompiled program has no code in work memory, so without this package the story after the logos and the split screens lose their effect. `src/raster.asm` runs the cartridge's own copy of the same routine. This works at 4:3 too.
 
-**Things beside the picture.** Shots, soldiers and pieces live until 96 pixels beside the picture, no longer 16. Enemies that come from the side start 88 pixels further out, and the stage calls the next ones 88 pixels earlier, so they walk into the view instead of appearing inside it. This holds in every shape of the picture: at 4:3 too, enemies from the side arrive a moment later than in the original and what the stage calls wakes a moment earlier.
+**Things beside the picture.** Shots, soldiers and pieces live until 96 pixels beside the picture, no longer 16. Enemies that come from the side start 88 pixels further out, and the stage calls the next ones 88 pixels earlier, so they walk into the view instead of appearing inside it. The invisible things in the stage's list, such as the makers of the waves of enemies, begin where they always did: some of them wait for a lock of the camera. This holds in every shape of the picture: at 4:3 too, enemies from the side arrive a moment later than in the original and what the stage calls wakes a moment earlier.
 
 **The hangar.** The logos stand on black; the title, the options, the story, the ending and the rooms of one screen have steel doors beside them. They are drawn by the package's own code, they are no asset, and they follow the brightness of the game's palette.
 
@@ -61,7 +63,7 @@ The options are mod state: save states, rewind and replay carry them, and a rese
 
 ## Changes
 
-- **0.1.1**: enemies of the first two stages no longer appear inside the wide picture; the pyramid is no longer cut off at the right; the walls of the railway's shafts go on beside the picture.
+- **0.1.1**: enemies of the first two stages no longer appear inside the wide picture; the pyramid is no longer cut off at the right; the walls of the railway's shafts go on beside the picture. In the other stages: soldiers of the fourth stage and enemies of deep space no longer appear inside the wide picture; the airship is no longer cut off at the right, and the fight on the aeroplane has no black strip and no leftovers beside it; the space port has no black boxes in the sky and no gap at the starship; the room around the screen of the last stage goes on at its start.
 - **0.1.0**: first version.
 
 ## Suggested enhancements

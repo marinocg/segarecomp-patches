@@ -45,6 +45,7 @@ enum { ITEM_RESUME, ITEM_GO, ITEM_HUD, ITEM_RUMBLE, ITEM_WEAPON_1, ITEM_WEAPON_2
 #define PAUSE 0xF705U
 #define SHAKE 0xA010U
 #define PICTURE_X 0xA900U
+#define PICTURE_Y 0xA904U
 #define FADE 0xF75EU
 #define PLAYER_1 0xA400U
 #define PLAYER_2 0xA600U
@@ -150,10 +151,18 @@ static void game_events(const SegaModHost *h, uint32_t quiet) {
 #define SUMMIT_PART 0x2CU
 /* Where a part of a stage begins and ends in world pixels, when the map holds nothing behind it. */
 typedef struct End { uint8_t stage, from, to; int32_t left, right; } End;
-static const End k_ends[] = {{0U, 0U, 0xFFU, 0, 8192}, {0U, 0x1CU, 0x2BU, 0, SUMMIT}, {12U, 0U, 0x17U, 0, NO_END}, {16U, 0U, 0xFFU, 0, NO_END}, {20U, 0x34U, 0x3BU, 512, 2088}, {20U, 0x3CU, 0xFFU, 3072, 3488}, {24U, 0U, 0x13U, 512, NO_END}, {24U, 0x24U, 0x43U, 4832, 5552}};
+#define AIRSHIP 8U
+#define HULL_PART 0x1CU        /* the picture rises along the hull, which ends at HULL_END, up to the deck, which goes on: the view glides back to its place between these two heights of the camera */
+#define HULL_LAST 0x24U
+#define HULL_END 4416
+#define HULL_LOW 768
+#define HULL_HIGH 560
+static const End k_ends[] = {{0U, 0U, 0xFFU, 0, 8192}, {0U, 0x1CU, 0x2BU, 0, SUMMIT}, {AIRSHIP, 0U, 0x0FU, 0, 832}, {AIRSHIP, 0x10U, 0x17U, 1024, 1856}, {AIRSHIP, 0x18U, 0x1BU, 3584, HULL_END}, {12U, 0U, 0x17U, 0, NO_END}, {16U, 0U, 0xFFU, 0, 6464}, {20U, 0x34U, 0x3BU, 512, 2088}, {20U, 0x3CU, 0xFFU, 3072, 3488}};
 /* Backdrops that end beside the picture: the first cell column and the one after the last; beyond them stands the mirror image. */
 typedef struct Mirror { uint8_t stage, from, to; int32_t first, end; } Mirror;
 static const Mirror k_mirrors[] = {{16U, 0U, 0xFFU, 0, 40}, {20U, 0x3CU, 0xFFU, 384, 436}, {24U, 0U, 0x43U, 60, 108}, {24U, 0x44U, 0xFFU, 256, 296}};
+static const Mirror k_ship = {16U, 0U, 0xFFU, 768, 808};   /* the starship that takes off, below SHIP_LIFTS in the map of plane A: only as wide as the picture too */
+#define SHIP_LIFTS 256U
 
 /* The word of world cell (c, r) of a plane in the game's level map. */
 static uint32_t map_word(const uint8_t *ram, uint32_t plane, int32_t c, int32_t r) {
@@ -165,6 +174,9 @@ static uint32_t map_word(const uint8_t *ram, uint32_t plane, int32_t c, int32_t 
 /* The walls of the railway's shafts end with the picture, the rock goes on behind them. Their outermost blocks are two panels that alternate along the whole railway; beside the picture they go on that way.
  * Returns the word of an empty cell of plane A that lies up to four blocks outside such a wall (`toward` = the step to the picture), 0 elsewhere. */
 #define RAILWAY 4U
+#define SPACE_PORT 16U
+#define DEEP_SPACE 20U
+#define SEVEN_FORCE_PART 0x30U
 #define PANEL_A 5U
 #define PANEL_B 10U
 static uint32_t map_block(const uint8_t *ram, int32_t c, int32_t r) {
@@ -239,19 +251,86 @@ static uint32_t serve_shaft(const SegaGenesisRenderApi *r, const SegaGenesisFram
     }
   return walls != 0U && r->scenery_window(0U, first_col, first_row, WINDOW_COLS, (uint32_t)tall, g_words) == 0 ? 1U : 0U;
 }
+/* The aeroplane over the airship's deck: it tilts (the console scrolls its plane in columns) and flies about in the plane, whose far columns still hold what was there before it. The picture shows the VDP's words, what lies beside
+ * it is taken from the map. Nonzero when served. */
+#define AEROPLANE_PART 0x30U
+#define AEROPLANE_ALONE 0x38U   /* from here on nothing else is in that plane */
+#define BAR_ROWS 3
+static uint32_t serve_tilted(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t left) {
+  const int32_t cam = (int32_t)ram16(v, PICTURE_X), cy = (int32_t)ram16(v, 0xA924U) >> 3;
+  int32_t hs, vs, at[2] = {0, 0}, low[2] = {0, 0}, high[2] = {0, 0}, c, i, y;
+  uint32_t groups = 0U, k;
+  uint8_t rows[PICTURE_H / 8];
+  /* The aeroplane bobs up and down while the deck below keeps its place, and the game can scroll the two a whole plane apart: one window for each. */
+  for (y = BAR_ROWS * 8; y < PICTURE_H; ++y) {
+    if (vdp->read_hscroll(v->vram, v->lines[y].registers, 0U, (uint32_t)y, &hs) != 0) return 0U;
+    for (k = 0U; k < groups; ++k) if (hs - at[k] > -8 && hs - at[k] < 8) break;
+    if (k == 2U) return 0U;
+    for (i = 0; i < PICTURE_W / 8; i += 2) {
+      if (vdp->read_vscroll(v->lines[y].vsram, v->lines[y].registers, 0U, (uint32_t)i, &vs) != 0) return 0U;
+      vs += y;
+      if (k == groups) { at[k] = hs; low[k] = high[k] = vs; ++groups; }
+      if (vs < low[k]) low[k] = vs;
+      if (vs > high[k]) high[k] = vs;
+      if ((v->lines[y].registers[11] & 4U) == 0U) break;   /* one height for the whole line */
+    }
+  }
+  for (y = 0; y < PICTURE_H / 8; ++y) rows[y] = y < BAR_ROWS ? 0xFFU : 0U;   /* the status bar lies over these lines, which can still have the scroll of the frame before */
+  for (k = 0U; k < groups; ++k) if ((high[k] >> 3) - (low[k] >> 3) + 1 > WINDOW_ROWS) return 0U;
+  for (k = 0U; k < groups; ++k) {
+    const int32_t first_col = ((-left - at[k]) >> 3) - 1;   /* one more: a line may stand a few pixels beside the others */
+    const int32_t shown = (-at[k]) >> 3, seen_from = (cam + ((-at[k] - cam + 256) & 511) - 256) >> 3, first_row = low[k] >> 3, tall = (high[k] >> 3) - first_row + 1;
+    for (i = 0; i < tall; ++i) {
+      const int32_t row = first_row + i, map_row = cy + (((row - cy + 2) & 31) - 2);
+      for (c = 0; c < WINDOW_COLS; ++c) {
+        const int32_t col = first_col + c, held = col - shown;
+        g_words[i * WINDOW_COLS + c] = (uint16_t)(held >= 0 && held < PICTURE_W / 8 ? cell_word(v, 0U, row, col) : map_word(v->work_ram, 0U, seen_from + held, map_row));
+      }
+    }
+    if (r->scenery_window(0U, first_col, first_row, WINDOW_COLS, (uint32_t)tall, g_words) != 0) return k;
+  }
+  (void)r->scenery_generic_rows(0U, rows, PICTURE_H, PICTURE_H / 8U);
+  return 1U;
+}
+/* The console shows garbage in the leftmost column of a plane that is scrolled in columns; there the game puts a pile of black sprites over it. The wide view has no such column, and the pile would stand in its middle. */
+#define PILE_TILE 0x28EU
+static void drop_pile(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp) {
+  Piece piece[80];
+  uint8_t entry[80];
+  uint32_t plane, k, n = sprites(v, piece), count = 0U;
+  for (k = 0U; k < n; ++k)
+    if ((piece[k].word & 0x7FFU) == PILE_TILE && piece[k].w == 16 && piece[k].h == 32 && piece[k].x >= -16 && piece[k].x <= 8) entry[count++] = (uint8_t)piece[k].entry;
+  if (count == 0U || r->suppress_sprites(entry, count) != 0) return;
+  for (plane = 0U; plane < 2U; ++plane) {
+    int32_t vs;
+    int16_t first;
+    if (vdp->read_vscroll(v->lines[100].vsram, v->lines[100].registers, plane, 0U, &vs) != 0) continue;
+    first = (int16_t)vs;
+    (void)r->scenery_column_scroll(plane, -1, &first, 1U);
+  }
+}
 /* One plane: a line that is scrolled by the map's camera shows the map, so its far columns are taken from there; every other line (a backdrop that repeats, clouds, ground) shows the VDP's own plane. */
 static void serve(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t plane, int32_t left, const Mirror *mirror) {
-  const int32_t cx = (int32_t)ram16(v, plane == 0U ? 0xA920U : 0xA928U), cy = (int32_t)ram16(v, plane == 0U ? 0xA924U : 0xA92CU);
-  /* In two parts (the deck of the airship, deep space) the game keeps the map's camera of plane A 64 pixels behind the picture: the VDP's plane then ends with the picture, and what lies ahead is only in the map. */
-  const int32_t lead = plane == 0U && ram16(v, PICTURE_X) == (uint32_t)cx + 64U ? 64 : 0;
+  /* The sky of the space port stands still, also where the game lets the map's camera of that plane run on (from the starship on). */
+  const int32_t cx = plane != 0U && ram16(v, STAGE) == SPACE_PORT ? 0 : (int32_t)ram16(v, plane == 0U ? 0xA920U : 0xA928U), cy = (int32_t)ram16(v, plane == 0U ? 0xA924U : 0xA92CU);
+  /* In two parts (the deck of the airship, deep space) the game keeps the map's camera of plane A 64 pixels behind the picture: the VDP's plane then ends with the picture, and what lies ahead is only in the map. On the flight back it stands 96 pixels ahead. */
+  const int32_t ahead = (int32_t)ram16(v, PICTURE_X) - cx, lead = plane == 0U && (ahead == 64 || ahead == -96) ? ahead : 0;
+  /* Deep space is flown in all four directions, and the plane is only filled on the side ahead: there it is trusted inside the picture alone. */
+  const int32_t deep = plane == 0U && ram16(v, STAGE) == DEEP_SPACE ? 1 : 0, valid_from = deep != 0 ? lead / 8 : -VALID_LEFT, valid_to = deep != 0 ? lead / 8 + PICTURE_W / 8 - 1 : VALID_RIGHT;
+  /* For the fight with Seven Force the game takes its camera 1024 pixels back in the map and leaves the planes as they are. */
+  const int32_t back = deep != 0 && ram16(v, PART) == SEVEN_FORCE_PART && cx < 3072 ? 128 : 0;
   uint8_t rows[PICTURE_H / 8];
   int32_t seen_from = 0, y, hs0 = 0, vs, low = 0, high = 0, first_col, first_row, tall, c, i;
   uint32_t any = 0U;
   if ((v->lines[100].registers[11] & 4U) != 0U) {
-    if (plane != 0U || ram16(v, STAGE) != RAILWAY || serve_shaft(r, v, vdp, left) == 0U) serve_plane(r, plane);
+    const uint32_t stage = ram16(v, STAGE);
+    if (plane == 0U && stage == RAILWAY && serve_shaft(r, v, vdp, left) != 0U) return;
+    if (plane == 0U && stage == AIRSHIP && ram16(v, PART) >= AEROPLANE_PART && serve_tilted(r, v, vdp, left) != 0U) return;
+    serve_plane(r, plane);
     return;
   }
   if (plane == 0U && ram16(v, STAGE) == RAILWAY && turns(ram16(v, PART)) != 0U) { serve_plane(r, plane); return; }
+  if (plane == 0U && ram16(v, STAGE) == AIRSHIP && ram16(v, PART) >= AEROPLANE_ALONE && serve_tilted(r, v, vdp, left) != 0U) return;
   for (y = 0; y < PICTURE_H / 8; ++y) rows[y] = 0U;
   for (y = 0; y < PICTURE_H; ++y) {
     int32_t hs = 0, off;
@@ -278,7 +357,7 @@ static void serve(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, 
     for (c = 0; c < WINDOW_COLS; ++c) {
       const int32_t col = first_col + c, world = seen_from + col - ((-hs0) >> 3), held = world - (cx >> 3);   /* the world column of this place of the view; the VDP's plane is current around the map's camera */
       uint32_t word;
-      word = held >= -VALID_LEFT && held <= VALID_RIGHT ? cell_word(v, plane, row, col) : map_word(v->work_ram, plane, world, map_row);
+      word = held >= valid_from && held <= valid_to ? cell_word(v, plane, row, col) : map_word(v->work_ram, plane, world + back, map_row);
       if (mirror != NULL && (world < mirror->first || world >= mirror->end)) {
         const int32_t seen = world < mirror->first ? 2 * mirror->first - 1 - world : 2 * mirror->end - 1 - world;
         if (seen >= mirror->first && seen < mirror->end && is_blank(v->vram, word) != 0U) word = map_word(v->work_ram, plane, seen, map_row) ^ 0x0800U;
@@ -373,13 +452,18 @@ static void provider_render(const SegaModHost *h) {
     if (f->vdp->read_hscroll(v->vram, v->lines[200].registers, 0U, 200U, &hs) == 0) { late = ((-hs - cam + 256) & 511) - 256; if (late >= -32 && late <= 32) cam += late; }
     for (i = 0U; i < sizeof k_ends / sizeof k_ends[0]; ++i)
       if (k_ends[i].stage == stage && part >= k_ends[i].from && part <= k_ends[i].to) left = placement(m, cam, k_ends[i].left, k_ends[i].right);
+    if (stage == AIRSHIP && part >= HULL_PART && part <= HULL_LAST) {
+      const int32_t y = (int32_t)ram16(v, PICTURE_Y), up = y >= HULL_LOW ? 0 : y <= HULL_HIGH ? HULL_LOW - HULL_HIGH : HULL_LOW - y;
+      left = placement(m, cam, 0, HULL_END + m * up / (HULL_LOW - HULL_HIGH));
+    }
     if (stage == 0U && part == SUMMIT_PART) left = placement(m, cam, 0, 2 * cam + PICTURE_W - (SUMMIT - PICTURE_W));   /* on the top the map goes on: the view glides back to its place as the picture moves */
     for (i = 0U; i < sizeof k_mirrors / sizeof k_mirrors[0]; ++i) if (k_mirrors[i].stage == stage && part >= k_mirrors[i].from && part <= k_mirrors[i].to) mirror = &k_mirrors[i];
     (void)f->render->scene("stage", 5U);
     (void)f->render->view_left((uint32_t)left, (uint32_t)m);
     if (stage == 20U && part >= 0x3CU) serve_plane(f->render, 0U);   /* the railing of the core repeats around the plane */
-    else serve(f->render, v, f->vdp, 0U, left, NULL);
+    else serve(f->render, v, f->vdp, 0U, left, stage == SPACE_PORT && ram16(v, 0xA924U) >= SHIP_LIFTS ? &k_ship : NULL);
     serve(f->render, v, f->vdp, 1U, left, mirror);
+    if (stage == AIRSHIP && part >= AEROPLANE_PART) drop_pile(f->render, v, f->vdp);
     if (bar_shown(v) != 0U) draw_bar(f->render, v, f->vdp, left, 2 * m - left, st.option[ITEM_HUD] == HUD_WIDE ? 1U : 0U);
   } else { (void)f->render->scene("screen", 6U); draw_sides(f->render, hangar, m, brightness(v, f->vdp)); }
 }

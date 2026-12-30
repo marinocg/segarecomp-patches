@@ -562,8 +562,8 @@
     },
     {
       "path": "patches/genesis/gunstar-heroes/widescreen/edits/widescreen.edits",
-      "sha256": "d1dad3974e1c3b51a1b49f12c52a5882c1279184e05df1369b9abffb44569337",
-      "size": 1435,
+      "sha256": "6ef3a870d871c4749f17dcc86e4414abb4060224af996b9bcc1bc8bf00c0f34f",
+      "size": 3775,
       "longest_byte_literal_run": 0,
       "class": "rom-edit-set",
       "decision": "published",
@@ -580,8 +580,8 @@
     },
     {
       "path": "patches/genesis/gunstar-heroes/widescreen/src/provider.c",
-      "sha256": "e6213e2c5d00e2099fe34625bd5aaf543c7ddd8985c23817cc9e9e5a90a70e01",
-      "size": 26513,
+      "sha256": "7b3c58fe02d322dfa57875716449de429546695bdad3ce01e7e03ddb0503245b",
+      "size": 32528,
       "longest_byte_literal_run": 0,
       "class": "native-provider-source",
       "decision": "published",
