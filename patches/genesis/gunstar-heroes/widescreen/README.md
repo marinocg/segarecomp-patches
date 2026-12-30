@@ -1,8 +1,8 @@
 # Gunstar Heroes (Genesis): Widescreen
 
-> One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in every stage**, the status bar across the whole view, hangar doors beside the screens that have no scenery, a pause menu with weapons and any stage, a stage choice for a new game and gamepad rumble. It also brings back picture effects that a recompiled program loses. One native provider, one guest routine and three typed edits; with the default options the provider writes no guest memory.
+> One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in every stage**, the status bar across the whole view, hangar doors beside the screens that have no scenery, a pause menu with weapons and any stage, a stage choice for a new game and gamepad rumble. It also brings back picture effects that a recompiled program loses. One native provider, one guest routine and typed edits; with the default options the provider writes no guest memory.
 
-**Status: version 0.1.0, published in patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
+**Status: version 0.1.1, prepared for patches release v0.11.0 (0.1.0 is in v0.9.0); it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|
@@ -31,15 +31,17 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 ## How it works
 
-**The stage beside the picture.** The game keeps its planes current for 64 pixels and more on both sides of the picture and draws its sprites there, so the viewer shows them. Where the view stands at the end of a stage and looks further, and on the deck of the airship and in deep space, where the planes end with the picture, the columns come from the game's own map of the stage in memory. The view stays inside the stage.
+**The stage beside the picture.** The game keeps its planes current for 64 pixels and more on both sides of the picture and draws its sprites there, so the viewer shows them. Where the view stands at the end of a stage and looks further, and on the deck of the airship and in deep space, where the planes end with the picture, the columns come from the game's own map of the stage in memory. The view stays inside the stage. On the pyramid of the first stage it goes back to the middle at the top, because the map holds nothing right of the steps; along the hull of the airship it does the same while the picture rises to the deck. The steps themselves and the walls of the railway's shafts end in the map a little beside the picture; they go on with their own stones and panels.
 
-**Backdrops.** The sky of the space port and the halls of the last fortress are only as wide as the picture. They go on as their own mirror image.
+**Backdrops.** The sky of the space port, the starship that takes off there and the halls of the last fortress are only as wide as the picture. They go on as their own mirror image.
+
+**The fight on the aeroplane.** The game scrolls that plane in columns, and the console shows garbage in the first one; the game hides it under black pieces. The wide view has the whole column, so the package leaves those pieces out.
 
 **The status bar.** Its left half stands at the left end of the view, its right half at the right end, the bar's own empty cell between them. CLASSIC keeps the halves where the game has them, and only makes the bar longer.
 
 **Effects that are back.** The game copies a short routine into work memory and lets the picture's line interrupt run it there. A recompiled program has no code in work memory, so without this package the story after the logos and the split screens lose their effect. `src/raster.asm` runs the cartridge's own copy of the same routine. This works at 4:3 too.
 
-**Loose things.** Shots, sparks and pieces live until 64 pixels beside the picture, no longer 16.
+**Things beside the picture.** Shots, soldiers and pieces live until 96 pixels beside the picture, no longer 16. Enemies that come from the side start 88 pixels further out, and the stage calls the next ones 88 pixels earlier, so they walk into the view instead of appearing inside it. The invisible things in the stage's list, such as the makers of the waves of enemies, begin where they always did: some of them wait for a lock of the camera. This holds in every shape of the picture: at 4:3 too, enemies from the side arrive a moment later than in the original and what the stage calls wakes a moment earlier.
 
 **The hangar.** The logos stand on black; the title, the options, the story, the ending and the rooms of one screen have steel doors beside them. They are drawn by the package's own code, they are no asset, and they follow the brightness of the game's palette.
 
@@ -59,6 +61,11 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 The options are mod state: save states, rewind and replay carry them, and a reset restores the defaults.
 
+## Changes
+
+- **0.1.1**: enemies of the first two stages no longer appear inside the wide picture; the pyramid is no longer cut off at the right; the walls of the railway's shafts go on beside the picture. In the other stages: soldiers of the fourth stage and enemies of deep space no longer appear inside the wide picture; the airship is no longer cut off at the right, and the fight on the aeroplane has no black strip and no leftovers beside it; the space port has no black boxes in the sky and no gap at the starship; the room around the screen of the last stage goes on at its start.
+- **0.1.0**: first version.
+
 ## Suggested enhancements
 
 The segarecomp viewer has an **Enhancements** section in Video & Display. They belong to the player; the package turns on **Dither Blending** (Checkerboard) by itself through `[presentation]`, and a change in the menu wins and is saved for this package. With this game it smooths the checkered shade in skies, smoke and metal; figures stay sharp. The other enhancements start off and were not judged with this game.
@@ -69,7 +76,9 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 | Check | Result |
 |---|---|
-| Every one of the 13 places played by a script at 2:1, 9,000 frames each, the vitality kept | 13 runs, no stop, no fault; pictures of each looked at |
+| Every one of the 13 places played by a script at 2:1, the vitality kept (0.1.0: 9,000 frames each; 0.1.1: 6,000) | 13 runs each, no stop, no fault; pictures of each looked at with 0.1.0 |
+| 0.1.1: the first two stages from start to end at 2:1, played by a search that tries inputs ahead, 42,100 frames, one life, no option changed | 179 of 188 enemies began outside the 2:1 view; 5 more began inside the original picture and 4 at or beside its edges: soldiers that part from others already there, and passengers at the windows of a train. The walls and the pyramid reach the ends of the view in the pictures looked at |
+| 0.1.1: the whole game at 2:1, from the title through all seven stages to the credits, one unbroken game played by the same kind of search, about 190,000 frames, one life, no option changed | finished. In the first five stages 444 of 450 enemies in scrolling places began outside the 2:1 view, 4 in its outer parts and 2 inside the original picture; in deep space 15 began outside, 2 in the outer parts and 84 in the middle, most of them the columns the game makes there; in the last fortress 12 began outside, 4 at the edge of the monitor that frames its rooms and 17 in the middle. The scenery reaches both ends in the pictures looked at from every stage |
 | GO TO, WEAPON 1, FULL VITALITY and the status bar used in the running game | the place was reached, the weapon was there, a hit came back in the next frame |
 | Line interrupts that found no code | none; the unpatched program loses thousands in the story |
 | The patched game against the unpatched one at 4:3, 3,586 frames up to the choice of a stage | the same pictures but for the story, which the package brings back, and what follows runs a few frames apart |
@@ -81,6 +90,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 - Rooms of one screen have doors beside them, not scenery: the game has none there.
 - The backdrops named above are mirrored, not continued.
+- At the very start and end of a stage the whole margin, 128 pixels at 2:1, is on one side: something can still appear in its outer part there. In deep space the game itself makes columns of enemies in the middle of the picture.
 - WEAPON 1 and WEAPON 2 are for player 1; player 2 was not tested in play.
 - For the USA image only. The Japanese and European releases are other programs.
 - Measured with a segarecomp build newer than v0.13.0; v0.13.0 itself, the first version that takes this package, was not tried.
