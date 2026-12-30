@@ -25,6 +25,8 @@ static uint8_t ram[65536], vram[65536]; static int host_phase;
 static uint32_t mesh_rev[1025], tex_rev[257], shows, draws, instances, cams, envs, faults; static unsigned long long digest = 1469598103934665603ULL;
 #define LOW 4.2f
 #define NOSE 40.0f   /* units to the metre: 1 = square across the road */
+static float line_at[1025][4]; static int lines_in[1025]; static float lane[2][4]; static int lanes_in[2]; static uint32_t lane_slab;   /* the dashes between the lanes, of the left and of the right road */
+static float sun_seen[3], passed; static int passing;
 static float foot[1025][4], span[2], marks[8][3];
 static void mix(const void *p, size_t n) { const uint8_t *b = p; while (n--) digest = (digest ^ *b++) * 1099511628211ULL; }
 static int bad(const char *what) { if (faults++ < 5U) printf("FAULT %s\n", what); return 1; }
@@ -37,6 +39,8 @@ static int mesh(uint32_t id, uint32_t rev, const SegaModCanvasVertex *v, uint32_
   for (i = 0; i < m; ++i) if (ix[i] >= n) return bad("mesh index");
   { float *b = foot[id]; b[0] = b[2] = 1e9f; b[1] = b[3] = -1e9f;   /* the ground it needs, up to the height of a car's roof and well above */
     for (i = 0; i < n; ++i) if (v[i].position[1] < LOW) { const float x = v[i].position[0], z = v[i].position[2]; b[0] = fminf(b[0], x); b[1] = fmaxf(b[1], x); b[2] = fminf(b[2], z); b[3] = fmaxf(b[3], z); } }
+  lines_in[id] = 0;
+  for (i = 0; i + 3U < n && n <= 24U; i += 4U) { const float x = (v[i].position[0] + v[i + 2U].position[0]) / 2.0f; int k; for (k = 0; k < lines_in[id] && fabsf(line_at[id][k] - x) > 0.01f; ++k) { } if (k == lines_in[id] && k < 4) line_at[id][lines_in[id]++] = x; }
   mesh_rev[id] = rev; mix(v, n * sizeof *v); return 0; }
 static int texture(uint32_t id, uint32_t rev, uint32_t w, uint32_t h, const uint8_t *p) { if (id < 1U || id > 256U || rev == 0U || w == 0U || h == 0U || w > 2048U || h > 2048U) return bad("texture"); tex_rev[id] = rev; mix(p, w * h * 4U); return 0; }
 static int option(uint32_t id, const char *l, const char *c, uint32_t i) { uint32_t n = 1; const char *p; for (p = c; *p; ++p) n += *p == '\n'; return id < 1U || id > 8U || !*l || n < 2U || n > 8U || i >= n ? bad("option") : 0; }
@@ -44,7 +48,7 @@ static int when(uint32_t o, uint32_t c) { mix(&o, 4); mix(&c, 4); return o > 8U 
 static int show(void) { ++shows; return 0; }
 static int camera(const SegaModCanvasCamera *c) { ++cams; mix(c, sizeof *c); return floats(c->eye, 15) && c->fov_y >= 10.0f && c->fov_y <= 120.0f && c->near_z > 0.0f && c->far_z > c->near_z ? 0 : bad("camera"); }
 static float sky_seen[3], sea_level, fork_turn[2], fork_at[2], fork_gap[2]; static uint32_t painted;
-static int environment(const SegaModCanvasEnvironment *e) { ++envs; mix(e, sizeof *e); if (envs == 1U) { memcpy(sky_seen, e->sky_horizon, sizeof sky_seen); sea_level = e->mirror_height; } return floats((const float *)e, (int)(sizeof *e / 4U)) ? 0 : bad("environment"); }
+static int environment(const SegaModCanvasEnvironment *e) { ++envs; mix(e, sizeof *e); if (envs == 1U) { memcpy(sky_seen, e->sky_horizon, sizeof sky_seen); sea_level = e->mirror_height; memcpy(sun_seen, e->sun_direction, sizeof sun_seen); } return floats((const float *)e, (int)(sizeof *e / 4U)) ? 0 : bad("environment"); }
 static int lamp(const SegaModCanvasLamp *l) { return floats((const float *)l, (int)(sizeof *l / 4U)) ? 0 : bad("lamp"); }
 static float road_x[2], rock_x, rock_y, slab_z[2]; static uint32_t slab_id; static int rock_seen;
 static float road_z[4096], road_z0[4096], road_turn[4096], road_y[4096], thing_z[32768], nose, late = -1000.0f; static uint32_t clouds, people, cells, red, figures;   /* by slab */
@@ -69,6 +73,8 @@ static int draw(uint32_t m, uint32_t t, uint32_t f, const SegaModCanvasInstance 
   for (i = 0; i < n; ++i) {
     const uint32_t kind = in[i].id >> 25U; const float *q = in[i].transform; int c;
     look(&in[i]);
+    if (kind == 17U && q[11] < -12.0f && in[i].id % 8U < 2U && (lane_slab == 0U || lane_slab == in[i].id / 8U)) { const unsigned part = in[i].id % 8U; lane_slab = in[i].id / 8U; for (c = 0; c < lines_in[m]; ++c) lane[part][c] = q[3] + q[0] * line_at[m][c]; lanes_in[part] = lines_in[m]; }
+    if (in[i].id > 1U && in[i].id < 0x100000U && in[i].id % 8U == 1U) { passed = q[11]; passing = 1; }
     if (kind > 16U && kind < 22U && in[i].id % 8U == 0U && marks[kind - 17U][0] == 0.0f) memcpy(marks[kind - 17U], in[i].color, 12U);
     if (in[i].id != 0U && in[i].id < 0x100000U && in[i].id % 8U == 1U && q[11] < -20.0f && foot[m][0] < foot[m][1])
       for (c = 0; c < 4; ++c) { const float x = q[3] + q[0] * foot[m][c & 1] + q[2] * foot[m][2 + (c >> 1)]; span[0] = fminf(span[0], x); span[1] = fmaxf(span[1], x); } }
@@ -98,7 +104,7 @@ static void cart_make(void) {
   bends = cart_at; c16(0U); c8(0U); c8((unsigned)-3); c16(0x7FFFU); c16(0U);   /* behind the last fork: one long descent, as the game's table has it */
   for (k = 0U; k < 2U; ++k) { branch[k] = cart_at; block_at(0U); c8(8U); c8(0U); c16(BASE + bends); c8(0x86U); c8(k + 1U); end_list(); }
   bends = cart_at; c16(0U); c8(0U); c8(0U); c16(40U); c8((unsigned)-14); c8(0U); c16(0x7FFFU); c16(0U);
-  for (k = 1U; k < 15U; ++k) { new_list(k, k - 1U); end_list(); }  /* a plain road in each stage's land */
+  for (k = 1U; k < 15U; ++k) { new_list(k, k - 1U); if (k == 14U) { c8(8U); c8(0U); c16(BASE + bends); } end_list(); }  /* a plain road in each stage's land; the last one goes round and round */
   new_list(15U, 14U); c8(8U); c8(0U); c16(BASE + bends); block_at(20U); c8(1U); c8(0xF0U); c8(6U); c8(0U); c16(BASE + branch[0]); c16(0U); c16(BASE + branch[1]); block_at(35U); c8(1U); c8(0xF0U); end_list();   /* a fork */
   new_list(16U, 0U); block_at(20U); c8(4U); c8(0U); c8(1U); c8(0xF3U); block_at(80U); c8(5U); c8(0U); c8(1U); c8(0xF4U); end_list();   /* a second road at the right, 384 away; then one at the left, 512 away */
 }
@@ -147,8 +153,9 @@ int main(int argc, char **argv) {
     int k, pos = 1000; float least = 1.0e9f, most = 0.0f;
     for (k = 0; k < 4; ++k) {
       course = 16U; memset(ram, 0, sizeof ram); host.frame = 10000UL + 1000UL * (unsigned long)k;
-      for (n = 0; n < 30UL; ++n) { rock_seen = 0; reads = draws = instances = 0U; ++host.frame; race(C[k][0], C[k][1], C[k][2], C[k][3], C[k][4], C[k][5], 180); host_phase = host.phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); }
+      for (n = 0; n < 30UL; ++n) { rock_seen = 0; lane_slab = 0U; lanes_in[0] = lanes_in[1] = 0; reads = draws = instances = 0U; ++host.frame; race(C[k][0], C[k][1], C[k][2], C[k][3], C[k][4], C[k][5], 180); host_phase = host.phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); }
       printf("road %d %d %.2f %.2f %.2f\n", k, rock_seen, (double)road_x[0], (double)road_x[1], (double)rock_x);
+      if (k == 0) { int i, j; printf("lanes"); for (i = 0; i < 2; ++i) for (j = 0; j < lanes_in[i]; ++j) printf(" %.3f", (double)lane[i][j]); printf("\n"); }
     }
     course = 1U; memset(ram, 0, sizeof ram); host.frame = 50000UL; slab_id = 0U;
     for (n = 0; n < 90UL; ++n) {   /* a step every third frame, the things a frame after the course */
@@ -159,6 +166,14 @@ int main(int argc, char **argv) {
       if (n > 62UL) { const float by = (slab_z[1] - before) / -before; if (by < least) least = by; if (by > most) most = by; }
     }
     printf("pace %.5f %.5f\n", (double)least, (double)most);
+    { int z = 200, on = 0, last = -1; float at = 0.0f, back = 0.0f; host.frame += 1000UL;   /* a lorry is overtaken; the game takes it away beside the car */
+      for (n = 0; n < 130UL; ++n) {
+        if (n % 3UL == 0UL) { pos += 9; z += 4; }
+        race(0, -256, 256, 0, 0, pos, 0); put(0xA040U, z < 258 ? 0x8800U : 0U); put(0xA044U, 0x000DU); put(0xA046U, 0x5048U); put(0xA04AU, 0x8000U + 120U); put(0xA04EU, (unsigned)z);
+        passing = 0; reads = draws = instances = 0U; ++host.frame; p->phase(state, &host);
+        if (z >= 258 && passing) { ++on; last = (int)n; if (at != 0.0f && passed - at > back) back = passed - at; if (at != 0.0f && passed < at) back = 99.0f; }
+        if (passing) at = passed; }
+      printf("overtaken %d %d %.3f\n", on, last, (double)back); }
   }
   if (argc > 1 && argv[1][0] == 'g') {   /* the gear: an H has one stroke more than an L */
     uint32_t drawn[2]; int high;
@@ -221,7 +236,7 @@ int main(int argc, char **argv) {
     }
   }
   if (argc > 1 && argv[1][0] == 'd') {   /* a drive into a long bend to the right, told as the game tells it */
-    static float early[4096], shore[4096], turned = 0.0f; int pos = 1000, k, counted = 0, bent = 0; float most = 0.0f, worst = 0.0f, warp = 0.0f, tide = 0.0f, far_ = 0.0f; static const int STAGES[4] = {0, 2, 4, 8};
+    static float early[4096], shore[4096], turned = 0.0f; int pos = 1000, k, counted = 0, bent = 0; float sun[3] = {0}, leap = 0.0f, front = 9.0f; float most = 0.0f, worst = 0.0f, warp = 0.0f, tide = 0.0f, far_ = 0.0f; static const int STAGES[4] = {0, 2, 4, 8};
     course = 0U; memset(ram, 0, sizeof ram); host.frame = 300000UL;
     for (n = 0; n < 900UL; ++n) {
       if (n % 3UL == 0UL) pos += 9;
@@ -240,6 +255,11 @@ int main(int argc, char **argv) {
         if (pos > 2600) { if (shore[k] == 0.0f) shore[k] = sea_level - road_y[k]; if (fabsf(shore[k] - (sea_level - road_y[k])) > tide) tide = fabsf(shore[k] - (sea_level - road_y[k])); } } }
     printf("rigid %.4f %.4f %d %d %.5f %.4f %.1f %.1f\n", (double)worst, (double)most, counted, bent, (double)warp, (double)tide, (double)far_, (double)late);
     printf("nose %.4f\n", (double)turned);
+    course = 14U; memset(ram, 0, sizeof ram); ram[0xF031U] = 13U; host.frame += 1000UL;
+    for (n = 0; n < 1500UL; ++n) { race(0, -256, 256, 0, 0, 1000 + 9 * (int)(n / 3UL), 180); reads = draws = instances = envs = 0U; ++host.frame; p->phase(state, &host);
+      if (n > 30UL) { for (k = 0; k < 3; ++k) if (fabsf(sun_seen[k] - sun[k]) > leap) leap = fabsf(sun_seen[k] - sun[k]); front = fminf(front, sun_seen[2]); }
+      memcpy(sun, sun_seen, sizeof sun); }
+    printf("sun %.4f %.4f\n", (double)leap, (double)front);
     clouds = 0U; for (n = 0; n < 60UL; ++n) { ++host.frame; reads = draws = instances = 0U; race(0, -256, 256, 0, 0, pos, 180); if (n == 30UL) clouds = 0U; p->phase(state, &host); } printf("smoke %u", clouds);
     for (n = 0; n < 60UL; ++n) { ++host.frame; reads = draws = instances = 0U; race(0, -256, 256, 0, 0, pos, 180); put(0xA004U, 1U); put(0xA006U, 0xDD16U); if (n == 30UL) clouds = 0U; p->phase(state, &host); } printf(" %u\n", clouds);
     people = 0U; ++host.frame; race(0, -256, 256, 0, 0, pos, 180); reads = draws = instances = 0U; p->phase(state, &host); printf("thrown %u", people);
@@ -319,10 +339,20 @@ class Provider(unittest.TestCase):
             self.assertLess(rock / scale, left / scale - 208, "a rock at the left edge stands beside the road: " + out)
         least, most = next(list(map(float, l[1:])) for l in lines if l[0] == "pace")
         self.assertGreater(least, 0.5 * most, "the game steps every third frame; the drive does not: " + out)
+        lanes = [float(v) / scale for v in next(l[1:] for l in lines if l[0] == "lanes")]
+        covered = [x for x in lanes[:2] if x < 384 - 208] + lanes[2:]  # the right road lies on top of the left one
+        edges = [-200, *sorted(covered), 384 + 200]
+        gaps = [b - a for a, b in zip(edges, edges[1:])]
+        self.assertEqual(len(gaps), 6, "two roads that have become one have six lanes: " + str(edges))
+        self.assertLess(max(gaps) / min(gaps), 1.3, "all as wide as each other: " + str(edges))
+        on, last, back = next(list(map(float, l[1:])) for l in lines if l[0] == "overtaken")
+        self.assertGreater(on, 5, "a lorry that is overtaken drives out of the picture, it does not vanish: " + out)
+        self.assertLess(last, 125, "and is gone then: " + out)
+        self.assertLess(back, 3.0, "evenly: " + out)
 
     def test_the_land_stands_still_and_the_car_drives_through_it(self):
         out = self.run_host(1, "drive")[0]
-        said = {l.split()[0]: list(map(float, l.split()[1:])) for l in out.splitlines() if l.split()[0] in ("rigid", "nose", "smoke", "thrown")}
+        said = {l.split()[0]: list(map(float, l.split()[1:])) for l in out.splitlines() if l.split()[0] in ("rigid", "nose", "sun", "smoke", "thrown")}
         uneven, fastest, counted, bent, warp, tide, sight, late = said["rigid"]
         self.assertLess(uneven, 0.01 * fastest, "near or far, the road comes on at one speed: " + out)
         self.assertGreater(counted, 600, out)
@@ -332,6 +362,9 @@ class Provider(unittest.TestCase):
         self.assertLess(sight, -150.0, "the road is there to the horizon: " + out)
         self.assertLess(late, -150.0, "nothing beside the road appears nearer than that: " + out)
         self.assertGreater(said["nose"][0], 0.0, "in a bend to the right the nose points to the right: " + out)
+        leap, front = said["sun"]
+        self.assertLess(leap, 0.02, "the light turns with the bends, it never jumps: " + out)
+        self.assertGreater(front, 0.0, "and what lies ahead is never against the light: " + out)
         self.assertEqual(said["smoke"][0], 0.0, out)
         self.assertGreater(said["smoke"][1], 1000, "tyres that smoke in the game smoke here: " + out)
         self.assertEqual(said["thrown"], [0, 3, 3], "both are thrown out in an accident, and stay until it is over: " + out)

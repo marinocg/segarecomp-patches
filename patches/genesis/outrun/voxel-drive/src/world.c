@@ -71,6 +71,10 @@ static void mark(int kind, int slab, int kerbs) {
     const float z1 = -(float)r * 0.5f, z0 = z1 - 0.5f;
     const int a = band_a(slab * 2 + r);
     if (kind == MARK_LANES ? a : a != (kind == MARK_LINE_A || kind == MARK_SIDE_A)) continue;
+    if (kind == MARK_LANES && kerbs == 2) { /* where this road begins on top of the other one there is one more line between two lanes */
+      const float p[4][3] = {{-203.0f, 0.8f, z1}, {-193.0f, 0.8f, z1}, {-193.0f, 0.8f, z0}, {-203.0f, 0.8f, z0}};
+      vx_face(p, up, white, flat);
+    }
     for (k = 0; k < 2; ++k) {
       const float s = k ? 1.0f : -1.0f;
       if (kind != MARK_LANES && ((k == 0 && kerbs == 2) || (k == 1 && kerbs == 1))) continue;

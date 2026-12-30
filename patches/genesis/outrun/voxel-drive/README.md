@@ -78,7 +78,9 @@ Rocks, houses, signs and bare trees that would come between a camera behind the 
 
 The display shows the gear, H or L, beside the speed. The small map of the fifteen stages shows the way taken in red. The score is at the top left, the time in the middle and the lap at the right; the speed, the gear and the bar of the engine's turns are at the bottom right. The options, the big map and the score table are the original pictures. The world fades in when the race begins.
 
-Extras: a live picture of the original on a board by the road, smoke, dust and sparks, confetti at a checkpoint, balloons and gulls, and gamepad rumble for the roadside and a crash.
+The mod sees nearly three times as far down the course as the original draws, so a row of boats, huts or windmills would stand there as a wall. It thins those rows out: boats lie farther apart and farther out, and bushes or flowers take the place of two huts or windmills in three.
+
+Extras: a live picture of the original on the big screens by the road, lit from as far as they can be seen, smoke, dust and sparks, confetti at a checkpoint, balloons and gulls, and gamepad rumble for the roadside and a crash.
 
 ## Limits
 

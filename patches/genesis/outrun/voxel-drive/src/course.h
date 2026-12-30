@@ -24,6 +24,7 @@ typedef struct {
   int16_t off;  /* from the edge of the road, as the game counts it */
   uint16_t def; /* what: the row of the game's table of pictures */
   uint16_t fl;  /* as the game's own things have it: 0x2000 left, 0x1000 right */
+  uint16_t nth; /* of a row of the same kind at that side: 0 = its first */
   uint32_t id;
 } CourseThing;
 int course_load(const SegaModHost *host);                    /* a part a frame; 1 = all is there */

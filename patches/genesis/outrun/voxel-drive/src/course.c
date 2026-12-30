@@ -32,6 +32,9 @@ typedef struct {
   int bend, hill, turn_over, stage, two, side, forking, choice; /* forking: 1 = ordered, 2 = the roads part */
   int apart, apart_to, apart_by;
   int things, waters, goal;   /* goal: past the last stage's fork, on the way to the finish */
+  struct {
+    int def, at, count;
+  } row[2]; /* at the left, at the right: what stands there one after another */
 } Reader;
 typedef struct {
   int at;
@@ -83,6 +86,13 @@ static void put_things(Reader *d, uint32_t a) {
     t->def = (uint16_t)kind;
     t->fl = (uint16_t)((fl & 0x100U) ? fl & ~0x3000U : fl);
     t->id = 0x2000000U + (uint32_t)(d->things % 0x100000);
+    {
+      const int side = (c & 0x20U) ? 0 : 1;
+      if (d->row[side].def != (int)kind || t->at > d->row[side].at + 200) d->row[side].count = 0;
+      d->row[side].def = (int)kind;
+      d->row[side].at = t->at;
+      t->nth = (uint16_t)d->row[side].count++;
+    }
     ++d->things;
   }
 }
