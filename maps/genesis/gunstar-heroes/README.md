@@ -6,7 +6,7 @@ An **experimental** [recompilation map](../../../docs/genesis-recompilation-maps
 |---|---|
 | Cartridge | Genesis / Mega Drive, USA, product MK-01077, 1 MiB |
 | Cartridge SHA-256 | `f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87` |
-| Map | [`usa.map.json`](usa.map.json): 3,939 code starts |
+| Map | [`usa.map.json`](usa.map.json): 3,940 code starts |
 
 It is independent of the [widescreen patch](../../../patches/genesis/gunstar-heroes/widescreen/README.md): use the map, the patch, both or neither.
 

@@ -102,8 +102,8 @@
       "game": "gunstar-heroes",
       "title": "Gunstar Heroes",
       "cartridge_sha256": "f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87",
-      "map_sha256": "22935856f27d9fe05dbb3cf146f95e8c365c90f55ca806dfa71cc6e412a2fb0e",
-      "size": 39416,
+      "map_sha256": "65373cad8e7f007fd568b3429b0387a485c601b808686d1163c0b8dcf7b3609c",
+      "size": 39426,
       "path": "maps/genesis/gunstar-heroes/usa.map.json"
     },
     {
