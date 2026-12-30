@@ -284,10 +284,10 @@ class GunstarHeroes(Side):
             self.assertEqual(left(part, cam), "view_left %d 64" % at, (hex(part), cam))
 
     def test_the_view_ends_with_the_map_in_the_other_stages(self):
-        """The hull of the airship and the starship of the space port end in the map; along the hull the view glides back to its place while the picture rises to the deck. In the last stage the room beside its screen goes on to both sides."""
+        """The hull of the airship and the starship of the space port end in the map; along the hull the view glides back to its place while the picture rises to the deck."""
         def left(stage, part, cam, y=0): return [l for l in self.run_script(self.opened(margin=64, lines=self.play(cam) + ram(_a204=(2, stage), _a950=(2, part), _a904=(2, y)))) if l.startswith("view_left")][-1]
         for stage, part, cam, y, at in ((8, 0, 512, 0, 128), (8, 0x10, 1536, 0, 128), (8, 0x18, 4096, 0, 128), (8, 0x1C, 4096, 768, 128), (8, 0x20, 4096, 664, 96), (8, 0x24, 4096, 560, 64), (8, 0x28, 4096, 560, 64),
-                                        (16, 0x34, 6017, 0, 64), (16, 0x3C, 6112, 0, 96), (16, 0x3C, 6144, 0, 128), (24, 0, 512, 0, 64), (24, 0x24, 4864, 0, 64), (24, 0x30, 5200, 0, 64)):
+                                        (16, 0x34, 6017, 0, 64), (16, 0x3C, 6112, 0, 96), (16, 0x3C, 6144, 0, 128)):
             self.assertEqual(left(stage, part, cam, y), "view_left %d 64" % at, (stage, hex(part), cam, y))
 
     def test_invisible_makers_of_enemies_keep_the_place_where_they_begin(self):
@@ -312,6 +312,22 @@ class GunstarHeroes(Side):
             _, _, at, _, cols, _, *w = [l for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"][-1].split()
             row, first = [int(x, 16) for x in w[:int(cols)]], 8
             self.assertEqual({x & 0xFF0 for x in row[:first]} | {x & 0xFF0 for x in row[first + 41:]}, {0x100}, ahead); self.assertEqual(set(row[first:first + 40]), {0x777}, ahead)
+
+    def test_the_view_stays_on_the_hall_of_the_last_fortress(self):
+        for hall, part, at in ((512, 0, 64), (512, 0x24, 64), (512, 0x30, 64), (480, 0x38, 32), (544, 0x40, 96), (2048, 0x44, 64)):
+            lines = self.play(5200) + ram(_a204=(2, 24), _a950=(2, part), _a928=(2, hall)) + ["hscrollb %d" % ((256 - hall) % 512 - 256)]
+            self.assertEqual(self.pick(self.run_script(self.opened(margin=64, lines=lines) + self.frame(9)), "view")[-1].split()[1], str(at), (hall, part))
+
+    def test_the_floor_around_the_core_is_the_same_on_both_sides(self):
+        """The game draws it from 20 cells left to 32 cells right of its middle: the view stands around the middle, and the missing cells at the left are the mirror image of the right."""
+        lines = self.play(3072) + ram(_a204=(2, 20), _a950=(2, 0x3C)) + ["vram %x 2 %x" % (0xE000 + (r * 64 + c) * 2, 0x100 + c if c < 52 else 0) for r in range(32) for c in range(64)]
+        lines += ["vram %x 4 11111111" % ((0x100 + c) * 32) for c in range(52)]
+        out = self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9)))
+        self.assertEqual([l.split()[1] for l in self.pick(out, "view")][-1:], ["64"])
+        _, _, at, _, cols, _, *w = [l for l in self.pick(out, "window") if l.split()[1] == "1"][-1].split()
+        first = (int(at) + 32) % 64 - 32
+        self.assertLessEqual(first, -8); self.assertGreaterEqual(first + int(cols), 48)
+        self.assertEqual([int(x, 16) for x in w[:int(cols)]], [0x100 + c if c >= 0 else 0x900 + 39 - c for c in range(first, first + int(cols))])
 
     def test_the_fight_with_seven_force_shows_the_place_the_picture_shows(self):
         """The game jumps 1024 pixels back in the map there, the planes stay: beside the picture the map is read at the old place."""

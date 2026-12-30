@@ -145,6 +145,7 @@ static void game_events(const SegaModHost *h, uint32_t quiet) {
 }
 
 /* ------------------------------------------------------------------------------------------------------------ the stage beside the picture */
+#define BAR_LINES 24
 #define NO_END 0x3FFFFFFF
 /* The pyramid of the first stage: the map holds its steps up to here only, and no picture of the game looks further before its top. */
 #define SUMMIT 4352
@@ -157,10 +158,10 @@ typedef struct End { uint8_t stage, from, to; int32_t left, right; } End;
 #define HULL_END 4416
 #define HULL_LOW 768
 #define HULL_HIGH 560
-static const End k_ends[] = {{0U, 0U, 0xFFU, 0, 8192}, {0U, 0x1CU, 0x2BU, 0, SUMMIT}, {AIRSHIP, 0U, 0x0FU, 0, 832}, {AIRSHIP, 0x10U, 0x17U, 1024, 1856}, {AIRSHIP, 0x18U, 0x1BU, 3584, HULL_END}, {12U, 0U, 0x17U, 0, NO_END}, {16U, 0U, 0xFFU, 0, 6464}, {20U, 0x34U, 0x3BU, 512, 2088}, {20U, 0x3CU, 0xFFU, 3072, 3488}};
+static const End k_ends[] = {{0U, 0U, 0xFFU, 0, 8192}, {0U, 0x1CU, 0x2BU, 0, SUMMIT}, {AIRSHIP, 0U, 0x0FU, 0, 832}, {AIRSHIP, 0x10U, 0x17U, 1024, 1856}, {AIRSHIP, 0x18U, 0x1BU, 3584, HULL_END}, {12U, 0U, 0x17U, 0, NO_END}, {16U, 0U, 0xFFU, 0, 6464}, {20U, 0x34U, 0x3BU, 512, 2088}};
 /* Backdrops that end beside the picture: the first cell column and the one after the last; beyond them stands the mirror image. */
 typedef struct Mirror { uint8_t stage, from, to; int32_t first, end; } Mirror;
-static const Mirror k_mirrors[] = {{16U, 0U, 0xFFU, 0, 40}, {20U, 0x3CU, 0xFFU, 384, 436}, {24U, 0U, 0x43U, 60, 108}, {24U, 0x44U, 0xFFU, 256, 296}};
+static const Mirror k_mirrors[] = {{16U, 0U, 0xFFU, 0, 40}, {24U, 0U, 0x43U, 60, 108}, {24U, 0x44U, 0xFFU, 256, 296}};
 static const Mirror k_ship = {16U, 0U, 0xFFU, 768, 808};   /* the starship that takes off, below SHIP_LIFTS in the map of plane A: only as wide as the picture too */
 #define SHIP_LIFTS 256U
 
@@ -177,6 +178,10 @@ static uint32_t map_word(const uint8_t *ram, uint32_t plane, int32_t c, int32_t 
 #define SPACE_PORT 16U
 #define DEEP_SPACE 20U
 #define SEVEN_FORCE_PART 0x30U
+#define CORE_PART 0x3CU
+#define FORTRESS 24U
+#define THRONE_PART 0x44U      /* the room of the last fight */
+#define HALL_X 512
 #define PANEL_A 5U
 #define PANEL_B 10U
 static uint32_t map_block(const uint8_t *ram, int32_t c, int32_t r) {
@@ -309,6 +314,38 @@ static void drop_pile(const SegaGenesisRenderApi *r, const SegaGenesisFrameView 
     (void)r->scenery_column_scroll(plane, -1, &first, 1U);
   }
 }
+/* The room of the guard devices in deep space. Its floor and its ceiling are a chequered pattern in perspective around the middle of the picture, drawn from there 32 cells to the right but only 20 to the left, and every line has
+ * its own scroll. The pattern is the same on both sides of its middle: what is missing at the left is the mirror image of the right. The wall between the two repeats around the plane by itself. */
+#define CHEQUER_END 52
+#define CHEQUER_COLS 96
+static void serve_core(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t left, int32_t right) {
+  uint8_t rows[PICTURE_H / 8];
+  int32_t y, hs, vs, turn = 0, first_col = 0, end_col = 0, first_row = 0, end_row = 0, row, col;
+  uint32_t any = 0U;
+  for (y = 0; y < PICTURE_H / 8; ++y) rows[y] = 0U;
+  for (y = 0; y < PICTURE_H; ++y) {
+    uint32_t fits = 0U;
+    if (y >= BAR_LINES && vdp->read_hscroll(v->vram, v->lines[y].registers, 1U, (uint32_t)y, &hs) == 0 && vdp->read_vscroll(v->lines[y].vsram, v->lines[y].registers, 1U, 0U, &vs) == 0) {
+      const int32_t at = (y + vs) >> 3, whole = hs - (((hs + 256) & 511) - 256), from = (-left - hs) >> 3, to = ((PICTURE_W + right - 1 - hs) >> 3) + 1;
+      if (is_blank(v->vram, cell_word(v, 1U, at, CHEQUER_END - 1)) == 0U && is_blank(v->vram, cell_word(v, 1U, at, CHEQUER_END)) != 0U && is_blank(v->vram, cell_word(v, 1U, at, 63)) != 0U && (any == 0U || whole == turn)) {
+        const int32_t a = any == 0U || from < first_col ? from : first_col, b = any == 0U || to > end_col ? to : end_col, c = any == 0U || at < first_row ? at : first_row, d = any == 0U || at >= end_row ? at + 1 : end_row;
+        if (b - a <= CHEQUER_COLS && (b - a) * (d - c) <= WINDOW_COLS * WINDOW_ROWS) { first_col = a; end_col = b; first_row = c; end_row = d; turn = whole; any = fits = 1U; }
+      }
+    }
+    if (fits == 0U) rows[y / 8] = (uint8_t)(rows[y / 8] | (1U << ((uint32_t)y & 7U)));
+  }
+  (void)r->scenery_generic_rows(1U, rows, PICTURE_H, PICTURE_H / 8U);
+  if (any == 0U) return;
+  for (row = first_row; row < end_row; ++row)
+    for (col = first_col; col < end_col; ++col) {
+      int32_t c = col + turn / 8;
+      uint32_t flip = 0U;
+      if (c < 0) { c = PICTURE_W / 8 - 1 - c; flip = 0x0800U; }
+      if (c >= CHEQUER_END) { c = 2 * CHEQUER_END - 1 - c; flip ^= 0x0800U; }
+      g_words[(row - first_row) * (end_col - first_col) + col - first_col] = (uint16_t)(cell_word(v, 1U, row, c) ^ flip);
+    }
+  (void)r->scenery_window(1U, first_col, first_row, (uint32_t)(end_col - first_col), (uint32_t)(end_row - first_row), g_words);
+}
 /* One plane: a line that is scrolled by the map's camera shows the map, so its far columns are taken from there; every other line (a backdrop that repeats, clouds, ground) shows the VDP's own plane. */
 static void serve(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t plane, int32_t left, const Mirror *mirror) {
   /* The sky of the space port stands still, also where the game lets the map's camera of that plane run on (from the starship on). */
@@ -381,7 +418,6 @@ static void serve(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, 
 /* ------------------------------------------------------------------------------------------------------------ the status bar */
 /* The bar is the window plane over the first 24 lines and a few sprites (the weapons). Nothing else is ever drawn there, so the wide bar is drawn whole: its left half at the left end of the view, its right half at the
  * right end, the bar's own empty cell between them. */
-#define BAR_LINES 24
 #define BAR_HALF 160
 #define BAR_VIEW_HALF (BAR_HALF + 64)
 static uint8_t g_bar[2][BAR_VIEW_HALF * BAR_LINES * 4];
@@ -456,13 +492,19 @@ static void provider_render(const SegaModHost *h) {
       const int32_t y = (int32_t)ram16(v, PICTURE_Y), up = y >= HULL_LOW ? 0 : y <= HULL_HIGH ? HULL_LOW - HULL_HIGH : HULL_LOW - y;
       left = placement(m, cam, 0, HULL_END + m * up / (HULL_LOW - HULL_HIGH));
     }
+    if (stage == FORTRESS && part < THRONE_PART) {   /* the hall around the screen is little wider than the picture: the view stays on it while the picture pans */
+      int32_t hall = (int32_t)ram16(v, 0xA928U);
+      if (f->vdp->read_hscroll(v->vram, v->lines[200].registers, 1U, 200U, &hs) == 0) { late = ((-hs - hall + 256) & 511) - 256; if (late >= -32 && late <= 32) hall += late; }
+      left = m + hall - HALL_X; left = left < 0 ? 0 : left > 2 * m ? 2 * m : left;
+    }
     if (stage == 0U && part == SUMMIT_PART) left = placement(m, cam, 0, 2 * cam + PICTURE_W - (SUMMIT - PICTURE_W));   /* on the top the map goes on: the view glides back to its place as the picture moves */
     for (i = 0U; i < sizeof k_mirrors / sizeof k_mirrors[0]; ++i) if (k_mirrors[i].stage == stage && part >= k_mirrors[i].from && part <= k_mirrors[i].to) mirror = &k_mirrors[i];
     (void)f->render->scene("stage", 5U);
     (void)f->render->view_left((uint32_t)left, (uint32_t)m);
-    if (stage == 20U && part >= 0x3CU) serve_plane(f->render, 0U);   /* the railing of the core repeats around the plane */
+    if (stage == DEEP_SPACE && part >= CORE_PART) serve_plane(f->render, 0U);   /* the railing of the core repeats around the plane */
     else serve(f->render, v, f->vdp, 0U, left, stage == SPACE_PORT && ram16(v, 0xA924U) >= SHIP_LIFTS ? &k_ship : NULL);
-    serve(f->render, v, f->vdp, 1U, left, mirror);
+    if (stage == DEEP_SPACE && part >= CORE_PART) serve_core(f->render, v, f->vdp, left, 2 * m - left);
+    else serve(f->render, v, f->vdp, 1U, left, mirror);
     if (stage == AIRSHIP && part >= AEROPLANE_PART) drop_pile(f->render, v, f->vdp);
     if (bar_shown(v) != 0U) draw_bar(f->render, v, f->vdp, left, 2 * m - left, st.option[ITEM_HUD] == HUD_WIDE ? 1U : 0U);
   } else { (void)f->render->scene("screen", 6U); draw_sides(f->render, hangar, m, brightness(v, f->vdp)); }
