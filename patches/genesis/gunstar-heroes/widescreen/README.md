@@ -78,6 +78,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 |---|---|
 | Every one of the 13 places played by a script at 2:1, the vitality kept (0.1.0: 9,000 frames each; 0.1.1: 6,000) | 13 runs each, no stop, no fault; pictures of each looked at with 0.1.0 |
 | 0.1.1: the first two stages from start to end at 2:1, played by a search that tries inputs ahead, 42,100 frames, one life, no option changed | 179 of 188 enemies began outside the 2:1 view; 5 more began inside the original picture and 4 at or beside its edges: soldiers that part from others already there, and passengers at the windows of a train. The walls and the pyramid reach the ends of the view in the pictures looked at |
+| 0.1.1: the whole game at 2:1, from the title through all seven stages to the credits, one unbroken game played by the same kind of search, about 190,000 frames, one life, no option changed | finished. In the first five stages 444 of 450 enemies in scrolling places began outside the 2:1 view, 4 in its outer parts and 2 inside the original picture; the last two stages were not counted yet |
 | GO TO, WEAPON 1, FULL VITALITY and the status bar used in the running game | the place was reached, the weapon was there, a hit came back in the next frame |
 | Line interrupts that found no code | none; the unpatched program loses thousands in the story |
 | The patched game against the unpatched one at 4:3, 3,586 frames up to the choice of a stage | the same pictures but for the story, which the package brings back, and what follows runs a few frames apart |
@@ -89,7 +90,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 - Rooms of one screen have doors beside them, not scenery: the game has none there.
 - The backdrops named above are mirrored, not continued.
-- At the very start and end of a stage the whole margin, 128 pixels at 2:1, is on one side: something can still appear in its outer part there. The enemies' places at the sides were changed and measured in the first two stages only; what the stage itself calls wakes earlier in every stage.
+- At the very start and end of a stage the whole margin, 128 pixels at 2:1, is on one side: something can still appear in its outer part there. In deep space the game itself makes columns of enemies in the middle of the picture.
 - WEAPON 1 and WEAPON 2 are for player 1; player 2 was not tested in play.
 - For the USA image only. The Japanese and European releases are other programs.
 - Measured with a segarecomp build newer than v0.13.0; v0.13.0 itself, the first version that takes this package, was not tried.

@@ -24,10 +24,11 @@ It is independent of the [widescreen patch](../../../patches/genesis/gunstar-her
 * The code starts were found by analysis of the image: the tables, pointers and registers the game jumps through, also those in code that only play reaches.
 * Recorded play in an emulator adds what the analysis missed: random play in every stage, the title, the options, the story and the ending. The map covers every address the emulator executed.
 * 13 places in all stages were then played by a script with the finished map and the patch, 9,000 frames each: 13 runs. None stopped.
+* A program that tries inputs ahead then played the whole game with the patch, from the title to the credits. It found one missing code start, in deep space, which the map now has.
 
 ## Limits
 
-* Nobody has played the game from start to finish with it. Code that only a rare situation reaches may be missing: the program then stops with a named reason, and the launcher starts the game again in Compatibility.
+* No person has played the game from start to finish with it, only a program, along one route. Code that only a rare situation reaches may be missing: the program then stops with a named reason, and the launcher starts the game again in Compatibility.
 * For this exact image only. An image that another tool has already patched is another cartridge, and this map is refused for it.
 
 ## Use it
