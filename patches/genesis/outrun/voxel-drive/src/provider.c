@@ -2236,12 +2236,12 @@ static void message(const uint8_t *r, const uint8_t *vram) {
       int k;
       for (k = 0; k < 2; ++k) { /* its two ends, behind it */
         const float s = k ? 1.0f : -1.0f;
-        bar(s * 90.0f - 12.0f, 61.0f, 24.0f, 20.0f, 0x101868FFU, 1.0f, at);
-        bar(s * 90.0f - 10.5f, 62.5f, 21.0f, 17.0f, 0xC8CCE4FFU, 0.0f, at);
+        bar(s * 80.0f - 11.0f, 61.0f, 22.0f, 20.0f, 0x101868FFU, 1.0f, at);
+        bar(s * 80.0f - 9.5f, 62.5f, 19.0f, 17.0f, 0xC8CCE4FFU, 0.0f, at);
       }
-      bar(-85.0f, 56.0f, 170.0f, 22.0f, 0x101868FFU, 2.0f, at);
-      bar(-83.5f, 57.5f, 167.0f, 19.0f, 0xFCFCFCFFU, 1.0f, at);
-      (void)canvas->text(0.0f, 60.5f, 13.0f, at, 0xA01020FFU, "EXTENDED PLAY!", 14U);
+      bar(-76.0f, 56.0f, 152.0f, 22.0f, 0x101868FFU, 2.0f, at);
+      bar(-74.5f, 57.5f, 149.0f, 19.0f, 0xFCFCFCFFU, 1.0f, at);
+      (void)canvas->text(0.0f, 61.0f, 12.0f, at, 0xA01020FFU, "EXTENDED PLAY!", 14U);
     }
     if (vram != NULL) {
       cells(b, vram, 0xDD24U, 8);
@@ -2256,8 +2256,8 @@ static void message(const uint8_t *r, const uint8_t *vram) {
     b[0] = (char)('0' + r[0xF11C] % 10);
     b[1] = (char)('0' + r[0xF11D] % 10);
     b[3] = (char)('0' + (tenth > 9 ? 9 : tenth));
-    say(0.0f, 56.0f, 20.0f, at, 0xFFB838FFU, "BONUS POINTS");
-    say(0.0f, 82.0f, 13.0f, at, 0xFFFFFFFFU, b);
+    say(0.0f, 57.0f, 17.0f, at, 0xFFB838FFU, "BONUS POINTS");
+    say(0.0f, 80.0f, 10.0f, at, 0xFFFFFFFFU, b);
   }
 }
 static void display(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
@@ -2285,8 +2285,9 @@ static void display(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   course_map(frame);
   w.display = 3U;
   when(w);
-  message(r, vram);
   window_of_original();
+  when(w);
+  message(r, vram); /* over the corner of the small picture in a narrow window */
 }
 
 static void stand(Thing *q, int m, uint32_t fl, int ex, int salt) { /* where the game has it, moved to where the model stands best */
