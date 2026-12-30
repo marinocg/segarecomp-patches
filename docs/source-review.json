@@ -580,8 +580,8 @@
     },
     {
       "path": "patches/genesis/gunstar-heroes/widescreen/src/provider.c",
-      "sha256": "980c2b51a03ca2902fe588c373f81fee91d6d28b0a342c04fd819a0f08420341",
-      "size": 23392,
+      "sha256": "e6213e2c5d00e2099fe34625bd5aaf543c7ddd8985c23817cc9e9e5a90a70e01",
+      "size": 26513,
       "longest_byte_literal_run": 0,
       "class": "native-provider-source",
       "decision": "published",

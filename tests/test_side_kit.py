@@ -292,6 +292,27 @@ class GunstarHeroes(Side):
         self.assertTrue(bare); self.assertNotEqual(a, bare); self.assertNotEqual(b, bare); self.assertNotEqual(a, b)
         self.assertEqual(words(5, 8), words(10, 8), "no other stage")
 
+    def test_a_shaft_the_map_does_not_describe_goes_on_with_what_the_picture_shows(self):
+        """While the boss is fought the map holds other rows than the planes: the panels at the two ends of the picture itself go on."""
+        panels = ["ram %x 2 %x" % (0x4000 + b * 32 + 2 * i, b << 8 | i) for b in (5, 10) for i in range(16)]
+        def words(stage, shown=5):
+            plane = ["vram %x 2 %x" % (at + (r * 64 + c) * 2, shown << 8 | (r & 3) * 4 + (c & 3)) for at in (0xC000, 0xE000) for r in range(32) for c in range(64)]
+            lines = self.play(512) + ram(_a204=(2, stage)) + panels + plane
+            return [l for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"][-1].split()[4:]
+        for shown, other in ((5, 10), (10, 5)):
+            cols, _, *w = words(4, shown); cols = int(cols)
+            for r in (0, 5): self.assertEqual([int(x[:2], 16) for x in w[r * cols:r * cols + 56:4]], [shown, other] + [shown] * 10 + [other, shown], (shown, r))   # two blocks of the margin, ten of the picture, two of the margin
+        self.assertEqual({x[:2] for x in words(8)[2:] if x.startswith(("05", "0a"))}, {"05"}, "no other stage")
+
+    def test_the_railway_where_its_planes_move_by_themselves(self):
+        """In a corridor that turns round the plane is shown as it is; in the shaft with the train the plane scrolls in columns and its walls go on."""
+        panels = ["ram %x 2 %x" % (0x4000 + b * 32 + 2 * i, b << 8 | i) for b in (5, 10) for i in range(16)]
+        plane = ["vram %x 2 %x" % (at + (r * 64 + c) * 2, 0x500 | (r & 3) * 4 + (c & 3)) for at in (0xC000, 0xE000) for r in range(32) for c in range(64)]
+        def windows(part, columns): return [l.split()[4:] for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=self.play(512) + ram(_a204=(2, 4), _a950=(2, part)) + panels + plane + (["reg 11 4"] if columns else [])) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"]
+        self.assertEqual(windows(0x50, False), []); self.assertTrue(windows(0x54, False))
+        cols, _, *w = windows(0x30, True)[-1]
+        self.assertEqual([int(x[:2], 16) for x in w[:56:4]], [5, 10] + [5] * 10 + [10, 5])
+
     def test_the_stones_of_the_steps_go_on_right_of_the_picture(self):
         """Screen 3 holds stones in its first two block columns and nothing after them: from there on a cell repeats the one eight to the left and one above, on the way up only."""
         def words(part, block=0x57):

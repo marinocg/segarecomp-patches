@@ -182,6 +182,18 @@ static uint32_t wall_word(const uint8_t *ram, int32_t c, int32_t r, int32_t towa
   }
   return 0U;
 }
+/* While the boss of the railway is fought the planes turn round and round and the map says nothing about them: there the outermost block of the picture itself tells whether it is such a wall.
+ * `col` is the plane's column of world column `c`, `edge` the first world column of that block. Same result as `wall_word`. */
+static uint32_t shown_wall_word(const SegaGenesisFrameView *v, int32_t row, int32_t col, int32_t c, int32_t edge) {
+  const uint8_t *cells = v->work_ram + 0x4000U + ((uint32_t)row & 3U) * 8U;
+  const uint32_t odd = ((uint32_t)(c >> 2) ^ (uint32_t)(edge >> 2)) & 1U;
+  uint32_t block, i;
+  for (block = PANEL_A; block <= PANEL_B; block += PANEL_B - PANEL_A) {
+    for (i = 0; i < 4U; ++i) if (cell_word(v, 0U, row, col - c + edge + (int32_t)i) != rd16(cells + block * 32U + i * 2U)) break;
+    if (i == 4U) return rd16(cells + (odd != 0U ? PANEL_A + PANEL_B - block : block) * 32U + ((uint32_t)c & 3U) * 2U);
+  }
+  return 0U;
+}
 /* The steps of the pyramid are a band twelve blocks wide, whose lower edge a wider view reaches. Its stones repeat eight cells to the right and one down. Same result as `wall_word`. */
 #define STEPS_PART 0x18U
 #define STONE_FIRST 0x55U
@@ -207,6 +219,26 @@ static uint16_t g_words[WINDOW_COLS * WINDOW_ROWS];
 #define VALID_LEFT 8           /* cells around the map's camera that the VDP's own plane surely holds */
 #define VALID_RIGHT 47
 
+/* In these parts of the railway's corridors the plane goes round and round by itself, whole as it is, while the map's camera stands still. */
+static uint32_t turns(uint32_t part) { return part == 0x10U || part == 0x18U || part == 0x1CU || part == 0x20U || part == 0x40U || part == 0x44U || part == 0x4CU || part == 0x50U ? 1U : 0U; }
+/* The shaft while the train goes down it: the console scrolls that plane in columns, all of which beside the picture move with its outermost ones. Nonzero when served. */
+static uint32_t serve_shaft(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, int32_t left) {
+  const SegaGenesisFrameLine *line = &v->lines[100];
+  int32_t hs, vs, other, first_col, first_row, shown, tall, c, i;
+  uint32_t walls = 0U;
+  if (vdp->read_hscroll(v->vram, line->registers, 0U, 100U, &hs) != 0 || vdp->read_vscroll(line->vsram, line->registers, 0U, 0U, &vs) != 0 || vdp->read_vscroll(line->vsram, line->registers, 0U, PICTURE_W / 8 - 2, &other) != 0 || vs != other) return 0U;
+  first_col = (-left - hs) >> 3; first_row = vs >> 3; shown = (-hs) >> 3; tall = ((vs + PICTURE_H - 1) >> 3) - first_row + 1;
+  for (i = 0; i < tall; ++i)
+    for (c = 0; c < WINDOW_COLS; ++c) {
+      const int32_t row = first_row + i, col = first_col + c;
+      uint32_t word = cell_word(v, 0U, row, col), more = 0U;
+      if (col < shown) more = shown_wall_word(v, row, col, col, (shown + 3) & ~3);
+      else if (col >= shown + PICTURE_W / 8) more = shown_wall_word(v, row, col, col, ((shown + PICTURE_W / 8) & ~3) - 4);
+      if (more != 0U) { word = more; ++walls; }
+      g_words[i * WINDOW_COLS + c] = (uint16_t)word;
+    }
+  return walls != 0U && r->scenery_window(0U, first_col, first_row, WINDOW_COLS, (uint32_t)tall, g_words) == 0 ? 1U : 0U;
+}
 /* One plane: a line that is scrolled by the map's camera shows the map, so its far columns are taken from there; every other line (a backdrop that repeats, clouds, ground) shows the VDP's own plane. */
 static void serve(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t plane, int32_t left, const Mirror *mirror) {
   const int32_t cx = (int32_t)ram16(v, plane == 0U ? 0xA920U : 0xA928U), cy = (int32_t)ram16(v, plane == 0U ? 0xA924U : 0xA92CU);
@@ -215,7 +247,11 @@ static void serve(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, 
   uint8_t rows[PICTURE_H / 8];
   int32_t seen_from = 0, y, hs0 = 0, vs, low = 0, high = 0, first_col, first_row, tall, c, i;
   uint32_t any = 0U;
-  if ((v->lines[100].registers[11] & 4U) != 0U) { serve_plane(r, plane); return; }
+  if ((v->lines[100].registers[11] & 4U) != 0U) {
+    if (plane != 0U || ram16(v, STAGE) != RAILWAY || serve_shaft(r, v, vdp, left) == 0U) serve_plane(r, plane);
+    return;
+  }
+  if (plane == 0U && ram16(v, STAGE) == RAILWAY && turns(ram16(v, PART)) != 0U) { serve_plane(r, plane); return; }
   for (y = 0; y < PICTURE_H / 8; ++y) rows[y] = 0U;
   for (y = 0; y < PICTURE_H; ++y) {
     int32_t hs = 0, off;
@@ -250,7 +286,10 @@ static void serve(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, 
       if (plane == 0U && (held < 0 || held >= PICTURE_W / 8)) {
         const uint32_t stage = ram16(v, STAGE), part = ram16(v, PART);
         uint32_t more = 0U;
-        if (stage == RAILWAY) more = wall_word(v->work_ram, world, map_row, held < 0 ? 1 : -1);
+        if (stage == RAILWAY) {
+          more = shown_wall_word(v, row, col, world, held < 0 ? ((cx >> 3) + 3) & ~3 : (((cx >> 3) + PICTURE_W / 8) & ~3) - 4);
+          if (more == 0U) more = wall_word(v->work_ram, world, map_row, held < 0 ? 1 : -1);
+        }
         else if (stage == 0U && held > 0 && part >= STEPS_PART && part < SUMMIT_PART) more = stone_word(v->work_ram, world, map_row);
         if (more != 0U) word = more;
       }

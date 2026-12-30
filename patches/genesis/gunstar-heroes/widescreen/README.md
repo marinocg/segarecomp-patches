@@ -74,7 +74,8 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 | Check | Result |
 |---|---|
-| Every one of the 13 places played by a script at 2:1, the vitality kept (0.1.0: 9,000 frames each; 0.1.1: 6,000, before its last change to the scenery of the first stage) | 13 runs each, no stop, no fault; pictures of each looked at with 0.1.0 |
+| Every one of the 13 places played by a script at 2:1, the vitality kept (0.1.0: 9,000 frames each; 0.1.1: 6,000) | 13 runs each, no stop, no fault; pictures of each looked at with 0.1.0 |
+| 0.1.1: the first two stages from start to end at 2:1, played by a search that tries inputs ahead, 42,100 frames, one life, no option changed | 179 of 188 enemies began outside the 2:1 view; 5 more began inside the original picture and 4 at or beside its edges: soldiers that part from others already there, and passengers at the windows of a train. The walls and the pyramid reach the ends of the view in the pictures looked at |
 | GO TO, WEAPON 1, FULL VITALITY and the status bar used in the running game | the place was reached, the weapon was there, a hit came back in the next frame |
 | Line interrupts that found no code | none; the unpatched program loses thousands in the story |
 | The patched game against the unpatched one at 4:3, 3,586 frames up to the choice of a stage | the same pictures but for the story, which the package brings back, and what follows runs a few frames apart |
