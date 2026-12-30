@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in every stage**, the status bar across the whole view, hangar doors beside the screens that have no scenery, a pause menu with weapons and any stage, a stage choice for a new game and gamepad rumble. It also brings back picture effects that a recompiled program loses. One native provider, one guest routine and typed edits; with the default options the provider writes no guest memory.
 
-**Status: version 0.1.1, prepared for patches release v0.11.0 (0.1.0 is in v0.9.0); it needs segarecomp v0.13.0 or later.**
+**Status: version 0.1.1, published in patches release v0.11.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|

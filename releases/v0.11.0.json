@@ -1,10 +1,13 @@
 {
   "release_format": 2,
   "release": "v0.11.0",
-  "status": "prepared",
+  "status": "published",
   "source_layout": "patch-dir",
   "source_revision": {
-    "repository": "https://github.com/marinocg/segarecomp-patches"
+    "repository": "https://github.com/marinocg/segarecomp-patches",
+    "commit": "b9883a593f8f3fb47d66bc105d622d739d17730d",
+    "tag": "v0.11.0",
+    "tag_commit": "b9883a593f8f3fb47d66bc105d622d739d17730d"
   },
   "packages": [
     "gunstar-heroes-widescreen@0.1.1"
