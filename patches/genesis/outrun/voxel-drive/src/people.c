@@ -33,15 +33,18 @@ static const Joint JOINT[LIMBS] = {
     {12, 25, 12, 6.0f, 20.0f, 6.0f}, {10, 23, 10, 5.0f, 19.0f, 5.0f},  {8, 7, 15, 4.0f, 4.0f, 4.0f},   {20, 12, 14, 10.0f, 6.0f, 7.0f},
     {28, 26, 16, 14.0f, 2.0f, 7.0f}, {24, 26, 18, 12.0f, 2.0f, 7.0f},  {8, 19, 8, 4.0f, 15.0f, 4.0f},  {8, 17, 8, 4.0f, 13.0f, 4.0f},
     {6, 9, 6, 3.0f, 6.5f, 3.0f},     {18, 24, 18, 9.0f, 1.0f, 8.0f},   {18, 24, 18, 9.0f, 1.0f, 8.0f}, {18, 28, 18, 9.0f, 7.0f, 8.0f},
-    {18, 24, 24, 9.0f, 1.0f, 8.0f},  {24, 26, 24, 12.0f, 1.0f, 11.0f}, {18, 24, 18, 9.0f, 1.0f, 8.0f}, {24, 18, 22, 12.0f, 14.0f, 11.0f}};
-static void scalp(int woman) { /* all of the head but the face */
-  const Joint *j = &JOINT[woman ? LIMB_HAIR_W : LIMB_HAIR];
+    {18, 24, 24, 9.0f, 1.0f, 8.0f},  {24, 26, 24, 12.0f, 1.0f, 11.0f}, {18, 24, 18, 9.0f, 1.0f, 8.0f}, {24, 18, 22, 12.0f, 14.0f, 11.0f},
+    {24, 26, 18, 12.0f, 2.0f, 7.0f}, {20, 12, 14, 10.0f, 6.0f, 7.0f},  {18, 38, 18, 9.0f, 17.0f, 8.0f}};
+static void scalp(int limb) { /* all of the head but the face */
+  const int woman = limb != LIMB_HAIR;
+  const Joint *j = &JOINT[limb];
   const float up = j->y - 1.0f;
   int x, y, z;
   if (woman) {
     vx_limb(9.0f, up + 13.0f, 5.5f, 9.0f, up + 5.0f, 3.8f, 5.6f, 5.0f, K_WHITE);
     vx_limb(9.0f, up + 5.0f, 3.8f, 9.0f, up - 2.0f, 3.6f, 5.0f, 3.4f, K_WHITE);
   }
+  if (limb == LIMB_HAIR_LONG) vx_limb(9.0f, up - 1.0f, 3.6f, 9.0f, up - 11.0f, 3.4f, 4.6f, 2.6f, K_WHITE);
   for (z = 0; z < j->l; ++z)
     for (y = 0; y < j->h; ++y)
       for (x = 0; x < j->w; ++x) {
@@ -51,6 +54,14 @@ static void scalp(int woman) { /* all of the head but the face */
         else if (d < 7.0f * 7.0f && (c < -0.5f || b > edge || (woman && c < 3.0f && vx_abs(a) > 4.0f)) && b > (woman ? -9.0f : -4.0f))
           vx_put(x, y, z, K_WHITE);
       }
+}
+static void waist_up(float more) { /* of a woman */
+  vx_limb(10.6f, 2, 7, 10.8f, 8, 7, 4.2f + more, 3.6f + more, K_WHITE);
+  vx_limb(13.4f, 2, 7, 13.2f, 8, 7, 4.2f + more, 3.6f + more, K_WHITE);
+  vx_limb(10.8f, 8, 7, 9, 16, 7, 3.6f + more, 4.2f + more, K_WHITE);
+  vx_limb(13.2f, 8, 7, 15, 16, 7, 3.6f + more, 4.2f + more, K_WHITE);
+  vx_limb(9, 14, 9.6f, 15, 14, 9.6f, 3.0f + more, 3.0f + more, K_WHITE);
+  vx_limb(6.5f, 19, 7, 17.5f, 19, 7, 2.6f + more, 2.6f + more, K_WHITE);
 }
 void person_make(int limb) { /* the front at the far side of the grid; white takes the tint */
   const Joint *j = &JOINT[limb];
@@ -80,12 +91,7 @@ void person_make(int limb) { /* the front at the far side of the grid; white tak
     vx_limb(14, 20, 7, 14, 22, 7, 3.6f, 3.0f, K_WHITE);
     break;
   case LIMB_TORSO_W:
-    vx_limb(10.6f, 2, 7, 10.8f, 8, 7, 4.2f, 3.6f, K_WHITE);
-    vx_limb(13.4f, 2, 7, 13.2f, 8, 7, 4.2f, 3.6f, K_WHITE);
-    vx_limb(10.8f, 8, 7, 9, 16, 7, 3.6f, 4.2f, K_WHITE);
-    vx_limb(13.2f, 8, 7, 15, 16, 7, 3.6f, 4.2f, K_WHITE);
-    vx_limb(9, 14, 9.6f, 15, 14, 9.6f, 3.0f, 3.0f, K_WHITE);
-    vx_limb(6.5f, 19, 7, 17.5f, 19, 7, 2.6f, 2.6f, K_WHITE);
+    waist_up(0.0f);
     break;
   case LIMB_ARM:
     vx_limb(4, 15, 4, 4, 4, 4, 3.0f, 2.4f, K_WHITE);
@@ -106,13 +112,28 @@ void person_make(int limb) { /* the front at the far side of the grid; white tak
     break;
   case LIMB_HAIR:
   case LIMB_HAIR_W:
-    scalp(limb == LIMB_HAIR_W);
+  case LIMB_HAIR_LONG:
+    scalp(limb);
     break;
   case LIMB_CAP:
     vx_limb(9, 14.2f, 8.6f, 9, 15.0f, 8.6f, 7.5f, 7.3f, K_WHITE);
     vx_box(0, 0, 0, 17, 13, 23, 0);
     vx_box(4, 14, 13, 13, 14, 19, K_WHITE);
     vx_box(5, 14, 20, 12, 14, 20, K_WHITE);
+    break;
+  case LIMB_SWIM_TOP: /* a band with two straps */
+    waist_up(0.8f);
+    vx_box(0, 0, 0, 23, 10, 17, 0);
+    vx_box(0, 17, 0, 7, 25, 17, 0);
+    vx_box(9, 17, 0, 14, 25, 17, 0);
+    vx_box(16, 17, 0, 23, 25, 17, 0);
+    vx_box(0, 14, 0, 23, 16, 6, 0);
+    break;
+  case LIMB_SWIM_LOW:
+    vx_limb(6.6f, 6, 7, 13.4f, 6, 7, 5.6f, 5.6f, K_WHITE);
+    vx_box(0, 9, 0, 19, 11, 13, 0);
+    vx_box(0, 0, 0, 5, 3, 13, 0);
+    vx_box(14, 0, 0, 19, 3, 13, 0);
     break;
   case LIMB_STRAW:
     for (z = 0; z < 24; ++z)
@@ -218,6 +239,7 @@ void person_reach(SegaModCanvasInstance base, const Look *look, const Pose *pose
                   float goal[2][3], float how) {
   const uint32_t skin = look->dark ? 0xA86C44U : 0xEFB48AU;
   const float u = PERSON_UNIT, wide = look->woman ? 6.4f : 8.6f;
+  const int swims = look->legs == LEGS_SWIM;
   SegaModCanvasInstance hips = base, waist, at, low_arm;
   int k;
   if (stands) { /* as high as the longer leg reaches */
@@ -228,13 +250,15 @@ void person_reach(SegaModCanvasInstance base, const Look *look, const Pose *pose
     }
     frame_shift(&hips, 0.0f, (high + ANKLE + 2.0f) * u, 0.0f);
   }
-  put(hips, LIMB_PELVIS, look->trousers, id, part);
+  put(hips, LIMB_PELVIS, swims ? skin : look->trousers, id, part);
+  if (swims) put(hips, LIMB_SWIM_LOW, look->trousers, 0U, part);
   if (look->legs == LEGS_SKIRT) put(hips, LIMB_SKIRT, look->trousers, id + 1U, part);
   waist = hips;
   frame_shift(&waist, 0.0f, 3.0f * u, 0.0f);
   frame_nod(&waist, -pose->lean);
   frame_tip(&waist, -pose->side);
-  put(waist, look->woman ? LIMB_TORSO_W : LIMB_TORSO, look->shirt, id + 2U, part);
+  put(waist, look->woman ? LIMB_TORSO_W : LIMB_TORSO, swims ? skin : look->shirt, id + 2U, part);
+  if (swims) put(waist, LIMB_SWIM_TOP, look->shirt, 0U, part);
   for (k = 0; k < 2; ++k) {
     const float s = k ? 1.0f : -1.0f, *l = pose->leg[k], *a = pose->arm[k];
     const uint32_t up = look->sleeves == SLEEVES_NONE ? skin : look->shirt, low = look->sleeves == SLEEVES_LONG ? look->shirt : skin;
@@ -277,7 +301,7 @@ void person_reach(SegaModCanvasInstance base, const Look *look, const Pose *pose
   frame_turn(&at, -pose->look);
   frame_nod(&at, -pose->nod);
   put(at, LIMB_HEAD, skin, id + 13U, part);
-  put(at, look->woman ? LIMB_HAIR_W : LIMB_HAIR, look->hair, id + 14U, part);
+  put(at, swims ? LIMB_HAIR_LONG : look->woman ? LIMB_HAIR_W : LIMB_HAIR, look->hair, id + 14U, part);
   if (look->hat) put(at, look->hat == HEAD_CAP ? LIMB_CAP : LIMB_STRAW, look->cap, id + 15U, part);
   if (look->glasses) put(at, LIMB_GLASSES, 0x18181CU, 0U, part);
 }

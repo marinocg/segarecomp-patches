@@ -20,6 +20,9 @@ enum {
   LIMB_STRAW,
   LIMB_GLASSES,
   LIMB_SKIRT,
+  LIMB_SWIM_TOP, /* what a bikini covers of the two parts under it */
+  LIMB_SWIM_LOW,
+  LIMB_HAIR_LONG,
   LIMBS
 };
 #define PERSON_UNIT 0.82f /* about 66 from the ground to the top of the head */
@@ -29,7 +32,7 @@ typedef struct {
   float leg[2][3];             /* forward, out, the knee */
 } Pose;
 enum { SLEEVES_NONE, SLEEVES_SHORT, SLEEVES_LONG };
-enum { LEGS_LONG, LEGS_SHORTS, LEGS_SKIRT, LEGS_BARE };
+enum { LEGS_LONG, LEGS_SHORTS, LEGS_SKIRT, LEGS_BARE, LEGS_SWIM };
 enum { HEAD_BARE, HEAD_CAP, HEAD_STRAW };
 typedef struct {
   uint8_t woman, sleeves, legs, hat, glasses, dark; /* dark: the skin */

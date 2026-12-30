@@ -76,7 +76,7 @@ The game has a second road, at the left or at the right of the first, and moves 
 
 Rocks, houses, signs and bare trees that would come between a camera behind the car and the car sink out of the way.
 
-The display shows the gear, H or L, beside the speed. The small map of the fifteen stages shows the way taken in red. The score is at the top left, the time in the middle and the lap at the right; the speed, the gear and the bar of the engine's turns are at the bottom right. The options, the big map and the score table are the original pictures. The world fades in when the race begins.
+The display shows the gear, H or L, beside the speed. The small map of the fifteen stages shows the way taken in red. The score is at the top left, the time in the middle and the lap at the right; the speed, the gear and the bar of the engine's turns are at the bottom right. What the game says in the middle of its picture is there as well: at a checkpoint EXTENDED PLAY! and the time of the stage that is done, past the last stage the seconds that are left as they become bonus points. The options, the big map and the score table are the original pictures. The world fades in when the race begins.
 
 The mod sees nearly three times as far down the course as the original draws, so a row of boats, huts or windmills would stand there as a wall. It thins those rows out: boats lie farther apart and farther out, and bushes or flowers take the place of two huts or windmills in three.
 

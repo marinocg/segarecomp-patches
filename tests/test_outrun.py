@@ -45,14 +45,16 @@ static int mesh(uint32_t id, uint32_t rev, const SegaModCanvasVertex *v, uint32_
   mesh_rev[id] = rev; mix(v, n * sizeof *v); return 0; }
 static int texture(uint32_t id, uint32_t rev, uint32_t w, uint32_t h, const uint8_t *p) { if (id < 1U || id > 256U || rev == 0U || w == 0U || h == 0U || w > 2048U || h > 2048U) return bad("texture"); tex_rev[id] = rev; mix(p, w * h * 4U); return 0; }
 static int option(uint32_t id, const char *l, const char *c, uint32_t i) { uint32_t n = 1; const char *p; for (p = c; *p; ++p) n += *p == '\n'; return id < 1U || id > 8U || !*l || n < 2U || n > 8U || i >= n ? bad("option") : 0; }
-static int when(uint32_t o, uint32_t c) { mix(&o, 4); mix(&c, 4); return o > 8U && o != SEGA_MOD_CANVAS_DETAIL ? bad("when") : 0; }
+static uint32_t eyes_of = 1U; static float eye[3], beside = 1.0e9f;   /* the first camera; how far beside it the nearest vehicle goes by */
+static int when(uint32_t o, uint32_t c) { if (o == 1U) eyes_of = c != 0U ? c : ~0U; mix(&o, 4); mix(&c, 4); return o > 8U && o != SEGA_MOD_CANVAS_DETAIL ? bad("when") : 0; }
 static int show(void) { ++shows; return 0; }
-static int camera(const SegaModCanvasCamera *c) { ++cams; mix(c, sizeof *c); return floats(c->eye, 15) && c->fov_y >= 10.0f && c->fov_y <= 120.0f && c->near_z > 0.0f && c->far_z > c->near_z ? 0 : bad("camera"); }
+static int camera(const SegaModCanvasCamera *c) { ++cams; if (eyes_of & 1U) memcpy(eye, c->eye, sizeof eye); mix(c, sizeof *c); return floats(c->eye, 15) && c->fov_y >= 10.0f && c->fov_y <= 120.0f && c->near_z > 0.0f && c->far_z > c->near_z ? 0 : bad("camera"); }
 static float sky_seen[3], sea_level, fork_turn[2], fork_at[2], fork_gap[2]; static uint32_t painted;
 static int environment(const SegaModCanvasEnvironment *e) { ++envs; mix(e, sizeof *e); if (envs == 1U) { memcpy(sky_seen, e->sky_horizon, sizeof sky_seen); sea_level = e->mirror_height; memcpy(sun_seen, e->sun_direction, sizeof sun_seen); } return floats((const float *)e, (int)(sizeof *e / 4U)) ? 0 : bad("environment"); }
 static int lamp(const SegaModCanvasLamp *l) { return floats((const float *)l, (int)(sizeof *l / 4U)) ? 0 : bad("lamp"); }
 static float road_x[2], rock_x, rock_y, slab_z[2]; static uint32_t slab_id; static int rock_seen;
 static float road_z[4096], road_z0[4096], road_turn[4096], road_y[4096], thing_z[32768], nose, late = -1000.0f; static uint32_t clouds, people, cells, red, figures;   /* by slab */
+static float limb[2][12], jerk[2], limb_x[2]; static int limb_seen[2];   /* a leg of the guest at the goal and one of the driver's friend: the most it turns in a frame */
 static void look(const SegaModCanvasInstance *in) {   /* a stretch of road (0 the left one, 1 the right one) before the car, and the one thing beside it */
   const float z = in->transform[11];
   if (in->id >> 24U == 0x20U && in->id % 8U == 0U) { road_z[in->id / 8U % 4096U] = z; road_turn[in->id / 8U % 4096U] = -in->transform[2] / in->transform[10]; road_y[in->id / 8U % 4096U] = in->transform[7]; }
@@ -63,6 +65,7 @@ static void look(const SegaModCanvasInstance *in) {   /* a stretch of road (0 th
     if (gap < fork_gap[s]) { fork_gap[s] = gap; fork_at[s] = in->transform[3] + turn * (z + 10.25f); }
   }
   if (in->id == 1U) nose = -in->transform[2];
+  { int k; for (k = 0; k < 2; ++k) if (in->id == (k ? 0x67000013U : 0x670000A3U)) { float by = 0.0f; int c; for (c = 0; c < 11; ++c) if (c % 4 != 3) by = fmaxf(by, fabsf(in->transform[c] - limb[k][c])); if (limb_seen[k] && by > jerk[k]) jerk[k] = by; memcpy(limb[k], in->transform, sizeof limb[k]); limb_seen[k] = 1; limb_x[k] = in->transform[3]; } }
   clouds += in->id >> 24U == 0x64U; people |= in->id >> 24U == 0x65U ? 1U << (in->id & 1U) : 0U; if (in->id >> 24U == 0x67U && in->id % 16U == 2U) figures |= 1U << (in->id / 16U % 32U);
   if (in->id >> 24U == 0x20U && in->id % 8U < 2U && z < -8.0f && z > -30.0f) road_x[in->id % 8U] = in->transform[3];
   if (in->id == slab_id) slab_z[1] = z;
@@ -78,13 +81,14 @@ static int draw(uint32_t m, uint32_t t, uint32_t f, const SegaModCanvasInstance 
     if (in[i].id > 1U && in[i].id < 0x100000U && in[i].id % 8U == 2U && t == SEGA_MOD_CANVAS_GAME) lit = fminf(lit, q[11] - board_front);
     if (kind == 17U && q[11] < -12.0f && in[i].id % 8U < 2U && (lane_slab == 0U || lane_slab == in[i].id / 8U)) { const unsigned part = in[i].id % 8U; lane_slab = in[i].id / 8U; for (c = 0; c < lines_in[m]; ++c) lane[part][c] = q[3] + q[0] * line_at[m][c]; lanes_in[part] = lines_in[m]; }
     if (in[i].id > 1U && in[i].id < 0x100000U && in[i].id % 8U == 1U) { passed = q[11]; passing = 1; }
+    if (eyes_of & 1U && in[i].id > 1U && in[i].id < 0x100000U && in[i].id % 8U == 1U && foot[m][0] < foot[m][1] && q[11] + q[10] * foot[m][2] < eye[2] && q[11] + q[10] * foot[m][3] > eye[2]) { const float a = q[3] + q[0] * foot[m][0] - eye[0], b = eye[0] - q[3] - q[0] * foot[m][1]; beside = fminf(beside, fmaxf(a, b)); }
     if (kind > 16U && kind < 22U && in[i].id % 8U == 0U && marks[kind - 17U][0] == 0.0f) memcpy(marks[kind - 17U], in[i].color, 12U);
     if (in[i].id != 0U && in[i].id < 0x100000U && in[i].id % 8U == 1U && q[11] < -20.0f && foot[m][0] < foot[m][1])
       for (c = 0; c < 4; ++c) { const float x = q[3] + q[0] * foot[m][c & 1] + q[2] * foot[m][2 + (c >> 1)]; span[0] = fminf(span[0], x); span[1] = fmaxf(span[1], x); } }
   mix(in, n * sizeof *in); ++draws; instances += n; return draws > SEGA_MOD_CANVAS_DRAWS || instances > SEGA_MOD_CANVAS_INSTANCES ? bad("too much") : 0; }
-static uint32_t bars;
+static uint32_t bars; static char said[600];
 static int quad(const SegaModCanvasQuad *q, uint32_t n) { uint32_t i; bars += n; for (i = 0; i < n; ++i) if (q[i].texture != 0U && q[i].texture != SEGA_MOD_CANVAS_GAME && tex_rev[q[i].texture] == 0U) return bad("quad"); if (n == 1U && q->texture == 0U && q->radius == 0.0f && q->w < 5.0f && q->color[3] == 255U && q->color[1] < 0x71U && q->h < 2.5f) { ++cells; red += q->color[0] > 150U; } mix(q, n * sizeof *q); return 0; }
-static int text(float x, float y, float h, uint32_t a, uint32_t c, const char *s, uint32_t n) { (void)x; (void)y; (void)h; (void)a; (void)c; mix(s, n); return 0; }
+static int text(float x, float y, float h, uint32_t a, uint32_t c, const char *s, uint32_t n) { (void)x; (void)y; (void)h; (void)a; (void)c; mix(s, n); if (n < 40U && strlen(said) + n + 2U < sizeof said) { strncat(said, s, n); strcat(said, "|"); } return 0; }
 static int rumble(uint32_t port, uint32_t low, uint32_t high, uint32_t ms) { return port < 1U || port > 2U || low > 65535U || high > 65535U || ms > 2000U ? bad("rumble") : 0; }
 static void put(unsigned a, unsigned v) { ram[a] = (uint8_t)(v >> 8); ram[a + 1U] = (uint8_t)v; }
 /* A made-up cartridge: a table of 17 lists, each some blocks of orders and things, then where the road bends and climbs. */
@@ -169,14 +173,14 @@ int main(int argc, char **argv) {
       if (n > 62UL) { const float by = (slab_z[1] - before) / -before; if (by < least) least = by; if (by > most) most = by; }
     }
     printf("pace %.5f %.5f\n", (double)least, (double)most);
-    { int z = 200, on = 0, last = -1; float at = 0.0f, back = 0.0f; host.frame += 1000UL;   /* a lorry is overtaken; the game takes it away beside the car */
+    { int z = 200, on = 0, last = -1; float at = 0.0f, back = 0.0f; host.frame += 1000UL; beside = 1.0e9f;   /* a lorry is overtaken; the game takes it away beside the car */
       for (n = 0; n < 130UL; ++n) {
         if (n % 3UL == 0UL) { pos += 9; z += 4; }
-        race(0, -256, 256, 0, 0, pos, 0); put(0xA040U, z < 258 ? 0x8800U : 0U); put(0xA044U, 0x000DU); put(0xA046U, 0x5048U); put(0xA04AU, 0x8000U + 120U); put(0xA04EU, (unsigned)z);
+        race(0, -256, 256, 0, 0, pos, 0); put(0xA040U, z < 258 ? 0x8800U : 0U); put(0xA044U, 0x000DU); put(0xA046U, 0x5048U); put(0xA04AU, 0x8000U + 40U); put(0xA04EU, (unsigned)z);
         passing = 0; reads = draws = instances = 0U; ++host.frame; p->phase(state, &host);
         if (z >= 258 && passing) { ++on; last = (int)n; if (at != 0.0f && passed - at > back) back = passed - at; if (at != 0.0f && passed < at) back = 99.0f; }
         if (passing) at = passed; }
-      printf("overtaken %d %d %.3f\n", on, last, (double)back); }
+      printf("overtaken %d %d %.3f %.3f\n", on, last, (double)back, (double)beside); }
   }
   if (argc > 1 && argv[1][0] == 'g') {   /* the gear: an H has one stroke more than an L */
     uint32_t drawn[2]; int high;
@@ -186,6 +190,14 @@ int main(int argc, char **argv) {
         host.phase = host_phase = SEGA_MOD_PHASE_RENDER; p->phase(state, &host); drawn[high] = bars; }
     printf("gear %u %u\n", drawn[0], drawn[1]);
     race(0, -256, 256, 0, 0, 256, 180); put(0xF03EU, 0U); ++host.frame; draws = instances = 0U; p->phase(state, &host); printf("standing %u\n", draws > 0U);
+    { static const unsigned LAP[8] = {0U, 1U, 0xAU, 0U, 3U, 0xBU, 6U, 3U}; int say_;   /* what the game says at a checkpoint, and past the last one */
+      put(0xF03EU, 200U); ram[0xF130] = 1U; ram[0xF131] = 1U;
+      for (say_ = 0; say_ < 6; ++say_) {
+        if (say_ == 1) { ram[0xF130] = 7U; ram[0xF131] = 6U; for (n = 0; n < 8UL; ++n) { const unsigned c = 0xC5E0U + LAP[n], a = 0xDD24U + 2U * (unsigned)n; vram[a] = (uint8_t)(c >> 8); vram[a + 1U] = (uint8_t)c; } }
+        put(0xF160U, say_ == 1 ? 0x4063U : say_ == 2 ? 0x005BU : say_ == 4 ? 0x0012U : say_ == 5 ? 0x0802U : 0U);
+        ram[0xF031] = say_ < 3 ? 10U : 12U; ram[0xF11C] = say_ == 4; ram[0xF11D] = say_ == 4; ram[0xF11F] = say_ == 4 ? 14U : 0U;
+        host.frame += 1U; reads = draws = instances = envs = 0U; said[0] = 0; bars = 0U; p->phase(state, &host); printf("says %d %u %s\n", say_, bars, said); }
+      memset(vram, 0, sizeof vram); put(0xF160U, 0U); ram[0xF031] = 0U; put(0xF03EU, 0U); }
     for (high = 8; high >= 5; --high) {   /* knocked: the game shows it turned by eighths; 8 = not there */
       put(0xA024U, 1U); put(0xA026U, 0x7FD2U); put(0xA030U, (unsigned)high); nose = 9.0f;
       for (n = 0; n < 40UL; ++n) { ++host.frame; reads = draws = instances = envs = 0U; p->phase(state, &host); }
@@ -219,7 +231,14 @@ int main(int argc, char **argv) {
         put(0xA0E0U, 0xCC45U); put(0xA0EAU, 0x00F8U); put(0xA0ECU, 256U); put(0xA100U, 0xCC45U); put(0xA10AU, 0x0148U); put(0xA10CU, 346U);   /* he is up in the air, she watches */
         put(0xA120U, 0xCC45U); put(0xA12AU, 0x00E8U); put(0xA140U, 0xCC45U); put(0xA14AU, 0x0084U);   /* the six and the guest have come */
         for (over = 0; over < 40; ++over) { host.frame += 1U; reads = draws = instances = envs = 0U; p->phase(state, &host); } printf(" %u %.2f", figures, (double)(nose * NOSE));
-        put(0xF03EU, 90U); host.frame += 1U; draws = instances = 0U; figures = 0U; p->phase(state, &host); printf(" %u %u\n", draws > 0U, figures); }
+        put(0xF03EU, 90U); host.frame += 1U; draws = instances = 0U; figures = 0U; p->phase(state, &host); printf(" %u %u\n", draws > 0U, figures);
+        put(0xA140U, 0U); put(0xA0E0U, 0U); put(0xA120U, 0U); put(0xF03EU, 0U); limb_seen[0] = limb_seen[1] = 0; host.frame += 500UL;   /* the two women walk: the game moves them once in twelve frames */
+        for (over = 0; over < 260; ++over) {
+          const int go = over / 12;
+          put(0xA100U, 0xCC45U); put(0xA10AU, 0x015CU); put(0xA10CU, 333U + (unsigned)(go < 12 ? go : 12)); put(0xA140U, 0xCC45U); put(0xA14AU, 0x0084U + 4U * (unsigned)(go < 6 ? go : 6));
+          host.frame += 1U; reads = draws = instances = envs = 0U; p->phase(state, &host); if (over == 0) printf("walk %.2f", (double)limb_x[0]); if (over < 50) jerk[1] = 0.0f; }
+        printf(" %.2f %.3f %.3f\n", (double)limb_x[0], (double)jerk[0], (double)jerk[1]);
+        put(0xF03EU, 90U); }
       printf("fork %d %.4f %.4f %u %.4f %.4f %.4f\n", run, (double)own, (double)other, painted, (double)uneven, (double)swayed, (double)swing); }
   }
   if (argc > 1 && argv[1][0] == 'l') {   /* each of the fifteen stages by its number */
@@ -349,10 +368,11 @@ class Provider(unittest.TestCase):
         gaps = [b - a for a, b in zip(edges, edges[1:])]
         self.assertEqual(len(gaps), 6, "two roads that have become one have six lanes: " + str(edges))
         self.assertLess(max(gaps) / min(gaps), 1.3, "all as wide as each other: " + str(edges))
-        on, last, back = next(list(map(float, l[1:])) for l in lines if l[0] == "overtaken")
+        on, last, back, beside = next(list(map(float, l[1:])) for l in lines if l[0] == "overtaken")
         self.assertGreater(on, 5, "a lorry that is overtaken drives out of the picture, it does not vanish: " + out)
         self.assertLess(last, 125, "and is gone then: " + out)
         self.assertLess(back, 3.0, "evenly: " + out)
+        self.assertGreater(beside, 0.5, "and goes by beside the camera, not through it: " + out)
 
     def test_the_land_stands_still_and_the_car_drives_through_it(self):
         out = self.run_host(1, "drive")[0]
@@ -401,6 +421,24 @@ class Provider(unittest.TestCase):
         self.assertEqual((drawn, int(two), after, int(left)), ("1", 0b11, "1", 0), "the driver and his friend; nobody on the way there")
         self.assertEqual(int(all_), 0b10011111111, "he, she, six who throw him up, and a guest")
         self.assertLess(float(nose), -0.9, "the car stands across the road")
+
+    def test_the_guest_at_the_goal_walks_in_without_a_jerk(self):
+        out = self.run_host(1, "fork")[0]
+        start, end, guest, friend = map(float, next(l.split()[1:] for l in out.splitlines() if l.startswith("walk ")))
+        self.assertLess(start, -5.5, "from outside the picture: " + out)
+        self.assertGreater(end, start + 1.5, out)
+        self.assertLess(guest, 0.004, "the game moves her once in twelve frames; she does not stop in between: " + out)
+        self.assertLess(friend, 0.004, out)
+
+    def test_the_display_says_what_the_game_says(self):
+        said = [l.split(" ", 3)[3] for l in self.run_host(1, "gear")[0].splitlines() if l.startswith("says ")]
+        self.assertEqual(len(said), 6)
+        laps = [s.split("|").count("LAP") for s in said]
+        self.assertEqual(laps, [2, 4, 4, 2, 2, 2], "at a checkpoint the time of the stage too: " + str(said))
+        self.assertEqual(["EXTENDED PLAY!" in s for s in said], [False, True, False, False, False, False], "the ribbon blinks: " + str(said))
+        self.assertEqual(["BONUS POINTS" in s for s in said], [False] * 4 + [True] * 2, str(said))
+        self.assertIn("11.7 SEC x 200000 PTS", said[4])
+        self.assertIn("00.0 SEC x 200000 PTS", said[5], "down to nothing")
 
     def test_the_car_turns_as_the_game_shows_it(self):
         out = self.run_host(1, "gear")[0]

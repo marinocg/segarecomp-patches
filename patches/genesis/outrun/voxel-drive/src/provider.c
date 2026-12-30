@@ -402,7 +402,7 @@ static Slot slots[64];
 static Thing gone[48];
 #define PUFFS 256
 static Puff puffs[PUFFS];
-static int gone_next, puff_next, land, seen, made_all, start_line, start_pos, banner, last_time, crash_t, last_speed, brake,
+static int gone_next, puff_next, land, seen, made_all, start_line, start_pos, last_time, crash_t, last_speed, brake,
     confetti;
 static uint32_t next_id = 1U, last_frame;
 static float cam, heading, ground_c[3], shore_c[3], road_c[3], mark_c[MARKS][3], side_up, leaf_c[3], hill_up[HILLS], sea_y, lag,
@@ -1079,6 +1079,12 @@ static float in_the_way(float x, float d, float side, float deep, float eye) {
   const float at = vx_clamp(d / CAR_D, 0.0f, 1.0f), gap = vx_abs(x - eye * (1.0f - at)) - side - 60.0f * at;
   return (1.0f - vx_smooth(0.0f, 45.0f, gap)) * (1.0f - vx_smooth(CAR_D - 30.0f, CAR_D + 130.0f, d - deep));
 }
+/* A vehicle that is overtaken goes by the camera, not through it: so far it keeps to the side. d: its tail; at: how far away the camera is. */
+static float give_way(int m, float x, float yaw, float d, float eye, float at) {
+  const float right = eye + 34.0f + model_reach(m, yaw, -1.0f) - x, left = x - (eye - 34.0f - model_reach(m, yaw, 1.0f));
+  if (right <= 0.0f || left <= 0.0f) return 0.0f;
+  return (x >= eye ? right : -left) * (1.0f - vx_smooth(at + 30.0f, at + 330.0f, d));
+}
 static float place(float x, float z) { /* where on the picture is what the game has there: x as it counts, z its depth */
   const float l = road_x(z, 0), r = road_x(z, 1), w = road_r - road_l, u = x - road_l;
   if (!roads_two) return track_x(z) + u;
@@ -1156,6 +1162,18 @@ static void thing(const Thing *t, float pos, uint32_t frame) {
         model(m, q, paint_of((uint32_t)t->def), 1.0f, w, l);
       }
       w.camera = (uint8_t)((BIT(CAMERAS) - 1U) & ~(eyes[0] | eyes[1]));
+    }
+    if (m == M_TRUCK) { /* the only one as high as the eyes */
+      const float by[2] = {give_way(m, x, yaw, d, lag * 1.6f, 62.0f), give_way(m, x, yaw, d, lag - 74.0f, 158.0f)};
+      if (by[0] != 0.0f || by[1] != 0.0f) {
+        for (k = 0; k < 2; ++k) {
+          SegaModCanvasInstance q = in;
+          w.camera = (uint8_t)eyes[k];
+          q.transform[3] += by[k] * U;
+          model(m, q, paint_of((uint32_t)t->def), 1.0f, w, l);
+        }
+        w.camera = (uint8_t)((BIT(CAMERAS) - 1U) & ~(eyes[0] | eyes[1]));
+      }
     }
     if (m == M_BEAM) w.camera = (uint8_t)((BIT(CAMERAS) - 1U) & ~BIT(CAM_AIR)); /* from the air it would be all there is to see */
     model(m, in, paint_of((uint32_t)t->def), 1.0f, w, l);
@@ -2208,6 +2226,40 @@ static void speedometer(const uint8_t *r) { /* and the gear, and how fast the en
         1.0f, SEGA_MOD_CANVAS_RIGHT | SEGA_MOD_CANVAS_BOTTOM);
   }
 }
+enum { SAYS_NOTHING, SAYS_EXTENDED, SAYS_BONUS };
+static int says; /* what the game says in the middle of its picture */
+static void message(const uint8_t *r, const uint8_t *vram) {
+  const uint32_t at = SEGA_MOD_CANVAS_CENTER;
+  if (says == SAYS_EXTENDED) { /* a ribbon that blinks as the original's does, and the time of the stage that is done */
+    char b[16];
+    if (!((r[0xF161] + 1U) & 8U)) {
+      int k;
+      for (k = 0; k < 2; ++k) { /* its two ends, behind it */
+        const float s = k ? 1.0f : -1.0f;
+        bar(s * 90.0f - 12.0f, 61.0f, 24.0f, 20.0f, 0x101868FFU, 1.0f, at);
+        bar(s * 90.0f - 10.5f, 62.5f, 21.0f, 17.0f, 0xC8CCE4FFU, 0.0f, at);
+      }
+      bar(-85.0f, 56.0f, 170.0f, 22.0f, 0x101868FFU, 2.0f, at);
+      bar(-83.5f, 57.5f, 167.0f, 19.0f, 0xFCFCFCFFU, 1.0f, at);
+      (void)canvas->text(0.0f, 60.5f, 13.0f, at, 0xA01020FFU, "EXTENDED PLAY!", 14U);
+    }
+    if (vram != NULL) {
+      cells(b, vram, 0xDD24U, 8);
+      if (b[2] == '\'' && b[5] == '"') {
+        say(-56.0f, 90.0f, 12.0f, at, 0xFFFFFFFFU, "LAP");
+        number(20.0f, 89.0f, 14.0f, at, 0xFFD838FFU, b);
+      }
+    }
+  } else if (says == SAYS_BONUS) { /* the seconds that were left become points */
+    char b[] = "00.0 SEC x 200000 PTS";
+    const int tenth = r[0xF11F] / 2;
+    b[0] = (char)('0' + r[0xF11C] % 10);
+    b[1] = (char)('0' + r[0xF11D] % 10);
+    b[3] = (char)('0' + (tenth > 9 ? 9 : tenth));
+    say(0.0f, 56.0f, 20.0f, at, 0xFFB838FFU, "BONUS POINTS");
+    say(0.0f, 82.0f, 13.0f, at, 0xFFFFFFFFU, b);
+  }
+}
 static void display(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   char b[16];
   const int t = r[0xF130] * 10 + r[0xF131], low = t < 10;
@@ -2233,10 +2285,7 @@ static void display(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   course_map(frame);
   w.display = 3U;
   when(w);
-  if (banner > 0 && (banner / 10) % 5 != 0) {
-    say(0.0f, 60.0f, 20.0f, SEGA_MOD_CANVAS_CENTER, 0xFFD838FFU, "CHECKPOINT!");
-    say(0.0f, 84.0f, 10.0f, SEGA_MOD_CANVAS_CENTER, 0xFFFFFFFFU, "EXTENDED PLAY");
-  }
+  message(r, vram);
   window_of_original();
 }
 
@@ -2590,6 +2639,12 @@ static const Pose EASY = {0.0f,
                           0.0f,
                           {{0.65f, 0.05f, 1.15f, 0.55f}, {0.65f, 0.05f, 1.15f, 0.55f}},
                           {{0.06f, 0.05f, 0.05f}, {-0.05f, 0.06f, 0.0f}}},
+                  ON_HIP = {0.0f, /* one hand at her side */
+                            0.04f,
+                            0.0f,
+                            -0.35f,
+                            {{0.06f, 0.10f, 0.22f, 0.0f}, {-0.20f, 0.85f, 0.30f, 1.55f}},
+                            {{0.10f, 0.05f, 0.14f}, {-0.03f, 0.06f, 0.0f}}},
                   POINT_LOW = {0.0f,
                                0.0f,
                                0.0f,
@@ -2717,9 +2772,10 @@ static void glide(Glide *g, float to, int steps, int fresh) {
     g->to = to;
     g->age = 0;
   }
-  if (g->age < steps) ++g->age;
-  g->now = vx_mix(g->from, g->to, (float)g->age / (float)steps);
+  if (g->age < steps + 9) ++g->age;
+  g->now = vx_mix(g->from, g->to, vx_min((float)g->age / (float)steps, 1.0f));
 }
+static int goes(const Glide *g, int steps) { return g->age < steps + 3; } /* the next step follows at once, or it has stopped */
 /* The tossing. In the original he is in their hands once in 96 frames, and rises and falls in between. Here he follows one line without a
  * break: they give way under him, push, let go, and he flies. The hands go with him, so far as the arms are long. */
 #define TOSS_HANDS 68.0f /* as high as they still have hold of him */
@@ -2827,7 +2883,7 @@ static void breakdown(const uint8_t *r, SegaModCanvasInstance middle, float pos,
   }
 }
 static void celebration(const uint8_t *r, float ground, float pos, uint32_t frame, int same) {
-  static const Look SWIMMER = {1, SLEEVES_NONE, LEGS_BARE, HEAD_BARE, 0, 0, 0xB01020, 0xB01020, 0x209030, 0x8A5028, 0U};
+  static const Look SWIMMER = {1, SLEEVES_NONE, LEGS_SWIM, HEAD_BARE, 0, 0, 0xB01020, 0xB01020, 0x104820, 0x8A5028, 0U};
   static const Look FRIEND[6] = {{0, SLEEVES_SHORT, LEGS_LONG, HEAD_BARE, 0, 0, 0x781828, 0x0C4C24, 0x5A3018, 0x20140E, 0U},
                                  {0, SLEEVES_LONG, LEGS_LONG, HEAD_STRAW, 0, 0, 0x28A8D0, 0xB01078, 0xC87028, 0x20140E, 0xF4F4F0},
                                  {0, SLEEVES_SHORT, LEGS_LONG, HEAD_BARE, 0, 0, 0xE0E0E8, 0xF4D818, 0xC87028, 0x4A2C1C, 0U},
@@ -2836,8 +2892,8 @@ static void celebration(const uint8_t *r, float ground, float pos, uint32_t fram
                                  {0, SLEEVES_SHORT, LEGS_LONG, HEAD_BARE, 0, 0, 0xF4F4F4, 0x1828A8, 0xC87028, 0x4A2C1C, 0U}};
   static const float SPOT[6][2] = {{-63.0f, 57.0f}, {-53.0f, 88.0f}, {-35.0f, 57.0f},
                                    {-25.0f, 88.0f}, {-6.0f, 57.0f},  {4.0f, 88.0f}}; /* three on either side of him */
-  static Glide man_x, man_y, her_x, her_y, them, swimmer;
-  static int out, held, beat_, watch, missed, lies, turn_no, her_up, man_was, wrecked;
+  static Glide man_x, man_y, her_x, her_y, them;
+  static int out, held, beat_, watch, missed, lies, turn_no, her_up, man_was, wrecked, came;
   static float her_way;
   static Actor cast[9];
   const uint32_t man = FIGURE(7), her = FIGURE(8), us = FIGURE(9), guest = FIGURE(10);
@@ -2856,7 +2912,7 @@ static void celebration(const uint8_t *r, float ground, float pos, uint32_t fram
     const float mx = (float)(int)(u16(r, man + 10U) & 0x7FFFU), my = (float)s16(r, man + 12U),
                 hx = (float)(int)(u16(r, her + 10U) & 0x7FFFU);
     if (first) {
-      out = held = beat_ = watch = missed = lies = turn_no = her_up = man_was = wrecked = 0;
+      out = held = beat_ = watch = missed = lies = turn_no = her_up = man_was = wrecked = came = 0;
       her_way = 0.0f;
       for (k = 0; k < 9; ++k) cast[k].does = 0;
     }
@@ -2884,8 +2940,9 @@ static void celebration(const uint8_t *r, float ground, float pos, uint32_t fram
     } else her_x.to = her_y.to = 0.0f;
     if (here[2]) glide(&them, (float)(int)(u16(r, us + 10U) & 0x7FFFU), 12, them.to == 0.0f);
     else them.to = 0.0f;
-    if (here[3]) glide(&swimmer, (float)(int)(u16(r, guest + 10U) & 0x7FFFU), 12, swimmer.to == 0.0f);
-    else swimmer.to = 0.0f;
+    if (!here[3]) came = 0;
+    else if (came == 0 && (u16(r, guest + 10U) & 0x7FFFU) > 0x90U) came = 999; /* she has been there for a while */
+    else ++came;
   }
   if (!same && here[0] && here[1] && u16(r, her + 6U) == 0x000CU) wrecked = 1;
   if (wrecked) {
@@ -2945,7 +3002,7 @@ static void celebration(const uint8_t *r, float ground, float pos, uint32_t fram
   if (her_x.to != 0.0f) { /* she climbs out at the far side, comes round the tail and watches */
     const float rose = vx_smooth(0.0f, 34.0f, (float)her_up), round = vx_smooth(332.0f, 346.0f, her_y.now), gone_by = her_x.now - 288.0f,
                 x = vx_min(12.0f + 1.62f * gone_by, 112.0f), back = vx_mix(-62.0f, 66.0f, round);
-    const int walks = her_x.age < 12 || her_y.age < 12, angry = u16(r, her + 6U) == 0xADA4U;
+    const int walks = goes(&her_x, 12) || goes(&her_y, 12), angry = u16(r, her + 6U) == 0xADA4U;
     in = middle;
     if (rose <= 0.0f) {
       frame_turn(&in, 0.5f * PI);
@@ -3016,13 +3073,18 @@ static void celebration(const uint8_t *r, float ground, float pos, uint32_t fram
       person_reach(in, &FRIEND[k], &p, 1, 0x67000020U + (uint32_t)k * 16U, person_part, hand, took * (1.0f - away));
     }
   }
-  if (swimmer.to != 0.0f) {
+  if (came > 0) { /* a guest from the beach walks in, from outside the picture, and stays to watch */
+    const float t = (float)came, slow = vx_clamp(t - 78.0f, 0.0f, 20.0f), way = 0.955f * (vx_min(t, 78.0f) + slow - slow * slow / 40.0f);
     in = middle;
-    frame_shift(&in, -178.0f + 1.2f * (swimmer.now - 132.0f), 0.0f, 84.0f);
-    frame_turn(&in, swimmer.age < 12 ? -0.5f * PI : -0.5f * PI - 0.5f);
-    p = swimmer.age < 12 ? pose_walk(swimmer.now * 1.2f / 48.0f) : CLAP;
-    if (swimmer.age >= 12) p.arm[0][3] = p.arm[1][3] = 0.45f + 0.25f * vx_sin(beat * 3.0f);
-    p = act(&cast[7], swimmer.age < 12 ? 1 : 2, &p, same);
+    frame_shift(&in, -233.0f + way, 0.0f, 84.0f);
+    frame_turn(&in, -0.5f * PI - 0.75f * vx_smooth(74.0f, 104.0f, t));
+    if (came < 90) p = pose_walk(way / 48.0f);
+    else {
+      p = ON_HIP;
+      p.side += 0.03f * vx_sin(beat * 0.5f);
+      p.look += 0.12f * vx_sin(beat * 0.35f);
+    }
+    p = act(&cast[7], came < 90 ? 1 : 2, &p, same);
     person_draw(in, &SWIMMER, &p, 1, 0x670000A0U, person_part);
   }
 }
@@ -3383,7 +3445,7 @@ static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
     for (k = 0; k < 64; ++k) slots[k].live = 0;
     for (k = 0; k < 48; ++k) gone[k].model = -1;
     for (k = 0; k < PUFFS; ++k) puffs[k].life = 0;
-    confetti = banner = 0;
+    confetti = 0;
     wheel = slide = in_bend = lean = lag = 0.0f;
     pos_add = pos_step = 0;
     pace = 3.0f;
@@ -3429,10 +3491,11 @@ static void scene(const uint8_t *r, const uint8_t *vram, uint32_t frame) {
   }
   {
     const int t = r[0xF130] * 10 + r[0xF131];
-    if (!fresh && t > last_time + 5) {
-      banner = 180;
-      confetti = 200;
-    } else if (banner > 0) --banner;
+    const int more = !fresh && t > last_time + 5;
+    if (more) confetti = 200;
+    if (u16(r, 0xF160U) == 0U) says = SAYS_NOTHING; /* it counts down while there is something to read */
+    else if (says == SAYS_NOTHING || fresh)         /* past the last stage the clock stands, and what is left of it is counted */
+      says = r[0xF031] >= 10U && !more && (r[0xF11C] | r[0xF11D] | (r[0xF160] & 0x10)) != 0 ? SAYS_BONUS : SAYS_EXTENDED;
     last_time = t;
   }
   whirl = u16(r, 0xA024U) == 1U && u16(r, 0xA026U) == 0x7FD2U ? (int)u16(r, 0xA030U)
