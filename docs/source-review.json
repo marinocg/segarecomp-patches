@@ -553,7 +553,7 @@
     },
     {
       "path": "patches/genesis/gunstar-heroes/widescreen/mod.toml",
-      "sha256": "9332f44406f7ef921f673e4b0361301b68e64f7f9af48eb45a6d5f958c211313",
+      "sha256": "76c7e413ce57bf0209b85db0535522e2e2a1c400bee55df36b062e6d2dfcf216",
       "size": 3998,
       "longest_byte_literal_run": 0,
       "class": "mod-manifest-source",
@@ -562,8 +562,8 @@
     },
     {
       "path": "patches/genesis/gunstar-heroes/widescreen/edits/widescreen.edits",
-      "sha256": "015e862018128e744cd1acbf82e72df2c58f86b4171cbef013568f6d148f7f09",
-      "size": 490,
+      "sha256": "d1dad3974e1c3b51a1b49f12c52a5882c1279184e05df1369b9abffb44569337",
+      "size": 1435,
       "longest_byte_literal_run": 0,
       "class": "rom-edit-set",
       "decision": "published",
@@ -580,8 +580,8 @@
     },
     {
       "path": "patches/genesis/gunstar-heroes/widescreen/src/provider.c",
-      "sha256": "602a12777c23d420d7aa0853d2c929bab4def2b23b668527e323a0977aba4ac8",
-      "size": 20566,
+      "sha256": "980c2b51a03ca2902fe588c373f81fee91d6d28b0a342c04fd819a0f08420341",
+      "size": 23392,
       "longest_byte_literal_run": 0,
       "class": "native-provider-source",
       "decision": "published",

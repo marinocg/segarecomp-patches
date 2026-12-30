@@ -31,7 +31,7 @@ class Files(unittest.TestCase):
         for g, asm in GAMES.items():
             root = PATCHES / g / "widescreen"
             m = S.tomllib.loads((root / "mod.toml").read_text())
-            self.assertEqual((m["mod"]["id"], m["mod"]["version"], len(m["target"]["revision"])), (g + "-widescreen", "0.1.0", 1))
+            self.assertEqual((m["mod"]["id"], m["mod"]["version"], len(m["target"]["revision"])), (g + "-widescreen", {"gunstar-heroes": "0.1.1"}.get(g, "0.1.0"), 1))
             self.assertEqual([(s["kind"], s["path"]) for s in m["source"]], [("native-c11", "src/provider.c"), ("native-c11", "src/kit.h")] + [("guest-asm", "src/%s.asm" % asm)] * (asm is not None) + [("rom-edit-set", "edits/widescreen.edits")])
             self.assertEqual((m["geometry"]["aspect_max"], m["abi"]), ("2:1", {"native": 2, "minor": 7}))
             self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "raw", "dither_blending": "checkerboard", **({"processor_speed": "233"} if g == "sonic-spinball" else {})})
@@ -272,6 +272,35 @@ class GunstarHeroes(Side):
         self.assertTrue(planes(64), "the plane is served from the map")
         self.assertNotEqual(planes(64), planes(64, ahead))
         self.assertEqual(planes(200), [], "any other distance is a plane that moves on its own")
+
+    def test_the_view_ends_with_the_steps_of_the_pyramid(self):
+        """The map holds nothing right of the steps (world pixel 4352); on the top it goes on, and the view glides back without a jump."""
+        def left(part, cam): return [l for l in self.run_script(self.opened(margin=64, lines=self.play(cam) + ram(_a950=(2, part)))) if l.startswith("view_left")][-1]
+        for part, cam, at in ((0x18, 3900, 64), (0x1C, 3900, 64), (0x1C, 4000, 96), (0x20, 4032, 128), (0x28, 4032, 128), (0x2C, 4032, 128), (0x2C, 4064, 96), (0x2C, 4096, 64), (0x2C, 4300, 64), (0x30, 4352, 64)):
+            self.assertEqual(left(part, cam), "view_left %d 64" % at, (hex(part), cam))
+
+    def test_the_walls_of_a_railway_shaft_go_on_beside_the_picture(self):
+        """Screen 2 holds a wall in its first block column, screen 0 (left of it) is empty: beside the picture the wall's two panels alternate; any other block, any other stage and the picture itself stay as they are."""
+        def words(block, stage=4):
+            lines = self.play(512) + ram(_a204=(2, stage)) + ["ram 7002 1 2"] + ["ram %x 1 %x" % (0x6080 + 8 * i, block) for i in range(8)]
+            lines += ["ram %x 2 %x" % (0x4000 + b * 32 + 2 * i, b << 8 | i) for b in (5, 9, 10) for i in range(16)]
+            return [l for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"]
+        for wall, other in ((5, 10), (10, 5)):   # the view begins two blocks left of the wall
+            _, _, _, top, cols, rows, *w = words(wall)[-1].split()
+            for r in range(int(rows)): self.assertEqual(w[r * int(cols):r * int(cols) + 8], ["%04x" % (p << 8 | (int(top) + r & 3) * 4 + c) for p in (wall, other) for c in range(4)], r)
+        bare, a, b = words(9), words(5), words(10)
+        self.assertTrue(bare); self.assertNotEqual(a, bare); self.assertNotEqual(b, bare); self.assertNotEqual(a, b)
+        self.assertEqual(words(5, 8), words(10, 8), "no other stage")
+
+    def test_the_stones_of_the_steps_go_on_right_of_the_picture(self):
+        """Screen 3 holds stones in its first two block columns and nothing after them: from there on a cell repeats the one eight to the left and one above, on the way up only."""
+        def words(part, block=0x57):
+            lines = self.play(512) + ram(_a950=(2, part)) + ["ram 7003 1 3", "ram 7004 1 0"] + ["ram %x 1 %x" % (0x60C0 + 8 * i + k, block + k) for i in range(8) for k in range(8)]
+            lines += ["ram %x 1 0" % (0x60C0 + 8 * i + k) for i in range(8) for k in range(2, 8)] + ["ram %x 2 %x" % (0x4000 + b * 32 + 2 * i, b << 8 | i) for b in (block, block + 1) for i in range(16)]
+            return [l for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"]
+        _, _, _, top, cols, rows, *w = words(0x1C)[-1].split(); cols = int(cols)   # the view begins at world pixel 448, the stones at 768, the empty blocks at 832
+        for r in range(1, int(rows)): self.assertEqual(w[r * cols + 48:r * cols + 56], ["%04x" % ((0x57 + c // 4) << 8 | ((int(top) + r - 1) & 3) * 4 + c % 4) for c in range(8)], r)
+        self.assertNotEqual(words(0x1C), words(0x34)); self.assertEqual(words(0x1C, 0x20)[-1].split()[6 + 48:6 + 56], words(0x34, 0x20)[-1].split()[6 + 48:6 + 56], "no other block")
 
     def test_a_weapon_is_given_once_and_a_picked_one_stays(self):
         out = self.run_script(self.paused() + self.select(self.item("WEAPON_1"), RIGHT, RIGHT) + self.resumed(200) + self.frames(5, 300))

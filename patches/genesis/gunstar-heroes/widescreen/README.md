@@ -1,8 +1,8 @@
 # Gunstar Heroes (Genesis): Widescreen
 
-> One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in every stage**, the status bar across the whole view, hangar doors beside the screens that have no scenery, a pause menu with weapons and any stage, a stage choice for a new game and gamepad rumble. It also brings back picture effects that a recompiled program loses. One native provider, one guest routine and three typed edits; with the default options the provider writes no guest memory.
+> One schema 3 / native ABI 2 mod. **Widescreen up to 2:1 in every stage**, the status bar across the whole view, hangar doors beside the screens that have no scenery, a pause menu with weapons and any stage, a stage choice for a new game and gamepad rumble. It also brings back picture effects that a recompiled program loses. One native provider, one guest routine and typed edits; with the default options the provider writes no guest memory.
 
-**Status: version 0.1.0, published in patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
+**Status: version 0.1.1, not in a release yet (0.1.0 is in v0.9.0); it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|
@@ -31,7 +31,7 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 ## How it works
 
-**The stage beside the picture.** The game keeps its planes current for 64 pixels and more on both sides of the picture and draws its sprites there, so the viewer shows them. Where the view stands at the end of a stage and looks further, and on the deck of the airship and in deep space, where the planes end with the picture, the columns come from the game's own map of the stage in memory. The view stays inside the stage.
+**The stage beside the picture.** The game keeps its planes current for 64 pixels and more on both sides of the picture and draws its sprites there, so the viewer shows them. Where the view stands at the end of a stage and looks further, and on the deck of the airship and in deep space, where the planes end with the picture, the columns come from the game's own map of the stage in memory. The view stays inside the stage. On the pyramid of the first stage it goes back to the middle at the top, because the map holds nothing right of the steps. The steps themselves and the walls of the railway's shafts end in the map a little beside the picture; they go on with their own stones and panels.
 
 **Backdrops.** The sky of the space port and the halls of the last fortress are only as wide as the picture. They go on as their own mirror image.
 
@@ -39,7 +39,7 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **Effects that are back.** The game copies a short routine into work memory and lets the picture's line interrupt run it there. A recompiled program has no code in work memory, so without this package the story after the logos and the split screens lose their effect. `src/raster.asm` runs the cartridge's own copy of the same routine. This works at 4:3 too.
 
-**Loose things.** Shots, sparks and pieces live until 64 pixels beside the picture, no longer 16.
+**Things beside the picture.** Shots, soldiers and pieces live until 96 pixels beside the picture, no longer 16. Enemies that come from the side start 88 pixels further out, and the stage calls the next ones 88 pixels earlier, so they walk into the view instead of appearing inside it. This holds in every shape of the picture: at 4:3 too, enemies from the side arrive a moment later than in the original and what the stage calls wakes a moment earlier.
 
 **The hangar.** The logos stand on black; the title, the options, the story, the ending and the rooms of one screen have steel doors beside them. They are drawn by the package's own code, they are no asset, and they follow the brightness of the game's palette.
 
@@ -59,6 +59,11 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 The options are mod state: save states, rewind and replay carry them, and a reset restores the defaults.
 
+## Changes
+
+- **0.1.1**: enemies of the first two stages no longer appear inside the wide picture; the pyramid is no longer cut off at the right; the walls of the railway's shafts go on beside the picture.
+- **0.1.0**: first version.
+
 ## Suggested enhancements
 
 The segarecomp viewer has an **Enhancements** section in Video & Display. They belong to the player; the package turns on **Dither Blending** (Checkerboard) by itself through `[presentation]`, and a change in the menu wins and is saved for this package. With this game it smooths the checkered shade in skies, smoke and metal; figures stay sharp. The other enhancements start off and were not judged with this game.
@@ -69,7 +74,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 | Check | Result |
 |---|---|
-| Every one of the 13 places played by a script at 2:1, 9,000 frames each, the vitality kept | 13 runs, no stop, no fault; pictures of each looked at |
+| Every one of the 13 places played by a script at 2:1, the vitality kept (0.1.0: 9,000 frames each; 0.1.1: 6,000, before its last change to the scenery of the first stage) | 13 runs each, no stop, no fault; pictures of each looked at with 0.1.0 |
 | GO TO, WEAPON 1, FULL VITALITY and the status bar used in the running game | the place was reached, the weapon was there, a hit came back in the next frame |
 | Line interrupts that found no code | none; the unpatched program loses thousands in the story |
 | The patched game against the unpatched one at 4:3, 3,586 frames up to the choice of a stage | the same pictures but for the story, which the package brings back, and what follows runs a few frames apart |
@@ -81,6 +86,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 - Rooms of one screen have doors beside them, not scenery: the game has none there.
 - The backdrops named above are mirrored, not continued.
+- At the very start and end of a stage the whole margin, 128 pixels at 2:1, is on one side: something can still appear in its outer part there. The enemies' places at the sides were changed and measured in the first two stages only; what the stage itself calls wakes earlier in every stage.
 - WEAPON 1 and WEAPON 2 are for player 1; player 2 was not tested in play.
 - For the USA image only. The Japanese and European releases are other programs.
 - Measured with a segarecomp build newer than v0.13.0; v0.13.0 itself, the first version that takes this package, was not tried.

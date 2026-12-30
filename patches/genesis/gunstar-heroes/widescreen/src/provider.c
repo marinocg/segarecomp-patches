@@ -1,9 +1,10 @@
-/* Gunstar Heroes (Genesis, USA): widescreen for ONE exact image: a native ABI 2 exact-frame provider (strict C11) and two typed ROM edits (edits/widescreen.edits).
+/* Gunstar Heroes (Genesis, USA): widescreen for ONE exact image: a native ABI 2 exact-frame provider (strict C11) and typed ROM edits (edits/widescreen.edits).
  *
  * The picture stays the game's native 320 pixels. Beside it this provider shows (up to 2:1):
  * (1) the stage itself. The game keeps its two planes current for 64 pixels and more on both sides of the picture and draws its sprites there, so the VDP's own words are used; a column that lies further away
  *     (the view stands at a stage's end) is read from the game's own level map in work RAM, as the game would do when it gets there;
  * (2) backdrops that are only as wide as the picture (the sunset of the space port, the hall of the last fortress) go on as their own mirror image;
+ *     and the walls of the railway's shafts, which end there too, go on with their own two panels, as do the stones of the pyramid's steps;
  * (3) the status bar in the corners of the whole view, over the bar's own empty cell;
  * (4) drawn hangar doors (this package's own procedural art) where a screen has nothing beside the picture: logo, title, options, story, ending and the one-screen rooms;
  * (5) a pause menu over the game's own pause, and a stage choice on the title.
@@ -144,9 +145,12 @@ static void game_events(const SegaModHost *h, uint32_t quiet) {
 
 /* ------------------------------------------------------------------------------------------------------------ the stage beside the picture */
 #define NO_END 0x3FFFFFFF
+/* The pyramid of the first stage: the map holds its steps up to here only, and no picture of the game looks further before its top. */
+#define SUMMIT 4352
+#define SUMMIT_PART 0x2CU
 /* Where a part of a stage begins and ends in world pixels, when the map holds nothing behind it. */
 typedef struct End { uint8_t stage, from, to; int32_t left, right; } End;
-static const End k_ends[] = {{0U, 0U, 0xFFU, 0, 8192}, {12U, 0U, 0x17U, 0, NO_END}, {16U, 0U, 0xFFU, 0, NO_END}, {20U, 0x34U, 0x3BU, 512, 2088}, {20U, 0x3CU, 0xFFU, 3072, 3488}, {24U, 0U, 0x13U, 512, NO_END}, {24U, 0x24U, 0x43U, 4832, 5552}};
+static const End k_ends[] = {{0U, 0U, 0xFFU, 0, 8192}, {0U, 0x1CU, 0x2BU, 0, SUMMIT}, {12U, 0U, 0x17U, 0, NO_END}, {16U, 0U, 0xFFU, 0, NO_END}, {20U, 0x34U, 0x3BU, 512, 2088}, {20U, 0x3CU, 0xFFU, 3072, 3488}, {24U, 0U, 0x13U, 512, NO_END}, {24U, 0x24U, 0x43U, 4832, 5552}};
 /* Backdrops that end beside the picture: the first cell column and the one after the last; beyond them stands the mirror image. */
 typedef struct Mirror { uint8_t stage, from, to; int32_t first, end; } Mirror;
 static const Mirror k_mirrors[] = {{16U, 0U, 0xFFU, 0, 40}, {20U, 0x3CU, 0xFFU, 384, 436}, {24U, 0U, 0x43U, 60, 108}, {24U, 0x44U, 0xFFU, 256, 296}};
@@ -157,6 +161,39 @@ static uint32_t map_word(const uint8_t *ram, uint32_t plane, int32_t c, int32_t 
   const uint8_t *screens = ram + (plane == 0U ? 0x7000U : 0x7400U), *blocks = ram + (plane == 0U ? 0x6000U : 0x6800U), *cells = ram + (plane == 0U ? 0x4000U : 0x3000U);
   const uint32_t screen = screens[((y >> 5U) & 31U) * 32U + ((x >> 5U) & 31U)] & 31U, block = blocks[screen * 64U + ((y >> 2U) & 7U) * 8U + ((x >> 2U) & 7U)] & (plane == 0U ? 0xFFU : 0x7FU);
   return rd16(cells + block * 32U + (y & 3U) * 8U + (x & 3U) * 2U);
+}
+/* The walls of the railway's shafts end with the picture, the rock goes on behind them. Their outermost blocks are two panels that alternate along the whole railway; beside the picture they go on that way.
+ * Returns the word of an empty cell of plane A that lies up to four blocks outside such a wall (`toward` = the step to the picture), 0 elsewhere. */
+#define RAILWAY 4U
+#define PANEL_A 5U
+#define PANEL_B 10U
+static uint32_t map_block(const uint8_t *ram, int32_t c, int32_t r) {
+  const uint32_t x = (uint32_t)c, y = (uint32_t)r, screen = ram[0x7000U + ((y >> 5U) & 31U) * 32U + ((x >> 5U) & 31U)] & 31U;
+  return ram[0x6000U + screen * 64U + ((y >> 2U) & 7U) * 8U + ((x >> 2U) & 7U)];
+}
+static uint32_t wall_word(const uint8_t *ram, int32_t c, int32_t r, int32_t toward) {
+  int32_t n;
+  if (map_block(ram, c, r) != 0U) return 0U;
+  for (n = 1; n <= 4; ++n) {
+    const uint32_t wall = map_block(ram, c + 4 * n * toward, r);
+    if (wall == 0U) continue;
+    if (wall != PANEL_A && wall != PANEL_B) return 0U;
+    return rd16(ram + 0x4000U + ((n & 1) != 0 ? PANEL_A + PANEL_B - wall : wall) * 32U + ((uint32_t)r & 3U) * 8U + ((uint32_t)c & 3U) * 2U);
+  }
+  return 0U;
+}
+/* The steps of the pyramid are a band twelve blocks wide, whose lower edge a wider view reaches. Its stones repeat eight cells to the right and one down. Same result as `wall_word`. */
+#define STEPS_PART 0x18U
+#define STONE_FIRST 0x55U
+#define STONE_LAST 0x5AU
+static uint32_t stone_word(const uint8_t *ram, int32_t c, int32_t r) {
+  int32_t n;
+  if (map_block(ram, c, r) != 0U) return 0U;
+  for (n = 1; n <= 2; ++n) {
+    const uint32_t stone = map_block(ram, c - 8 * n, r - n);
+    if (stone >= STONE_FIRST && stone <= STONE_LAST) return rd16(ram + 0x4000U + stone * 32U + ((uint32_t)(r - n) & 3U) * 8U + ((uint32_t)c & 3U) * 2U);
+  }
+  return 0U;
 }
 static uint32_t is_blank(const uint8_t *vram, uint32_t word) {
   const uint8_t *t = vram + (word & 0x7FFU) * 32U;
@@ -209,6 +246,13 @@ static void serve(const SegaGenesisRenderApi *r, const SegaGenesisFrameView *v, 
       if (mirror != NULL && (world < mirror->first || world >= mirror->end)) {
         const int32_t seen = world < mirror->first ? 2 * mirror->first - 1 - world : 2 * mirror->end - 1 - world;
         if (seen >= mirror->first && seen < mirror->end && is_blank(v->vram, word) != 0U) word = map_word(v->work_ram, plane, seen, map_row) ^ 0x0800U;
+      }
+      if (plane == 0U && (held < 0 || held >= PICTURE_W / 8)) {
+        const uint32_t stage = ram16(v, STAGE), part = ram16(v, PART);
+        uint32_t more = 0U;
+        if (stage == RAILWAY) more = wall_word(v->work_ram, world, map_row, held < 0 ? 1 : -1);
+        else if (stage == 0U && held > 0 && part >= STEPS_PART && part < SUMMIT_PART) more = stone_word(v->work_ram, world, map_row);
+        if (more != 0U) word = more;
       }
       g_words[i * WINDOW_COLS + c] = (uint16_t)word;
     }
@@ -290,6 +334,7 @@ static void provider_render(const SegaModHost *h) {
     if (f->vdp->read_hscroll(v->vram, v->lines[200].registers, 0U, 200U, &hs) == 0) { late = ((-hs - cam + 256) & 511) - 256; if (late >= -32 && late <= 32) cam += late; }
     for (i = 0U; i < sizeof k_ends / sizeof k_ends[0]; ++i)
       if (k_ends[i].stage == stage && part >= k_ends[i].from && part <= k_ends[i].to) left = placement(m, cam, k_ends[i].left, k_ends[i].right);
+    if (stage == 0U && part == SUMMIT_PART) left = placement(m, cam, 0, 2 * cam + PICTURE_W - (SUMMIT - PICTURE_W));   /* on the top the map goes on: the view glides back to its place as the picture moves */
     for (i = 0U; i < sizeof k_mirrors / sizeof k_mirrors[0]; ++i) if (k_mirrors[i].stage == stage && part >= k_mirrors[i].from && part <= k_mirrors[i].to) mirror = &k_mirrors[i];
     (void)f->render->scene("stage", 5U);
     (void)f->render->view_left((uint32_t)left, (uint32_t)m);
