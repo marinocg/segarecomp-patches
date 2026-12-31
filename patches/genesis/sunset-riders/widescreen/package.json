@@ -24,9 +24,9 @@
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "960061948335dc21d9e1519b8dd1d4fa90f8fdb7f75b1d0b3fd6bdb61b5700bc",
-      "package_size": 58217,
-      "package_identity": "a782080abef249155773ee0096f8f93b3f1425ad2e0e3a9610cee3ee4f81bc3b",
+      "package_sha256": "8ea34a739bdc84d223331a628c68796fb0e08d3296690555dd2c5bc3f5f85480",
+      "package_size": 62696,
+      "package_identity": "2f05112733394d4aa74a2af91ce02eb675ffaf80c17ce8c20136940159306e55",
       "images": [
         {
           "label": "usa",
@@ -36,13 +36,13 @@
       "license": "MIT",
       "author": "segarecomp-patches contributors",
       "evidence_tier": "synthetic-only",
-      "gameplay": "Shots live until 96 pixels beside the original picture and other things are shown until there, so a shot can hit somebody beside the old picture; where enemies appear is unchanged. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, NEVER HURT, ENDLESS LIVES, KEEP THE GUNS and BEST GUNS NOW. Only these and the stage chooser on the title write guest memory. Also the place of the status bar and rumble.",
+      "gameplay": "Shots live until 96 pixels beside the original picture and other things are shown until there, so a shot can hit somebody beside the old picture. Enemies who come from a side are made beside a view of 2:1, not beside the original picture, at 4:3 too. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, NEVER HURT, ENDLESS LIVES, KEEP THE GUNS and BEST GUNS NOW. Only these and the stage chooser on the title write guest memory. Also the place of the status bar and rumble.",
       "supported_scope": "Widescreen up to 2:1 in every stage and all three rides, from the planes the game keeps beside its picture, with the view placed inside the stage; the status bar across the view; mirrored sides beside the duel's arena and the other screens.",
       "limitations": [
         "Requires segarecomp v0.13.0 or later.",
         "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
         "Measured in every stage with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
-        "Enemies appear by the game's own rules, which know a picture of 256 pixels: some step into view inside the wide picture.",
+        "Enemies begin further out than in the original, also at 4:3.",
         "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
         "The package is native code that the user approves by its exact identity; it is not sandboxed."
       ],

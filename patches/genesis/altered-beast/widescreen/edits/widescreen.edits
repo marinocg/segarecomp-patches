@@ -28,9 +28,11 @@ usa bytes 0x00004a0a 33fc010000a11100 4ef90000cbe04e71
 # The window plane no longer covers the first two lines of cells: the scores in it are drawn by the package, at the ends of the view.
 usa bytes 0x0000a77a 33fc9202 33fc9200
 usa bytes 0x0000b43e 33fc9202 33fc9200
-# The sprite builder's horizontal window (VDP x; both of its passes): a piece is kept from 96 pixels left of the picture to 64 right of it, where a view of 2:1 ends (before: 32 and -2). Presentation only: the game's
-# own rules about where things live and die are unchanged.
+# The sprite builder's horizontal window (VDP x; both of its passes): a piece is kept from 96 pixels left of the picture to 64 right of it, where a view of 2:1 ends (before: 32 and -2). The game's
+# own rules about where things die are unchanged.
 usa bytes 0x000042d2 0c440060 0c440020
 usa bytes 0x000042d8 0c4401be 0c4401ff
 usa bytes 0x000042fe 0c440060 0c440020
 usa bytes 0x00004304 0c4401be 0c4401ff
+# What comes from a side begins beside the wide view, not beside the picture (come_in).
+usa bytes 0x00004ca4 d0b8b2142d400018 4ef90000cd004e71

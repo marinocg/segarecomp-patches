@@ -33,7 +33,7 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **The round beside the picture.** The game draws its street 80 pixels ahead of the picture and keeps what has passed. With the edits a round's first drawing begins further right too, and the end of a round is not overwritten, so the plane holds what a wide view needs. The view stays between the first and the last column of a round: at its start the fighter stands a little left of the middle.
 
-**Figures.** The game lets its figures live up to 128 pixels beside its picture, but draws them only near it. The edits widen that window to the whole view. Where they appear and when they act is unchanged.
+**Figures.** The game lets its figures live up to 128 pixels beside its picture, but draws them only near it. The edits widen that window to the whole view. Who comes from a side begins 84 pixels further out than in the original, beside a view of 2:1, and walks in from there; so it reaches the fighter a little later, at 4:3 too. Who rises from the ground or falls from above appears where it always did.
 
 **Code and sound.** The game runs a small routine from work memory, and its voices each bring a sound program of their own. A recompiled program has no code there: without this package a build of this game stops at its start. The edits and `src/columns.asm` do the same work from the cartridge, at 4:3 too.
 
@@ -73,6 +73,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 | Title, demonstration, options, sound test, a won round, the ending and its credits at 2:1 | the sides are filled |
 | GO TO, the round chooser, BEAST NOW, STATUS BAR and every other row used in the running game | as described |
 | 41 moments of play against the original game in an emulator, at 4:3 | 39 the same to the pixel; in the other two a sliver of a figure stands at the picture's edge that the original leaves out |
+| Five rounds of random play in an emulator, 2,400 frames each: figures that come into being inside the margins of a view of 2:1 | 3; without the edits for who comes from a side, 43 |
 | Two players in a round at 2:1 | scores and lives stand at both ends, the energy of both in the middle |
 | Dither Blending on against off | fine patterns are smoother, figures stay sharp |
 | The provider's own tests, in [`tests/`](../../../../tests) | the menu, every option, the chooser, the view's place, the rumble and the saved state |
@@ -81,6 +82,6 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 ## Limitations
 
-- Enemies appear by the game's own rules, which know a picture of 320 pixels: some step into view inside the wide picture.
+- Who comes from a side has a longer way than in the original, also at 4:3 (see above).
 - For the one image above only. Other releases are other programs.
 - Measured with a segarecomp build newer than v0.13.0; v0.13.0 itself, the first version that takes this package, was not tried.

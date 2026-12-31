@@ -199,3 +199,27 @@ fill_word:
 fill_done:
   movea.l (sp)+,a1
   rts
+
+; The game puts who comes in from a side of the picture, not at a place of the level, just beside the picture: right of it from 0x1c8 on, left of it below 0x80 (the picture begins at 0x80). Now 64 pixels further out,
+; beside a view of 2:1. Places above or inside the picture stay. d3 = x, d4 = y, d5 = 0 for a place of the picture, d7 = who.
+org usa 0x000aa700
+at_side:
+  move.w d7,d2
+  tst.w d5
+  beq side_fixed
+  jmp @place_level
+side_fixed:
+  cmpi.w #0x01c8,d3
+  bcs side_left
+  cmpi.w #0x0200,d3
+  bcc side_done
+  addi.w #0x0040,d3
+  bra side_done
+side_left:
+  cmpi.w #0x0050,d3
+  bcs side_done
+  cmpi.w #0x0080,d3
+  bcc side_done
+  subi.w #0x0040,d3
+side_done:
+  jmp @place_picture

@@ -55,6 +55,12 @@ side_style = "raw"
 dither_blending = "checkerboard"
 
 [[symbol]]
+name = "come_in_done"
+revision = "usa"
+address = "0x4cac"
+provenance = "verified"
+
+[[symbol]]
 name = "draw_plane"
 revision = "usa"
 address = "0xc4aa"

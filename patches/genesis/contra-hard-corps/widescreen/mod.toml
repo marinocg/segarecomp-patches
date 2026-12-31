@@ -55,6 +55,18 @@ side_style = "raw"
 dither_blending = "checkerboard"
 
 [[symbol]]
+name = "place_level"
+revision = "usa"
+address = "0xafac"
+provenance = "verified"
+
+[[symbol]]
+name = "place_picture"
+revision = "usa"
+address = "0xafbc"
+provenance = "verified"
+
+[[symbol]]
 name = "draw_column"
 revision = "usa"
 address = "0x81ca"

@@ -33,6 +33,8 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **The scene beside the picture.** With the edits the game keeps its planes current for 96 pixels beside the picture. What the plane does not hold comes from the game's own block map in memory. The view stays inside the scene: at its ends the picture moves to one side of the view.
 
+**Who comes in from a side.** The original makes what stands in a scene 32 pixels beside its picture. Now it is 104 pixels, beside a view of 2:1, and so it is for enemies whose maker, or a scene's script, puts them at the picture's side. Shots, sparks and wreckage live until they have left that view, and can hit until there. So enemies act earlier or have a longer way, at 4:3 too.
+
 **Rooms.** A room that is as wide as the picture, or that has nothing drawn beside it, shows its own walls turned around at its edges. The walls of the hive's shaft go on in their own pattern. The highway that is seen from behind is drawn line by line, its road in the middle and its verge going on to both sides.
 
 **Pictures.** Title, choice of the player, briefings, talks and endings are turned around at the picture's edges; faces and framed pictures stand alone.
@@ -71,6 +73,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 | All 71 scenes started by number at 2:1, the briefings, talks and endings too, pictures of each looked at | no stop, no fault; filled to both edges |
 | Random play from 18 places at 2:1, 9,000 frames each, nothing hurting the player, pictures looked at | no stop, no fault, no lost line interrupt |
 | Six scenes at 16:9 | filled to both edges |
+| Random play in 59 scenes, two runs of 3,360 frames each, with and without the edits for who comes in from a side | the same scenes in the same order, as far on; enemies come from beyond a view of 2:1 |
 | Two players in the first scene at 2:1 | both parts of the bar and both players stand as described |
 | GO TO, the area chooser, STATUS BAR and every other row used in the running game | as described |
 | 34 moments of a briefing and the first scene against the original game in an emulator, at 4:3 | the same pictures |
@@ -81,7 +84,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 ## Limitations
 
-- Enemies appear by the game's own rules, which know a picture of 320 pixels: some step into view inside the wide picture.
+- Enemies begin further out and shots reach further than in the original, also at 4:3 (see above). A few bosses still begin at the old picture's edge.
 - Beside a room as wide as the picture stands its mirror image; there is nothing else to show.
 - GO TO begins a place at its first scene; the talks between two scenes are not offered on their own.
 - For the one image above only. Other releases are other programs.

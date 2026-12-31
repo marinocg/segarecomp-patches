@@ -24,9 +24,9 @@
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "371036d12fefa7a15c4f49bb498934b0415904b2eed3123c05689106edc65a00",
-      "package_size": 62191,
-      "package_identity": "4035d3a10c9b27f7612893ae47e9213fc1fa48f1f6901892a2a8d9aecfd6337d",
+      "package_sha256": "16da12976c57e0a15177f2e18826673534fe0a6912d38a5e1107529c8cfb8f83",
+      "package_size": 63335,
+      "package_identity": "9f9236cfde2f7ab3c189db59429bf267df8aac581bb4cacc88e55153ab816f56",
       "images": [
         {
           "label": "usa",
@@ -36,13 +36,13 @@
       "license": "MIT",
       "author": "segarecomp-patches contributors",
       "evidence_tier": "synthetic-only",
-      "gameplay": "Unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, FULL ENERGY, ENDLESS LIVES, REFILL ENERGY and BEAST NOW. Only these and the round chooser on the title write guest memory. Also the place of the status bar and rumble. Code that the game runs from work memory, where a recompiled program has no code, runs from the cartridge.",
+      "gameplay": "Enemies who come from a side begin 84 pixels further out, beside a view of 2:1, and so arrive a little later, at 4:3 too; the rest is unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, FULL ENERGY, ENDLESS LIVES, REFILL ENERGY and BEAST NOW. Only these and the round chooser on the title write guest memory. Also the place of the status bar and rumble. Code that the game runs from work memory, where a recompiled program has no code, runs from the cartridge.",
       "supported_scope": "Widescreen up to 2:1 in all five rounds, from the planes the game keeps beside its picture, with the view placed inside the round; the status bar across the view; mirrored walls beside the title and the change into a beast.",
       "limitations": [
         "Requires segarecomp v0.13.0 or later.",
         "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
         "Measured in every round with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
-        "Enemies appear and act by the game's own rules, which know a picture of 320 pixels: some step into view inside the wide picture.",
+        "Enemies who come from a side have a longer way than in the original, also at 4:3.",
         "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
         "The package is native code that the user approves by its exact identity; it is not sandboxed."
       ],

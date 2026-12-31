@@ -126,3 +126,41 @@ pulse_wait:
   dbra d1,pulse_wait
   move.w #0x0100,0x0100(a3)
   rts
+; Where things come from. The list of a round places what comes from a side 16 to 48 pixels beside the picture, which a wide view shows. So it stands 84 pixels further out, beside a view of 2:1. What falls from above or
+; rises from the ground inside the picture stays where it is. d0 = the place in the list, a6 = the new thing.
+org usa 0x0000cd00
+come_in:
+  add.l 0xffb214,d0
+  swap d0
+  cmpi.w #0x01b8,d0
+  bcs come_left
+  cmpi.w #0x023c,d0
+  bhi come_there
+  addi.w #0x0054,d0
+  cmpi.w #0x0224,d0
+  bcc come_far
+  move.w #0x0224,d0
+come_far:
+  cmpi.w #0x023c,d0
+  bls come_there
+  move.w #0x023c,d0
+  bra come_there
+come_left:
+  cmpi.w #0x0080,d0
+  bhi come_there
+  cmpi.w #0x0040,d0
+  bcs come_there
+  subi.w #0x0054,d0
+  bcs come_first
+  cmpi.w #0x0008,d0
+  bcs come_first
+  cmpi.w #0x001c,d0
+  bls come_there
+  move.w #0x001c,d0
+  bra come_there
+come_first:
+  move.w #0x0008,d0
+come_there:
+  swap d0
+  move.l d0,0x18(a6)
+  jmp @come_in_done

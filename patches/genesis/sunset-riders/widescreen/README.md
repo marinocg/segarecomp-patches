@@ -33,7 +33,9 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **The stage beside the picture.** This game's picture is 256 pixels wide, so a view of 2:1 shows 96 more at each side. The two planes hold 512 pixels; with the edits the next column of each is drawn beyond the view. The view stays between the first and the last column of a stage: at its start the rider stands a little left of the middle.
 
-**Figures and shots.** With the edits, people, things and shots are shown, and live, until 96 pixels beside the picture. The original drops shots 8 pixels beside it and everything else 32 to 48. So a shot can hit somebody who stands beside the old picture. Where enemies appear is unchanged.
+**Figures and shots.** With the edits, people, things and shots are shown, and live, until 96 pixels beside the picture. The original drops shots 8 pixels beside it and everything else 32 to 48. So a shot can hit somebody who stands beside the old picture.
+
+**Who comes in from a side.** The original makes its people 16 pixels beside its picture. With the edits and `src/columns.asm` the stage's list is read 96 pixels ahead, so whoever stands at a place of the stage is there before the view reaches it, and riders from the left begin 104 pixels beside the picture. They act earlier or have a longer way, at 4:3 too. The list's other entries, music and bosses, keep their moment.
 
 **The last man's house.** At the end of the town and of the estate the game loads the boss over scenery that its own picture no longer shows. There the front of the house goes on to the left, turned around.
 
@@ -76,6 +78,8 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 | Random play in eight of the stages at 2:1, 9,000 frames each | no stop, no fault, no lost line interrupt |
 | The town, the canyon and the estate at 16:9 | filled to both edges |
 | Dither Blending on against off, in the same three stages | sky and rock are smoother, figures stay sharp |
+| Sixteen runs of random play in an emulator, 1,500 frames each: things made inside the margins of a view of 2:1 | 36, among them who jumps out of a wall, falls or lies there at a scene's start; without the edits for who comes in from a side, 150 |
+| Random play in all eleven stages, four runs of 6,000 frames each | no stop, no stage that hangs |
 | Two players in a stage and in a duel at 2:1 | the bar, the riders and the arena stand as described |
 | Title, demonstration, riders' pages, GAME OVER, score and best ten at 2:1 | filled to both edges |
 | GO TO, the stage chooser, STATUS BAR and every other row used in the running game | as described |
@@ -86,7 +90,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 
 ## Limitations
 
-- Enemies appear by the game's own rules, which know a picture of 256 pixels: many step into view inside the wide picture.
+- Enemies begin further out than in the original, also at 4:3 (see above). Who steps out of a door, rises or falls appears where it always did.
 - The status bar stands in the middle while the picture fades after a stage.
 - Shots reach further than in the original, also at 4:3 (see above).
 - For the one image above only. Other releases are other programs.

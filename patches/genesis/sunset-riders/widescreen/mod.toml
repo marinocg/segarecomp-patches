@@ -55,6 +55,36 @@ side_style = "raw"
 dither_blending = "checkerboard"
 
 [[symbol]]
+name = "floor_here"
+revision = "usa"
+address = "0x14e8"
+provenance = "verified"
+
+[[symbol]]
+name = "floor_done"
+revision = "usa"
+address = "0x13504"
+provenance = "verified"
+
+[[symbol]]
+name = "load_list"
+revision = "usa"
+address = "0x1ed24"
+provenance = "verified"
+
+[[symbol]]
+name = "run_list"
+revision = "usa"
+address = "0x1ed72"
+provenance = "verified"
+
+[[symbol]]
+name = "run_entry"
+revision = "usa"
+address = "0x1edba"
+provenance = "verified"
+
+[[symbol]]
 name = "draw_column"
 revision = "usa"
 address = "0x1211c"
