@@ -1,16 +1,16 @@
 ---
 title: "Which mod paths CI runs on Linux, macOS and Windows (SEG-144-T001)"
-description: "Imported copy of the product document docs/product/mod-ci-platforms.md at revision 00be7b5e30e3."
+description: "Imported copy of the product document docs/product/mod-ci-platforms.md at revision 183288cdfecd."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/mod-ci-platforms.md`](https://github.com/marinocg/segarecomp/blob/00be7b5e30e35c53622fc6d0e1c81c9ab09a1a72/docs/product/mod-ci-platforms.md) at segarecomp revision `00be7b5e30e3`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/mod-ci-platforms.md`](https://github.com/marinocg/segarecomp/blob/183288cdfecd25a32648fbe2096af69279d975d1/docs/product/mod-ci-platforms.md) at segarecomp revision `183288cdfecd`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 This page states what the public CI **runs** for the modding paths on each host. It is a statement about tests with synthetic inputs, not about any game. A cell is "runs" only when a CI job executes the named suites on that host and fails if they fail. A suite that cannot run on a host exits 77, which CTest reports as **Skipped**, never as passed.
 
-When: Linux cells run on every pull request, except the three-times determinism suite and the coverage-guided fuzzing. Those two, and the macOS and Windows cells, run nightly and for releases; a pull request runs the short tests of those hosts and the Windows launcher suites ([CI](https://github.com/marinocg/segarecomp/blob/00be7b5e30e35c53622fc6d0e1c81c9ab09a1a72/docs/testing/ci.md)).
+When: Linux cells run on every pull request, except the three-times determinism suite and the coverage-guided fuzzing. Those two, and the macOS and Windows cells, run nightly and for releases; a pull request runs the short tests of those hosts and the Windows launcher suites ([CI](https://github.com/marinocg/segarecomp/blob/183288cdfecd25a32648fbe2096af69279d975d1/docs/testing/ci.md)).
 
 | Path | Linux | macOS | Windows | Suites |
 |---|---|---|---|---|
