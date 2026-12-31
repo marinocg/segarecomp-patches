@@ -223,7 +223,7 @@
     },
     "genesis/outrun/voxel-drive": {
       "state": "candidate",
-      "note": "Needs a segarecomp newer than v0.14.0 with render.canvas (native ABI 2 minor 9, product ADR 0418). Installed from its file until such a release exists."
+      "note": "Needs a segarecomp newer than v0.14.0 with render.canvas (native ABI 2 minor 9, product ADR 0419). Installed from its file until such a release exists."
     }
   }
 }
