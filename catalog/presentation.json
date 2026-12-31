@@ -148,6 +148,10 @@
     "1debdd6853a5630fb5602fbc2f5f03a4a929f833d00e072e733cac573414f05a": {
       "name": "USA, Europe, September 1994",
       "size": 2097152
+    },
+    "231f528443989b5a3792c9ff70465a5bcec69267f9ef6e722f3188aafc51941a": {
+      "name": "World",
+      "size": 1048576
     }
   },
   "packages": {
@@ -414,6 +418,14 @@
       "title": "Widescreen",
       "summary": "All 21 stages in widescreen, with a stage choice, optional helpers and rumble.",
       "screenshot": "ristar-widescreen.png"
+    },
+    "outrun-road-fix": {
+      "title": "Road Fix",
+      "summary": "The hills are back: the road rises, falls and bends as it does on the console."
+    },
+    "outrun-voxel-drive": {
+      "title": "Voxel Drive",
+      "summary": "The whole game as a world of voxels, drawn by your graphics processor."
     }
   }
 }

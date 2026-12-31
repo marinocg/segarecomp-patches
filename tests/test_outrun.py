@@ -335,7 +335,7 @@ class Provider(unittest.TestCase):
             tmp = pathlib.Path(tmp)
             (tmp / "host.c").write_text(HOST)
             sources = sorted((ROOT / "voxel-drive/src").glob("*.c"))
-            subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-ffp-contract=off", f"-I{ROOT / 'voxel-drive'}", *(f"-I{pathlib.Path(SDK) / d}" for d in ("sdk", "genesis/sdk", "genesis/runtime")),
+            subprocess.run([os.environ.get("CC", "cc"), "-std=c11", "-O2", "-Wall", "-Wextra", "-pedantic", "-Werror", "-ffp-contract=off", f"-I{ROOT / 'voxel-drive'}", *(f"-I{pathlib.Path(SDK) / d}" for d in ("sdk", "genesis/sdk", "genesis/runtime")),
                             tmp / "host.c", *sources, "-lm", "-o", tmp / "host"], check=True)
             return [subprocess.run([tmp / "host", *args], capture_output=True, text=True, timeout=120, check=True).stdout for _ in range(times)]
 

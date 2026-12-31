@@ -20,7 +20,7 @@ import json
 import re
 
 SUPPORTED_LAUNCHER_REF = "3daa429d9b8abb8336df382ab677917e8a48dec0"   # the first product revision with the online catalog
-PARSER_VERIFIED_AT_REF = "f2d0ce793f6416d1948b5da33ff39b18a7a87e69"   # re-read at product PR #365: catalog_client.cpp and json_lite.cpp/.hpp unchanged since 2eb04891
+PARSER_VERIFIED_AT_REF = "e014784a7e992340b65b94e9c83ea60b8b741971"   # re-read for render.canvas: json_lite.cpp/.hpp unchanged; catalog_client.cpp reads formats 1 to 3 as before (ADR 0415 adds trusted-luau-source to format 4 only)
 READABLE_FORMATS = (1, 2)
 # The product revision whose launcher parser the format-3 rules mirror (catalog_client.cpp/.hpp of ADR 0351; json_lite.cpp unchanged): the merge commit of product PR #289
 # (SEG-153-T065), whose parser files are identical to its reviewed implementation commit 48dbc3e. Moving it means re-reading the parser files first.

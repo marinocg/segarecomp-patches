@@ -417,7 +417,7 @@ int sky_dome(const SegaModCanvasApi *c, uint32_t id) {
         p[k][1] = vx_sin(el[k]);
         p[k][2] = -vx_cos(az[k]) * vx_cos(el[k]);
       }
-      vx_face(p, up, white, flat);
+      vx_face((const float(*)[3])p, up, white, flat);
       for (k = 0; k < 4; ++k) {
         vx_vertex[vx_vertices - 4U + (uint32_t)k].uv[0] = u[k];
         vx_vertex[vx_vertices - 4U + (uint32_t)k].uv[1] = v[k];

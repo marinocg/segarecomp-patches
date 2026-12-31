@@ -533,7 +533,7 @@ static void part_mesh(int part, float unit) {
               for (k = 0; k < 3; ++k) n[k] *= len;
               for (k = 0; k < 4; ++k) shade[k] = 1.0f - 0.085f * (float)(7U - (m >> 31U & 7U));
             }
-            corners(p, n, uv, rgb, shade);
+            corners((const float(*)[3])p, n, (const float(*)[2])uv, rgb, shade);
           }
       }
     }
