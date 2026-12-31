@@ -19,7 +19,7 @@ The current package of each game. The limits of each one are in its README and i
 | Golden Axe (world) | `golden-axe-widescreen` | 0.1.0 | `e9f5340ecf8151253eb6fcda136c4d4d8940e373340ce2eeb2bf24f9f6c1004d` | 3 | v0.13.0 |
 | Golden Axe II (world) | `golden-axe-2-widescreen` | 0.1.0 | `5fb310a3b4f25121d4340ad9e7d1ca8a305032d74a6a14b151d6911e41dd1005` | 3 | v0.14.0 |
 | Golden Axe III (japan-en) | `golden-axe-3-widescreen` | 0.1.0 | `bee1df2f62794c14eedbf8bd0a61da5d9944c0a8e01807fdd3cad812e02638c7` | 3 | v0.14.0 |
-| Gunstar Heroes (usa) | `gunstar-heroes-widescreen` | 0.1.0 | `f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87` | 3 | v0.13.0 |
+| Gunstar Heroes (usa) | `gunstar-heroes-widescreen` | 0.1.1 | `f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87` | 3 | v0.13.0 |
 | Kid Chameleon (world) | `kid-chameleon-widescreen` | 0.1.0 | `bc08b0188fb715ae469806843a8418d4937d2098b66d04227668865b3d4d5baa` | 3 | v0.13.0 |
 | Mega Man: The Wily Wars (europe) | `mega-man-the-wily-wars-widescreen` | 0.1.1 | `98f36274e4d73feefaba0e812024a6cecda2d864a2cbed7363b9d357f2e6a582` | 3 | v0.13.0 |
 | Mickey Mania (disc) | `mickey-mania-widescreen` | 0.1.0 | `f641e9a40fd7fb75265e1627849d66ad50ef49be51261fcfc343b8e27df1057b` | 3 | v0.14.0 |

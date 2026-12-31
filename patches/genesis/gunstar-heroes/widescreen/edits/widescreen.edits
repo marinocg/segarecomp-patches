@@ -1,6 +1,71 @@
 # Gunstar Heroes (Genesis, USA): typed edits of the widescreen package. The hook is that of src/raster.asm.
 # The horizontal interrupt goes to raster in the cartridge, not to a copy of a handler in work RAM.
 usa bytes 0x00000070 ffffee00 0007fb10
-# A loose object (a shot, a spark, a piece) is taken away 16 pixels beside the picture: now where the sprite hardware ends, 64 pixels right of it and 80 left of it.
-usa bytes 0x00018c2a 04400070 04400030
-usa bytes 0x00018c2e 0c400160 0c4001d0
+# A loose object (a shot, a spark, a piece) is taken away 16 pixels beside the picture: now 96, behind the end of the widest view. The game has the same test three times: once for the scenes of a boss, twice for play.
+usa bytes 0x00018c2a 04400070 04400020
+usa bytes 0x00018c2e 0c400160 0c400200
+usa bytes 0x0001ac40 04400070 04400020
+usa bytes 0x0001ac44 0c400160 0c400200
+usa bytes 0x0001ac9e 04400070 04400020
+usa bytes 0x0001aca2 0c400160 0c400200
+# What a stage puts beside its way (enemies, turrets, flying weapons) comes into being when its place is 320 pixels from the left of the picture, the edge of the original one: now 408, outside the widest view.
+usa bytes 0x0001ad10 06470140 06470198
+# Enemies that come in from the left or the right begin at the edge of the original picture (0x80 left, 0x1c0 right, both 128 more than the pixel): now 88 pixels further out.
+usa bytes 0x00033bc0 01c00080 02180028
+usa bytes 0x00032336 01c00010 02180010
+usa bytes 0x000323a4 00800010 00280010
+usa bytes 0x00037996 01c00010 02180010
+usa bytes 0x0003799e 00800010 00280010
+usa bytes 0x00033aae 01c00010 02180010
+usa bytes 0x0001a682 00800010 00280010
+usa bytes 0x0001a97c 00800010 00280010
+usa bytes 0x0003ab76 00800010 00280010
+usa bytes 0x0003ab7e 01c00010 02180010
+usa bytes 0x00049a8e 01c00010 02180010
+usa bytes 0x00049af0 01c00010 02180010
+usa bytes 0x000493e0 3e3c01cf 3e3c0227
+usa bytes 0x00049744 3e3c01cf 3e3c0227
+usa bytes 0x000496da 01cf0010 02270010
+usa bytes 0x00049558 01cf0100 02270100
+usa bytes 0x00049572 00710100 00190100
+usa bytes 0x00049584 01cf0138 02270138
+usa bytes 0x00049596 01cf00b8 022700b8
+usa bytes 0x000495a8 01cf0100 02270100
+usa bytes 0x000495ea 007100d0 001900d0
+usa bytes 0x000495f2 00710130 00190130
+usa bytes 0x0004961c 01cf0100 02270100
+usa bytes 0x00049642 01cf00d0 022700d0
+usa bytes 0x00049654 01cf0130 02270130
+usa bytes 0x00049684 007100d0 001900d0
+usa bytes 0x00049696 00710130 00190130
+usa bytes 0x0004a37a 00710010 00190010
+usa bytes 0x0004a6d2 00710010 00190010
+usa bytes 0x0004a6e2 01cf0010 02270010
+usa bytes 0x0004ae4a 007100ac 001900ac
+usa bytes 0x0004ae52 01cf00f8 022700f8
+usa bytes 0x0004ae62 00710138 00190138
+usa bytes 0x0004ae72 01cf00a0 022700a0
+usa bytes 0x0004ae7a 0071012e 0019012e
+usa bytes 0x0004ae82 01cf0100 02270100
+# Invisible things in those lists (the makers of the waves of enemies, of the airship's bombs and of explosions) wait for a place of the camera, not for the edge of the view: their places are 88 pixels further on, so
+# that they begin where they always did. Without that the maker beside the first cannon of the fourth stage takes the lock of the cannon for that of the gate, and the gate never opens. Where one now stands behind its
+# neighbour the two change places in the list, which must stay in order.
+usa bytes 0x0001aec6 02000000 02580000
+usa bytes 0x0001af26 08920000 08ea0000
+usa bytes 0x0001b0d2 04d00000 05280000
+usa bytes 0x0001b18a 0001b366 0001b372
+usa bytes 0x0001b18e 0001b372 0001b366
+usa bytes 0x0001b19e 0001b3ae 0001b3ba
+usa bytes 0x0001b1a2 0001b3ba 0001b3ae
+usa bytes 0x0001b1b2 0001b3ea 0001b3f6
+usa bytes 0x0001b1b6 0001b3f6 0001b3ea
+usa bytes 0x0001b2be 08a00000 08f80000
+usa bytes 0x0001b366 0ce00000 0d380000
+usa bytes 0x0001b3ae 11600000 11b80000
+usa bytes 0x0001b3c6 12000000 12580000
+usa bytes 0x0001b3ea 14800000 14d80000
+usa bytes 0x0001b41a 16a00000 16f80000
+usa bytes 0x0001b426 17200000 17780000
+usa bytes 0x0001b432 17a00000 17f80000
+usa bytes 0x0001b43e 18400000 18980000
+usa bytes 0x0001b44a 18820000 18da0000

@@ -1223,6 +1223,74 @@
         "name": "gunstar-heroes-widescreen.segapatch",
         "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.9.0/gunstar-heroes-widescreen.segapatch"
       },
+      "superseded_by": "gunstar-heroes-widescreen@0.1.1",
+      "minimum_product_version": "0.13.0"
+    },
+    {
+      "platform": "genesis",
+      "game": "Gunstar Heroes",
+      "game_path": "patches/genesis/gunstar-heroes",
+      "source_path": "patches/genesis/gunstar-heroes/widescreen",
+      "source_identity_kind": "cartridge-image-sha256",
+      "bios_requirement": "none",
+      "release": "v0.11.0",
+      "source_revision": {
+        "repository": "https://github.com/marinocg/segarecomp-patches",
+        "commit": "b9883a593f8f3fb47d66bc105d622d739d17730d",
+        "tag": "v0.11.0",
+        "tag_commit": "b9883a593f8f3fb47d66bc105d622d739d17730d"
+      },
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "id": "gunstar-heroes-widescreen",
+      "version": "0.1.1",
+      "name": "Gunstar Heroes Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "22ad6b849c1c2bf5fdd9d0c12fe351f9bb46167bddc7e586f6b8039b2f45eb95",
+      "package_size": 80085,
+      "package_identity": "455a49bfd739879905cf43b44b621c15f0e880cdf01d1ff5e1b46fde2d6662b4",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "f177810ce614be21c1a9214c0ca4d8f8d357b04a497c02fae185e4b2f97b6b87"
+        }
+      ],
+      "evidence_tier": "synthetic-only",
+      "gameplay": "A pause menu opens over the game's own pause. Enemies and shots live further beside the picture, enemies from the sides start further out and the stage calls them earlier, at 4:3 too, so they arrive a little differently. Options are off until the player chooses them: GO TO, WEAPON 1, WEAPON 2, FULL VITALITY and REFILL VITALITY. Only these and the stage chooser on the title write guest memory from the provider. Also the place of the status bar and rumble. Line effects of the story and of split screens, which a recompiled program loses, are back.",
+      "license": "MIT",
+      "supported_scope": "Widescreen up to 2:1 in every stage, from the scenery the game keeps beside its picture and its own map, with the view placed inside the stage; the status bar across the view; drawn hangar doors beside screens of one picture's width.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Played from the title to the credits at 2:1 by a program that tries inputs ahead, not by a person, and with a segarecomp build newer than v0.13.0.",
+        "At the very start and end of a stage something can still appear in the outer part of the view. In deep space the game itself makes columns of enemies in the middle of the picture.",
+        "Rooms of one screen have doors beside them, not scenery: the game has none there.",
+        "The backdrops of the space port and of the last fortress are only as wide as the picture; beside it they are turned around.",
+        "WEAPON 1 and WEAPON 2 are for player 1. Play with two players was not tested.",
+        "In Optimized mode, use the game's current recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "asset": {
+        "name": "gunstar-heroes-widescreen.segapatch",
+        "url": "https://github.com/marinocg/segarecomp-patches/releases/download/v0.11.0/gunstar-heroes-widescreen.segapatch"
+      },
       "minimum_product_version": "0.13.0"
     },
     {

@@ -15,6 +15,10 @@ HARNESS = S.HARNESS.replace("static int a_suppress(",   # a line's own origin (A
     "static int a_origin(uint32_t p, const int16_t *d, uint32_t rows, uint32_t bytes) { uint32_t i; if (p > 1U || d == NULL || bytes != rows * 2U) { printf(\"BAD-ORIGIN\\n\"); return SEGA_MOD_E_RANGE; }\n"
     "  printf(\"origin %u\", p); for (i = 0; i < rows; ++i) printf(\" %d\", d[i]); printf(\"\\n\"); return 0; }\n"
     "static int a_suppress(", 1).replace("api.scene = a_scene;", "api.scene = a_scene; api.scenery_row_origin = a_origin;", 1)
+HARNESS = (HARNESS.replace("static int h_hscroll(", "static int32_t band_from, band_to, band_at;\nstatic int h_hscroll(", 1)   # "banda FROM TO AT": plane A of those lines stands at AT
+    .replace("*out = plane == 0U ? hscroll_a :", "*out = plane == 0U ? ((int32_t)line >= band_from && (int32_t)line < band_to ? band_at : hscroll_a) :", 1)
+    .replace("    else if (sscanf(line, \"hscrollb %d\"", "    else if (sscanf(line, \"banda %d %d %d\", (int *)&band_from, (int *)&band_to, (int *)&band_at) == 3) { }\n    else if (sscanf(line, \"hscrollb %d\"", 1))
+assert "? band_at :" in HARNESS and "banda %d" in HARNESS
 assert "scenery_row_origin = a_origin" in HARNESS and "static int a_origin" in HARNESS and "static int a_columns" in HARNESS and "nocolumns" in HARNESS
 
 
@@ -31,7 +35,7 @@ class Files(unittest.TestCase):
         for g, asm in GAMES.items():
             root = PATCHES / g / "widescreen"
             m = S.tomllib.loads((root / "mod.toml").read_text())
-            self.assertEqual((m["mod"]["id"], m["mod"]["version"], len(m["target"]["revision"])), (g + "-widescreen", "0.1.0", 1))
+            self.assertEqual((m["mod"]["id"], m["mod"]["version"], len(m["target"]["revision"])), (g + "-widescreen", {"gunstar-heroes": "0.1.1"}.get(g, "0.1.0"), 1))
             self.assertEqual([(s["kind"], s["path"]) for s in m["source"]], [("native-c11", "src/provider.c"), ("native-c11", "src/kit.h")] + [("guest-asm", "src/%s.asm" % asm)] * (asm is not None) + [("rom-edit-set", "edits/widescreen.edits")])
             self.assertEqual((m["geometry"]["aspect_max"], m["abi"]), ("2:1", {"native": 2, "minor": 7}))
             self.assertEqual(m["presentation"], {"widescreen": "enhanced_gameplay", "side_style": "raw", "dither_blending": "checkerboard", **({"processor_speed": "233"} if g == "sonic-spinball" else {})})
@@ -272,6 +276,148 @@ class GunstarHeroes(Side):
         self.assertTrue(planes(64), "the plane is served from the map")
         self.assertNotEqual(planes(64), planes(64, ahead))
         self.assertEqual(planes(200), [], "any other distance is a plane that moves on its own")
+
+    def test_the_view_ends_with_the_steps_of_the_pyramid(self):
+        """The map holds nothing right of the steps (world pixel 4352); on the top it goes on, and the view glides back without a jump."""
+        def left(part, cam): return [l for l in self.run_script(self.opened(margin=64, lines=self.play(cam) + ram(_a950=(2, part)))) if l.startswith("view_left")][-1]
+        for part, cam, at in ((0x18, 3900, 64), (0x1C, 3900, 64), (0x1C, 4000, 96), (0x20, 4032, 128), (0x28, 4032, 128), (0x2C, 4032, 128), (0x2C, 4064, 96), (0x2C, 4096, 64), (0x2C, 4300, 64), (0x30, 4352, 64)):
+            self.assertEqual(left(part, cam), "view_left %d 64" % at, (hex(part), cam))
+
+    def test_the_view_ends_with_the_map_in_the_other_stages(self):
+        """The hull of the airship and the starship of the space port end in the map; along the hull the view glides back to its place while the picture rises to the deck."""
+        def left(stage, part, cam, y=0): return [l for l in self.run_script(self.opened(margin=64, lines=self.play(cam) + ram(_a204=(2, stage), _a950=(2, part), _a904=(2, y)))) if l.startswith("view_left")][-1]
+        for stage, part, cam, y, at in ((8, 0, 512, 0, 128), (8, 0x10, 1536, 0, 128), (8, 0x18, 4096, 0, 128), (8, 0x1C, 4096, 768, 128), (8, 0x20, 4096, 664, 96), (8, 0x24, 4096, 560, 64), (8, 0x28, 4096, 560, 64),
+                                        (16, 0x34, 6017, 0, 64), (16, 0x3C, 6112, 0, 96), (16, 0x3C, 6144, 0, 128)):
+            self.assertEqual(left(stage, part, cam, y), "view_left %d 64" % at, (stage, hex(part), cam, y))
+
+    def test_invisible_makers_of_enemies_keep_the_place_where_they_begin(self):
+        """The stage calls its next entries 88 pixels earlier. Each invisible one stands 88 pixels further on, and two pointers that change place change with each other: the lists hold what they held."""
+        edits = [l.split() for l in (self.PROJECT / "edits/widescreen.edits").read_text().splitlines() if l.startswith("usa bytes 0x0001a") or l.startswith("usa bytes 0x0001b")]
+        lists = [(int(a, 16), int(old, 16), int(new, 16)) for _, _, a, old, new in edits if 0x1AE0A <= int(a, 16)]
+        moved = [(old, new) for a, old, new in lists if old & 0xFFFF == 0]; swapped = [(old, new) for a, old, new in lists if old >> 16 == 1]
+        self.assertEqual((len(moved), len(swapped), len(lists)), (13, 6, 19))
+        for old, new in moved: self.assertEqual(new - old, 88 << 16, hex(old))
+        self.assertEqual(sorted(o for o, _ in swapped), sorted(n for _, n in swapped)); self.assertEqual({(n, o) for o, n in swapped}, set(swapped))
+
+    def test_the_sky_of_the_space_port_stands_still(self):
+        """From the starship on the game lets the map's camera of that plane run on, the sky does not move with it."""
+        def sky(stage, cam): return [l for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=self.play(512) + ram(_a204=(2, stage), _a928=(2, cam)) + ["hscrollb 0"]) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "1"]
+        self.assertTrue(sky(16, 0)); self.assertEqual(sky(16, 0), sky(16, 900)); self.assertNotEqual(sky(8, 0), sky(8, 900))
+
+    def test_deep_space_takes_what_lies_behind_the_picture_from_the_map(self):
+        """The plane there is only filled on the side of the flight: map words beside the picture, on the way out (the picture 64 pixels ahead of the camera of the map) and back (96 behind it)."""
+        for ahead in (64, -96):
+            lines = self.play(2048 + ahead) + ram(_a204=(2, 20), _a950=(2, 0x14), _a920=(2, 2048)) + ["ram %x 1 1" % (0x7000 + r * 32 + c) for r in range(8) for c in range(32)]
+            lines += ["ram %x 1 5" % (0x6040 + i) for i in range(64)] + ["ram %x 2 %x" % (0x4000 + 5 * 32 + 2 * i, 0x100 | i) for i in range(16)] + ["vram %x 2 777" % (0xC000 + 2 * i) for i in range(2048)]
+            _, _, at, _, cols, _, *w = [l for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"][-1].split()
+            row, first = [int(x, 16) for x in w[:int(cols)]], 8
+            self.assertEqual({x & 0xFF0 for x in row[:first]} | {x & 0xFF0 for x in row[first + 41:]}, {0x100}, ahead); self.assertEqual(set(row[first:first + 40]), {0x777}, ahead)
+
+    def test_the_view_stays_on_the_hall_of_the_last_fortress(self):
+        for hall, part, at in ((512, 0, 64), (512, 0x24, 64), (512, 0x30, 64), (480, 0x38, 32), (544, 0x40, 96), (2048, 0x44, 64)):
+            lines = self.play(5200) + ram(_a204=(2, 24), _a950=(2, part), _a928=(2, hall)) + ["hscrollb %d" % ((256 - hall) % 512 - 256)]
+            self.assertEqual(self.pick(self.run_script(self.opened(margin=64, lines=lines) + self.frame(9)), "view")[-1].split()[1], str(at), (hall, part))
+
+    def test_the_floor_around_the_core_is_the_same_on_both_sides(self):
+        """The game draws it from 20 cells left to 32 cells right of its middle: the view stands around the middle, and the missing cells at the left are the mirror image of the right."""
+        lines = self.play(3072) + ram(_a204=(2, 20), _a950=(2, 0x3C)) + ["vram %x 2 %x" % (0xE000 + (r * 64 + c) * 2, 0x100 + c if c < 52 else 0) for r in range(32) for c in range(64)]
+        lines += ["vram %x 4 11111111" % ((0x100 + c) * 32) for c in range(52)]
+        out = self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9)))
+        self.assertEqual([l.split()[1] for l in self.pick(out, "view")][-1:], ["64"])
+        _, _, at, _, cols, _, *w = [l for l in self.pick(out, "window") if l.split()[1] == "1"][-1].split()
+        first = (int(at) + 32) % 64 - 32
+        self.assertLessEqual(first, -8); self.assertGreaterEqual(first + int(cols), 48)
+        self.assertEqual([int(x, 16) for x in w[:int(cols)]], [0x100 + c if c >= 0 else 0x900 + 39 - c for c in range(first, first + int(cols))])
+
+    def test_the_fight_with_seven_force_shows_the_place_the_picture_shows(self):
+        """The game jumps 1024 pixels back in the map there, the planes stay: beside the picture the map is read at the old place."""
+        def beside(part):
+            lines = self.play(2688) + ram(_a204=(2, 20), _a950=(2, part), _a920=(2, 2624)) + ["ram %x 1 %d" % (0x7000 + r * 32 + c, c >= 14) for r in range(8) for c in range(32)]
+            lines += ["ram %x 1 5" % (0x6040 + i) for i in range(64)] + ["ram %x 2 111" % (0x4000 + 5 * 32 + 2 * i) for i in range(16)] + ["vram %x 2 777" % (0xC000 + 2 * i) for i in range(2048)]
+            _, _, _, _, cols, _, *w = [l for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"][-1].split()
+            return set(w[:8]) | set(w[49:int(cols)])
+        self.assertEqual((beside(0x30), beside(0x28)), ({"0111"}, {"0000"}))
+
+    def test_enemies_of_deep_space_come_from_outside_the_wide_view(self):
+        """Every place of an enemy in the lists of that stage lies 88 pixels further out than the old edge (15 pixels beside the picture)."""
+        edits = [l.split() for l in (self.PROJECT / "edits/widescreen.edits").read_text().splitlines() if l.startswith("usa bytes 0x00049") or l.startswith("usa bytes 0x0004a")]
+        moved = {(e[3][i:i + 4], e[4][i:i + 4]) for e in edits for i in range(0, len(e[3]), 4) if e[3][i:i + 4] != e[4][i:i + 4]}
+        self.assertEqual(moved, {("0071", "0019"), ("01cf", "0227"), ("01c0", "0218")})
+
+    def test_the_starship_that_takes_off_goes_on_as_its_mirror_image(self):
+        """The game holds the lifting ship only as wide as the picture (world pixel 6144 to 6464), from 256 pixels down in the map on. The same place higher up and the same map in another stage stay as they are."""
+        def line(stage, y):
+            lines = self.play(6144) + ram(_a204=(2, stage), _a950=(2, 0x44), _a924=(2, y)) + ["ram %x 1 1" % (0x7000 + r * 32 + 24) for r in range(8)]
+            lines += ["ram %x 1 5" % (0x6040 + i) for i in range(64)] + ["ram %x 2 %x" % (0x4000 + 5 * 32 + 2 * i, 0x100 | i) for i in range(16)]
+            lines += ["vram %x 2 0" % (at + 2 * i) for at in (0xC000, 0xE000) for i in range(2048)]
+            _, _, _, _, cols, _, *w = [l for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"][-1].split()
+            return [int(x, 16) for x in w[:int(cols)]]
+        words, room = line(16, 256), 16   # the view ends with the ship, so all 128 pixels of the margin lie left of it
+        self.assertEqual(words[:room], [0x0900 | 3 - c % 4 for c in range(room)])
+        self.assertEqual({x & 0x0800 for x in line(16, 0)}, {0}); self.assertEqual({x & 0x0800 for x in line(8, 512)}, {0})
+
+    def test_the_aeroplane_and_the_deck_below_it_each_come_from_the_map(self):
+        """The two are scrolled apart, a whole plane or more: beside the picture both show the map's empty cells, not the plane that repeats."""
+        plane = ["vram %x 2 77" % (at + (r * 64 + c) * 2) for at in (0xC000, 0xE000) for r in range(32) for c in range(64)]
+        def windows(part): return [l.split()[2:] for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=self.play(5760) + ram(_a204=(2, 8), _a950=(2, part)) + plane + ["banda 190 224 384"]) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"]
+        both = windows(0x38); self.assertEqual(len(both), 2); self.assertNotEqual(both[0][0], both[1][0])
+        for at, _, cols, rows, *w in both:
+            for r in range(int(rows)):
+                line = w[r * int(cols):(r + 1) * int(cols)]
+                self.assertEqual({x for x in line[10:48]}, {"0077"}); self.assertEqual({x for x in line[:8] + line[50:]}, {"0000"}, (at, r))
+        self.assertNotEqual(windows(0x28), both, "only where the aeroplane is alone in the plane")
+
+    def test_the_black_pieces_over_the_first_column_are_left_out(self):
+        """The game covers the console's garbage column with black pieces; the wide view has the column whole. The same pieces elsewhere, or in another stage, stay."""
+        def hidden(stage, x, part=0x38):
+            pieces = ["vram %x 2 %x" % (0xF800 + 8 * i + 2 * k, v) for i in range(2) for k, v in enumerate((128 + 32 * i, 0x0700 | (i + 1) % 2, 0x828E, 128 + x))]
+            return self.pick(self.after(self.run_script(self.opened(margin=64, lines=self.play(5760) + ram(_a204=(2, stage), _a950=(2, part)) + pieces) + ["echo MARK"] + self.frame(9))), "suppress")
+        for x in (-16, 0, 8): self.assertEqual(hidden(8, x), ["suppress 0 1"], x)
+        self.assertEqual(hidden(8, 40), []); self.assertEqual(hidden(16, 0), []); self.assertEqual(hidden(8, 0, 0x28), [])
+
+    def test_the_walls_of_a_railway_shaft_go_on_beside_the_picture(self):
+        """Screen 2 holds a wall in its first block column, screen 0 (left of it) is empty: beside the picture the wall's two panels alternate; any other block, any other stage and the picture itself stay as they are."""
+        def words(block, stage=4):
+            lines = self.play(512) + ram(_a204=(2, stage)) + ["ram 7002 1 2"] + ["ram %x 1 %x" % (0x6080 + 8 * i, block) for i in range(8)]
+            lines += ["ram %x 2 %x" % (0x4000 + b * 32 + 2 * i, b << 8 | i) for b in (5, 9, 10) for i in range(16)]
+            return [l for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"]
+        for wall, other in ((5, 10), (10, 5)):   # the view begins two blocks left of the wall
+            _, _, _, top, cols, rows, *w = words(wall)[-1].split()
+            for r in range(int(rows)): self.assertEqual(w[r * int(cols):r * int(cols) + 8], ["%04x" % (p << 8 | (int(top) + r & 3) * 4 + c) for p in (wall, other) for c in range(4)], r)
+        bare, a, b = words(9), words(5), words(10)
+        self.assertTrue(bare); self.assertNotEqual(a, bare); self.assertNotEqual(b, bare); self.assertNotEqual(a, b)
+        self.assertEqual(words(5, 8), words(10, 8), "no other stage")
+
+    def test_a_shaft_the_map_does_not_describe_goes_on_with_what_the_picture_shows(self):
+        """While the boss is fought the map holds other rows than the planes: the panels at the two ends of the picture itself go on."""
+        panels = ["ram %x 2 %x" % (0x4000 + b * 32 + 2 * i, b << 8 | i) for b in (5, 10) for i in range(16)]
+        def words(stage, shown=5):
+            plane = ["vram %x 2 %x" % (at + (r * 64 + c) * 2, shown << 8 | (r & 3) * 4 + (c & 3)) for at in (0xC000, 0xE000) for r in range(32) for c in range(64)]
+            lines = self.play(512) + ram(_a204=(2, stage)) + panels + plane
+            return [l for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"][-1].split()[4:]
+        for shown, other in ((5, 10), (10, 5)):
+            cols, _, *w = words(4, shown); cols = int(cols)
+            for r in (0, 5): self.assertEqual([int(x[:2], 16) for x in w[r * cols:r * cols + 56:4]], [shown, other] + [shown] * 10 + [other, shown], (shown, r))   # two blocks of the margin, ten of the picture, two of the margin
+        self.assertEqual({x[:2] for x in words(8)[2:] if x.startswith(("05", "0a"))}, {"05"}, "no other stage")
+
+    def test_the_railway_where_its_planes_move_by_themselves(self):
+        """In a corridor that turns round the plane is shown as it is; in the shaft with the train the plane scrolls in columns and its walls go on."""
+        panels = ["ram %x 2 %x" % (0x4000 + b * 32 + 2 * i, b << 8 | i) for b in (5, 10) for i in range(16)]
+        plane = ["vram %x 2 %x" % (at + (r * 64 + c) * 2, 0x500 | (r & 3) * 4 + (c & 3)) for at in (0xC000, 0xE000) for r in range(32) for c in range(64)]
+        def windows(part, columns): return [l.split()[4:] for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=self.play(512) + ram(_a204=(2, 4), _a950=(2, part)) + panels + plane + (["reg 11 4"] if columns else [])) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"]
+        self.assertEqual(windows(0x50, False), []); self.assertTrue(windows(0x54, False))
+        cols, _, *w = windows(0x30, True)[-1]
+        self.assertEqual([int(x[:2], 16) for x in w[:56:4]], [5, 10] + [5] * 10 + [10, 5])
+
+    def test_the_stones_of_the_steps_go_on_right_of_the_picture(self):
+        """Screen 3 holds stones in its first two block columns and nothing after them: from there on a cell repeats the one eight to the left and one above, on the way up only."""
+        def words(part, block=0x57):
+            lines = self.play(512) + ram(_a950=(2, part)) + ["ram 7003 1 3", "ram 7004 1 0"] + ["ram %x 1 %x" % (0x60C0 + 8 * i + k, block + k) for i in range(8) for k in range(8)]
+            lines += ["ram %x 1 0" % (0x60C0 + 8 * i + k) for i in range(8) for k in range(2, 8)] + ["ram %x 2 %x" % (0x4000 + b * 32 + 2 * i, b << 8 | i) for b in (block, block + 1) for i in range(16)]
+            return [l for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "0"]
+        _, _, _, top, cols, rows, *w = words(0x1C)[-1].split(); cols = int(cols)   # the view begins at world pixel 448, the stones at 768, the empty blocks at 832
+        for r in range(1, int(rows)): self.assertEqual(w[r * cols + 48:r * cols + 56], ["%04x" % ((0x57 + c // 4) << 8 | ((int(top) + r - 1) & 3) * 4 + c % 4) for c in range(8)], r)
+        self.assertNotEqual(words(0x1C), words(0x34)); self.assertEqual(words(0x1C, 0x20)[-1].split()[6 + 48:6 + 56], words(0x34, 0x20)[-1].split()[6 + 48:6 + 56], "no other block")
 
     def test_a_weapon_is_given_once_and_a_picked_one_stays(self):
         out = self.run_script(self.paused() + self.select(self.item("WEAPON_1"), RIGHT, RIGHT) + self.resumed(200) + self.frames(5, 300))

@@ -179,7 +179,7 @@
     },
     "genesis/gunstar-heroes/widescreen": {
       "state": "eligible",
-      "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
+      "review": "Version 0.1.1 approved by the maintainer's instruction of 2026-12-30 (patches release v0.11.0): changes to the original C11 provider and to the typed edit set only, reviewed per file like 0.1.0. Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code, original guest assembly and a typed edit set (addresses, asserted original values and replacements); no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
     "genesis/sonic-3d-blast-directors-cut/widescreen": {
       "state": "eligible",

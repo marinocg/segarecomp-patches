@@ -3,7 +3,7 @@
 [mod]
 id = "gunstar-heroes-widescreen"
 author = "segarecomp-patches contributors"
-version = "0.1.0"
+version = "0.1.1"
 name = "Gunstar Heroes Widescreen"
 license = "MIT"
 
