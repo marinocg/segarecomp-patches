@@ -35,7 +35,7 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **Figures and shots.** With the edits, people, things and shots are shown, and live, until 96 pixels beside the picture. The original drops shots 8 pixels beside it and everything else 32 to 48. So a shot can hit somebody who stands beside the old picture.
 
-**Who comes in from a side.** The original makes its people 16 pixels beside its picture. With the edits and `src/columns.asm` the stage's list is read 96 pixels ahead, so whoever stands at a place of the stage is there before the view reaches it, and riders from the left begin 104 pixels beside the picture. They act earlier or have a longer way, at 4:3 too. The list's other entries, music and bosses, keep their moment.
+**Who comes in from a side.** The original makes its people 16 pixels beside its picture. With the edits and `src/columns.asm` the stage's list is read 96 pixels ahead, so whoever stands at a place of the stage is there before the view reaches it, and riders from the left begin 104 pixels beside the picture. They act earlier or have a longer way, at 4:3 too. The list's other entries, music and bosses, keep their moment. The list also loads the pictures of the next kind of people into video memory, over those of people who have been left behind. Where the next ones follow at once, their pictures come early as well; at the two stampedes of the first stage, and once on the train, the next people wait for theirs.
 
 **The last man's house.** At the end of the town and of the estate the game loads the boss over scenery that its own picture no longer shows. There the front of the house goes on to the left, turned around.
 
@@ -78,7 +78,8 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 | Random play in eight of the stages at 2:1, 9,000 frames each | no stop, no fault, no lost line interrupt |
 | The town, the canyon and the estate at 16:9 | filled to both edges |
 | Dither Blending on against off, in the same three stages | sky and rock are smoother, figures stay sharp |
-| Sixteen runs of random play in an emulator, 1,500 frames each: things made inside the margins of a view of 2:1 | 36, among them who jumps out of a wall, falls or lies there at a scene's start; without the edits for who comes in from a side, 150 |
+| Sixteen runs of random play in an emulator, 1,500 frames each: things made inside the margins of a view of 2:1 | 39, among them who jumps out of a wall, falls or lies there at a scene's start; without the edits for who comes in from a side, 150 |
+| Random play in the eight stages on foot, in an emulator, six of them to their last quarter or end, two climbs to their middle or beyond: people and things shown with a picture that the original did not show for them in play of the same kind | none; before their pictures were loaded in time, dogs, gunmen and others in the first stage, on the train and at the estate |
 | Random play in all eleven stages, four runs of 6,000 frames each | no stop, no stage that hangs |
 | Two players in a stage and in a duel at 2:1 | the bar, the riders and the arena stand as described |
 | Title, demonstration, riders' pages, GAME OVER, score and best ten at 2:1 | filled to both edges |

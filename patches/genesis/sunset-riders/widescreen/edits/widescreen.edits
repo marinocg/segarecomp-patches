@@ -14,7 +14,7 @@ usa bytes 0x0001307e 044000600c400150 044000080c4001f0
 # People and things are made 96 pixels earlier in the stage (new_list, read_list, entry).
 usa bytes 0x0000dc1c 4eb90001ed24 4eb900024980
 usa bytes 0x0000dd98 4eb90001ed72 4eb9000249a0
-usa bytes 0x0001edb4 30280006e048 4ef900024a80
+usa bytes 0x0001edb4 30280006e048 4ef900024d00
 # Riders who come in from the left begin 104 pixels further out, no longer 8 pixels beside the picture.
 usa bytes 0x0001675a 237c007800000006 237c001800000006
 usa bytes 0x000171a2 237c007800000006 237c001800000006
