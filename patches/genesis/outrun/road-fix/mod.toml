@@ -1,0 +1,19 @@
+# OutRun (Genesis, World): the road's hills and curves restored. ONE schema 3, data-only package: a raster interrupt routine in unused 0xFF fill, and its vector, as typed edits.
+# No native code, no Luau, no capability.
+[mod]
+id = "outrun-road-fix"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "OutRun Road Fix"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "world"
+sha256 = "231f528443989b5a3792c9ff70465a5bcec69267f9ef6e722f3188aafc51941a"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/raster.edits"

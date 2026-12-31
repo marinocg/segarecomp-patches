@@ -216,6 +216,14 @@
     "sega-cd/mickey-mania/widescreen": {
       "state": "eligible",
       "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.1.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and 77 bounded disc code patches that carry only new instruction bytes, checked by lint_layout.py; no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
+    },
+    "genesis/outrun/road-fix": {
+      "state": "candidate",
+      "note": "Data-only correction of the original picture. Waits for the maintainer's selection for a patches release."
+    },
+    "genesis/outrun/voxel-drive": {
+      "state": "candidate",
+      "note": "Needs a segarecomp newer than v0.14.0 with render.canvas (native ABI 2 minor 9, product ADR 0419). Installed from its file until such a release exists."
     }
   }
 }

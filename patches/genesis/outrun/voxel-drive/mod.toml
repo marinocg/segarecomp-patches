@@ -1,0 +1,104 @@
+# OutRun Voxel Drive: the race drawn anew as a voxel world on the graphics processor, with a key to switch to the original picture and back.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "outrun-voxel-drive"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "OutRun Voxel Drive"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "world"
+sha256 = "231f528443989b5a3792c9ff70465a5bcec69267f9ef6e722f3188aafc51941a"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/voxel.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/voxel.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/models.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/models.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/front.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/front.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/people.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/people.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/world.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/world.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/course.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/course.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/sky.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/sky.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/cars.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/cars.h"
+
+# The original picture's road, for the player who switches to it: the same edits as in ../road-fix.
+[[source]]
+kind = "rom-edit-set"
+path = "edits/raster.edits"
+
+[abi]
+native = 2
+minor = 9
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "memory.read.m68k.rom", "render.canvas"]
+optional = ["output.rumble"]
+
+# The lists of the stages: bends, hills, forks and what stands beside the road. Read while the game runs, from the player's own cartridge.
+[[memory]]
+revision = "world"
+space = "m68k.rom"
+offset = 53248
+length = 10496
+access = "read"
