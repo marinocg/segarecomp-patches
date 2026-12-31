@@ -234,3 +234,16 @@ entry_go:
 entry_none:
   move.l (sp)+,d1
   rts
+; who has been hit (the mark in 0x2a). Nobody is, further than 12 pixels beside a view of 16:9: the shots fly on in a wider view, and people would die there before they are seen. The game's own limit is 12 pixels beside
+; its picture as well, where its shots end. a1 = who; what the game does after d0 is its own.
+org usa 0x00024d80
+hit_mark:
+  move.w 6(a1),d0
+  subi.w #0x002d,d0
+  cmpi.w #0x01a6,d0
+  bcc hit_none
+  move.b 0x2a(a1),d1
+  moveq #3,d0
+  jmp @hit_who
+hit_none:
+  jmp @hit_nobody

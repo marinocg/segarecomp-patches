@@ -38,3 +38,5 @@ usa bytes 0x0001e82e 337c00780006 337c00180006
 usa bytes 0x0001e852 0c6900600006 0c6900100006
 # The search for the floor under somebody new ends in every column (find_floor).
 usa bytes 0x000134fc 4eb9000014e866f8 4ef900024ac04e71
+# Nobody is hit out of sight (hit_mark).
+usa bytes 0x00013150 1229002a7003 4ef900024d80

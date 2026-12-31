@@ -73,15 +73,62 @@ left_train:
   jmp @draw_train
 org usa 0x000aa440
 raster:
-  cmpi.w #0x23fc,0xffe004
-  beq raster_one
   cmpi.w #0x0c39,0xffe004
-  beq raster_lines
-  cmpi.w #0x48e7,0xffe004
-  beq raster_columns
+  bne raster_other
+; a table of scrolls, one a line, down to the line in the handler's first instruction. a1 = the VDP's control port, a0 = the line's entry in the table.
+; This runs in most lines of a picture and must be short: with a hundred cycles more the game does not finish its work in a frame.
+raster_lines:
+  move.l a1,-(sp)
+  movea.l #0x00c00004,a1
+  move.l d0,-(sp)
+  move.b 0xffe007,d0
+  cmpi.b #0xdc,d0
+  beq raster_steps
+  cmp.b 4(a1),d0
+  bls raster_end
+  move.l a0,-(sp)
+  move.w #0x8a00,(a1)
+  move.l 0xffe018,(a1)
+  movea.w 0xffe022,a0
+  move.w (a0)+,-4(a1)
+  move.w a0,0xffe022
+  movea.l (sp)+,a0
+  move.l (sp)+,d0
+  movea.l (sp)+,a1
+  jmp @no_lines
+raster_end:
+  move.w #0x8aff,(a1)
+raster_back:
+  move.l (sp)+,d0
+  movea.l (sp)+,a1
 raster_done:
   jmp @no_lines
-raster_columns:
+; the other table: the line where the next step begins, then the scrolls of plane B there
+raster_steps:
+  cmp.b 4(a1),d0
+  bcs raster_end
+  move.b 4(a1),d0
+  cmp.b 0xffe01d,d0
+  bcs raster_back
+  move.l a0,-(sp)
+  movea.w 0xffe02a,a0
+  move.b (a0),0xffe01d
+  addq.w #2,0xffe02a
+  move.l #0x40020010,(a1)
+  movea.w 0xffe042,a0
+  move.w (a0)+,-4(a1)
+  move.w a0,0xffe042
+  move.l #0x78020002,(a1)
+  movea.w 0xffe05a,a0
+  move.w (a0)+,-4(a1)
+  move.w a0,0xffe05a
+  movea.l (sp)+,a0
+  bra raster_back
+raster_other:
+  cmpi.w #0x23fc,0xffe004
+  beq raster_one
+  cmpi.w #0x48e7,0xffe004
+  bne raster_done
   jmp @all_columns
 ; plane A is scrolled anew once: by the game's own word, to 0x100 or to 0
 raster_one:
@@ -94,49 +141,6 @@ raster_own:
   jmp @scroll_own
 raster_far:
   jmp @scroll_far
-; a table of scrolls, one a line, down to the line in the handler's first instruction. a1 = the VDP's control port, a0 = the line's entry in the table
-raster_lines:
-  move.l d0,-(sp)
-  move.l a0,-(sp)
-  move.l a1,-(sp)
-  movea.l #0x00c00004,a1
-  move.b 0xffe007,d0
-  cmpi.b #0xdc,d0
-  beq raster_steps
-  cmp.b 4(a1),d0
-  bls raster_end
-  move.w #0x8a00,(a1)
-  move.l 0xffe018,(a1)
-  movea.w 0xffe022,a0
-  move.w (a0),-4(a1)
-  addq.w #2,0xffe022
-  bra raster_back
-raster_end:
-  move.w #0x8aff,(a1)
-raster_back:
-  movea.l (sp)+,a1
-  movea.l (sp)+,a0
-  move.l (sp)+,d0
-  bra raster_done
-; the other table: the line where the next step begins, then the scrolls of plane B there
-raster_steps:
-  cmp.b 4(a1),d0
-  bcs raster_end
-  move.b 4(a1),d0
-  cmp.b 0xffe01d,d0
-  bcs raster_back
-  movea.w 0xffe02a,a0
-  move.b (a0),0xffe01d
-  addq.w #2,0xffe02a
-  move.l #0x40020010,(a1)
-  movea.w 0xffe042,a0
-  move.w (a0),-4(a1)
-  addq.w #2,0xffe042
-  move.l #0x78020002,(a1)
-  movea.w 0xffe05a,a0
-  move.w (a0),-4(a1)
-  addq.w #2,0xffe05a
-  bra raster_back
 ; The game fills parts of the video memory with a word by two DMA fills, one for the bytes at even addresses and one for those at odd ones. A recompiled program does not serve a fill that begins at an odd address: `fill`
 ; and `fill_list` write the same words themselves. fill: d1 = the two register words with the length, d2 = the address command, d5 = the word, d7 = the VDP mode without DMA, a0 = the control port; it leaves d2, d3 and d5 as
 ; the original does. fill_list: d6 = the length, d5 = the address, a4 = where the word stands, a5 = the control port.

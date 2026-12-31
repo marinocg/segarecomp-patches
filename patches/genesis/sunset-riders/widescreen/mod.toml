@@ -67,6 +67,18 @@ address = "0x13504"
 provenance = "verified"
 
 [[symbol]]
+name = "hit_who"
+revision = "usa"
+address = "0x13156"
+provenance = "verified"
+
+[[symbol]]
+name = "hit_nobody"
+revision = "usa"
+address = "0x13174"
+provenance = "verified"
+
+[[symbol]]
 name = "remove"
 revision = "usa"
 address = "0x11f6"

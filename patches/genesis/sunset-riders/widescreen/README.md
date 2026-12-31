@@ -33,7 +33,7 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **The stage beside the picture.** This game's picture is 256 pixels wide, so a view of 2:1 shows 96 more at each side. The two planes hold 512 pixels; with the edits the next column of each is drawn beyond the view. The view stays between the first and the last column of a stage: at its start the rider stands a little left of the middle.
 
-**Figures and shots.** With the edits, people, things and shots are shown, and live, until 96 pixels beside the picture. The original drops shots 8 pixels beside it and everything else 32 to 48. So a shot can hit somebody who stands beside the old picture.
+**Figures and shots.** With the edits, people, things and shots are shown, and live, until 96 pixels beside the picture. The original drops shots 8 pixels beside it and everything else 32 to 48. So a shot can hit somebody who stands beside the old picture, but no further out than 12 pixels beside a view of 16:9: nobody dies long before he is seen.
 
 **Who comes in from a side.** The original makes its people 16 pixels beside its picture. With the edits and `src/columns.asm` the stage's list is read 96 pixels ahead, so whoever stands at a place of the stage is there before the view reaches it, and riders from the left begin 104 pixels beside the picture. They act earlier or have a longer way, at 4:3 too. The list's other entries, music and bosses, keep their moment. The list also loads the pictures of the next kind of people into video memory, over those of people who have been left behind. Where the next ones follow at once, their pictures come early as well; at the two stampedes of the first stage, and once on the train, the next people wait for theirs.
 
