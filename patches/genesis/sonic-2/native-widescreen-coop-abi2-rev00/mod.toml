@@ -1,0 +1,270 @@
+[mod]
+id = "sonic2-widescreen-coop-abi2-rev00"
+author = "segarecomp"
+version = "0.1.0"
+name = "Sonic 2 Widescreen + Two Players Apart (World REV00)"
+license = "MPL-2.0"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "world-rev00"
+sha256 = "07329f4561044a504923eb0742894485c61fc42ebb0891eebff247ca2e086d61"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/two_views.edits"
+
+[[source]]
+kind = "guest-asm"
+path = "src/two_views.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/deluxe.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/canvas.h"
+
+[[source]]
+kind = "native-c11"
+path = "src/coop.h"
+
+[abi]
+native = 2
+minor = 10
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "render.players", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # without it the package runs unchanged
+
+[state]
+schema = 1
+
+[build]
+header_repair = "genesis-checksum"
+
+# 0xFFB000..0xFFB07F: both players and whether the title has settled. Written by MONITOR and INVINCIBLE only.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 45056
+length = 128
+access = "read-write"
+
+# 0xFFD180..0xFFD23F: the shield and the stars. Written by MONITOR only.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 53632
+length = 192
+access = "read-write"
+
+# 0xFFE7F0..0xFFE7FF: the words of src/two_views.asm. Written while two play.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 59376
+length = 16
+access = "read-write"
+
+# 0xFFEE00..0xFFEE27: the camera, and the second player's where the split screen has it (0xFFEE20). The second is written while two play.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 60928
+length = 40
+access = "read-write"
+
+# 0xFFEEC8..0xFFEECF: the bounds of the camera.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 61128
+length = 8
+access = "read"
+
+# 0xFFF600: the game mode. Written by WARP TO (SPECIAL STAGE) only.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 62976
+length = 1
+access = "read-write"
+
+# 0xFFF63A: the pause flag.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 63034
+length = 2
+access = "read"
+
+# 0xFFF702..0xFFF709: how long the second controller keeps the partner, how long the partner has been out of the picture, what the computer does with them. Written while two play.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 63234
+length = 8
+access = "read-write"
+
+# 0xFFF760..0xFFF765: Sonic's speeds. Written by MONITOR (SPEED SHOES) only.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 63328
+length = 6
+access = "read-write"
+
+# 0xFFF7AA: a boss is present.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 63402
+length = 1
+access = "read"
+
+# 0xFFFE02..0xFFFE31: restart, act, lives, Super Sonic, rings, lamppost. Written by the options only.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 65026
+length = 48
+access = "read-write"
+
+# 0xFFFEC0..0xFFFEC5: Tails' speeds. Written by MONITOR (SPEED SHOES) only.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 65216
+length = 6
+access = "read-write"
+
+# 0xFFFF70: who plays.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 65392
+length = 2
+access = "read"
+
+# 0xFFFF86: the chosen row of the title's menu. Written when A is pressed on the title.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 65414
+length = 1
+access = "read-write"
+
+# 0xFFFFB1..0xFFFFB8: the emeralds. Written by MONITOR (7 EMERALDS, SUPER SONIC) only.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 65457
+length = 8
+access = "read-write"
+
+# 0xFFFFD0..0xFFFFE0: the game's own switch of its level select (written when A is pressed on the title), the split screen (0xFFFFD8), the sound request (0xFFFFE0, written by MONITOR).
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 65488
+length = 17
+access = "read-write"
+
+[[symbol]]
+name = "sprites_one"
+revision = "world-rev00"
+address = "0x1660c"
+provenance = "verified"
+
+[[symbol]]
+name = "sprites_split_screen"
+revision = "world-rev00"
+address = "0x1695c"
+provenance = "verified"
+
+[[symbol]]
+name = "loop_go_on"
+revision = "world-rev00"
+address = "0x15fc4"
+provenance = "verified"
+
+[[symbol]]
+name = "loop_objects"
+revision = "world-rev00"
+address = "0x15fcc"
+provenance = "verified"
+
+[[symbol]]
+name = "loop_player_lost"
+revision = "world-rev00"
+address = "0x15fe6"
+provenance = "verified"
+
+[[symbol]]
+name = "objects_one"
+revision = "world-rev00"
+address = "0x17b90"
+provenance = "verified"
+
+[[symbol]]
+name = "objects_start_split"
+revision = "world-rev00"
+address = "0x17b88"
+provenance = "verified"
+
+[[symbol]]
+name = "objects_go_on"
+revision = "world-rev00"
+address = "0x17b98"
+provenance = "verified"
+
+[[symbol]]
+name = "load_object"
+revision = "world-rev00"
+address = "0x17f42"
+provenance = "verified"
+
+[geometry]
+aspect_max = "32:9"
+
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "comfort"
+dither_blending = "lines"
+
+[[scene]]
+id = "level"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "demo"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "split-screen"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "special-stage"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "ending"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "title"
+components = ["scenery", "hud", "actors"]
+
+[[scene]]
+id = "screen"
+components = ["scenery", "hud", "actors"]

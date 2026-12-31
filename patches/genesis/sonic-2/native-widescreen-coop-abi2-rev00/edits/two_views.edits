@@ -1,0 +1,72 @@
+# Sonic 2 (World REV00): the wide view and the world loaded around two players (see src/two_views.asm for the routines and the words in work RAM).
+# ---- the wide view: what the widescreen package's image delta changes ----
+# sprites are built up to 64 pixels beside the picture
+world-rev00 bytes 0x00016670 6b000088320392400c4101406c00 06410040d040064001c0b2406400
+# the same for the parts of an object made of several sprites
+world-rev00 bytes 0x00016748 6b0000c8320392400c4101406c00 06410040d040064001c0b2406400
+# the ring window: 64 pixels more on each side
+world-rev00 bytes 0x00017024 3838ee0051446208 78b8d878ee006e08
+world-rev00 bytes 0x0001704c 06440150 064401d0
+# the game's own status display is placed below the picture; the provider draws it
+world-rev00 bytes 0x0004082a 343c0108 343c0200
+# ---- two players ----
+# the object loop of a level: with two players those between them sleep (hook_loop)
+world-rev00 bytes 0x00015fbe 4a78ffd86608 4ef9000ebe38
+# the object loader's first run in an act, and every later one: from left of the left camera to right of the right one (hook_start, hook_objects)
+world-rev00 bytes 0x00017b82 4a78ffd86708 4ef9000ebe9c
+# the sprite builder: once more for the second camera (hook_sprites)
+world-rev00 bytes 0x00016604 4a78ffd866000352 4ef9000ebd684e71
+world-rev00 bytes 0x00017b90 3238ee0004410080 4ef9000ebebe4e71
+# the second player's ring window: kept with two cameras too, not in the split screen alone, and then as wide as the first one's (hook_rings_from, hook_rings_to)
+world-rev00 bytes 0x0001706a 4a78ffd8 4a78e7f6
+world-rev00 bytes 0x0001707e 3838ee2051446208 4eb9000ebfc46e08
+world-rev00 bytes 0x0001709e 31c9f7163478f71806440150 4eb9000ebfdc3478f7184e71
+# the sprite builder clears "on the screen" in its first pass only
+world-rev00 bytes 0x00016642 0228007f000110280001180008000006660000d60240000c 18280001c838e7ef1144000108040006660000d6700cc044
+# "too far left or right of the camera": the width of what is loaded, instead of a constant
+world-rev00 bytes 0x0000f814 0c400280 b078e7f2
+world-rev00 bytes 0x0001004e 0c400280 b078e7f2
+world-rev00 bytes 0x00010424 0c400280 b078e7f2
+world-rev00 bytes 0x000105f2 0c400280 b078e7f2
+world-rev00 bytes 0x000122a2 0c400280 b078e7f2
+world-rev00 bytes 0x00012340 0c400280 b078e7f2
+world-rev00 bytes 0x00015d22 0c400280 b078e7f2
+world-rev00 bytes 0x000163e8 0c400280 b078e7f2
+world-rev00 bytes 0x0001641c 0c400280 b078e7f2
+world-rev00 bytes 0x00016452 0c400280 b078e7f2
+world-rev00 bytes 0x00016484 0c400280 b078e7f2
+world-rev00 bytes 0x000164b4 0c400300 b078e7f4
+world-rev00 bytes 0x0001f6b4 0c400280 b078e7f2
+world-rev00 bytes 0x0001f6dc 0c400280 b078e7f2
+world-rev00 bytes 0x0001faca 0c400280 b078e7f2
+world-rev00 bytes 0x00020366 0c400280 b078e7f2
+world-rev00 bytes 0x000204d4 0c400280 b078e7f2
+world-rev00 bytes 0x000204f6 0c400280 b078e7f2
+world-rev00 bytes 0x0002050c 0c400280 b078e7f2
+world-rev00 bytes 0x00020bec 0c400280 b078e7f2
+world-rev00 bytes 0x00020e48 0c400280 b078e7f2
+world-rev00 bytes 0x00020f4c 0c400280 b078e7f2
+world-rev00 bytes 0x000214e2 0c400280 b078e7f2
+world-rev00 bytes 0x000220d8 0c400280 b078e7f2
+world-rev00 bytes 0x00023f14 0c400280 b078e7f2
+world-rev00 bytes 0x00023f26 0c400280 b078e7f2
+world-rev00 bytes 0x0002615a 0c400280 b078e7f2
+world-rev00 bytes 0x000269de 0c400280 b078e7f2
+world-rev00 bytes 0x00026c56 0c400280 b078e7f2
+world-rev00 bytes 0x00027034 0c400280 b078e7f2
+world-rev00 bytes 0x0002804e 0c400280 b078e7f2
+world-rev00 bytes 0x00028498 0c400280 b078e7f2
+world-rev00 bytes 0x00028508 0c400280 b078e7f2
+world-rev00 bytes 0x000286f4 0c400280 b078e7f2
+world-rev00 bytes 0x00028b52 0c400280 b078e7f2
+world-rev00 bytes 0x00028d54 0c400280 b078e7f2
+world-rev00 bytes 0x000294a6 0c400280 b078e7f2
+world-rev00 bytes 0x000294b8 0c400280 b078e7f2
+world-rev00 bytes 0x000295b4 0c400280 b078e7f2
+world-rev00 bytes 0x0002a1d2 0c400280 b078e7f2
+world-rev00 bytes 0x0002a716 0c400280 b078e7f2
+world-rev00 bytes 0x0002abac 0c410280 b278e7f2
+world-rev00 bytes 0x0002c5ca 0c400280 b078e7f2
+world-rev00 bytes 0x0002c5dc 0c400280 b078e7f2
+world-rev00 bytes 0x00036900 0c400280 b078e7f2
+world-rev00 bytes 0x00039188 0c400280 b078e7f2
