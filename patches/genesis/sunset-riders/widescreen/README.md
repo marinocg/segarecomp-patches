@@ -94,5 +94,6 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 - Enemies begin further out than in the original, also at 4:3 (see above). Who steps out of a door, rises or falls appears where it always did.
 - The status bar stands in the middle while the picture fades after a stage.
 - Shots reach further than in the original, also at 4:3 (see above).
+- The console draws at most 16 sprites in a line, and a wide view does not change that. Where many stand side by side, as the dogs of the estate do, lines of some of them are missing for a moment.
 - For the one image above only. Other releases are other programs.
 - Measured with a segarecomp build newer than v0.13.0; v0.13.0 itself, the first version that takes this package, was not tried.
