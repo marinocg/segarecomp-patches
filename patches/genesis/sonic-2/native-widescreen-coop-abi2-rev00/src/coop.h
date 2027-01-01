@@ -110,6 +110,14 @@ static void coop_near(const SegaModHost *h) {
   if (s16(get(h, R_PARTNER + P_GROUND_SPEED, 2U)) > 0) put16(h, R_PARTNER + P_GROUND_SPEED, 0);
 }
 
+/* The world runs around two cameras, which the console's processor does not always finish in a frame: the game then skips one. 117 % is almost enough in the acts that skipped most, 140 % is. Both computers change it at
+ * the same moment, and one player has the console's own. */
+#define TWO_WORLDS 140U
+static void coop_speed(const SegaModHost *h, uint32_t joined) {
+  const SegaModPlayersApi *p = ((const SegaGenesisFeatures *)h->platform_features)->players;
+  if (p->size >= offsetof(SegaModPlayersApi, processor) + sizeof p->processor) (void)p->processor(joined != 0U ? TWO_WORLDS : 100U);
+}
+
 /* `wanted`: the player's choice in the menu. The rules use the game and the saved state only: they come out alike on both computers. */
 static void coop_rules(const SegaModHost *h, uint32_t *joined, uint32_t *plays, uint32_t wanted) {
   const uint32_t was = *joined, mode = mode_of(h);
@@ -119,6 +127,7 @@ static void coop_rules(const SegaModHost *h, uint32_t *joined, uint32_t *plays, 
   if (wanted == 0U || coop_can(mode_of(h), get(h, R_WHO, 2U), get(h, R_TWO_PLAYERS, 2U), get(h, R_PARTNER, 1U)) == 0) *joined = 0U;
   else if (was == 0U && *plays != 0U && get(h, R_STARTED, 1U) != 0U) *joined = 1U;   /* they played in the act before: no second picture that only comes with their first button */
   else if (was == 0U && h->input_get(2U, &pad) == 0 && pad != 0U) *joined = *plays = 1U;
+  coop_speed(h, *joined);
   if (*joined == 0U) {
     if (get(h, R_COOP, 2U) != 0U) { put16(h, R_COOP, 0); put16(h, R_RINGS2, get(h, R_TWO_PLAYERS, 2U) != 0U ? 1 : 0); put16(h, R_SLEEP + 2U, 0); }   /* the second player has gone */
     return;

@@ -2,7 +2,7 @@
 
 > The [widescreen mod](../native-widescreen-abi2-rev00/README.md) for World REV00, and a second player who can go their own way: Tails no longer vanishes when he leaves Sonic's picture. **Each player has a camera and a picture of their own**, online or on one screen. Alone it plays as the widescreen mod does.
 
-**Status: version 0.3.0, experimental, not published.** It needs a segarecomp build with native ABI 2 minor 10, newer than v0.13.0.
+**Status: version 0.4.0, experimental, not published.** It needs a segarecomp build with native ABI 2 minor 10, newer than v0.13.0.
 
 | | |
 |---|---|
@@ -51,7 +51,8 @@ Wing Fortress you see two of him, because the game has its own one fly the plane
 
 - The game loads its objects from left of the left camera to right of the right one, builds a second list of sprites for the second camera, and keeps the second player's rings as its split screen does.
 - The second player's backdrop scrolls for their own camera in each act, and under water their picture has the colours under water from its own surface down.
-- What lies between the two and out of reach of both stands still. Without that the console falls to 30 frames a second.
+- What lies between the two and out of reach of both stands still.
+- While two play, the mod asks for a processor at 140 % of the console's speed, because two places to run are more than the original one finishes in a frame in the busy acts. Online both computers do so at the same frame. With one player it is the console's own.
 - The second picture is drawn from the act in work memory, the second sprite list and the game's own tiles and colours. On one screen the first player's is made the same way, so that both halves have their objects equally far to the sides.
 - When the console does not finish a picture in time it shows the last one again. The mod does the same: it keeps the memory of the last finished picture, and no half-built one is shown.
 - While the second controller is not used the provider writes nothing to the game. The few tests that were added are paid for by a shorter sprite routine.
@@ -71,6 +72,9 @@ On the real image, on one Linux computer, played by a simple script and without 
 * **Two programs online** with about 100 ms there and back: Sky Chase, Wing Fortress and Death Egg, with lives lost and a game over. The two never differed.
 * **The layouts** at 16:9 and 32:9.
 * **Frames that the console skips**: in a recording of Emerald Hill 2 with both players apart, no picture on or after one of them showed a half-built scene. Before 0.3.0 that was seen as flicker.
+* **Frames the game skips because it is not done**, both players running apart, for 15 to 22 seconds of each act in 17 acts on one screen: none in any of them. Before 0.4.0 it was up to 31 % (Aquatic Ruin 2), 27 % (Metropolis 2), 25 % (Chemical Plant 2)
+  and 12 % (Casino Night 1). Online, in Chemical Plant 2 and Aquatic Ruin 2 with about 110 ms there and back: none after the start; before, about one picture in three was a repeated one. The fights of Emerald Hill 2, Wing Fortress and Death Egg run through to
+  the results and the ending at the faster speed.
 * On a fabricated level (`tests/test_sonic_widescreen.py`, no game data): all tests of the widescreen package, the same output as that package with one player, the second camera and its picture against the level's own words, sprites in the margins,
   the colours under water, and Tails joining, flying in and staying near.
 
@@ -83,7 +87,5 @@ Not tested: a play-through by people, the internet, a physical display or gamepa
   one picture above the other.
 - **Objects online and alone** are built up to 64 pixels beside the 4:3 picture, as in the widescreen mod. At 16:9 that is enough; at 21:9 and 32:9 they appear and vanish inside the picture.
 - Some effects still follow the first camera: for example waterfalls in the distance, and Hill Top's clouds and lava.
-- Far apart in a busy act the console has two places to run, and the game skips frames, so it runs a little slower there. As measured on one screen: about 1 in 8 in Casino Night 1, 1 in 18 in Chemical Plant 1 and Aquatic Ruin 1, hardly any in
-  Emerald Hill 2 and Mystic Cave 1, none in Emerald Hill 1, Hill Top 1 and Oil Ocean 2. How many depends on where the two are. One player loses none by it.
 - With very many objects between the players the game's list can fill up; the rest is loaded later.
 - Rings, score, time and lives are shared.

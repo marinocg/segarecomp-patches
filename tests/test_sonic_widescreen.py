@@ -352,7 +352,10 @@ PLAYERS = '''static uint32_t online_now; static uint32_t p_online(void) { return
 static int p_view(uint32_t player, uint32_t w, uint32_t h, const uint8_t *px, uint32_t flags) { uint32_t x, y;
   if (player < 1U || player > 2U || w == 0U || w > (flags == SEGA_MOD_PLAYERS_SMALL ? 320U : 1664U) || (w & 1U) != 0U || h != 224U || flags > 2U || px == NULL || host.phase != SEGA_MOD_PHASE_RENDER) { printf("BAD-VIEW\\n"); return SEGA_MOD_E_RANGE; }
   printf("%s %u %u", player == 2U ? "view" : "first", w, flags); for (y = 2U; y < h; y += 5U) for (x = 4U; x < w; x += 8U) { const uint8_t *q = px + (y * w + x) * 4U; printf(" %02x%02x%02x", q[0], q[1], q[2]); } printf("\\n"); return 0; }
-static const SegaModPlayersApi players_api = {sizeof players_api, 0U, p_online, p_view};
+static uint32_t speed_now = 100U;
+static int p_processor(uint32_t percent) { if (percent < 100U || percent > 233U || host.phase == SEGA_MOD_PHASE_RENDER || host.phase == SEGA_MOD_PHASE_RESET) { printf("BAD-PROCESSOR\\n"); return SEGA_MOD_E_RANGE; }
+  if (percent != speed_now) printf("processor %u\\n", speed_now = percent); return 0; }
+static const SegaModPlayersApi players_api = {sizeof players_api, 0U, p_online, p_view, p_processor};
 static void commit(void)'''
 
 
@@ -378,6 +381,11 @@ class Sonic2Coop(Sonic2):
                           self.play() + ["ram ffd8 2 1"] + self.PARTNER + self.frames(3)):
                 self.assertEqual(self.run_script(lines), subprocess.run([str(Alone.tmp / "t")], input="\n".join(Alone.head + lines) + "\n", capture_output=True, text=True, timeout=60).stdout.splitlines())
         finally: Alone.tearDownClass()
+
+    def test_the_processor_is_faster_only_while_two_play(self):
+        self.assertFalse(self.pick(self.run_script(self.play() + self.PARTNER + self.frames(4)), "processor", "BAD-"))
+        lines = self.play() + self.PARTNER + ["pad2 8"] + self.frames(3); out = self.run_script(lines + ["pad2 0"] + self.frames(3) + ["ram b040 1 0"] + self.frames(2) + ["ram b040 1 2", "pad2 8"] + self.frames(2) + ["ram f600 1 4"] + self.frames(2))
+        self.assertEqual(self.pick(out, "processor", "BAD-"), ["processor 140", "processor 100", "processor 140", "processor 100"])
 
     def two(self, level, side=39, before=()):
         """Both in play, the second one's camera where the package put it, as the running game copies it for its sprites."""
