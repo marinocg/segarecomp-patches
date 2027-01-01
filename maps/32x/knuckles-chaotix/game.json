@@ -1,0 +1,14 @@
+{
+  "title": "Knuckles' Chaotix",
+  "product_code": "MK-84503",
+  "region": "Japan, USA",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Needs a segarecomp build with 32X support (segarecomp 32x).",
+    "Experimental: nobody has played it from start to finish.",
+    "Tested with automatic input only. Reached: the title, the attract demo, and the opening area with both characters. Later parts were not seen.",
+    "The sound was not listened to, and neither pictures nor sound were compared with an emulator reference or a console.",
+    "Code the map does not name stops the program with its address."
+  ]
+}
