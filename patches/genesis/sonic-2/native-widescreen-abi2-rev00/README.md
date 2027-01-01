@@ -77,8 +77,9 @@ They belong to the player (viewer, Video & Display, **Enhancements**) and need a
 * 16:9 was looked at everywhere; 2:1, 21:9 and 32:9 in a sample of acts, the title, the special stage and the split screen.
 * **Dither Blending**: the viewer's own filter was run on frames of every act; the frames it changes most were looked at with and without it. A few solid striped surfaces (grilles, shutters) are smoothed too.
 * **On a fabricated level** (`tests/test_sonic_widescreen.py`, no game data): every word beside the picture at four ratios, the drawn margins of the special stage against plain geometry, the scenes, every row and value of the menu, the warp, the saved state, rumble and the manifest.
+* **Version 0.2.1 against 0.2.0, over one whole run** (a tool-assisted play-through from power-on to the credits, 134,775 frames at 2:1, the same buttons for both): the same length and the same sound to the last sample. In the sampled frames the original picture is the 4:3 one in both. In Death Egg the first room's doors stay shut through the fight, and the last room shows nothing outside its walls at 16:9 and 2:1; 21:9 shows a narrow strip. 32:9 was not run on the real image for this version.
 
-**This is not a natural-play claim.** Not tested: a play-through from start to end, a physical display, gamepad or rumble motor, Windows and macOS.
+**This is not a natural-play claim.** Not tested: play by a person from start to end, a physical display, gamepad or rumble motor, Windows and macOS.
 
 ## Limitations
 
