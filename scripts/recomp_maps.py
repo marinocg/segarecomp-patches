@@ -36,6 +36,7 @@ PLATFORMS = {
     "saturn": Platform({"disc": "disc_sha256", "firmware": "firmware_sha256"}, {"stages", "derived", "sound", "dsp", "machine"}, {"firmware_label"}, 64),
     "sega-cd": Platform({"disc": "disc_sha256"}),
     "32x": Platform({"cartridge": "cartridge_sha256"}, {"main", "jumps", "sub", "sound"}, max_words=64),
+    "dreamcast": Platform({"disc": "disc_sha256"}, {"main", "sound"}),
 }
 
 

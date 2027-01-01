@@ -1,0 +1,15 @@
+{
+  "title": "Ikaruga",
+  "product_code": "T-38706M",
+  "region": "Japan",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Later chapters were not seen.",
+    "Without any button the game stays at its first screen, a logo.",
+    "An experiment: needs a segarecomp build with segarecomp dreamcast. The built program has no window and the launcher does not know the console.",
+    "Tested with automatic input only, not by a person playing. Code that the sessions did not reach stops the program with its address; please report it.",
+    "Music and effects play from the game's own sound driver. Neither pictures nor sound were compared with a console.",
+    "No memory card: nothing is saved."
+  ]
+}

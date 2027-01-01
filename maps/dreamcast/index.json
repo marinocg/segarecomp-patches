@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "platform": "dreamcast",
+  "maps": [
+    {
+      "game": "ikaruga",
+      "title": "Ikaruga",
+      "disc_sha256": "7e3e6f897ea0e3f092832a8aea2233de91df3e2ec13511941946d98828624abd",
+      "map_sha256": "2728c47ea513f995cdfba0724904ce9d9a0be57313b0b9ee367358dffb30020d",
+      "size": 901,
+      "path": "maps/dreamcast/ikaruga/japan.map.json"
+    },
+    {
+      "game": "namco-museum",
+      "title": "Namco Museum",
+      "disc_sha256": "158f13deb1ebf10161a1a633babce38b9c776b39acb4ba8f53ac48c0e30f0cbd",
+      "map_sha256": "087ac773874ca9e858ac018c669ace5ad83647dd76daf394dff0e28988196046",
+      "size": 829,
+      "path": "maps/dreamcast/namco-museum/usa.map.json"
+    }
+  ]
+}
