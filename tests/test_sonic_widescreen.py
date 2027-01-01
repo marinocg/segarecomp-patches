@@ -1,5 +1,6 @@
 """The Sonic trilogy's widescreen packages (patches/genesis/sonic-1, sonic-2 REV00 and REV01, sonic-3-and-knuckles; native ABI 2): each provider's contract on a FABRICATED level in work RAM and VRAM (no ROM, no
 game data), through the mock ABI 2 host of test_lion_king_widescreen.py: the scenery beside the picture word for word, the drawn margins of the two special stages, the scenes, the pause menu and every option, the stage select, rumble, the state, and the manifests.
+The package with a picture for each of two players (sonic-2/native-widescreen-coop-abi2-rev00, minor 10) runs all of REV00's tests, and does the very same as REV00 while the second controller is not used.
 Needs SEGARECOMP_SDK_DIR and a C compiler for the provider tests; skipped otherwise, and CI (SEGARECOMP_REQUIRE_EXEC=1) turns a skip into a failure."""
 import math, os, pathlib, random, re, subprocess, sys, tempfile, unittest
 try: import tomllib
@@ -11,6 +12,7 @@ import test_lion_king_widescreen as L
 
 ROOT, SDK, CC = P.ROOT, P.SDK, P.CC
 G = ROOT / "patches/genesis"
+S2C = G / "sonic-2/native-widescreen-coop-abi2-rev00"
 S1, S2, S2B, S3K = G / "sonic-1/native-widescreen-abi2", G / "sonic-2/native-widescreen-abi2-rev00", G / "sonic-2/native-widescreen-abi2-rev01", G / "sonic-3-and-knuckles/native-widescreen-abi2"
 if os.environ.get("SEGARECOMP_REQUIRE_EXEC") == "1" and (not SDK or tomllib is None):
     raise RuntimeError("SEGARECOMP_REQUIRE_EXEC=1 but SEGARECOMP_SDK_DIR is not set or Python lacks tomllib: the Sonic tests would be skipped")
@@ -74,14 +76,14 @@ class Game:
     """What the three packages share. A subclass names the game's own places."""
     PROJECT = None; LAYOUT = 0x8000; CAM = (0xEE00, 0xEE04); PLAYER = 0xB000; CHUNK, BLOCKS = 128, 0x9000
     LIVES_ROW, INV_ROW, MONITOR_ROW, WARP_ROW, ROWS = 4, 5, 3, 6, 7
-    ROUTINE = 0x24
+    ROUTINE = 0x24; MINOR = 7; HARNESS = HARNESS
 
     @classmethod
     def setUpClass(cls):
         cls.tmp = pathlib.Path(tempfile.mkdtemp())
-        (cls.tmp / "harness.c").write_text(HARNESS)
+        (cls.tmp / "harness.c").write_text(cls.HARNESS)
         inc = ["-I", str(pathlib.Path(SDK) / "genesis/sdk"), "-I", str(pathlib.Path(SDK) / "sdk"), "-I", str(cls.PROJECT)]
-        defs = ["-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=7U"]
+        defs = ["-DSEGA_MOD_TARGET_PLATFORM=1", "-DSEGA_MOD_TARGET_ABI_MAJOR=2U", "-DSEGA_MOD_TARGET_ABI_MINOR=%dU" % cls.MINOR]
         r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror", *defs, *inc, "-c", "-o", str(cls.tmp / "provider.o"), str(cls.PROJECT / "src/provider.c")], capture_output=True, text=True)
         if r.returncode != 0: raise AssertionError("the provider does not compile as strict C11:\n" + r.stderr)
         r = subprocess.run([CC, "-std=c11", *defs[:2], *inc, "-o", str(cls.tmp / "t"), str(cls.tmp / "harness.c"), str(cls.tmp / "provider.o")], capture_output=True, text=True)
@@ -398,6 +400,181 @@ class Sonic2(Game, unittest.TestCase):
 class Sonic2Rev01(Sonic2):
     PROJECT = S2B; HOOKS = False   # no verified address of the sprite routine in this revision yet
 
+PLAYERS = '''static uint32_t online_now; static uint32_t p_online(void) { return online_now; }
+static int p_view(uint32_t player, uint32_t w, uint32_t h, const uint8_t *px, uint32_t flags) { uint32_t x, y;
+  if (player < 1U || player > 2U || w == 0U || w > (flags == SEGA_MOD_PLAYERS_SMALL ? 320U : 1664U) || (w & 1U) != 0U || h != 224U || flags > 2U || px == NULL || host.phase != SEGA_MOD_PHASE_RENDER) { printf("BAD-VIEW\\n"); return SEGA_MOD_E_RANGE; }
+  printf("%s %u %u", player == 2U ? "view" : "first", w, flags); for (y = 2U; y < h; y += 5U) for (x = 4U; x < w; x += 8U) { const uint8_t *q = px + (y * w + x) * 4U; printf(" %02x%02x%02x", q[0], q[1], q[2]); } printf("\\n"); return 0; }
+static uint32_t speed_now = 100U;
+static int p_processor(uint32_t percent) { if (percent < 100U || percent > 233U || host.phase == SEGA_MOD_PHASE_RENDER || host.phase == SEGA_MOD_PHASE_RESET) { printf("BAD-PROCESSOR\\n"); return SEGA_MOD_E_RANGE; }
+  if (percent != speed_now) printf("processor %u\\n", speed_now = percent); return 0; }
+static const SegaModPlayersApi players_api = {sizeof players_api, 0U, p_online, p_view, p_processor};
+static void commit(void)'''
+
+
+@unittest.skipUnless(SDK and tomllib is not None and (pathlib.Path(SDK) / "sdk/segarecomp_mod_players.h").is_file(), "needs an SDK with native ABI 2 minor 10 (segarecomp_mod_players.h)")
+class Sonic2Coop(Sonic2):
+    PROJECT = S2C; WARP_ROW, ROWS, SCREENS_ROW, JOIN_ROW, MINOR = 8, 9, 6, 7, 10
+    HARNESS = HARNESS.replace("static void commit(void)", PLAYERS, 1).replace("features.vdp = &vdph;", "features.vdp = &vdph; features.players = &players_api;", 1).replace(
+        "    else if (sscanf(line, \"side %u\", &a) == 1)", "    else if (sscanf(line, \"online %u\", &a) == 1) online_now = a;\n    else if (sscanf(line, \"side %u\", &a) == 1)", 1)
+    assert "&players_api;" in HARNESS and "online %u" in HARNESS
+    PARTNER = ["ram f711 1 1", "ram b040 1 2", "ram b048 2 700", "ram b04c 2 110", "ram f708 2 6", "ram eec8 2 0", "ram eeca 2 a00", "ram eecc 2 0", "ram eece 2 120"]   # far from the first player, inside the camera's bounds
+
+    def test_the_manifest(self):
+        m, w = (tomllib.loads((d / "mod.toml").read_text()) for d in (S2C, S2))
+        self.assertEqual((m["abi"]["native"], m["abi"]["minor"], m["geometry"], m["presentation"], m["scene"], m["target"]), (2, 10, w["geometry"], w["presentation"], w["scene"], w["target"]))
+        self.assertIn("render.players", m["capabilities"]["required"]); self.assertLessEqual(len(m["memory"]), 16)
+
+    def test_one_player_gets_the_widescreen_package_and_nothing_else(self):
+        """Byte for byte: the same scripts through both providers, with a computer partner in the act."""
+        class Alone(Sonic2): pass
+        Alone.setUpClass()
+        try:
+            for lines in (self.play(level=Level(128, 0x9000, 5)) + self.PARTNER + ["pad 28"] + self.frames(6), self.play(mode=0x10) + self.frames(2), self.play(mode=4) + self.press(A) + self.frames(4), self.play(mode=8) + self.PARTNER + self.frames(3),
+                          self.play() + ["ram ffd8 2 1"] + self.PARTNER + self.frames(3)):
+                self.assertEqual(self.run_script(lines), subprocess.run([str(Alone.tmp / "t")], input="\n".join(Alone.head + lines) + "\n", capture_output=True, text=True, timeout=60).stdout.splitlines())
+        finally: Alone.tearDownClass()
+
+    def test_the_processor_is_faster_only_while_two_play(self):
+        self.assertFalse(self.pick(self.run_script(self.play() + self.PARTNER + self.frames(4)), "processor", "BAD-"))
+        lines = self.play() + self.PARTNER + ["pad2 8"] + self.frames(3); out = self.run_script(lines + ["pad2 0"] + self.frames(3) + ["ram b040 1 0"] + self.frames(2) + ["ram b040 1 2", "pad2 8"] + self.frames(2) + ["ram f600 1 4"] + self.frames(2))
+        self.assertEqual(self.pick(out, "processor", "BAD-"), ["processor 140", "processor 100", "processor 140", "processor 100"])
+
+    def two(self, level, side=39, before=()):
+        """Both in play, the second one's camera where the package put it, as the running game copies it for its sprites."""
+        lines = self.play(side=side, level=level) + self.PARTNER + list(before) + ["pad2 8"] + self.frames(1) + ["pad2 0"] + self.frames(2)
+        out = self.run_script(lines); cam = {a: int([l for l in out if l.startswith("write %s 2 " % a)][-1].split()[3], 16) for a in ("ee20", "ee24")}
+        for t in range(1, 0x500):
+            c = t % 15 + 1; lines += ["vram %x 4 %x" % (t * 32 + y * 4, c * 0x11111111) for y in range(8)]
+        lines += ["cram %d %x" % (i, (i & 7) << 1 | (i >> 3) << 5) for i in range(64)] + ["ram e7f8 2 %x" % cam["ee20"], "ram e7fa 2 %x" % cam["ee24"], "echo MARK"]
+        return lines, out, cam["ee20"], cam["ee24"]
+
+    def test_the_second_button_gives_a_camera_of_ones_own(self):
+        _, out, x, y = self.two(None)
+        for w in ("write e7f0 2 2", "write e7f6 2 1", "write f702 2 258"): self.assertIn(w, out)
+        self.assertEqual((x, y), (0x700 - 160, 0x110 - 96))
+        between = [l for l in out if l.startswith("write e7f")][-2:]   # what sleeps: from right of the first view to left of the second
+        self.assertEqual(between, ["write e7fc 2 %x" % (0x305 + 0x240), "write e7fe 2 %x" % (x - 0x100 - 0x305 - 0x240)])
+
+    def test_far_sprites_are_left_out_of_the_games_own_picture_on_a_shared_screen(self):
+        for side in (0, 39):
+            lines = self.two(None, side)[0] + ["ram ffd8 2 0", "ram f63a 2 1"] + self.table([(7, 300, [0]), (5, 200, [0])]) + ["ram f806 2 226"]   # column 550: eleven bits
+            out = self.run_script(lines + self.press(START) + self.frames(2)); last = out[max(i for i, l in enumerate(out) if l.startswith("scene ")):]
+            self.assertEqual(self.pick(last, "suppress"), ["suppress 0"], side)
+
+    def test_death_eggs_doors_are_shut_in_both_pictures(self):
+        hold = ["ram %x 2 e00" % ZONE, "ram eec8 2 224", "ram eeca 2 224", "ram ee00 2 224", "ram f800 4 c80500", "ram f804 4 0"]
+        def picture(x):
+            lines = self.two(Level(self.CHUNK, self.BLOCKS, 11), 64)[0]; out = self.run_script(lines + hold + ["ram eeca 2 %x" % x, "ram e7f8 2 224", "ram e7fa 2 c8"] + ["vram %x 4 %x" % (0x6500 + i * 4, 0xFFFFFFFF) for i in range(32)] + self.frames(3)); return {int(l.split()[2]): l.split()[3:] for l in self.pick(out[out.index("MARK"):], "view ")}
+        shut, free = picture(0x224), picture(0x1000)
+        for who in (0, 1):
+            if who in shut: self.assertNotEqual(shut[who], free[who], who)
+        self.assertIn(0, shut)
+
+    def test_the_second_picture_shows_the_level_where_the_second_player_is(self):
+        level = Level(self.CHUNK, self.BLOCKS, 11)
+        for online, side, width in ((0, 39, 398), (1, 0, 320), (1, 39, 398), (1, 64, 448), (1, 238, 796)):
+            lines, _, cx, cy = self.two(level, side); out = self.run_script(lines + ["online %d" % online] + self.frames(1)); out = out[out.index("MARK"):]
+            views = {int(l.split()[2]): l.split() for l in self.pick(out, "view ")}
+            self.assertEqual((sorted(views), views[0][1], views[2][1]), ([0, 2], str(width), "320"), (online, side))
+            seen, colours = {}, views[0][3:]
+            left = min(max((width - 320) // 2, 0), cx); columns = width // 8 if width % 8 <= 4 else width // 8 + 1
+            for n, colour in enumerate(colours):
+                px, py = n % columns * 8 + 4, n // columns * 5 + 2
+                if 40 <= px < width - 40:
+                    w = level.word(0, (cx - left + px) // 8, (cy + py) // 8)
+                    if w & 0x7FF: seen.setdefault((w >> 13 & 3) * 16 + (w & 0x7FF) % 15 + 1, set()).add(colour)
+            self.assertGreater(len(seen), 40); self.assertEqual({len(c) for c in seen.values()}, {1}, (online, side)); self.assertEqual(len({min(c) for c in seen.values()}), len(seen))
+
+    def seen(self, before, side=39, level=None):
+        """The second picture as rows of colours, one for every fifth line, and its width."""
+        out = self.run_script(self.two(level, side)[0] + before + ["online 1"] + self.frames(1)); v = self.pick(out[out.index("MARK"):], "view 448 0", "view 398 0")[-1].split()
+        width = int(v[1]); n = (width - 4 + 7) // 8; return [v[3 + i:3 + i + n] for i in range(0, len(v) - 3, n)], width
+
+    def test_sprites_beside_the_picture_are_drawn_where_they_are(self):
+        at = ["vram %x 4 66666666" % (0x600 * 32 + i * 4) for i in range(8 * 16)]
+        for x in (-60, 8, 380):   # from the camera: left of the game's 320 columns, in them, and right of them
+            rows, width = self.seen(at + ["ram dd00 2 %x" % (128 + 104), "ram dd02 2 f00", "ram dd04 2 8600", "ram dd06 2 %x" % ((128 + x) & 0x7FF)], 64)
+            one = rows[22]; inside = {i for i, c in enumerate(one) if 64 + x <= i * 8 + 4 < 64 + x + 32}   # line 112, sprite from 104 to 136
+            self.assertEqual({i for i, c in enumerate(one) if c == one[min(inside)]} & set(range(min(inside) - 2, max(inside) + 3)), inside, x)
+
+    def test_under_water_the_second_picture_has_the_colours_under_water(self):
+        wet = ["ram f730 1 1", "ram f646 2 %x" % (0x110 - 96 + 100)] + ["ram %x 2 e" % (0xFB00 + i * 2) for i in range(64)] + ["ram %x 2 e00" % (0xF080 + i * 2) for i in range(64)]   # all red above, all blue below
+        rows, width = self.seen(wet)
+        self.assertEqual(({c[2:] for r in rows[14:20] for c in r}, {c[:4] for r in rows[20:40] for c in r[16:]}), ({"0000"}, {"0000"}))
+
+    def test_the_partner_comes_along_where_the_game_leaves_them_out(self):
+        for zone, online, pad, comes in ((6, 1, 0, True), (0xE, 1, 0, True), (0x10, 1, 0, True), (6, 0, 0, False), (6, 0, 0x10, True), (0, 1, 0, False)):
+            out = self.run_script(self.play() + ["ram b000 1 1", "ram b040 1 0", "ram %x 1 %x" % (ZONE, zone), "online %d" % online, "pad2 %x" % pad, "echo MARK"] + self.frames(1))
+            self.assertEqual("write b040 1 2" in out[out.index("MARK"):], comes, (zone, online, pad))
+
+    def test_a_partner_outside_of_a_closed_arena_flies_in(self):
+        arena = ["ram b064 1 2", "ram eef8 2 2000", "ram eefa 2 2000", "ram eefc 2 0", "ram eefe 2 200"]; lines = self.two(None)[0]
+        for bounds, flies in ((arena, True), (arena[:1] + ["ram eef8 2 0", "ram eefa 2 a00", "ram eefe 2 200"], False)):
+            out = self.run_script(lines + bounds + self.frames(1)); out = out[out.index("MARK"):]
+            self.assertEqual(("write b048 2 4000" in out, "write f708 2 2" in out), (flies, flies))
+
+    def test_in_death_egg_the_second_player_stays_near(self):
+        out = self.run_script(self.two(None)[0] + ["ram b064 1 2", "ram eefa 2 a00", "ram eefe 2 120", "ram %x 1 e" % ZONE] + self.frames(1)); self.assertIn("write b048 2 %x" % (0x305 + 416), out[out.index("MARK"):])
+
+    def near(self):
+        """Both in one picture."""
+        return self.play() + self.PARTNER + ["ram b048 2 3c0", "ram b00c 2 100", "ram b04c 2 a0", "pad2 8"] + self.frames(2) + ["ram e7f8 2 380", "ram e7fa 2 48"]
+
+    def test_the_two_pictures_of_one_screen_join_only_when_that_is_chosen(self):
+        join = self.paused() + self.frames(1) + self.row(self.JOIN_ROW) + self.press(RIGHT) + self.press(B) + ["ram f63a 2 0"] + self.frames(2)
+        for before, online, second in (([], 0, True), (join, 0, False), (join, 1, True)):
+            out = self.run_script(self.near() + before + ["online %d" % online, "echo MARK"] + self.frames(2)); out = out[out.index("MARK"):]
+            self.assertEqual((bool(self.pick(out, "view ")), bool(self.pick(out, "first "))), (second, second and online == 0), (bool(before), online))
+
+    def test_the_joined_picture_does_not_go_back_and_forth(self):
+        """Whatever the width of the picture asked for, one place of the second player gives one answer: joined near the middle, kept until they leave, and two pictures until they are near again."""
+        lines = self.near() + self.paused() + self.frames(1) + self.row(self.JOIN_ROW) + self.press(RIGHT) + self.press(B) + ["ram f63a 2 0"] + self.frames(2)
+        for dx, two in ((0x80, False), (0x150, False), (0x180, True), (0x150, True), (0x130, True), (0x80, False)):
+            lines += ["ram b048 2 %x" % (0x305 + dx), "echo AT"]
+            for side in (39, 110, 39, 110): lines += ["side %d" % side] + self.frames(1) + ["echo F"]
+            out = self.run_script(lines); frames = "\n".join(out[len(out) - 1 - out[::-1].index("AT"):]).split("\nF")[1:4]; self.assertEqual([("view " in f) for f in frames], [two] * 3, hex(dx))
+
+    def test_the_first_divided_picture_keeps_the_games_own(self):
+        """The window is divided from the next frame on; until then it shows the first picture at its full width."""
+        out = self.run_script(self.play(side=238) + self.PARTNER + ["pad2 8"] + self.frames(1) + ["echo MARK"] + self.frames(4)); kinds = [l.split()[0] for l in out if l.startswith(("first ", "view 796"))]
+        self.assertEqual(kinds[:3], ["view", "first", "view"])
+
+    def test_the_first_players_picture_on_one_screen_is_made_like_the_second_ones(self):
+        lines = self.two(Level(self.CHUNK, self.BLOCKS, 11), 39)[0]
+        for side, width, black in ((39, 398, 0), (238, 796, 110)):   # objects reach 128 columns to each side: what the window shows beyond that is black, in both pictures
+            out = self.run_script(lines + ["side %d" % side] + self.frames(1)); out = out[out.index("MARK"):]
+            for v in (self.pick(out, "first ")[-1].split(), [l for l in self.pick(out, "view ") if l.split()[2] == "0"][-1].split()):
+                n = len(range(4, width, 8)); self.assertEqual(int(v[1]), width)
+                for i in range(0, len(v) - 3, n):
+                    row = v[3 + i:3 + i + n]; self.assertEqual({row[k] for k in range(n) if not black <= 4 + 8 * k < width - black} - {"000000"}, set())
+
+    def test_an_interrupt_without_a_finished_picture_changes_nothing(self):
+        lines = self.two(Level(self.CHUNK, self.BLOCKS, 11))[0] + ["ram f616 2 48", "ram f618 2 10", "ram f624 2 8adf", "ram f62a 1 8", "echo WHOLE"] + self.frames(1)
+        half = ["ram f62a 1 0", "ram f616 2 60", "ram e7f8 2 300", "ram e7fa 2 20", "ram ee00 2 400", "echo HALF"] + self.frames(1)
+        out = self.run_script(lines + half); whole, late = out[out.index("WHOLE"):out.index("HALF")], out[out.index("HALF"):]
+        for kind in ("first ", "view "): self.assertEqual(self.pick(whole, kind), self.pick(late, kind))
+        self.assertTrue(self.pick(late, "view ")); self.assertFalse([l for l in late if l.startswith("write df88")]); self.assertIn("write df88 2 48", whole); self.assertIn("write df8c 2 8adf", whole)
+        out = self.run_script(lines + half + ["ram f62a 1 8", "echo NEXT"] + self.frames(1)); self.assertNotEqual(self.pick(late, "view "), self.pick(out[out.index("NEXT"):], "view "))
+
+    def test_who_has_played_has_their_picture_from_the_start_of_the_next_act(self):
+        out = self.run_script(self.two(None)[0] + ["ram f711 1 0", "ram b040 1 0"] + self.frames(2) + ["ram b040 1 2"] + self.frames(1) + ["echo CARD"] + self.frames(1) + ["ram f711 1 1", "echo MARK"] + self.frames(1))
+        self.assertFalse(self.pick(out[out.index("CARD"):out.index("MARK")], "view ")); self.assertTrue(self.pick(out[out.index("MARK"):], "view "))
+
+    def test_of_two_sprites_the_one_in_front_is_seen_whatever_its_priority(self):
+        def spot(front, back):
+            t = []
+            for c, v in ((0x600, 0x66666666), (0x610, 0x77777777)): t += ["vram %x 4 %x" % (c * 32 + i * 4, v) for i in range(8 * 16)]
+            rows, _ = self.seen(t + ["ram dd00 2 e8", "ram dd02 2 f01", "ram dd04 2 %x" % front, "ram dd06 2 a8", "ram dd08 2 e8", "ram dd0a 2 f00", "ram dd0c 2 %x" % back, "ram dd0e 2 a8"], 64); return rows[22][(64 + 40 + 12) // 8]
+        self.assertNotEqual(spot(0x8600, 0x8610), spot(0x8610, 0x8600)); self.assertNotEqual(spot(0x0600, 0x8610), spot(0x8610, 0x8610))
+
+    def test_the_menu_is_for_both_and_turns_it_off(self):
+        lines, _, _, _ = self.two(None); out = self.run_script(lines + self.paused() + ["echo MENU"] + self.frames(1) + self.row(self.SCREENS_ROW) + self.press(RIGHT) + ["echo OFF"] + self.press(B) + ["ram f63a 2 0", "pad2 8"] + self.frames(3))
+        self.assertFalse(self.pick(out[out.index("MENU"):], "view ", "first ")); self.assertIn("write e7f0 2 0", out); self.assertFalse(self.pick(out[out.index("OFF"):], "write f702"))
+
+    def test_not_without_a_partner_nor_in_the_split_screen(self):
+        for off in ("ram b040 1 0", "ram ffd8 2 1", "ram f600 1 8", "ram ff70 2 2"):
+            out = self.run_script(self.play() + self.PARTNER + [off, "pad2 8"] + self.frames(3)); self.assertFalse(self.pick(out, "view ") + [l for l in out if l.startswith("write e7f0") and l.endswith(" 1")], off)
+
 @NEEDS
 class Sonic3K(Game, unittest.TestCase):
     PROJECT = S3K; CAM = (0xEE78, 0xEE7C); ROUTINE = 5
@@ -453,6 +630,7 @@ class Sources(unittest.TestCase):
         want = (S1 / "src/deluxe.h").read_bytes()
         for d in (S2, S2B, S3K): self.assertEqual((d / "src/deluxe.h").read_bytes(), want, d.name)
         for d in (S2B, S3K): self.assertEqual((d / "src/canvas.h").read_bytes(), (S2 / "src/canvas.h").read_bytes(), d.name)
+        for f in ("deluxe.h", "canvas.h"): self.assertEqual((S2C / "src" / f).read_bytes(), (S2 / "src" / f).read_bytes(), f)
         self.assertEqual((S2 / "src/provider.c").read_bytes(), (S2B / "src/provider.c").read_bytes())
 
     def test_the_image_deltas_are_the_published_ones(self):

@@ -65,6 +65,10 @@
       "state": "eligible",
       "review": "Version 0.2.1 approved by the maintainer's instruction of 2027-01-01 (patches release v0.12.0): changes to the original C11 provider and the mod.toml only, reviewed per file like 0.2.0. Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.2.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and one small BPS delta, byte-identical to the published ABI 1 package's; no game image, level data or disassembly. An earlier version was approved and published before. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
     },
+    "genesis/sonic-2/native-widescreen-coop-abi2-rev00": {
+      "state": "internal",
+      "note": "Unpublished source project: the REV00 widescreen package together with a picture of their own for each of two players. Needs a segarecomp build with native ABI 2 minor 10 (product ADR 0427), newer than v0.13.0. Internal until a maintainer selects it for publication."
+    },
     "genesis/sonic-3-and-knuckles/native-widescreen-abi2": {
       "state": "eligible",
       "review": "Approved for release selection by the maintainer's instruction of 2026-12-28 (patches release v0.9.0, version 0.3.0), after the per-file source review (docs/source-review.md): a mod.toml, original C11 provider code and one small BPS delta, byte-identical to the published ABI 1 package's; no game image, level data or disassembly. The evidence tier is synthetic-only: the real-image measurements in the package README are local, aggregate and not independent. Its gameplay effects are disclosed in the package metadata."
