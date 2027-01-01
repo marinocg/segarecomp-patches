@@ -455,6 +455,21 @@ class Sonic2Coop(Sonic2):
         between = [l for l in out if l.startswith("write e7f")][-2:]   # what sleeps: from right of the first view to left of the second
         self.assertEqual(between, ["write e7fc 2 %x" % (0x305 + 0x240), "write e7fe 2 %x" % (x - 0x100 - 0x305 - 0x240)])
 
+    def test_far_sprites_are_left_out_of_the_games_own_picture_on_a_shared_screen(self):
+        for side in (0, 39):
+            lines = self.two(None, side)[0] + ["ram ffd8 2 0", "ram f63a 2 1"] + self.table([(7, 300, [0]), (5, 200, [0])]) + ["ram f806 2 226"]   # column 550: eleven bits
+            out = self.run_script(lines + self.press(START) + self.frames(2)); last = out[max(i for i, l in enumerate(out) if l.startswith("scene ")):]
+            self.assertEqual(self.pick(last, "suppress"), ["suppress 0"], side)
+
+    def test_death_eggs_doors_are_shut_in_both_pictures(self):
+        hold = ["ram %x 2 e00" % ZONE, "ram eec8 2 224", "ram eeca 2 224", "ram ee00 2 224", "ram f800 4 c80500", "ram f804 4 0"]
+        def picture(x):
+            lines = self.two(Level(self.CHUNK, self.BLOCKS, 11), 64)[0]; out = self.run_script(lines + hold + ["ram eeca 2 %x" % x, "ram e7f8 2 224", "ram e7fa 2 c8"] + ["vram %x 4 %x" % (0x6500 + i * 4, 0xFFFFFFFF) for i in range(32)] + self.frames(3)); return {int(l.split()[2]): l.split()[3:] for l in self.pick(out[out.index("MARK"):], "view ")}
+        shut, free = picture(0x224), picture(0x1000)
+        for who in (0, 1):
+            if who in shut: self.assertNotEqual(shut[who], free[who], who)
+        self.assertIn(0, shut)
+
     def test_the_second_picture_shows_the_level_where_the_second_player_is(self):
         level = Level(self.CHUNK, self.BLOCKS, 11)
         for online, side, width in ((0, 39, 398), (1, 0, 320), (1, 39, 398), (1, 64, 448), (1, 238, 796)):

@@ -8,8 +8,7 @@
 
 #define R_PARTNER 0xB040U
 #define R_DUST2 0xD140U      /* the partner's dust */
-#define R_TABLE1 0xF800U     /* the game's sprite table */
-#define R_TABLE 0xDD00U      /* the second one */
+#define R_TABLE2 0xDD00U      /* the second one */
 #define R_COOP 0xE7F0U       /* the words of src/two_views.asm */
 #define R_RINGS2 0xE7F6U
 #define R_VIEW2 0xE7F8U
@@ -166,7 +165,7 @@ static void coop_level(SegaModView *v, int cx, int cy, unsigned priority) {
   int x, y;
   for (y = -(cy & 7); y < v->height; y += 8)
     for (x = -(cx & 7); x < v->width; x += 8) {
-      const int word = world_cell(0U, floor_div(cx + x, 8), floor_div(cy + y, 8));
+      const int door = g_shut != 0U ? door_cell(floor_div(cx + x, 8), floor_div(cy + y, 8)) : -1, word = door >= 0 ? door : world_cell(0U, floor_div(cx + x, 8), floor_div(cy + y, 8));
       if (word > 0 && ((unsigned)word >> 15) == priority && ((unsigned)word & 0x7FFU) != 0U) sega_mod_view_cell(v, (uint32_t)word, x, y);
     }
 }
@@ -240,12 +239,13 @@ static void coop_sprites_read(const SegaModView *v, uint32_t table, int cx, int 
   int i;
   for (i = 0; i < v->width * (int)LINES; ++i) g_sprites[i] = 0U;
   do { chain[n++] = (uint8_t)link; link = g_ram[table + link * 8U + 3U] & 0x7FU; } while (link != 0U && link < 80U && n < 80U);
-  if (table == R_TABLE && g_ram[R_ZONE] == 0xDU) coop_tower(v, cx, cy, left);
+  if (table == R_TABLE2 && g_ram[R_ZONE] == 0xDU) coop_tower(v, cx, cy, left);
   while (n-- > 0U) {
     const uint8_t *s = g_ram + table + chain[n] * 8U;
     int x = (int)(u16(s, 6U) & 0x7FFU);   /* eleven bits: objects are built up to 128 pixels beside the picture, and some are wide */
     if (x >= 0x600) x -= 0x800;
-    if (table != R_TABLE || is_tower(u16(s, 4U)) == 0) coop_sprite(v, s[2], u16(s, 4U), x + left - 128, (int)(u16(s, 0U) & 0x3FFU) - 128);
+    if (g_shut != 0U && is_door(u16(s, 4U)) != 0) continue;   /* drawn shut, with the level */
+    if (table != R_TABLE2 || is_tower(u16(s, 4U)) == 0) coop_sprite(v, s[2], u16(s, 4U), x + left - 128, (int)(u16(s, 0U) & 0x3FFU) - 128);
   }
 }
 static void coop_sprites(SegaModView *v, unsigned priority) {
@@ -343,13 +343,16 @@ static void coop_show(const SegaGenesisFeatures *f, uint32_t player, const SegaM
   (void)f->players->view(player, (uint32_t)width, LINES, g_framed, 0U);
 }
 
-/* The game's own picture, while the sprite table is as wide as a shared screen needs it (the menu, a title card): the console reads nine bits of a sprite's column, so those far out on one side would come back on the other. */
-static void coop_plain(const SegaGenesisRenderApi *r) {
-  uint8_t far[80];
-  uint32_t n = 0U, i;
-  if (u16(g_ram, R_COOP) != COOP_SHARED) return;
-  for (i = 0U; i < 80U; ++i) { const unsigned x = u16(g_ram, R_TABLE1 + i * 8U + 6U) & 0x7FFU; if (x >= 512U) far[n++] = (uint8_t)i; }
-  if (n != 0U) (void)r->suppress_sprites(far, n);
+/* The game's own picture, while the sprite table is as wide as a shared screen needs it (the menu, a title card): the table has more than the nine bits that the console reads of a sprite's column, so it says itself which ones
+ * would come round. */
+static int coop_wide(void) { return u16(g_ram, R_COOP) == COOP_SHARED ? 1 : 0; }
+static unsigned coop_far(uint8_t *out, unsigned shut) {
+  unsigned n = 0U, i;
+  for (i = 0U; i < ENTRIES; ++i) {
+    const uint8_t *s = g_ram + R_TABLE + i * 8U;
+    if ((u16(s, 6U) & 0x7FFU) >= 512U || (shut != 0U && is_door(u16(s, 4U)) != 0)) out[n++] = (uint8_t)i;
+  }
+  return n;
 }
 
 /* `side`: the columns shown on each side of the picture, `range`: the camera's last place in this act (0 = centred), `layout`: the choice of status display, `join`: on one screen there is one picture while both are in it. 0: the game's own
@@ -372,7 +375,7 @@ static int coop_picture(const SegaGenesisFeatures *f, int side, int range, uint3
   g_split = 0;
   if (coop_can(g_ram[R_MODE], u16(g_ram, R_WHO), u16(g_ram, R_TWO_PLAYERS), g_ram[R_PARTNER]) == 0 || u16(g_ram, R_COOP) == 0U || pl.usable == 0 || pl.width != 320 || pl.height != (int)LINES) return 0;
   v.width = 320 + 2 * margin;
-  at = margin > 0 && range > 0 ? placement(camx, range, margin) : margin;
+  at = view_at(camx, range, margin);
   if (shared == 0 || join == 0U) g_together = 0;
   else if (coop_together(tx - camx, ty - camy, at, 2 * margin - at) != 0) return 0;   /* both are in the game's own picture */
   g_split = 1;
@@ -380,13 +383,13 @@ static int coop_picture(const SegaGenesisFeatures *f, int side, int range, uint3
     const int px = -s16(u16(g_ram, R_HSCROLL));
     g_scroll.y = s16(u16(g_ram, R_VSCROLL_BG));
     for (l = 0; l < (int)LINES; ++l) g_scroll.hs[l] = (int16_t)s16(u16(g_ram, R_HSCROLL + (uint32_t)l * 4U + 2U));
-    coop_draw(&v, frame, R_TABLE1, px, s16(u16(g_ram, R_ROWS)), at, coop_surface(frame, camy));
+    coop_draw(&v, frame, R_TABLE, px, s16(u16(g_ram, R_ROWS)), at, coop_surface(frame, camy));
     if (layout != HUD_OFF) coop_hud(&v, layout == HUD_WIDE ? 0 : at + 16 - HUD_PAD);
     coop_show(f, 1U, &v, side);
   }
-  at = margin > 0 && range > 0 ? placement(cx, range, margin) : margin;
+  at = view_at(cx, range, margin);
   backdrop(&g_scroll, cx, cy);
-  coop_draw(&v, frame, R_TABLE, cx, cy, at, coop_surface(NULL, cy));
+  coop_draw(&v, frame, R_TABLE2, cx, cy, at, coop_surface(NULL, cy));
   coop_small(f, &v, tx - cx + at);
   if (layout != HUD_OFF) coop_hud(&v, layout == HUD_WIDE ? 0 : at + 16 - HUD_PAD);
   coop_arrow(&v, (int)u16(g_ram, R_PLAYER + O_X) - cx + at, s16(u16(g_ram, R_PLAYER + O_Y)) - cy);

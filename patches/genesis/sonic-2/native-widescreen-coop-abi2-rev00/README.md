@@ -49,6 +49,7 @@ Wing Fortress you see two of him, because the game has its own one fly the plane
 
 ## How it works
 
+- The widescreen part is that of the widescreen package 0.2.1: sprites that come round to the wrong side of the picture are left out, and Death Egg's first doors stay shut and its last room stays inside its walls, here for each camera.
 - The game loads its objects from left of the left camera to right of the right one, builds a second list of sprites for the second camera, and keeps the second player's rings as its split screen does.
 - The second player's backdrop scrolls for their own camera in each act, and under water their picture has the colours under water from its own surface down.
 - What lies between the two and out of reach of both stands still.
