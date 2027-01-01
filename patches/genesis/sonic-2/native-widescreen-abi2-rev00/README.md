@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod for World REV00. **Widescreen up to 32:9 in every act, the half-pipe, the title, the demos and the ending, and up to 21:9 in the split screen**, a pause menu with a box of monitors and Super Sonic, and a stage select. With the default options no guest memory is written by the provider.
 
-**Status: version 0.2.0, published in patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
+**Status: version 0.2.1, not released yet; it needs segarecomp v0.13.0 or later.** Version 0.2.0 is published in patches release v0.9.0.
 
 | | |
 |---|---|
@@ -34,6 +34,10 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or 2:1, 21:9,
 **The level beside the picture.** The running game keeps the whole act in its work memory. For every frame the provider finds out where in that act each line of the picture lies, checks the answer against the cells the console really shows, and fills the columns beside the picture from there: the ground, and each band of the background at its own speed. Nothing is stored in the package and nothing is invented; a line the act does not explain is left to the console's own plane.
 
 **The ends of an act.** Near the first and the last camera position the picture moves sideways inside the view, slowly and only as the camera moves, so that a wide screen does not look past the edge of the world. In the middle of an act it is centred.
+
+**Sprites that come round.** The console's sprite table keeps nine bits of a column: what the game draws far beyond the right edge comes round and shows at the left (a boss that drives off to the right, the letters of a title card). Two `before` hooks on the game's sprite routines see where each object really is, and such a sprite is left out of the presented picture. Chemical Plant's girder in front comes round on purpose, was seen on a television, and stays. The hooks only observe: the game runs as without them.
+
+**Death Egg's two rooms.** The doors of the first one stand outside the original picture and answer to Sonic's place; during the fight both are drawn shut. In the last one the view moves with the camera so that it stays inside the walls up to 2:1 (a few columns of the corridor show at 21:9, more at 32:9), and returns to the middle slowly outside.
 
 **The half-pipe.** The game draws the pipe as finished pictures 256 pixels wide, and nothing in the cartridge shows what lies beside them. For every frame the package follows each line that crosses the picture's edge (the rim, the stripes, the hoops) and continues it in its own direction, with the stage's own colours; the starry background goes on behind. It is a drawn continuation, not a mirror image. The counters stay where they are.
 

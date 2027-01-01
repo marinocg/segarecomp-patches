@@ -1,7 +1,7 @@
 [mod]
 id = "sonic2-native-widescreen-abi2-rev00"
 author = "segarecomp SEG-124"
-version = "0.2.0"
+version = "0.2.1"
 name = "Sonic 2 Widescreen (World REV00)"
 license = "MPL-2.0"
 
@@ -34,7 +34,7 @@ native = 2
 minor = 7
 
 [capabilities]
-required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+required = ["frame.vdp", "frame.work_ram", "hook.function", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
 optional = ["output.rumble"]   # without it the package runs unchanged
 
 [state]
@@ -89,6 +89,14 @@ revision = "world-rev00"
 space = "m68k.work_ram"
 offset = 63402
 length = 1
+access = "read"
+
+# 0xFFF800..0xFFFA7F: the sprite table as the game builds it.
+[[memory]]
+revision = "world-rev00"
+space = "m68k.work_ram"
+offset = 63488
+length = 640
 access = "read"
 
 # 0xFFFE02..0xFFFE31: restart, act, lives, Super Sonic, rings, lamppost. Written by the options only.
@@ -154,6 +162,39 @@ space = "m68k.work_ram"
 offset = 65504
 length = 1
 access = "read-write"
+
+[[symbol]]
+name = "build_sprites"
+revision = "world-rev00"
+address = "0x16604"
+provenance = "verified"
+
+[[symbol]]
+name = "object_sprites"
+revision = "world-rev00"
+address = "0x16820"
+provenance = "verified"
+
+[[symbol]]
+name = "part_sprites"
+revision = "world-rev00"
+address = "0x16818"
+provenance = "verified"
+
+# `before` hooks only observe: where the game really draws each object (and each part of an object of several). They never change the guest.
+[[hook]]
+id = "object-sprites"
+symbol = "object_sprites"
+anchor = "build_sprites"
+mode = "before"
+reads = ["d3", "d7", "a2"]
+
+[[hook]]
+id = "part-sprites"
+symbol = "part_sprites"
+anchor = "build_sprites"
+mode = "before"
+reads = ["d3", "d7", "a2"]
 
 [geometry]
 aspect_max = "32:9"

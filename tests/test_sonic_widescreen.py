@@ -21,13 +21,14 @@ PLANE_A, PLANE_B = 0xC000, 0xE000
 
 HARNESS = L.HARNESS.replace(
     "static uint8_t *asset_data;",
-    "static int a_suppress(const uint8_t *e, uint32_t n) { if (e == NULL || n == 0U || n > 80U) printf(\"BAD-SUPPRESS\\n\"); return 0; }\n"
+    "static int a_suppress(const uint8_t *e, uint32_t n) { if (e == NULL || n == 0U || n > 80U) printf(\"BAD-SUPPRESS\\n\"); else { uint32_t i; printf(\"suppress\"); for (i = 0; i < n; ++i) printf(\" %u\", e[i]); printf(\"\\n\"); } return 0; }\n"
     "static int a_origin(uint32_t p, const int16_t *d, uint32_t rows, uint32_t bytes) { uint32_t i; if (p > 1U || d == NULL || bytes != rows * 2U) { printf(\"BAD-ORIGIN\\n\"); return SEGA_MOD_E_RANGE; }\n"
     "  printf(\"origin %u\", p); for (i = 0; i < rows; ++i) printf(\" %d\", d[i]); printf(\"\\n\"); return 0; }\n"
     "static int32_t vscroll_a; static int h_vscroll3(const uint8_t vs[80], const uint16_t r[24], unsigned p, unsigned c, int32_t *out) { (void)vs; (void)r; (void)c; *out = p == 1U ? vscroll_b : vscroll_a; return 0; }\nstatic uint8_t *asset_data;", 1).replace(
     "api.overlay_bitmap = a_bitmap;", "api.overlay_bitmap = a_bitmap; api.suppress_sprites = a_suppress; api.scenery_row_origin = a_origin; vdph.read_vscroll = h_vscroll3;", 1).replace(
     "vdph.read_vscroll = h_vscroll;", "vdph.read_vscroll = h_vscroll3;", 1).replace(
     "    else if (strncmp(line, \"noasset\", 7) == 0)",
+    "    else if (sscanf(line, \"hreg %u %x\", &a, &b) == 2) regs[a] = b;\n"
     "    else if (sscanf(line, \"side %u\", &a) == 1) { view.side = a; margin = a; frame_on = 1; }\n"
     "    else if (sscanf(line, \"vscrolla %d\", (int *)&a) == 1) vscroll_a = (int32_t)(int)a;\n    else if (strncmp(line, \"noasset\", 7) == 0)", 1)
 HARNESS = HARNESS.replace(   # a drawn margin, as the host shows it: the colour words of every third line, 0 where nothing is drawn
@@ -342,9 +343,60 @@ class Sonic2(Game, unittest.TestCase):
     def test_another_picture_in_the_half_pipe_is_not_drawn_over(self): self.assertFalse(self.picture(256, lambda x, y: 8, mode=0x10))
     def test_super_sonic(self): self.assertIn("write ffb1 1 7", self.monitor("SUPER SONIC"))
 
+    # Sprites that come round: an object draws from its whole column, the table keeps nine bits of it.
+    HOOKS = True
+    def table(self, objects, tile=0x4A0):
+        """objects: [(layer, the object's column in the table's own count, [the columns of its sprites from it])]; the game's table in work RAM and the same one on the screen."""
+        out, n, total = [], 0, sum(len(o[2]) for o in objects)
+        for layer, at, pieces in objects:
+            if self.HOOKS: out += ["hreg 3 %x" % (at & 0xFFFF), "hreg 7 %x" % layer, "hreg 10 %x" % (0xFFF800 + n * 8), "hook"]
+            for dx in pieces:
+                e = ((200 << 16 | 0x0500 | (n + 1 if n + 1 < total else 0)), tile << 16 | ((at + dx) & 0x1FF or 1)); n += 1
+                for space in ("ram", "vram"): out += ["%s %x 4 %x" % (space, 0xF800 + (n - 1) * 8 + k * 4, e[k]) for k in (0, 1)]
+        return out
+    def hidden(self, lines):
+        out = self.run_script(lines); last = out[max(i for i, l in enumerate(out) if l.startswith("scene ")):]
+        return [int(x) for l in self.pick(last, "suppress") for x in l.split()[1:]]
+    def test_a_sprite_that_comes_round_is_left_out(self):
+        car = [(7, 300, [0, 16]), (5, 560, [-64, -40, 0, 30]), (5, -20, [-40, 0, 32]), (2, 460, [0])]   # in the picture; leaving to the right; leaving to the left; beside the picture
+        want = [3, 4, 5, 6, 7] if self.HOOKS else []   # columns 520, 560, 590, -60 and -20 of 0..511
+        for n in (0, 1): self.assertEqual(self.hidden(self.play() + self.table(car) * (n + 1) + self.frames(1)), want)
+        self.assertEqual(self.hidden(self.play() + self.table(car) + self.frames(1) + self.press(A)), want, "the same table stays on the screen")
+    def test_the_girder_that_comes_round_on_purpose_stays(self):
+        t = self.table([(7, 560, [0]), (5, -90, [0])], tile=0x6373)
+        for zone, want in ((0xD00, []), (0xF00, [0, 1])): self.assertEqual(self.hidden(self.play() + ["ram %x 2 %x" % (ZONE, zone)] + t + self.frames(1)), want if self.HOOKS else [])
+    def test_an_older_or_unknown_table_is_found_or_left_alone(self):
+        a, b = self.table([(4, 600, [0]), (3, 200, [0])]), self.table([(4, 200, [0]), (3, 610, [0])])
+        late = [l for l in b if not l.startswith("vram")]   # the game has built b, the screen still shows a
+        self.assertEqual(self.hidden(self.play() + a + self.frames(1) + late + self.frames(1)), [0] if self.HOOKS else [])
+        self.assertEqual(self.hidden(self.play() + a + ["vram f806 2 77"] + self.frames(1)), [], "a table nobody saw being built")
+
+    # Death Egg's two rooms.
+    def egg(self, cam, lo, hi, side=64, extra=(), level=None):
+        return self.play(cam, 0xC8, side, level=level) + ["ram %x 2 e00" % ZONE, "ram f711 1 1", "ram eec8 2 %x" % lo, "ram eeca 2 %x" % hi, *extra] + self.frames(1)
+    def test_the_first_rooms_doors_are_shut_while_the_camera_is_held(self):
+        level = Level(self.CHUNK, self.BLOCKS, 7); cam = 0x224
+        for lo, hi, shut in ((cam, cam, True), (cam, 0x1000, False)):
+            out = self.run_script(self.egg(cam, lo, hi, level=level)); got, left = self.served(out, 0, cam, 0xC8, 64)
+            for x0, y0 in ((0x1F0, 0x100), (0x380, 0x140)):
+                cells = {((x + cam - x0) // 8, (y + 0xC8 - y0) // 8): w for (y, x), w in got.items() if 0 <= x + cam - x0 < 16 and 0 <= y + 0xC8 - y0 < 64}
+                self.assertEqual(len(cells), 16)
+                for (c, r), w in cells.items(): self.assertEqual(w, 0x2328 + c * 2 + r % 2 if shut else level.word(0, x0 // 8 + c, y0 // 8 + r))
+    def test_the_doors_own_sprites_are_left_out_then(self):
+        door = ["vram f800 4 c80500", "vram f804 4 %x" % (0x2328 << 16 | 476)]
+        self.assertEqual(self.hidden(self.egg(0x224, 0x224, 0x224, extra=door)), [0]); self.assertEqual(self.hidden(self.egg(0x224, 0x224, 0x1000, extra=door)), [])
+    def test_the_view_stays_inside_the_last_room(self):
+        def left(cam, side):
+            v = self.pick(self.run_script(self.egg(cam, 0x680, 0x740, side, level=level)), "view_left")[-1:]; return int(v[0].split()[1]) if v else side
+        level = Level(self.CHUNK, self.BLOCKS, 7)
+        for side in (39, 64, 96):
+            for cam in range(0x680, 0x741, 16):
+                x = left(cam, side); self.assertTrue(cam - x >= 0x680 and cam - x + 320 + 2 * side <= 0x880, (hex(cam), side, x))
+        row = [left(c, 64) for c in range(0x4F0, 0x8E0, 8)]; self.assertEqual(row[0], 64); self.assertEqual(row[-1], 64); self.assertLessEqual(max(abs(a - b) for a, b in zip(row, row[1:])), 6, "it never jumps")
+
 @NEEDS
 class Sonic2Rev01(Sonic2):
-    PROJECT = S2B
+    PROJECT = S2B; HOOKS = False   # no verified address of the sprite routine in this revision yet
 
 @NEEDS
 class Sonic3K(Game, unittest.TestCase):
