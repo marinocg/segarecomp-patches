@@ -25,6 +25,7 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 
 * **[Genesis cartridges](docs/genesis-recompilation-maps.md)**: optional. segarecomp compiles the listed code instead of everything in the cartridge that could be code. The program plays the same, is several times smaller and much faster to prepare. Use a map, a patch, both or neither.
 * **[Saturn discs](docs/recompilation-maps.md)**: needed. Nothing on a disc says which of its files hold code and where, so segarecomp cannot build one without a map.
+* **[32X cartridges](docs/32x-recompilation-maps.md)**: needed, for the same reason. The launcher looks the map up by the digest of your cartridge.
 
 | Game | Copy | State |
 |---|---|---|
@@ -60,6 +61,10 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**NiGHTS into Dreams...**](maps/saturn/nights-into-dreams/README.md) (Saturn) | USA and Brazil, MK-81020 | experimental, needs segarecomp v0.14.0 or later |
 | [**Panzer Dragoon**](maps/saturn/panzer-dragoon/README.md) (Saturn) | Japan, GS-9015 | experimental, needs segarecomp v0.14.0 or later |
 | [**Sonic 3D Blast**](maps/saturn/sonic-3d-blast/README.md) (Saturn) | USA, MK-81062 | experimental, needs segarecomp v0.14.0 or later |
+| [**After Burner Complete**](maps/32x/after-burner-complete/README.md) (32X) | Japan, USA | experimental, needs a segarecomp build with 32X support |
+| [**Knuckles' Chaotix**](maps/32x/knuckles-chaotix/README.md) (32X) | Japan, USA | experimental, needs a segarecomp build with 32X support |
+| [**Pitfall: The Mayan Adventure**](maps/32x/pitfall-the-mayan-adventure/README.md) (32X) | USA | experimental, needs a segarecomp build with 32X support |
+| [**Star Wars Arcade**](maps/32x/star-wars-arcade/README.md) (32X) | USA | experimental, needs a segarecomp build with 32X support |
 
 ## Generic widescreen versus game-specific patches
 

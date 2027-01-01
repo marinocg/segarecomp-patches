@@ -14,6 +14,10 @@ SATURN = {**BASE, "platform": "saturn", "identity": {"disc": D("disc"), "firmwar
           "stages": [{"images": [], "roots": ["0x6004000"]}], "code": [{"source": "main", "roots": ["0x0"]}],
           "sound": [{"segments": [{"address": "0x0", "words": ["0x7fffc", "0x400"]}], "roots": []}]}
 
+S32X = {**BASE, "platform": "32x", "identity": {"cartridge": D("32x")}, "sources": [{"id": "rom", "kind": "cartridge", "size": "0x200000", "sha256": D("32x")}],
+        "main": [{"address": "0x880000", "offset": "0x0", "length": "0x80000", "roots": ["0x880500"]}], "jumps": [], "sub": [{"offset": "0x1000", "length": "0x100", "ranges": ["0x0", "0x80"]}],
+        "sound": [{"parts": [{"address": "0x0", "length": "0x100", "value": "0x0"}]}]}
+
 
 class Maps(unittest.TestCase):
     def repo(self, tmp, doc=GENESIS, text=None, game="a-game"):
@@ -29,12 +33,12 @@ class Maps(unittest.TestCase):
             errs = recomp_maps.problems(self.repo(tmp, doc))
             self.assertTrue(any(text in e for e in errs), errs)
 
-    def test_index_of_two_consoles(self):
+    def test_index_of_the_consoles(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = self.repo(tmp); self.repo(tmp, SATURN)
-            self.assertEqual(recomp_maps.problems(root), [f"maps/{p}/index.json is stale: run scripts/recomp_maps.py" for p in ("genesis", "saturn")])
+            root = self.repo(tmp); self.repo(tmp, SATURN); self.repo(tmp, S32X)
+            self.assertEqual(recomp_maps.problems(root), [f"maps/{p}/index.json is stale: run scripts/recomp_maps.py" for p in ("32x", "genesis", "saturn")])
             self.assertEqual(recomp_maps.main(["--root", str(root)]), 0); self.assertEqual(recomp_maps.main(["--check", "--root", str(root)]), 0)
-            for doc in (GENESIS, SATURN):
+            for doc in (GENESIS, SATURN, S32X):
                 index = json.loads((root / "maps" / doc["platform"] / "index.json").read_text()); entry, = index["maps"]; data = (root / entry["path"]).read_bytes()
                 self.assertEqual((index["format"], index["platform"], entry["map_sha256"], entry["size"]), (1, doc["platform"], hashlib.sha256(data).hexdigest(), len(data)))
                 self.assertEqual({k: entry[k + "_sha256"] for k in doc["identity"]}, doc["identity"])
@@ -48,6 +52,7 @@ class Maps(unittest.TestCase):
         self.refused(GENESIS, lambda d: d["identity"].update(cartridge="0x1"), "identity needs")
         self.refused(GENESIS, lambda d: d["identity"].update(firmware=D("x")), "identity needs")
         self.refused(SATURN, lambda d: d["sound"][0]["segments"][0].update(words=["0x1"] * 65), "literal words (at most 64)")
+        self.refused(S32X, lambda d: d["sound"][0].update(parts=[{"address": "0x0", "length": "0x1", "value": "0x1"}] * 65), "literal words (at most 64)")
 
     def test_edges_of_the_screen(self):
         def edge(**more): return lambda d: d["code"][0].update(wide=[{"offset": "0x10", "register": "r4", "scale": "-65536", **more}])

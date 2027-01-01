@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "platform": "32x",
+  "maps": [
+    {
+      "game": "after-burner-complete",
+      "title": "After Burner Complete",
+      "cartridge_sha256": "5225e4a73a893bd40579b6fedd6f50fe294b06be23b8ab928024498ed6f633f3",
+      "map_sha256": "0d15095d737a9f2c11f998ff471a64f01806d7616c713b7ac1143c83d9118e8e",
+      "size": 11787,
+      "path": "maps/32x/after-burner-complete/japan-usa.map.json"
+    },
+    {
+      "game": "knuckles-chaotix",
+      "title": "Knuckles' Chaotix",
+      "cartridge_sha256": "70e1a92a982f2684be3bc315267e545fb9c530d533fd62b6d38bb625541ed957",
+      "map_sha256": "ac32035a4d24718b882ab351b47a4e57aa7f6527d2dc1b83b4bfd216577d9ed8",
+      "size": 41879,
+      "path": "maps/32x/knuckles-chaotix/japan-usa.map.json"
+    },
+    {
+      "game": "pitfall-the-mayan-adventure",
+      "title": "Pitfall: The Mayan Adventure",
+      "cartridge_sha256": "901a582a9b2d0a2f55f07f1a7b1aaa6484e680fabe4f83c9daffef955f4ec95b",
+      "map_sha256": "5ab876963d9733e17cdc9c35fbad97d12b3b7bc66b444b01a4a88531ba87ef7c",
+      "size": 14240,
+      "path": "maps/32x/pitfall-the-mayan-adventure/usa.map.json"
+    },
+    {
+      "game": "star-wars-arcade",
+      "title": "Star Wars Arcade",
+      "cartridge_sha256": "cca56810bdf53bb17b85c9318700596d8d134f335d74a8d8ef01f25e9ecb86b4",
+      "map_sha256": "dba40cf53a63142e19bb6b3b9569740fde99b11e31582fb541ff94bbf34c351e",
+      "size": 17508,
+      "path": "maps/32x/star-wars-arcade/usa.map.json"
+    }
+  ]
+}
