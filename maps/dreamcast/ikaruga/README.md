@@ -20,7 +20,7 @@ Chapter 1 to its middle; the title, game modes, pause menu, game over, continue,
 
 * Later chapters were not seen.
 * Without any button the game stays at its first screen, a logo.
-* An experiment: needs a segarecomp build with `segarecomp dreamcast`. The built program has no window and the launcher does not know the console.
+* Experimental: needs a segarecomp build that has Dreamcast in the launcher, or `segarecomp dreamcast`. There is no memory card yet, so the game forgets its progress.
 * Tested with automatic input only, not by a person playing. Code that the sessions did not reach stops the program with its address; please report it.
 * Music and effects play from the game's own sound driver. Neither pictures nor sound were compared with a console.
 * No memory card: nothing is saved.

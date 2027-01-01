@@ -6,7 +6,7 @@ A map holds paths, offsets, lengths, addresses and SHA-256 digests. It holds **n
 
 ## For players
 
-**This is an experiment for now.** The built program has no window: it takes scripted input and writes pictures and sound to files. The launcher does not know the console yet. With a segarecomp build that has `segarecomp dreamcast`:
+**Experimental.** In the launcher, add the disc (a `.chd`): it finds the map here by itself, builds the game and plays it. There is no memory card yet. The same by hand, with a program that takes scripted input and writes pictures and sound to files:
 
 ```text
 segarecomp dreamcast build --disc game.chd --map <name>.map.json --output out --runtime-dir <runtime> --cc cc

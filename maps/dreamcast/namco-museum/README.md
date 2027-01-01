@@ -19,7 +19,7 @@ All six games in play (Pac-Man, Ms. Pac-Man, Galaga, Galaxian, Pole Position, Di
 ## Limits
 
 * Random input does not get past the first rounds of the games.
-* An experiment: needs a segarecomp build with `segarecomp dreamcast`. The built program has no window and the launcher does not know the console.
+* Experimental: needs a segarecomp build that has Dreamcast in the launcher, or `segarecomp dreamcast`. There is no memory card yet, so the game forgets its progress.
 * Tested with automatic input only, not by a person playing. Code that the sessions did not reach stops the program with its address; please report it.
 * Music and effects play from the game's own sound driver. Neither pictures nor sound were compared with a console.
 * No memory card: nothing is saved.
