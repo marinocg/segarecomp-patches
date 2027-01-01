@@ -1,6 +1,6 @@
 ; Two cameras in the game's one-player mode, both with room for a widescreen picture. The provider keeps `coop`, `rings`, `sleep_x` and `sleep_width` (src/coop.h); while `coop` is 0 the game does what it always did: the hooks
 ; cost a few tests per frame, none per object.
-;   0xffe7f0 coop      the second player has their own camera (at 0xffee20 / 0xffee24, where the split screen has it)
+;   0xffe7f0 coop      1, or 2 on a shared screen: the second player has their own camera (at 0xffee20 / 0xffee24, where the split screen has it)
 ;   0xffe7f2 width     how far right of the loader's left edge (0xfff7da) an object may be; 0x280 in the game
 ;   0xffe7f4 width80   the same plus 0x80, for the objects that are given more room
 ;   0xffe7f6 rings     the second player's rings are kept: in the split screen and while `coop`
@@ -11,8 +11,10 @@
 ;   0xffdf80 beside, 0xffdf82 reach, 0xffdf84 places   sprites are built up to `beside` pixels beside the picture (`reach`: its width and twice that) and keep the bits `places` of their column: 64 and the console's nine bits for
 ;       what the console shows, 128 and eleven bits for the second table, which only the provider reads
 ;   0xffdf86 surface   how far the water's surface was moved for the second pass
+;   0xffdf88 shown_y (two words), 0xffdf8c shown_line   the planes' rows and the water's line of the last finished picture, kept by the provider while `coop`
 free world-rev00 0x000ebd66 0x0000029a 0x00
 free world-rev00 0x000e66e0 0x00000118 0x00
+free world-rev00 0x000ed04c 0x000000b4 0x00
 org world-rev00 0x000ebd68
 hook_sprites:
   move.l #0x004001c0,0xffdf80
@@ -250,8 +252,13 @@ pass_two:                         ; the second camera's sprites: wider, and the 
   bra.s surface_by
 pass_one:
   move.w #0xff,0xffe7ee
-  move.l #0x004001c0,0xffdf80
-  move.w #0x1ff,0xffdf84
+  jsr beside_one
+  nop
+  nop
+  nop
+  nop
+  nop
+  nop
   move.w 0xffdf86,d0
   neg.w d0
 surface_by:
@@ -274,3 +281,86 @@ hook_number:                      ; the number over a player who drowns: on the 
 number_two:
   move.b #0x84,1(a0)
   jmp @number_level
+org world-rev00 0x000e67ba
+hook_rings:
+  cmpi.w #2,0xffe7f0
+  bne.s rings_two
+  jsr rings_one
+rings_two:
+  jmp hook_rings_from
+org world-rev00 0x000e67d0
+hook_tower:                       ; the rest of that object, as it was; d0: its column
+  move.w d0,8(a0)
+  move.w 0xffee04,d1
+  asr.w #1,d1
+  andi.w #0x3f,d1
+  neg.w d1
+  addi.w #0x100,d1
+  move.w d1,10(a0)
+  jmp @tower_shown
+org world-rev00 0x000ebfb8
+rings_one:                        ; the first player's ring window for a picture of a shared screen: 128 pixels on each side; the game's own code begins with it in the next frame
+  move.w 0xffee00,d4
+  subi.w #136,d4
+  bgt.s rings_left
+  moveq #1,d4
+rings_left:
+  move.w 0xfff712,a2
+rings_back:
+  cmp.w -4(a2),d4
+  bhi.s rings_right
+  subq.w #6,a2
+  bra.s rings_back
+rings_right:
+  move.w a2,0xfff712
+  addi.w #0x250,d4
+  move.w 0xfff714,a2
+rings_on:
+  cmp.w 2(a2),d4
+  bls.s rings_done
+  addq.w #6,a2
+  bra.s rings_on
+rings_done:
+  move.w a2,0xfff714
+  rts
+org world-rev00 0x000ed050
+hook_late:                        ; the interrupt found the game at work: with two cameras it leaves the last picture as it is, instead of showing sprites that are only half built, of either camera, and planes that have moved on without them
+  tst.w 0xffe7f0
+  bne.s late_two
+  move.w 0xc00004,d0
+  jmp @late_dry
+late_two:
+  bsr.s late_rows
+  move.w 0xffdf8c,(a5)
+  move.w #1,0xfff644
+  jmp @late_other
+hook_late_wet:                    ; the same in an act with water, where only the colours are sent
+  tst.w 0xffe7f0
+  beq.s late_wet_on
+  bsr.s late_rows
+late_wet_on:
+  move.w 0xc00004,d0
+  jmp @late_wet
+late_rows:
+  lea 0xc00004,a5
+  move.l #0x40000010,(a5)
+  move.l 0xffdf88,-4(a5)
+  rts
+hook_late_line:
+  move.w 0xfff624,d0
+  tst.w 0xffe7f0
+  beq.s late_line_on
+  move.w 0xffdf8c,d0
+late_line_on:
+  move.w d0,(a5)
+  move.w #0x8230,(a5)
+  jmp @late_sound
+beside_one:                       ; the first camera's sprites: as the game's own picture takes them, or, when both share a screen (coop = 2) and the provider draws both pictures, as wide as the second one's
+  move.l #0x004001c0,0xffdf80
+  move.w #0x1ff,0xffdf84
+  cmpi.w #2,0xffe7f0
+  bne.s beside_done
+  move.l #0x00800240,0xffdf80
+  move.w #0x7ff,0xffdf84
+beside_done:
+  rts

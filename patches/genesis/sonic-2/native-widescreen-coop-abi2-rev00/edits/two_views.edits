@@ -28,9 +28,9 @@ world-rev00 bytes 0x00017b82 4a78ffd86708 4ef9000e66e0
 # the sprite builder: once more for the second camera (hook_sprites)
 world-rev00 bytes 0x00016604 4a78ffd866000352 4ef9000ebd684e71
 world-rev00 bytes 0x00017b90 3238ee0004410080 4ef9000ebeb24e71
-# the second player's ring window: kept with two cameras too, not in the split screen alone, and then as wide as the first one's (hook_rings_from, hook_rings_to)
+# the second player's ring window: kept with two cameras too, not in the split screen alone, and then as wide as the first one's (hook_rings, hook_rings_to)
 world-rev00 bytes 0x0001706a 4a78ffd8 4a78e7f6
-world-rev00 bytes 0x0001707e 3838ee2051446208 4eb9000e67026e08
+world-rev00 bytes 0x0001707e 3838ee2051446208 4eb9000e67ba6e08
 world-rev00 bytes 0x0001709e 31c9f7163478f71806440150 4eb9000e671a3478f7184e71
 # the number over a player who drowns (hook_number)
 world-rev00 bytes 0x0001d482 117c00800001 4ef9000e679a
@@ -81,3 +81,10 @@ world-rev00 bytes 0x0002c5ca 0c400280 b078e7f2
 world-rev00 bytes 0x0002c5dc 0c400280 b078e7f2
 world-rev00 bytes 0x00036900 0c400280 b078e7f2
 world-rev00 bytes 0x00039188 0c400280 b078e7f2
+# the interrupt that finds the game still at work (hook_late, hook_late_wet, hook_late_line)
+world-rev00 bytes 0x0000055a 303900c00004 4ef9000ed050
+world-rev00 bytes 0x000004c0 303900c00004 4ef9000ed07a
+world-rev00 bytes 0x0000053e 3ab8f62433fc823000c00004 4ef9000ed0a64e714e714e71
+# Chemical Plant's tower in front of the picture: it slides from one side to the other by a column of nine bits. With a wide picture it is gone before it would come back at the other side, and where both share a screen it comes
+# from as far out as their pictures reach (hook_tower)
+world-rev00 bytes 0x00021002 3238ee00024103ff0c4102e06426e2413001e241d0414440314000083238ee04e2410241003f4441064101003141000a600004744e75 3238ee00024103ff0c4102aa65120c780002e7f0661c044104000c41ffaa6d12e241303c02009041e24190414ef9000e67d04e754e71

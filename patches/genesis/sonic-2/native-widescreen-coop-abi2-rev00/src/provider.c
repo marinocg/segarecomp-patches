@@ -53,7 +53,7 @@
 enum { MODE_SEGA = 0x00, MODE_TITLE = 0x04, MODE_DEMO = 0x08, MODE_LEVEL = 0x0C, MODE_SPECIAL = 0x10, MODE_CONTINUE = 0x14, MODE_ENDING = 0x20 };
 
 /* ============================================================================================================ the menu */
-enum { M_RESUME, M_HUD, M_RUMBLE, M_MONITOR, M_LIVES, M_INVINCIBLE, M_SCREENS, M_WARP, ROWS };
+enum { M_RESUME, M_HUD, M_RUMBLE, M_MONITOR, M_LIVES, M_INVINCIBLE, M_SCREENS, M_JOIN, M_WARP, ROWS };
 static const char *const k_hud_names[] = {"WIDE", "CLASSIC", "OFF"};
 enum { G_SHIELD, G_SHOES, G_STARS, G_RINGS, G_LIFE, G_EMERALDS, G_SUPER };
 static const char *const k_monitor_names[] = {"SHIELD", "SPEED SHOES", "STARS", "50 RINGS", "1 UP", "7 EMERALDS", "SUPER SONIC"};
@@ -63,11 +63,11 @@ static const char *const k_warp_names[WARPS] = {"EMERALD HILL 1", "EMERALD HILL 
                                                 "MYSTIC CAVE 2", "OIL OCEAN 1", "OIL OCEAN 2", "METROPOLIS 1", "METROPOLIS 2", "METROPOLIS 3", "SKY CHASE", "WING FORTRESS", "DEATH EGG", "SPECIAL STAGE"};
 static const uint16_t k_warp_act[WARPS] = {0x000U, 0x001U, 0xD00U, 0xD01U, 0xF00U, 0xF01U, 0xC00U, 0xC01U, 0x700U, 0x701U, 0xB00U, 0xB01U, 0xA00U, 0xA01U, 0x400U, 0x401U, 0x500U, 0x1000U, 0x600U, 0xE00U, 0xFFFFU};
 static const Row k_rows[ROWS] = {{"RESUME", ROW_RESUME, 0U, 0U, NULL},          {"HUD", ROW_CHOICE, 3U, 0U, k_hud_names},   {"RUMBLE", ROW_TOGGLE, 0U, 1U, NULL},         {"MONITOR", ROW_ACTION, 7U, 0U, k_monitor_names},
-                                 {"INFINITE LIVES", ROW_TOGGLE, 0U, 0U, NULL},  {"INVINCIBLE", ROW_TOGGLE, 0U, 0U, NULL},   {"OWN SCREENS", ROW_TOGGLE, 0U, 1U, NULL},   {"WARP TO", ROW_LEAVE, WARPS, 0U, k_warp_names}};
+                                 {"INFINITE LIVES", ROW_TOGGLE, 0U, 0U, NULL},  {"INVINCIBLE", ROW_TOGGLE, 0U, 0U, NULL},   {"OWN SCREENS", ROW_TOGGLE, 0U, 1U, NULL},   {"JOIN VIEW", ROW_TOGGLE, 0U, 0U, NULL},   {"WARP TO", ROW_LEAVE, WARPS, 0U, k_warp_names}};
 static const Theme k_theme = {"SONIC 2", 0x182878FFU, 0x3878D8FFU, 0xF8C020FFU, 0x301860FFU, 0xE87820FFU, 0xA04010FFU, 0xFFE040FFU, 0xA01828FFU, 0xFFFFFFFFU, 0xFFF060FFU, 0xD8E8FFFFU};
 
-enum { S_INVINCIBLE_ON, S_JOINED };   /* st.game: the invincible bit was written; the second player has touched their controller in this act */
-static const uint32_t k_game_max[GAME_WORDS] = {1U, 1U, 0U, 0U, 0U, 0U, 0U, 0U};
+enum { S_INVINCIBLE_ON, S_JOINED, S_PLAYS };   /* st.game: the invincible bit was written; the second player is in this act; they have touched their controller since the title */
+static const uint32_t k_game_max[GAME_WORDS] = {1U, 1U, 1U, 0U, 0U, 0U, 0U, 0U};
 
 static uint32_t mode_of(const SegaModHost *h) { return get(h, R_MODE, 1U); }
 static uint32_t in_play(const SegaModHost *h) { return mode_of(h) == MODE_LEVEL && get(h, R_TWO_PLAYERS, 2U) == 0U ? 1U : 0U; }
@@ -117,11 +117,11 @@ static void on_input(const SegaModHost *h) {
   if (out != pad) (void)h->input_set(1U, out);
 }
 
-static void coop_rules(const SegaModHost *h, uint32_t *joined, uint32_t wanted);   /* src/coop.h */
+static void coop_rules(const SegaModHost *h, uint32_t *joined, uint32_t *plays, uint32_t wanted);   /* src/coop.h */
 static void on_post_input(const SegaModHost *h) {
   uint32_t powers;
   if (st.seq != 0U) { (void)wr(h, R_SELECT_ON, 1U, 1U); (void)wr(h, R_TITLE_ROW, 1U, 0U); }
-  coop_rules(h, &st.game[S_JOINED], st.opt[M_SCREENS]);
+  coop_rules(h, &st.game[S_JOINED], &st.game[S_PLAYS], st.opt[M_SCREENS]);
   if (in_play(h) == 0U) { st.fire = 0U; return; }
   if (st.fire == M_MONITOR + 1U) give(h, st.opt[M_MONITOR]);
   if (st.fire == M_WARP + 1U) warp(h, st.opt[M_WARP]);
@@ -162,13 +162,17 @@ static unsigned screen_of(unsigned l) { return pl.split != 0 && l >= (unsigned)p
 
 /* The name word of world cell (cx, cy) of the foreground (0) or background (1) layout; -1 outside it. In the split screen a cell is as high as a block and shows the block's upper words. Metropolis goes round and round;
  * the backgrounds of Emerald Hill, Hill Top (its sky), Oil Ocean and Death Egg use the first four chunks only. */
+static int back_width(unsigned zone, unsigned act) {   /* where the repeated pieces of a backdrop end: to the left of its first column it goes on with the last ones, and the layout has nothing behind them */
+  if (zone == 4U || zone == 5U || zone == 13U) return 126 * 128;
+  return zone == 15U ? (act == 0U ? 102 : 108) * 128 : 16384;
+}
 static int world_cell(unsigned plane, int cx, int cy) {
   const uint8_t *ram = g_ram;
   const unsigned zone = ram[R_ZONE];
   int wx = cx * 8, wy = cy * pl.tall;
   unsigned x, y, bw, row, word;
   if (plane == 1U || zone == 4U || zone == 5U) wy = wrap_to(wy, 2048);
-  if (plane == 1U) wx = wrap_to(wx, zone == 0U || zone == 10U || zone == 14U || (zone == 7U && wy < 256) ? 512 : 16384);
+  if (plane == 1U) wx = wrap_to(wx, zone == 0U || zone == 10U || zone == 14U || (zone == 7U && wy < 256) ? 512 : back_width(zone, ram[R_ACT]));
   if (wx < 0 || wy < 0 || wx >= 16384 || wy >= 2048) return -1;
   x = (unsigned)wx; y = (unsigned)wy;
   bw = u16(ram, R_CHUNKS + ram[R_LAYOUT + (y >> 7) * 0x100U + plane * 0x80U + (x >> 7)] * 0x80U + ((((y & 127U) >> 4) * 8U) + ((x & 127U) >> 4)) * 2U);
@@ -370,10 +374,10 @@ static void on_render(const SegaModHost *h) {
   const SegaGenesisRenderApi *r;
   const SegaGenesisFrameView *v;
   const char *scene;
-  unsigned mode, level, zone, act, two, n = 0U, p;
+  unsigned mode, level, zone, act, two, own = 1U, n = 0U, p;
   int margin, left, right, fg;
   if (f == NULL || f->size < sizeof(SegaGenesisFeatures) || f->render == NULL || f->frame == NULL || f->vdp == NULL || f->frame->work_ram == NULL || f->frame->lines == NULL || f->frame->vram == NULL) return;
-  r = f->render; v = f->frame; g_ram = v->work_ram;
+  r = f->render; v = f->frame; g_ram = st.game[S_JOINED] != 0U ? coop_ram(v->work_ram) : v->work_ram;
   mode = g_ram[R_MODE] & 0x7FU; zone = g_ram[R_ZONE]; act = g_ram[R_ACT]; two = u16(g_ram, R_TWO_PLAYERS) != 0U ? 1U : 0U;
   level = mode == MODE_LEVEL || mode == MODE_DEMO ? 1U : 0U;
   scene = level != 0U ? (two != 0U ? "split-screen" : mode == MODE_DEMO ? "demo" : "level") : mode == MODE_ENDING ? "ending" : mode == MODE_SPECIAL ? "special-stage" : mode == MODE_TITLE ? "title" : "screen";
@@ -400,8 +404,9 @@ static void on_render(const SegaModHost *h) {
   }
   if ((level != 0U) && g_ram[R_STARTED] != 0U && two == 0U) {
     hud(r, v, f->vdp);
-    if (st.game[S_JOINED] != 0U && st.menu == 0U) coop_picture(f, margin, left, act_range(zone, act), st.opt[M_HUD]);   /* the menu is on the game's own picture: both see that */
+    if (st.game[S_JOINED] != 0U && st.menu == 0U) own = coop_picture(f, margin, act_range(zone, act), st.opt[M_HUD], st.opt[M_JOIN]) == 0 ? 1U : 0U;   /* the menu is on the game's own picture: both see that */
   }
+  if (own != 0U && two == 0U && level != 0U && st.game[S_JOINED] != 0U) coop_plain(r);
   if (st.menu != 0U) menu_draw(h, r, &k_theme, k_rows, ROWS, where_name(h));
   else if (title_waits(h) != 0U) sign_draw(r, &k_theme, "A: LEVEL SELECT", 4);
 }
