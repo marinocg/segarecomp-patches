@@ -138,7 +138,8 @@
         "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
         "deterministic": true
       },
-      "minimum_product_version": "0.13.0"
+      "minimum_product_version": "0.13.0",
+      "superseded_by": "sonic2-native-widescreen-abi2-rev01@0.2.1"
     },
     {
       "id": "sonic2-native-widescreen-abi2-rev01",

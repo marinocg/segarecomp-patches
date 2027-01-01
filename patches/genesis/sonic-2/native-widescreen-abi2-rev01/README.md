@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod for JUE REV01. **Widescreen up to 32:9 in every act, the half-pipe, the title, the demos and the ending, and up to 21:9 in the split screen**, a pause menu with a box of monitors and Super Sonic, and a stage select. With the default options no guest memory is written by the provider.
 
-**Status: version 0.2.1, prepared for patches release v0.12.0 (0.2.0 is in v0.9.0); it needs segarecomp v0.13.0 or later.**
+**Status: version 0.2.1, published in patches release v0.12.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|
