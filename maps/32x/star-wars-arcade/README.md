@@ -13,7 +13,7 @@ An **experimental** [recompilation map](../../../docs/32x-recompilation-maps.md)
 
 ## How far it gets
 
-The title, the opening sequence, and the first battle in both views, with automatic input. Sessions of 9,000 frames with random input ran without a stop.
+The title, the opening sequence, and the first battle in both views, with automatic input. Sessions of 12,000 frames with random input, and one of 24,000 frames without any input, ran without a stop.
 
 ## Limits
 

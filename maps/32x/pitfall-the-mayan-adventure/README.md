@@ -13,7 +13,7 @@ An **experimental** [recompilation map](../../../docs/32x-recompilation-maps.md)
 
 ## How far it gets
 
-The logos, the title, the first jungle level, losing all lives, and the continue screen with a new start from it, with automatic input. Sessions of 9,000 frames with random input ran without a stop.
+The logos, the title, the first jungle level, losing all lives, and the continue screen with a new start from it, with automatic input. Sessions of 12,000 frames with random input, and one of 24,000 frames without any input, ran without a stop.
 
 ## Limits
 
