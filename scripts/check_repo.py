@@ -19,6 +19,7 @@ FORBIDDEN_EXT = {".bin", ".gen", ".smd", ".sms", ".gg", ".iso", ".cue", ".img", 
 FORBIDDEN_TEXT = ["private-corpus", ".worktrees", "segarecomp-harness", "/root/dev"]
 TEXT_EXT = {".md", ".json", ".py", ".yml", ".yaml", ".txt", ".toml", ".mjs", ".js", ".ts", ".astro", ".mdx", ".css", ".c", ".h", ".sh", ".cfg", ".asm", ".edits"}
 MAX_BYTES = 512 * 1024
+MAP_MAX_BYTES = 2 * 1024 * 1024        # a recompilation map (text, offsets and digests): a game on several discs has one map for all of them
 LOCKFILE_MAX_BYTES = 2 * 1024 * 1024   # the only larger tracked file: the site's npm lockfile (text, integrity hashes)
 LOCKFILES = {"site/package-lock.json"}
 # Credential-shaped strings. A tripwire for accidents; a leaked credential must still be revoked.
@@ -185,7 +186,7 @@ def check(root, errs):
         if not p.is_file(): continue
         rel = p.relative_to(root).as_posix()
         if rel.startswith(".github/") and p.suffix not in {".yml", ".yaml"}: pass
-        too_big = p.stat().st_size > (LOCKFILE_MAX_BYTES if rel in LOCKFILES else MAX_BYTES)
+        too_big = p.stat().st_size > (LOCKFILE_MAX_BYTES if rel in LOCKFILES else MAP_MAX_BYTES if rel.startswith("maps/") and rel.endswith(".map.json") else MAX_BYTES)
         if p.suffix.lower() in FORBIDDEN_EXT or too_big or (p.suffix == ".bps" and not re.fullmatch(r"patches/[^/]+/[^/]+/[^/]+/(source/[a-z0-9-]+|bps/[a-z0-9-]+|disc/[a-z0-9-]+)\.bps", rel)):
             errs.append(f"forbidden file type or size: {rel}")
         if p.suffix in TEXT_EXT and rel not in ("scripts/check_repo.py", "tests/test_check_repo.py"):

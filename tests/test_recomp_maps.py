@@ -76,6 +76,22 @@ class Maps(unittest.TestCase):
             root = self.repo(tmp); (root / "maps/other").mkdir()
             self.assertIn("maps/other: unknown platform", recomp_maps.problems(root))
 
+    def test_a_game_on_several_discs(self):
+        def further(*discs): return lambda d: d["identity"].update(discs=[{"sha256": x} for x in discs])
+        good = copy.deepcopy(SATURN); further(D("disc 2"), D("disc 3"))(good)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.repo(tmp, {**good, "identity": SATURN["identity"]}); d = root / "maps/saturn/a-game"; (d / "game.map.json").write_text(recomp_maps.canonical(good))
+            self.assertIn(f"maps/saturn/a-game/README.md: does not state {D('disc 2')}", recomp_maps.problems(root))
+            (d / "README.md").write_text(" ".join([*SATURN["identity"].values(), D("disc 2"), D("disc 3")]))
+            self.assertEqual(recomp_maps.main(["--root", str(root)]), 0)
+            entry, = json.loads((root / "maps/saturn/index.json").read_text())["maps"]; self.assertEqual(entry["disc_sha256"], D("disc"))   # found by its first disc
+        for discs in ((), (D("disc"),), (D("disc 2"), D("disc 2")), ("0x1",), tuple(D(str(i)) for i in range(8))):
+            with tempfile.TemporaryDirectory() as tmp:
+                doc = copy.deepcopy(SATURN); further(*discs)(doc)
+                root = self.repo(tmp, {**doc, "identity": SATURN["identity"]}); (root / "maps/saturn/a-game/game.map.json").write_text(recomp_maps.canonical(doc))
+                self.assertTrue(any("identity.discs" in e for e in recomp_maps.problems(root)), discs)
+        self.refused(GENESIS, lambda d: d["identity"].update(discs="x"), "identity needs")
+
     def test_repository(self): self.assertEqual(recomp_maps.problems(ROOT), [])
 
     def test_the_repository_check_includes_maps(self):

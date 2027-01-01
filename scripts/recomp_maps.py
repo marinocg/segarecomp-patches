@@ -29,11 +29,12 @@ class Platform(NamedTuple):
     members: set = set()    # members beyond the envelope
     facts: set = set()      # facts beyond FACTS
     max_words: int = 0      # literal words one map may hold
+    further: bool = False   # a map may name the further discs of its game
 
 
 PLATFORMS = {
     "genesis": Platform({"cartridge": "cartridge_sha256"}),
-    "saturn": Platform({"disc": "disc_sha256", "firmware": "firmware_sha256"}, {"stages", "derived", "sound", "dsp", "machine"}, {"firmware_label"}, 64),
+    "saturn": Platform({"disc": "disc_sha256", "firmware": "firmware_sha256"}, {"stages", "derived", "sound", "dsp", "machine"}, {"firmware_label"}, 64, True),
     "sega-cd": Platform({"disc": "disc_sha256"}),
     "32x": Platform({"cartridge": "cartridge_sha256"}, {"main", "jumps", "sub", "sound"}, max_words=64),
     "dreamcast": Platform({"disc": "disc_sha256"}, {"main", "sound"}),
@@ -65,8 +66,13 @@ def check_map(where, text, platform, errs):
     if set(doc) - ENVELOPE - p.members: errs.append(f"{where}: unknown members {sorted(set(doc) - ENVELOPE - p.members)}")
     if text != canonical(doc): errs.append(f"{where}: not in canonical form (compact JSON, one trailing newline)")
     identity = doc.get("identity") if isinstance(doc.get("identity"), dict) else {}
-    if set(identity) != set(p.identity) or not all(HEX64.match(str(v)) for v in identity.values()):
+    further = identity.get("discs", []) if p.further else []   # the other discs of one game, in order
+    if set(identity) - ({"discs"} if p.further else set()) != set(p.identity) or not all(HEX64.match(str(identity[k])) for k in p.identity):
         errs.append(f"{where}: identity needs exactly the SHA-256 of: {', '.join(p.identity)}"); return None
+    if "discs" in identity:
+        known = [d.get("sha256") for d in further if isinstance(d, dict) and set(d) == {"sha256"}] if isinstance(further, list) else []
+        if not 1 <= len(known) <= 7 or len(known) != len(further) or not all(HEX64.match(str(d)) for d in known) or len({identity["disc"], *known}) != len(known) + 1:
+            errs.append(f"{where}: identity.discs needs one to seven further discs, each once"); return None
     words = 0
     for key, value in _strings(doc):   # nothing but names, numbers and digests: a map cannot carry content
         if key in ("words", "values", "value"): words += 1
@@ -106,7 +112,7 @@ def collect(root, errs):
                 key = tuple(doc["identity"][k] for k in p.identity)
                 if key in seen: errs.append(f"{where}/{file}: same {' and '.join(p.identity)} as {seen[key]}")
                 seen[key] = f"{where}/{file}"
-                for digest in key:
+                for digest in (*key, *(d["sha256"] for d in doc["identity"].get("discs", []))):
                     if digest not in readme: errs.append(f"{where}/README.md: does not state {digest}")
                 entries.append({"game": game.name, "title": facts["title"], **dict(zip(p.identity.values(), key)), "map_sha256": hashlib.sha256(data).hexdigest(),
                                 "size": len(data), "path": f"{where}/{file}"})

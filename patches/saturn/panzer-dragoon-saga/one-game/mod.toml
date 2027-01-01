@@ -1,0 +1,31 @@
+[mod]
+id = "panzer-dragoon-saga-one-game"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Panzer Dragoon Saga: four discs, one game"
+license = "MIT"
+
+[target]
+platform = "saturn"
+disc_identity = "134600b0ede85d1464aef8744000228f56b11921817d3887abc2f4249193872a"
+
+[bios]
+requirement = "digest"
+sha256s = ["96e106f740ab448cf89f0dd49dfbac7fe5391cb6bd6e14ad5e3061c13330266f"]
+
+[capabilities]
+required = ["disc.change", "drawing.edit", "drawing.read", "input.intercept", "input.read", "memory.read.sh2.high_ram"]
+
+[[memory]]
+space = "sh2.high_ram"
+offset = 336896
+length = 1024
+access = "read"
+
+[[source]]
+kind = "luau-source"
+path = "scripts/main.luau"
+
+[presentation]
+widescreen = "enhanced_gameplay"
+renderer = "hardware"
