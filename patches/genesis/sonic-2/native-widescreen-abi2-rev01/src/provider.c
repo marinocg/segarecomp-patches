@@ -38,6 +38,9 @@
 #define R_EMERALDS 0xFFB1U
 #define R_SELECT_ON 0xFFD0U
 #define R_TWO_PLAYERS 0xFFD8U
+#define R_TABLE 0xF800U       /* the sprite table the game builds: 80 entries of 8 bytes */
+#define R_CAMX_MIN 0xEEC8U    /* how far the camera may go */
+#define R_CAMX_MAX 0xEECAU
 #define R_SOUND 0xFFE0U
 #define R_SOUND2 0xFFE4U
 #define R_TITLE_SETTLED 0xB06FU
@@ -149,6 +152,83 @@ static void on_frame_end(const SegaModHost *h) {
   g_seen = play; g_seen_routine = routine; g_seen_lives = lives; g_seen_powers = powers; g_seen_yvel = yvel; g_seen_act = act; g_seen_spin = spin; g_seen_charge = charge; g_seen_super = super;
 }
 
+/* ============================================================================================================ sprites that come round */
+/* The sprite table keeps nine bits of a column. What the game draws 64 or more columns beyond the right edge of the picture therefore comes round and shows beside its LEFT edge, and the other way: a television never showed
+ * either. A `before` hook on the routine that writes an object's sprites sees the object's whole column (D3), the entry it starts at (A2) and the layer being drawn (D7, counting down); it changes nothing. Each finished table is kept with the columns in it, and the
+ * picture's own table is looked up among them, so the answer always belongs to the table on the screen.
+ * One thing comes round on purpose and was seen on a television: the girder in front of Chemical Plant. It stays. */
+#define ENTRIES 80U
+#define TABLES 4U
+typedef struct Table { uint16_t column[ENTRIES]; int16_t from[ENTRIES]; uint8_t starts[ENTRIES]; } Table;
+static Table g_table[TABLES];      /* a ring of the last tables; g_build is being filled */
+static unsigned g_build, g_last, g_layer;   /* where the last object started, and its layer */
+static uint32_t g_drawn;
+static uint64_t g_drawn_frame;
+
+static void table_clear(Table *t) { unsigned i; for (i = 0U; i < ENTRIES; ++i) { t->starts[i] = 0U; t->column[i] = 0U; t->from[i] = 0; } }
+static void tables_reset(void) { unsigned i; for (i = 0U; i < TABLES; ++i) table_clear(&g_table[i]); g_build = 0U; g_last = 0U; g_layer = 0U; g_drawn = 0U; }
+static void on_object(const SegaModHost *h) {
+  uint32_t d3 = 0U, d7 = 0U, a2 = 0U, entry;
+  if (h->read(SEGA_GEN_SPACE_M68K_HOOK_REGS, 3U, 4U, &d3) != 0 || h->read(SEGA_GEN_SPACE_M68K_HOOK_REGS, 7U, 4U, &d7) != 0 || h->read(SEGA_GEN_SPACE_M68K_HOOK_REGS, 10U, 4U, &a2) != 0) return;
+  a2 &= 0xFFFFU;
+  if (a2 < R_TABLE || a2 >= R_TABLE + ENTRIES * 8U) return;
+  entry = (a2 - R_TABLE) / 8U;
+  if (entry < g_last || (d7 & 0xFFFFU) > g_layer || (entry == g_last && g_drawn_frame != h->frame)) table_clear(&g_table[g_build]);   /* a new table */
+  g_last = entry; g_layer = d7 & 0xFFFFU; g_drawn = 1U; g_drawn_frame = h->frame;
+  g_table[g_build].starts[entry] = 1U; g_table[g_build].from[entry] = (int16_t)(d3 & 0xFFFFU);
+}
+static void table_keep(const SegaModHost *h) {   /* at the end of a frame in which the game drew its objects */
+  unsigned i;
+  if (g_drawn == 0U) return;
+  for (i = 0U; i < ENTRIES; ++i) g_table[g_build].column[i] = (uint16_t)get(h, R_TABLE + i * 8U + 6U, 2U);
+  g_table[(g_build + 1U) % TABLES] = g_table[g_build];   /* a frame that ran long may still be drawing */
+  g_build = (g_build + 1U) % TABLES; g_drawn = 0U;
+}
+
+/* The entries of the picture's table that came round; with `shut`, also the two doors of k_door (drawn as scenery). Returns how many. */
+#define DOOR_TILE 0x2328U
+#define GIRDER 0x6373U   /* its name word, without the flips */
+static unsigned strays(uint8_t *out, unsigned zone, unsigned shut) {
+  const uint8_t *sat = pl.v->vram;
+  const unsigned base = (unsigned)(pl.v->lines[0].registers[5] & 0x7EU) << 9;
+  unsigned k, link, seen, n = 0U;
+  const Table *t = NULL;
+  for (k = 0U; k < TABLES && t == NULL; ++k) {
+    const Table *c = &g_table[(g_build + TABLES - k) % TABLES];
+    unsigned known = 0U;
+    for (link = 0U, seen = 0U, t = c; seen < ENTRIES; ++seen) {
+      const uint8_t *e = sat + ((base + link * 8U) & 0xFFFFU);
+      if (((unsigned)c->column[link] & 0x1FFU) != (u16(e, 6U) & 0x1FFU)) { t = NULL; break; }
+      known += c->starts[link];
+      link = e[3] & 0x7FU;
+      if (link == 0U || link >= ENTRIES) break;
+    }
+    if (known == 0U) t = NULL;
+  }
+  for (link = 0U, seen = 0U, k = ENTRIES; seen < ENTRIES; ++seen) {
+    const uint8_t *e = sat + ((base + link * 8U) & 0xFFFFU);
+    const int raw = (int)(u16(e, 6U) & 0x1FFU);
+    unsigned stray = 0U;
+    if (t != NULL) {
+      if (t->starts[link] != 0U) k = link;
+      if (k < ENTRIES && (zone != 13U || (u16(e, 4U) & 0x67FFU) != GIRDER)) { const int from = t->from[k], x = from + wrap_to(raw - from + 256, 512) - 256; stray = x < 0 || x >= 512 ? 1U : 0U; }   /* the column nearest to its object */
+    }
+    if (shut != 0U && (u16(e, 4U) & 0x67FCU) == DOOR_TILE && (raw < 128 || raw >= 448)) stray = 1U;
+    if (stray != 0U) out[n++] = (uint8_t)link;
+    link = e[3] & 0x7FU;
+    if (link == 0U || link >= ENTRIES) break;
+  }
+  return n;
+}
+static void strays_hide(const SegaGenesisRenderApi *r, unsigned zone, unsigned shut, uint32_t carrier) {
+  static const uint8_t k_empty[8 * 8 * 4];
+  uint8_t out[ENTRIES];
+  const unsigned n = strays(out, zone, shut);
+  if (n == 0U) return;
+  if (carrier != 0U && (layer_open(r, LAYER_HUD, 0U, 0U, 0, 0, 8U, 8U, 0U) == 0U || r->overlay_bitmap(0, 0, 8U, 8U, k_empty, 32U) != 0)) return;   /* the host leaves sprites out only together with some output */
+  (void)r->suppress_sprites(out, n);
+}
+
 /* ============================================================================================================ the level */
 static const uint8_t *g_ram;
 static int g_off[2][ROWS_MAX];     /* the world column of screen column 0 */
@@ -222,9 +302,21 @@ static int world_plane(unsigned p) {
 }
 static int world_key(unsigned p, unsigned l) { return g_ok[p][l] != 0U ? (pl.hs[p][l] + g_off[p][l]) / 8 : 0x10000 + pl.hs[p][l]; }
 static int world_serve(unsigned p, unsigned l) { return g_ok[p][l] != 0U || g_loading != 0U ? 1 : 0; }
+
+/* Death Egg's first room: its two doors stand outside the original picture and answer to Sonic, so that in a wide view one of them opens and shuts all through the fight. While the camera is held there both are drawn shut, as
+ * part of the scenery, from the door's own tiles. Cells: the left column, the top row; each door is 2 x 8. */
+#define ROOM_HOLD 0x224U
+static const int k_door[2][2] = {{0x1F0 / 8, 0x100 / 8}, {0x380 / 8, 0x140 / 8}};
+static unsigned g_shut;
+static int door_cell(int cx, int cy) {
+  unsigned i;
+  for (i = 0U; i < 2U; ++i) { const int x = cx - k_door[i][0], y = cy - k_door[i][1]; if (x >= 0 && x < 2 && y >= 0 && y < 8) return (int)DOOR_TILE + x * 2 + (y & 1); }
+  return -1;
+}
 static unsigned world_word(unsigned p, unsigned l, int c) {
   int w;
   if (g_ok[p][l] == 0U) { g_fill = FILL_EDGE; return fill_word(p, l, c); }
+  if (p == 0U && g_shut != 0U && (w = door_cell(c + world_key(p, l), cell_row(p, l) + g_wrow[p][screen_of(l)])) >= 0) return (unsigned)w;
   w = world_cell(p, c + world_key(p, l), cell_row(p, l) + g_wrow[p][screen_of(l)]);
   return w >= 0 ? (unsigned)w : 0U;
 }
@@ -233,6 +325,17 @@ static const Source k_world = {world_serve, world_key, world_word};
 /* The camera's last place in each act: the picture's place in the view depends on nothing else, so that a boss that locks the screen does not move it. 0 = centred (Wing Fortress and Sky Chase begin and end in the sky). */
 static const uint16_t k_range[17][2] = {{0x29A0, 0x2940}, {0, 0}, {0, 0}, {0, 0}, {0x2280, 0x1E80}, {0x2A80, 0}, {0, 0}, {0x2800, 0x3280}, {0, 0}, {0, 0}, {0x2F80, 0x2D00}, {0x2380, 0x2400}, {0x27A0, 0x2A80}, {0x2780, 0x2A80}, {0xDC0, 0},
                                         {0x28C0, 0x2B40}, {0, 0}};
+
+/* Death Egg's last room, from the camera's first place in it to its last: it is 512 columns wide, so the view is kept inside its walls as at the ends of an act, and returns to the middle slowly on both ways out. */
+#define ROOM_FIRST 0x680
+#define ROOM_LAST 0x740
+static int room_placement(int cam, int left, int margin) {
+  const int ramp = RAMP * margin;
+  if (cam >= ROOM_FIRST && cam <= ROOM_LAST) return placement(cam - ROOM_FIRST, ROOM_LAST - ROOM_FIRST, margin);
+  if (cam < ROOM_FIRST && ROOM_FIRST - cam < ramp) return left * (ROOM_FIRST - cam) / ramp;
+  if (cam > ROOM_LAST && cam - ROOM_LAST < ramp) return 2 * margin - (2 * margin - left) * (cam - ROOM_LAST) / ramp;
+  return left;
+}
 
 /* ============================================================================================================ the half-pipe */
 /* The picture of the half-pipe continued: every colour boundary that crosses the picture's edge goes on in its own direction. g_edge holds the EDGE_IN columns next to the edge, column 0 at the edge itself. */
@@ -365,6 +468,7 @@ static void on_render(const SegaModHost *h) {
   const SegaGenesisFrameView *v;
   const char *scene;
   unsigned mode, level, zone, act, two, n = 0U, p;
+  unsigned hud_up;
   int margin, left, right, fg;
   if (f == NULL || f->size < sizeof(SegaGenesisFeatures) || f->render == NULL || f->frame == NULL || f->vdp == NULL || f->frame->work_ram == NULL || f->frame->lines == NULL || f->frame->vram == NULL) return;
   r = f->render; v = f->frame; g_ram = v->work_ram;
@@ -380,6 +484,8 @@ static void on_render(const SegaModHost *h) {
     g_loading = level != 0U && (g_ram[R_STARTED] == 0U || (g_ram[R_MODE] & 0x80U) != 0U) ? 1U : 0U;
     fg = pl.width == 320 && mode != MODE_SPECIAL && mode != MODE_TITLE ? world_plane(0U) : 0;
     if ((level != 0U || fg >= 80) && two == 0U && zone < 17U && act < 2U && k_range[zone][act] != 0U && mode != MODE_ENDING) left = placement((int)u16(g_ram, R_CAMX), (int)k_range[zone][act], margin);
+    if (level != 0U && two == 0U && zone == 14U) left = room_placement((int)u16(g_ram, R_CAMX), left, margin);
+    g_shut = level != 0U && zone == 14U && g_ram[R_STARTED] != 0U && u16(g_ram, R_CAMX) == ROOM_HOLD && u16(g_ram, R_CAMX_MIN) == ROOM_HOLD && u16(g_ram, R_CAMX_MAX) == ROOM_HOLD ? 1U : 0U;
     right = 2 * margin - left;
     if (level != 0U || fg >= 80) {
       fill_plane(r, &k_world, 0U, left, right);
@@ -392,27 +498,29 @@ static void on_render(const SegaModHost *h) {
     else { fill(r, 0U, FILL_BLANK, left, right); fill(r, 1U, FILL_REPEAT, left, right); }   /* the menus' wallpaper */
     if (left != margin) (void)r->view_left((uint32_t)left, (uint32_t)margin);
   }
-  if ((level != 0U) && g_ram[R_STARTED] != 0U && two == 0U) hud(r, v, f->vdp);
+  hud_up = level != 0U && g_ram[R_STARTED] != 0U && two == 0U ? 1U : 0U;
+  if (hud_up != 0U) hud(r, v, f->vdp);
+  if (margin > 0 && pl.usable != 0 && level != 0U && two == 0U && pl.width == 320) strays_hide(r, zone, g_shut, hud_up != 0U && st.opt[M_HUD] != HUD_OFF ? 0U : 1U);
   if (st.menu != 0U) menu_draw(h, r, &k_theme, k_rows, ROWS, where_name(h));
   else if (title_waits(h) != 0U) sign_draw(r, &k_theme, "A: LEVEL SELECT", 4);
 }
 
 static int provider_init(void *state, const SegaModHost *h) {
   (void)state;
-  state_reset(k_rows, ROWS);
+  state_reset(k_rows, ROWS); tables_reset();
   return h->platform == SEGA_MOD_PLATFORM && h->platform_features != NULL ? 0 : 1;
 }
 static void provider_phase(void *state, const SegaModHost *h) {
   (void)state;
-  if (h->phase == SEGA_MOD_PHASE_RESET) { state_reset(k_rows, ROWS); g_seen = 0U; g_rumbling = 0U; g_cue = 0U; }
+  if (h->phase == SEGA_MOD_PHASE_RESET) { state_reset(k_rows, ROWS); tables_reset(); g_seen = 0U; g_rumbling = 0U; g_cue = 0U; }
   else if (h->phase == SEGA_MOD_PHASE_INPUT) on_input(h);
   else if (h->phase == SEGA_MOD_PHASE_POST_INPUT) on_post_input(h);
-  else if (h->phase == SEGA_MOD_PHASE_FRAME_END) on_frame_end(h);
+  else if (h->phase == SEGA_MOD_PHASE_FRAME_END) { table_keep(h); on_frame_end(h); }
   else if (h->phase == SEGA_MOD_PHASE_RENDER) on_render(h);
 }
-static int provider_hook(void *state, const SegaModHost *h, uint32_t hook_id) { (void)state; (void)h; (void)hook_id; return 0; }
+static int provider_hook(void *state, const SegaModHost *h, uint32_t hook_id) { (void)state; (void)hook_id; on_object(h); return 0; }
 static int provider_save(void *state, uint8_t *out, uint32_t cap, uint32_t *len) { (void)state; return state_save(out, cap, len); }
-static int provider_load(void *state, const uint8_t *in, uint32_t len) { (void)state; g_seen = 0U; return state_load(k_rows, ROWS, k_game_max, in, len); }
+static int provider_load(void *state, const uint8_t *in, uint32_t len) { (void)state; g_seen = 0U; tables_reset(); return state_load(k_rows, ROWS, k_game_max, in, len); }
 static const SegaModProvider provider = {sizeof(SegaModProvider), SEGA_MOD_ABI_MAJOR, 7U, SEGA_MOD_PLATFORM, "sonic2.native-widescreen", 1U, provider_init, provider_phase, provider_hook, provider_save, provider_load,
                                          {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL}};
 const SegaModProvider *segarecomp_mod_provider(void **state_out) {

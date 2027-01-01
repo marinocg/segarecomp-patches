@@ -895,8 +895,8 @@
     },
     {
       "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev00/mod.toml",
-      "sha256": "3424a9b123891e47bd4c9529b54041eaed245ea577758ad29385e847e5a107bb",
-      "size": 4020,
+      "sha256": "b4d13788fe2283b6c223eb75d080701b9e513138c34673dd87872ab3b2639dba",
+      "size": 4905,
       "longest_byte_literal_run": 0,
       "class": "mod-manifest-source",
       "decision": "published",
@@ -931,8 +931,8 @@
     },
     {
       "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev00/src/provider.c",
-      "sha256": "1b5daf603e4127a70da828fd515bc9e75dacc0d297dfdd834d8fa73eb7c315fb",
-      "size": 28072,
+      "sha256": "5f802f6c93277824bb88afda4937c2ea9674e69b1a1c1008730d38feed70378e",
+      "size": 35278,
       "longest_byte_literal_run": 0,
       "class": "native-provider-source",
       "decision": "published",
@@ -940,7 +940,7 @@
     },
     {
       "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev01/mod.toml",
-      "sha256": "aaaaee07b922c751842d25d525ecd66739251a25607f1e040d617b2f8e6b51b9",
+      "sha256": "2e692785d95df769aaefe093d1b5501f51a5efdb78003b28b8c55f9c33161ece",
       "size": 3988,
       "longest_byte_literal_run": 0,
       "class": "mod-manifest-source",
@@ -976,8 +976,8 @@
     },
     {
       "path": "patches/genesis/sonic-2/native-widescreen-abi2-rev01/src/provider.c",
-      "sha256": "1b5daf603e4127a70da828fd515bc9e75dacc0d297dfdd834d8fa73eb7c315fb",
-      "size": 28072,
+      "sha256": "5f802f6c93277824bb88afda4937c2ea9674e69b1a1c1008730d38feed70378e",
+      "size": 35278,
       "longest_byte_literal_run": 0,
       "class": "native-provider-source",
       "decision": "published",
