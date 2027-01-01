@@ -1,0 +1,42 @@
+# Sunset Riders (Genesis, USA): typed edits of the widescreen package.
+# The frame's interrupt notes the VDP's line counter, and the line interrupt of the title compares it to switch itself off. A recompiled program does not serve a latched counter: the note is left as it is, and the line
+# interrupt goes on to the end of the frame, where the next frame sets it anew.
+usa bytes 0x000004d8 13f900c0000800ffb062 13f900ffb06200ffb062
+usa bytes 0x000004c0 b03900c000086608 b03900ffb0626008
+# The next column of a plane is drawn further ahead (src/columns.asm).
+usa bytes 0x00012116 064701403c07 4ef900024900
+# Shots live until 96 pixels beside the picture, no longer 8.
+usa bytes 0x0001183a 0c6900780006 0c6900200006
+usa bytes 0x00011844 0c6901880006 0c6901e00006
+# Everything else is shown, and lives, between 120 pixels left of the picture and 120 right of it, no longer 32 and 48: beside a view of 2:1 people come in and go out.
+usa bytes 0x00013036 044000600c400150 044000080c4001f0
+usa bytes 0x0001307e 044000600c400150 044000080c4001f0
+# People and things are made 96 pixels earlier in the stage (new_list, read_list, entry).
+usa bytes 0x0000dc1c 4eb90001ed24 4eb900024980
+usa bytes 0x0000dd98 4eb90001ed72 4eb9000249a0
+usa bytes 0x0001edb4 30280006e048 4ef900024d00
+# Riders who come in from the left begin 104 pixels further out, no longer 8 pixels beside the picture.
+usa bytes 0x0001675a 237c007800000006 237c001800000006
+usa bytes 0x000171a2 237c007800000006 237c001800000006
+usa bytes 0x00018a56 237c007800000006 237c001800000006
+# So do the things of the bosses and of the train, and they are shown and live until they have left a view of 2:1.
+usa bytes 0x0001e594 237c019000000006 237c01f000000006
+usa bytes 0x0001d094 0c6900700006 0c6900100006
+usa bytes 0x0001d0f0 337c00700006 337c00100006
+usa bytes 0x0001d324 0c6901900006 0c6901f00006
+usa bytes 0x0001dcda 0c6901880006 0c6901f00006
+usa bytes 0x0001dce2 0c6900440006 0c6900100006
+usa bytes 0x0001dd6e 0c6901980006 0c6901f00006
+usa bytes 0x0001dd76 0c6900680006 0c6900100006
+usa bytes 0x0001e34e 337c00700006 337c00100006
+usa bytes 0x0001e46a 337c00700006 337c00100006
+usa bytes 0x0001e5ea 337c00700006 337c00100006
+usa bytes 0x0001e6d4 0c6900700006 0c6900100006
+usa bytes 0x0001e6dc 0c6901900006 0c6901f00006
+usa bytes 0x0001e822 337c01880006 337c01e80006
+usa bytes 0x0001e82e 337c00780006 337c00180006
+usa bytes 0x0001e852 0c6900600006 0c6900100006
+# The search for the floor under somebody new ends in every column (find_floor).
+usa bytes 0x000134fc 4eb9000014e866f8 4ef900024ac04e71
+# Nobody is hit out of sight (hit_mark).
+usa bytes 0x00013150 1229002a7003 4ef900024d80

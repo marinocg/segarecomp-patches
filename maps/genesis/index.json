@@ -11,6 +11,14 @@
       "path": "maps/genesis/aladdin/usa.map.json"
     },
     {
+      "game": "altered-beast",
+      "title": "Altered Beast",
+      "cartridge_sha256": "cbe8baeab2efe531a674f53bfddd0c7944cfe2dcda6446ef300f98254f8e80bc",
+      "map_sha256": "2a2b1ac2062d121a19cda0d463b97aa1485c0db9fb5f9e82ecca799b882cbd18",
+      "size": 4340,
+      "path": "maps/genesis/altered-beast/usa.map.json"
+    },
+    {
       "game": "beyond-oasis",
       "title": "Beyond Oasis",
       "cartridge_sha256": "eb19bda4982366a2fd43d65ab8a7f9709d83a8cc902c14a682c088c16359c263",
@@ -41,6 +49,14 @@
       "map_sha256": "1b9269a311b0685e92a6ca55c0bb800ed0b2d27303dc6f070483c58d0dc2926b",
       "size": 20138,
       "path": "maps/genesis/comix-zone/usa.map.json"
+    },
+    {
+      "game": "contra-hard-corps",
+      "title": "Contra: Hard Corps",
+      "cartridge_sha256": "f8feee8e3f2768bec97419c3b278a87827e248fa4d5ae35a1af46a14366c6856",
+      "map_sha256": "05cda9097b4be5982a9c3fb8712b90a7d593f9703d91f547eb9ad1a757ad6799",
+      "size": 62756,
+      "path": "maps/genesis/contra-hard-corps/usa.map.json"
     },
     {
       "game": "dynamite-headdy",
@@ -209,6 +225,14 @@
       "map_sha256": "1a5ff78449ff1494a0254ea42719d6976fda71a28ab60f524c4f455794a4d205",
       "size": 26348,
       "path": "maps/genesis/streets-of-rage-3/usa.map.json"
+    },
+    {
+      "game": "sunset-riders",
+      "title": "Sunset Riders",
+      "cartridge_sha256": "37b3254d63b73d81341069e49909fd8a020cc8fbdb936de34364e19d6722f140",
+      "map_sha256": "0454609c43073a179adfec2d7cf0c560b758dae915d494a0333f9e96015d7bcc",
+      "size": 9751,
+      "path": "maps/genesis/sunset-riders/usa.map.json"
     },
     {
       "game": "the-lion-king",

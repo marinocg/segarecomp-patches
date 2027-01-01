@@ -43,6 +43,9 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Rocket Knight Adventures**](maps/genesis/rocket-knight-adventures/README.md) (Genesis) | USA | experimental |
 | [**Sparkster**](maps/genesis/sparkster/README.md) (Genesis) | USA | experimental |
 | [**Ristar**](maps/genesis/ristar/README.md) (Genesis) | USA, Europe, September 1994 | experimental |
+| [**Altered Beast**](maps/genesis/altered-beast/README.md) (Genesis) | USA, Europe | experimental |
+| [**Sunset Riders**](maps/genesis/sunset-riders/README.md) (Genesis) | USA | experimental |
+| [**Contra: Hard Corps**](maps/genesis/contra-hard-corps/README.md) (Genesis) | USA, Korea | experimental |
 | [**Aladdin**](maps/genesis/aladdin/README.md) (Genesis) | USA | experimental |
 | [**The Lion King**](maps/genesis/the-lion-king/README.md) (Genesis) | USA, Europe, Japan | experimental |
 | [**Castle of Illusion starring Mickey Mouse**](maps/genesis/castle-of-illusion/README.md) (Genesis) | USA, Europe | experimental |
