@@ -1,9 +1,20 @@
 # Sonic 2 (World REV00): the wide view and the world loaded around two players (see src/two_views.asm for the routines and the words in work RAM).
 # ---- the wide view: what the widescreen package's image delta changes ----
-# sprites are built up to 64 pixels beside the picture
-world-rev00 bytes 0x00016670 6b000088320392400c4101406c00 06410040d040064001c0b2406400
-# the same for the parts of an object made of several sprites
-world-rev00 bytes 0x00016748 6b0000c8320392400c4101406c00 06410040d040064001c0b2406400
+# sprites are built up to 64 pixels beside the picture, for the second camera up to 128 (src/two_views.asm: beside, reach, places). Reading that costs time for every object and every piece; the tests and the loops around it
+# are written shorter for it, so that with one player the builder needs no longer than the widescreen package's.
+# an object: its flags, "beside the picture", "above or below it"
+world-rev00 bytes 0x00016642 0228007f000110280001180008000006660000d60240000c675243f8eef07000102800193628000896513203d2406b000088320392400c4101406c00007c0643008008040004672e7000102800163428000c946900043202d2406b5c320292400c4100e06c5206420080 3810c878e7ee1144000108040006660000d8700cc044675443f8eef07000102800193628000896513203d240d278df80d040d078df82b2406400007e064300800804000467307000102800163428000c946900043202d240d040064000e0b240645606420080602a4e71
+world-rev00 bytes 0x000166c8 0c420060652c0c4201806426 3202044100600c4101206426
+# the same for an object made of several sprites
+world-rev00 bytes 0x00016748 6b0000c8320392400c4101406c0000bc d278df80d040d078df82b240640000bc
+world-rev00 bytes 0x00016770 3202d2406b00009c320292400c4100e06c00009006420080601c 3202d240d040064000e0b240640000940642008060204e714e71
+world-rev00 bytes 0x0001679a 0c42006065720c420180646c 3202044100600c410120646c
+# the pieces of a sprite, for each way it can be turned: as many bits of the column as its table takes, and never column 0
+world-rev00 bytes 0x00016828 6436 6432
+world-rev00 bytes 0x0001684c 54493019d043024001ff6602524034c051c9ffda4e75 2819d843c878df84670834c451c9ffde4e75524460f4
+world-rev00 bytes 0x00016884 544930194440183b40169044d043024001ff6602524034c051c9ffcc4e75 183b401c3003904454499059c078df84670834c051c9ffd04e75524060f4
+world-rev00 bytes 0x000168ea 024001ff c078df84
+world-rev00 bytes 0x0001692e 544930194440183b40169044d043024001ff6602524034c051c9ffc24e75 183b401c3003904454499059c078df84670834c051c9ffc64e75524060f4
 # the ring window: 64 pixels more on each side
 world-rev00 bytes 0x00017024 3838ee0051446208 78b8d878ee006e08
 world-rev00 bytes 0x0001704c 06440150 064401d0
@@ -11,18 +22,18 @@ world-rev00 bytes 0x0001704c 06440150 064401d0
 world-rev00 bytes 0x0004082a 343c0108 343c0200
 # ---- two players ----
 # the object loop of a level: with two players those between them sleep (hook_loop)
-world-rev00 bytes 0x00015fbe 4a78ffd86608 4ef9000ebe38
+world-rev00 bytes 0x00015fbe 4a78ffd86608 4ef9000ebe4e
 # the object loader's first run in an act, and every later one: from left of the left camera to right of the right one (hook_start, hook_objects)
-world-rev00 bytes 0x00017b82 4a78ffd86708 4ef9000ebe9c
+world-rev00 bytes 0x00017b82 4a78ffd86708 4ef9000e66e0
 # the sprite builder: once more for the second camera (hook_sprites)
 world-rev00 bytes 0x00016604 4a78ffd866000352 4ef9000ebd684e71
-world-rev00 bytes 0x00017b90 3238ee0004410080 4ef9000ebebe4e71
+world-rev00 bytes 0x00017b90 3238ee0004410080 4ef9000ebeb24e71
 # the second player's ring window: kept with two cameras too, not in the split screen alone, and then as wide as the first one's (hook_rings_from, hook_rings_to)
 world-rev00 bytes 0x0001706a 4a78ffd8 4a78e7f6
-world-rev00 bytes 0x0001707e 3838ee2051446208 4eb9000ebfc46e08
-world-rev00 bytes 0x0001709e 31c9f7163478f71806440150 4eb9000ebfdc3478f7184e71
-# the sprite builder clears "on the screen" in its first pass only
-world-rev00 bytes 0x00016642 0228007f000110280001180008000006660000d60240000c 18280001c838e7ef1144000108040006660000d6700cc044
+world-rev00 bytes 0x0001707e 3838ee2051446208 4eb9000e67026e08
+world-rev00 bytes 0x0001709e 31c9f7163478f71806440150 4eb9000e671a3478f7184e71
+# the number over a player who drowns (hook_number)
+world-rev00 bytes 0x0001d482 117c00800001 4ef9000e679a
 # "too far left or right of the camera": the width of what is loaded, instead of a constant
 world-rev00 bytes 0x0000f814 0c400280 b078e7f2
 world-rev00 bytes 0x0001004e 0c400280 b078e7f2

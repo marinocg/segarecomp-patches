@@ -5,17 +5,23 @@
 ;   0xffe7f4 width80   the same plus 0x80, for the objects that are given more room
 ;   0xffe7f6 rings     the second player's rings are kept: in the split screen and while `coop`
 ;   0xffe7f8 view_x, 0xffe7fa view_y   the camera of the second sprite table
-;   0xffe7ef shown     what the sprite builder keeps of an object's flags: 0x7f clears "on the screen", 0xff (second pass) leaves it from the first
+;   0xffe7ee shown     what the sprite builder keeps of an object's first word, its flags: 0x7f clears "on the screen", 0xff (second pass) leaves it from the first
 ;   0xffe7fc sleep_x, 0xffe7fe sleep_width   objects of the level in here stand still: loaded, but far from both cameras (width 0: none)
 ;   0xffdd00 the second sprite table (as in the split screen)
+;   0xffdf80 beside, 0xffdf82 reach, 0xffdf84 places   sprites are built up to `beside` pixels beside the picture (`reach`: its width and twice that) and keep the bits `places` of their column: 64 and the console's nine bits for
+;       what the console shows, 128 and eleven bits for the second table, which only the provider reads
+;   0xffdf86 surface   how far the water's surface was moved for the second pass
 free world-rev00 0x000ebd66 0x0000029a 0x00
+free world-rev00 0x000e66e0 0x00000118 0x00
 org world-rev00 0x000ebd68
 hook_sprites:
+  move.l #0x004001c0,0xffdf80
+  move.w #0x1ff,0xffdf84
   tst.w 0xffffd8
   bne.s sprites_split
   tst.w 0xffe7f0
   bne.s sprites_two
-  move.b #0x7f,0xffe7ef
+  move.w #0x7f,0xffe7ee
   jmp @sprites_one
 sprites_split:
   jmp @sprites_split_screen
@@ -28,6 +34,7 @@ save_lists:
   dbra d0,save_lists
   lea 0xffee00,a1
   lea 0xfff712,a2
+  jsr pass_two
   move.w (a1),-(sp)
   move.w 4(a1),-(sp)
   move.w 0xf0(a1),-(sp)
@@ -42,9 +49,9 @@ save_lists:
   move.w d0,0xf4(a1)
   move.w d0,-0x606(a1)
   move.l 4(a2),(a2)
-  move.b #0x7f,0xffe7ef
+  move.w #0x7f,0xffe7ee
   jsr @sprites_one
-  move.b #0xff,0xffe7ef
+  jsr pass_one
   lea 0xfff800,a0
   lea 0xffdd00,a1
 copy_table:
@@ -64,7 +71,7 @@ restore_lists:
   lea -128(a0),a0
   dbra d0,restore_lists
   jmp @sprites_one
-org world-rev00 0x000ebe38
+org world-rev00 0x000ebe4e
 hook_loop:                        ; a0: the first object, d7: how many, less one
   tst.w 0xffffd8
   bne.s loop_all
@@ -100,17 +107,7 @@ loop_step:
   rts
 loop_lost:
   jmp @loop_player_lost
-org world-rev00 0x000ebe9c
-hook_start:
-  lea 0xffe7f2,a1
-  move.w #0x280,(a1)+
-  move.w #0x300,(a1)+
-  move.w 0xffffd8,(a1)
-  bne.s start_split
-  jmp @objects_one
-start_split:
-  jmp @objects_start_split
-org world-rev00 0x000ebebe
+org world-rev00 0x000ebeb2
 hook_objects:
   move.w 0xffee00,d1
   tst.w 0xffe7f0
@@ -215,22 +212,65 @@ left_again:
 left_done:
   move.l a0,-0x48c(a2)
   rts
-org world-rev00 0x000ebfc4
-hook_rings_from:                  ; d4: where the second ring window begins, and the flags for it; 64 pixels earlier for a widescreen picture, the split screen's as it was
+org world-rev00 0x000e66e0
+hook_start:
+  lea 0xffe7f2,a1
+  move.w #0x280,(a1)+
+  move.w #0x300,(a1)+
+  move.w 0xffffd8,(a1)
+  bne.s start_split
+  jmp @objects_one
+start_split:
+  jmp @objects_start_split
+hook_rings_from:                  ; d4: where the second ring window begins, and the flags for it; 128 pixels earlier for a widescreen picture, the split screen's as it was
   move.w 0xffee20,d4
   subq.w #8,d4
   tst.w 0xffe7f0
   beq.s from_done
-  subi.w #64,d4
+  subi.w #128,d4
 from_done:
   tst.w d4
   rts
-org world-rev00 0x000ebfdc
 hook_rings_to:
   move.w a1,0xfff716
   addi.w #0x150,d4
   tst.w 0xffe7f0
   beq.s to_done
-  addi.w #0x80,d4
+  addi.w #0x100,d4
 to_done:
   rts
+pass_two:                         ; the second camera's sprites: wider, and the water's surface where that camera looks (it stands 32 pixels apart; a1: the cameras)
+  move.l #0x00800240,0xffdf80
+  move.w #0x7ff,0xffdf84
+  move.w 0x20(a1),d0
+  andi.w #0xffe0,d0
+  move.w (a1),d1
+  andi.w #0xffe0,d1
+  sub.w d1,d0
+  bra.s surface_by
+pass_one:
+  move.w #0xff,0xffe7ee
+  move.l #0x004001c0,0xffdf80
+  move.w #0x1ff,0xffdf84
+  move.w 0xffdf86,d0
+  neg.w d0
+surface_by:
+  move.w d0,0xffdf86
+  lea 0xffb380,a0
+  moveq #1,d1
+surface_next:
+  cmpi.b #4,(a0)
+  bne.s surface_step
+  add.w d0,8(a0)
+surface_step:
+  lea 64(a0),a0
+  dbra d1,surface_next
+  rts
+hook_number:                      ; the number over a player who drowns: on the screen; with two cameras it stays in the level, where both see it in its place
+  tst.w 0xffe7f0
+  bne.s number_two
+  move.b #0x80,1(a0)
+  jmp @number_screen
+number_two:
+  move.b #0x84,1(a0)
+  jmp @number_level

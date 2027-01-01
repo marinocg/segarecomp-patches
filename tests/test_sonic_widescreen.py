@@ -397,7 +397,7 @@ class Sonic2Coop(Sonic2):
 
     def test_the_second_picture_shows_the_level_where_the_second_player_is(self):
         level = Level(self.CHUNK, self.BLOCKS, 11)
-        for online, side, width in ((0, 39, 320), (1, 0, 320), (1, 39, 398), (1, 64, 448), (1, 238, 796)):
+        for online, side, width in ((0, 39, 398), (1, 0, 320), (1, 39, 398), (1, 64, 448), (1, 238, 796)):
             lines, _, cx, cy = self.two(level, side); out = self.run_script(lines + ["online %d" % online] + self.frames(1)); out = out[out.index("MARK"):]
             views = {int(l.split()[2]): l.split() for l in self.pick(out, "view ")}
             self.assertEqual((sorted(views), views[0][1], views[2][1]), ([0, 2], str(width), "320"), (online, side))
@@ -409,6 +409,37 @@ class Sonic2Coop(Sonic2):
                     w = level.word(0, (cx - left + px) // 8, (cy + py) // 8)
                     if w & 0x7FF: seen.setdefault((w >> 13 & 3) * 16 + (w & 0x7FF) % 15 + 1, set()).add(colour)
             self.assertGreater(len(seen), 40); self.assertEqual({len(c) for c in seen.values()}, {1}, (online, side)); self.assertEqual(len({min(c) for c in seen.values()}), len(seen))
+
+    def seen(self, before, side=39, level=None):
+        """The second picture as rows of colours, one for every fifth line, and its width."""
+        out = self.run_script(self.two(level, side)[0] + before + ["online 1"] + self.frames(1)); v = self.pick(out[out.index("MARK"):], "view 448 0", "view 398 0")[-1].split()
+        width = int(v[1]); n = (width - 4 + 7) // 8; return [v[3 + i:3 + i + n] for i in range(0, len(v) - 3, n)], width
+
+    def test_sprites_beside_the_picture_are_drawn_where_they_are(self):
+        at = ["vram %x 4 66666666" % (0x600 * 32 + i * 4) for i in range(8 * 16)]
+        for x in (-60, 8, 380):   # from the camera: left of the game's 320 columns, in them, and right of them
+            rows, width = self.seen(at + ["ram dd00 2 %x" % (128 + 104), "ram dd02 2 f00", "ram dd04 2 8600", "ram dd06 2 %x" % ((128 + x) & 0x7FF)], 64)
+            one = rows[22]; inside = {i for i, c in enumerate(one) if 64 + x <= i * 8 + 4 < 64 + x + 32}   # line 112, sprite from 104 to 136
+            self.assertEqual({i for i, c in enumerate(one) if c == one[min(inside)]} & set(range(min(inside) - 2, max(inside) + 3)), inside, x)
+
+    def test_under_water_the_second_picture_has_the_colours_under_water(self):
+        wet = ["ram f730 1 1", "ram f646 2 %x" % (0x110 - 96 + 100)] + ["ram %x 2 e" % (0xFB00 + i * 2) for i in range(64)] + ["ram %x 2 e00" % (0xF080 + i * 2) for i in range(64)]   # all red above, all blue below
+        rows, width = self.seen(wet)
+        self.assertEqual(({c[2:] for r in rows[14:20] for c in r}, {c[:4] for r in rows[20:40] for c in r[16:]}), ({"0000"}, {"0000"}))
+
+    def test_the_partner_comes_along_where_the_game_leaves_them_out(self):
+        for zone, online, pad, comes in ((6, 1, 0, True), (0xE, 1, 0, True), (0x10, 1, 0, True), (6, 0, 0, False), (6, 0, 0x10, True), (0, 1, 0, False)):
+            out = self.run_script(self.play() + ["ram b000 1 1", "ram b040 1 0", "ram %x 1 %x" % (ZONE, zone), "online %d" % online, "pad2 %x" % pad, "echo MARK"] + self.frames(1))
+            self.assertEqual("write b040 1 2" in out[out.index("MARK"):], comes, (zone, online, pad))
+
+    def test_a_partner_outside_of_a_closed_arena_flies_in(self):
+        arena = ["ram b064 1 2", "ram eef8 2 2000", "ram eefa 2 2000", "ram eefc 2 0", "ram eefe 2 200"]; lines = self.two(None)[0]
+        for bounds, flies in ((arena, True), (arena[:1] + ["ram eef8 2 0", "ram eefa 2 a00", "ram eefe 2 200"], False)):
+            out = self.run_script(lines + bounds + self.frames(1)); out = out[out.index("MARK"):]
+            self.assertEqual(("write b048 2 4000" in out, "write f708 2 2" in out), (flies, flies))
+
+    def test_in_death_egg_the_second_player_stays_near(self):
+        out = self.run_script(self.two(None)[0] + ["ram b064 1 2", "ram eefa 2 a00", "ram eefe 2 120", "ram %x 1 e" % ZONE] + self.frames(1)); self.assertIn("write b048 2 %x" % (0x305 + 416), out[out.index("MARK"):])
 
     def test_together_on_one_screen_there_is_one_picture(self):
         near = ["ram b048 2 420", "ram b00c 2 100", "ram b04c 2 a0"]; lines = self.play() + self.PARTNER + near + ["pad2 8"] + self.frames(2) + ["ram e7f8 2 380", "ram e7fa 2 48"]

@@ -1,7 +1,7 @@
 [mod]
 id = "sonic2-widescreen-coop-abi2-rev00"
 author = "segarecomp"
-version = "0.1.0"
+version = "0.2.0"
 name = "Sonic 2 Widescreen + Two Players Apart (World REV00)"
 license = "MPL-2.0"
 
@@ -37,6 +37,10 @@ path = "src/canvas.h"
 kind = "native-c11"
 path = "src/coop.h"
 
+[[source]]
+kind = "native-c11"
+path = "src/backdrop.h"
+
 [abi]
 native = 2
 minor = 10
@@ -51,7 +55,7 @@ schema = 1
 [build]
 header_repair = "genesis-checksum"
 
-# 0xFFB000..0xFFB07F: both players and whether the title has settled. Written by MONITOR and INVINCIBLE only.
+# 0xFFB000..0xFFB07F: both players and whether the title has settled. Written by MONITOR and INVINCIBLE, and when the partner is brought into an act without one.
 [[memory]]
 revision = "world-rev00"
 space = "m68k.work_ram"
@@ -59,12 +63,12 @@ offset = 45056
 length = 128
 access = "read-write"
 
-# 0xFFD180..0xFFD23F: the shield and the stars. Written by MONITOR only.
+# 0xFFD140..0xFFD23F: the partner's dust (written when the partner is brought into an act without one), the shield and the stars (written by MONITOR only).
 [[memory]]
 revision = "world-rev00"
 space = "m68k.work_ram"
-offset = 53632
-length = 192
+offset = 53568
+length = 256
 access = "read-write"
 
 # 0xFFE7F0..0xFFE7FF: the words of src/two_views.asm. Written while two play.
@@ -83,13 +87,13 @@ offset = 60928
 length = 40
 access = "read-write"
 
-# 0xFFEEC8..0xFFEECF: the bounds of the camera.
+# 0xFFEEC8..0xFFEEFF: the bounds of the camera and, at 0xFFEEF8, the partner's, which are written in the acts that have none.
 [[memory]]
 revision = "world-rev00"
 space = "m68k.work_ram"
 offset = 61128
-length = 8
-access = "read"
+length = 56
+access = "read-write"
 
 # 0xFFF600: the game mode. Written by WARP TO (SPECIAL STAGE) only.
 [[memory]]
@@ -107,12 +111,12 @@ offset = 63034
 length = 2
 access = "read"
 
-# 0xFFF702..0xFFF709: how long the second controller keeps the partner, how long the partner has been out of the picture, what the computer does with them. Written while two play.
+# 0xFFF702..0xFFF711: how long the second controller keeps the partner, how long the partner has been out of the picture, what the computer does with them (written while two play); whether the title card is over (0xFFF711).
 [[memory]]
 revision = "world-rev00"
 space = "m68k.work_ram"
 offset = 63234
-length = 8
+length = 16
 access = "read-write"
 
 # 0xFFF760..0xFFF765: Sonic's speeds. Written by MONITOR (SPEED SHOES) only.
@@ -231,6 +235,18 @@ provenance = "verified"
 name = "load_object"
 revision = "world-rev00"
 address = "0x17f42"
+provenance = "verified"
+
+[[symbol]]
+name = "number_screen"
+revision = "world-rev00"
+address = "0x1d488"
+provenance = "verified"
+
+[[symbol]]
+name = "number_level"
+revision = "world-rev00"
+address = "0x1d4a8"
 provenance = "verified"
 
 [geometry]
