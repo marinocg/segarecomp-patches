@@ -67,7 +67,7 @@
     },
     "genesis/sonic-2/native-widescreen-coop-abi2-rev00": {
       "state": "internal",
-      "note": "Unpublished source project: the REV00 widescreen package together with a picture of their own for each of two players. Needs a segarecomp build with native ABI 2 minor 10 (product ADR 0420), newer than v0.13.0. Internal until a maintainer selects it for publication."
+      "note": "Unpublished source project: the REV00 widescreen package together with a picture of their own for each of two players. Needs a segarecomp build with native ABI 2 minor 10 (product ADR 0427), newer than v0.13.0. Internal until a maintainer selects it for publication."
     },
     "genesis/sonic-3-and-knuckles/native-widescreen-abi2": {
       "state": "eligible",

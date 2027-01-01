@@ -242,6 +242,10 @@
       "summary": "Real level scenery on both sides, with the score at the edge.",
       "screenshot": "sonic-2-widescreen.png"
     },
+    "sonic2-widescreen-coop-abi2-rev00": {
+      "title": "Widescreen for two",
+      "summary": "Widescreen, and two players who can go separate ways, each with a view of their own."
+    },
     "sonic2-native-widescreen-rev01": {
       "title": "Widescreen",
       "summary": "Real level scenery on both sides, with the score at the edge.",
