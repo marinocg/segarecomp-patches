@@ -18,6 +18,9 @@ S32X = {**BASE, "platform": "32x", "identity": {"cartridge": D("32x")}, "sources
         "main": [{"address": "0x880000", "offset": "0x0", "length": "0x80000", "roots": ["0x880500"]}], "jumps": [], "sub": [{"offset": "0x1000", "length": "0x100", "ranges": ["0x0", "0x80"]}],
         "sound": [{"parts": [{"address": "0x0", "length": "0x100", "value": "0x0"}]}]}
 
+DREAMCAST = {**BASE, "platform": "dreamcast", "identity": {"disc": D("gd")}, "sources": [{"id": "program", "kind": "iso-file", "path": "/MAIN.BIN;1", "size": "0x1000", "sha256": D("program")}],
+             "main": [{"source": "program", "address": "0x8c010000", "roots": ["0x8c010010"], "copies": [{"address": "0x8c00f400", "offset": "0x100", "length": "0x20"}]}], "sound": []}
+
 
 class Maps(unittest.TestCase):
     def repo(self, tmp, doc=GENESIS, text=None, game="a-game"):
@@ -35,10 +38,10 @@ class Maps(unittest.TestCase):
 
     def test_index_of_the_consoles(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = self.repo(tmp); self.repo(tmp, SATURN); self.repo(tmp, S32X)
-            self.assertEqual(recomp_maps.problems(root), [f"maps/{p}/index.json is stale: run scripts/recomp_maps.py" for p in ("32x", "genesis", "saturn")])
+            root = self.repo(tmp); self.repo(tmp, SATURN); self.repo(tmp, S32X); self.repo(tmp, DREAMCAST)
+            self.assertEqual(recomp_maps.problems(root), [f"maps/{p}/index.json is stale: run scripts/recomp_maps.py" for p in ("32x", "dreamcast", "genesis", "saturn")])
             self.assertEqual(recomp_maps.main(["--root", str(root)]), 0); self.assertEqual(recomp_maps.main(["--check", "--root", str(root)]), 0)
-            for doc in (GENESIS, SATURN, S32X):
+            for doc in (GENESIS, SATURN, S32X, DREAMCAST):
                 index = json.loads((root / "maps" / doc["platform"] / "index.json").read_text()); entry, = index["maps"]; data = (root / entry["path"]).read_bytes()
                 self.assertEqual((index["format"], index["platform"], entry["map_sha256"], entry["size"]), (1, doc["platform"], hashlib.sha256(data).hexdigest(), len(data)))
                 self.assertEqual({k: entry[k + "_sha256"] for k in doc["identity"]}, doc["identity"])
@@ -53,6 +56,8 @@ class Maps(unittest.TestCase):
         self.refused(GENESIS, lambda d: d["identity"].update(firmware=D("x")), "identity needs")
         self.refused(SATURN, lambda d: d["sound"][0]["segments"][0].update(words=["0x1"] * 65), "literal words (at most 64)")
         self.refused(S32X, lambda d: d["sound"][0].update(parts=[{"address": "0x0", "length": "0x1", "value": "0x1"}] * 65), "literal words (at most 64)")
+        self.refused(DREAMCAST, lambda d: d["main"][0].update(words=["0x1"]), "literal words (at most 0)")
+        self.refused(DREAMCAST, lambda d: d.update(sub=[]), "unknown members")
 
     def test_edges_of_the_screen(self):
         def edge(**more): return lambda d: d["code"][0].update(wide=[{"offset": "0x10", "register": "r4", "scale": "-65536", **more}])
@@ -68,8 +73,8 @@ class Maps(unittest.TestCase):
             self.repo(tmp); root = self.repo(tmp, game="b-game")
             self.assertTrue(any("same cartridge as" in e for e in recomp_maps.problems(root)))
         with tempfile.TemporaryDirectory() as tmp:
-            root = self.repo(tmp); (root / "maps/dreamcast").mkdir()
-            self.assertIn("maps/dreamcast: unknown platform", recomp_maps.problems(root))
+            root = self.repo(tmp); (root / "maps/other").mkdir()
+            self.assertIn("maps/other: unknown platform", recomp_maps.problems(root))
 
     def test_repository(self): self.assertEqual(recomp_maps.problems(ROOT), [])
 
