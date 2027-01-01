@@ -1,0 +1,57 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Altered Beast",
+  "packages": [
+    {
+      "id": "altered-beast-widescreen",
+      "version": "0.1.0",
+      "name": "Altered Beast Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "16da12976c57e0a15177f2e18826673534fe0a6912d38a5e1107529c8cfb8f83",
+      "package_size": 63335,
+      "package_identity": "9f9236cfde2f7ab3c189db59429bf267df8aac581bb4cacc88e55153ab816f56",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "cbe8baeab2efe531a674f53bfddd0c7944cfe2dcda6446ef300f98254f8e80bc"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Enemies who come from a side begin 84 pixels further out, beside a view of 2:1, and so arrive a little later, at 4:3 too; the rest is unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, FULL ENERGY, ENDLESS LIVES, REFILL ENERGY and BEAST NOW. Only these and the round chooser on the title write guest memory. Also the place of the status bar and rumble. Code that the game runs from work memory, where a recompiled program has no code, runs from the cartridge.",
+      "supported_scope": "Widescreen up to 2:1 in all five rounds, from the planes the game keeps beside its picture, with the view placed inside the round; the status bar across the view; mirrored walls beside the title and the change into a beast.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured in every round with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Enemies who come from a side have a longer way than in the original, also at 4:3.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+# Sunset Riders (Genesis, USA): widescreen as ONE schema 3 / native ABI 2 package: the stage's own scenery beside the 256-pixel picture, the status bar across the view, a pause menu and a choice of the stage on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "sunset-riders-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Sunset Riders Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "37b3254d63b73d81341069e49909fd8a020cc8fbdb936de34364e19d6722f140"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/columns.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "floor_here"
+revision = "usa"
+address = "0x14e8"
+provenance = "verified"
+
+[[symbol]]
+name = "floor_done"
+revision = "usa"
+address = "0x13504"
+provenance = "verified"
+
+[[symbol]]
+name = "hit_who"
+revision = "usa"
+address = "0x13156"
+provenance = "verified"
+
+[[symbol]]
+name = "hit_nobody"
+revision = "usa"
+address = "0x13174"
+provenance = "verified"
+
+[[symbol]]
+name = "remove"
+revision = "usa"
+address = "0x11f6"
+provenance = "verified"
+
+[[symbol]]
+name = "load_list"
+revision = "usa"
+address = "0x1ed24"
+provenance = "verified"
+
+[[symbol]]
+name = "run_list"
+revision = "usa"
+address = "0x1ed72"
+provenance = "verified"
+
+[[symbol]]
+name = "run_entry"
+revision = "usa"
+address = "0x1edba"
+provenance = "verified"
+
+[[symbol]]
+name = "draw_column"
+revision = "usa"
+address = "0x1211c"
+provenance = "verified"
+
+# 0xFFB002: what the game shows (1 the title, 6 a game).
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45058
+length = 4
+access = "read"
+
+# 0xFFB008: a demonstration.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45064
+length = 2
+access = "read"
+
+# 0xFFB014: the game's own pause.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45076
+length = 2
+access = "read"
+
+# 0xFFB064: two players against each other.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45156
+length = 2
+access = "read"
+
+# 0xFFB080: the section of a game and its step; written by GO TO.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45184
+length = 4
+access = "read-write"
+
+# 0xFFB088: the stage; written by GO TO and the choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45192
+length = 2
+access = "read-write"
+
+# 0xFFB092: which parts of the status bar are drawn anew.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45202
+length = 2
+access = "read-write"
+
+# 0xFFB098: the lives of the two players; written by ENDLESS LIVES.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45208
+length = 4
+access = "read-write"
+
+# 0xFFB0A2: the credits of the two players; written by ENDLESS LIVES.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45218
+length = 4
+access = "read-write"
+
+# 0xFFB0FA: who rides in a bonus stage; written by GO TO.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45306
+length = 4
+access = "read-write"
+
+# 0xFFCA00: player 1; written by GO TO, NEVER HURT and FULL WEAPON.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 51712
+length = 128
+access = "read-write"
+
+# 0xFFCA80: player 2; written by GO TO, NEVER HURT and FULL WEAPON.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 51840
+length = 128
+access = "read-write"
+
+[[scene]]
+id = "stage"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]

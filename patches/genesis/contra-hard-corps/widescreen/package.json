@@ -1,0 +1,57 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Contra: Hard Corps",
+  "packages": [
+    {
+      "id": "contra-hard-corps-widescreen",
+      "version": "0.1.0",
+      "name": "Contra: Hard Corps Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "e20cb9dc77c041f23441610218d7da39f3455ad2c35cdd8b227097a711e7b536",
+      "package_size": 80866,
+      "package_identity": "f0eca0ae0edf9b46c9ab91b3f9903fab5ee402deeda9f983b16127119fa346f5",
+      "images": [
+        {
+          "label": "usa",
+          "sha256": "f8feee8e3f2768bec97419c3b278a87827e248fa4d5ae35a1af46a14366c6856"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Enemies who come from a side are made beside a view of 2:1, not beside the original picture, and shots reach as far, at 4:3 too; the rest is unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, NEVER HURT, ENDLESS LIVES, KEEP WEAPONS and ALL WEAPONS NOW. Only these and the area chooser on the title write guest memory. Also the place of the status bar and rumble. Code that the game runs from work memory, where a recompiled program has no code, runs from the cartridge.",
+      "supported_scope": "Widescreen up to 2:1 in every scene of every route, from the planes and the block map the game keeps, with the view placed inside the scene; mirrored walls beside rooms as wide as the picture, the briefings and the endings; the status bar across the view.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured in every scene with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.13.0.",
+        "Enemies begin further out and shots reach further than in the original, also at 4:3; a few bosses still begin at the old picture's edge.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.13.0"
+    }
+  ]
+}

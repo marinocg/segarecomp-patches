@@ -25,6 +25,7 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 
 * **[Genesis cartridges](docs/genesis-recompilation-maps.md)**: optional. segarecomp compiles the listed code instead of everything in the cartridge that could be code. The program plays the same, is several times smaller and much faster to prepare. Use a map, a patch, both or neither.
 * **[Saturn discs](docs/recompilation-maps.md)**: needed. Nothing on a disc says which of its files hold code and where, so segarecomp cannot build one without a map.
+* **[32X cartridges](docs/32x-recompilation-maps.md)**: needed, for the same reason. The launcher looks the map up by the digest of your cartridge.
 
 | Game | Copy | State |
 |---|---|---|
@@ -42,6 +43,9 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Rocket Knight Adventures**](maps/genesis/rocket-knight-adventures/README.md) (Genesis) | USA | experimental |
 | [**Sparkster**](maps/genesis/sparkster/README.md) (Genesis) | USA | experimental |
 | [**Ristar**](maps/genesis/ristar/README.md) (Genesis) | USA, Europe, September 1994 | experimental |
+| [**Altered Beast**](maps/genesis/altered-beast/README.md) (Genesis) | USA, Europe | experimental |
+| [**Sunset Riders**](maps/genesis/sunset-riders/README.md) (Genesis) | USA | experimental |
+| [**Contra: Hard Corps**](maps/genesis/contra-hard-corps/README.md) (Genesis) | USA, Korea | experimental |
 | [**Aladdin**](maps/genesis/aladdin/README.md) (Genesis) | USA | experimental |
 | [**The Lion King**](maps/genesis/the-lion-king/README.md) (Genesis) | USA, Europe, Japan | experimental |
 | [**Castle of Illusion starring Mickey Mouse**](maps/genesis/castle-of-illusion/README.md) (Genesis) | USA, Europe | experimental |
@@ -60,6 +64,10 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**NiGHTS into Dreams...**](maps/saturn/nights-into-dreams/README.md) (Saturn) | USA and Brazil, MK-81020 | experimental, needs segarecomp v0.14.0 or later |
 | [**Panzer Dragoon**](maps/saturn/panzer-dragoon/README.md) (Saturn) | Japan, GS-9015 | experimental, needs segarecomp v0.14.0 or later |
 | [**Sonic 3D Blast**](maps/saturn/sonic-3d-blast/README.md) (Saturn) | USA, MK-81062 | experimental, needs segarecomp v0.14.0 or later |
+| [**After Burner Complete**](maps/32x/after-burner-complete/README.md) (32X) | Japan, USA | experimental, needs a segarecomp build with 32X support |
+| [**Knuckles' Chaotix**](maps/32x/knuckles-chaotix/README.md) (32X) | Japan, USA | experimental, needs a segarecomp build with 32X support |
+| [**Pitfall: The Mayan Adventure**](maps/32x/pitfall-the-mayan-adventure/README.md) (32X) | USA | experimental, needs a segarecomp build with 32X support |
+| [**Star Wars Arcade**](maps/32x/star-wars-arcade/README.md) (32X) | USA | experimental, needs a segarecomp build with 32X support |
 
 ## Generic widescreen versus game-specific patches
 
@@ -100,8 +108,8 @@ One current package for each game (Sonic the Hedgehog 2 has one for each of its 
 | [**Sonic 3D Blast Director's Cut**](patches/genesis/sonic-3d-blast-directors-cut/widescreen/README.md) (Genesis) | All 22 stages in widescreen, with a stage choice, optional helpers and rumble. | `sonic-3d-blast-directors-cut-widescreen` 0.1.0 | v0.13.0 |
 | [**Sonic CD**](patches/sega-cd/sonic-cd/widescreen-gameplay/README.md) (Sega CD) | All seven zones in 16:9, with objects and rings past the old edges. Experimental. | `sonic-cd-widescreen-gameplay` 0.1.1 | v0.13.0 |
 | [**Sonic the Hedgehog**](patches/genesis/sonic-1/native-widescreen-abi2/README.md) (Genesis) | Every act and the special stages in widescreen, with a spin dash and a stage select. | `sonic1-native-widescreen-abi2` 0.3.0 | v0.13.0 |
-| [**Sonic the Hedgehog 2**](patches/genesis/sonic-2/native-widescreen-abi2-rev00/README.md) (Genesis) | Real level scenery on both sides, with the score at the edge. | `sonic2-native-widescreen-abi2-rev00` 0.2.0 | v0.13.0 |
-| [**Sonic the Hedgehog 2**](patches/genesis/sonic-2/native-widescreen-abi2-rev01/README.md) (Genesis) | Real level scenery on both sides, with the score at the edge. | `sonic2-native-widescreen-abi2-rev01` 0.2.0 | v0.13.0 |
+| [**Sonic the Hedgehog 2**](patches/genesis/sonic-2/native-widescreen-abi2-rev00/README.md) (Genesis) | Real level scenery on both sides, with the score at the edge. | `sonic2-native-widescreen-abi2-rev00` 0.2.1 | v0.13.0 |
+| [**Sonic the Hedgehog 2**](patches/genesis/sonic-2/native-widescreen-abi2-rev01/README.md) (Genesis) | Real level scenery on both sides, with the score at the edge. | `sonic2-native-widescreen-abi2-rev01` 0.2.1 | v0.13.0 |
 | [**Sonic the Hedgehog Spinball**](patches/genesis/sonic-spinball/widescreen/README.md) (Genesis) | All four tables in widescreen, with a table choice, optional helpers and rumble. | `sonic-spinball-widescreen` 0.1.0 | v0.13.0 |
 | [**Sparkster**](patches/genesis/sparkster/widescreen/README.md) (Genesis) | Every section in widescreen, with a stage choice, optional helpers and rumble. | `sparkster-widescreen` 0.1.0 | v0.13.0 |
 | [**Streets of Rage**](patches/genesis/streets-of-rage/widescreen/README.md) (Genesis) | All eight rounds in 16:9, with the game's own scenery and fighters. | `streets-of-rage-widescreen` 0.2.0 | v0.13.0 |

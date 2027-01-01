@@ -148,6 +148,22 @@
     "1debdd6853a5630fb5602fbc2f5f03a4a929f833d00e072e733cac573414f05a": {
       "name": "USA, Europe, September 1994",
       "size": 2097152
+    },
+    "231f528443989b5a3792c9ff70465a5bcec69267f9ef6e722f3188aafc51941a": {
+      "name": "World",
+      "size": 1048576
+    },
+    "cbe8baeab2efe531a674f53bfddd0c7944cfe2dcda6446ef300f98254f8e80bc": {
+      "name": "USA, Europe",
+      "size": 524288
+    },
+    "37b3254d63b73d81341069e49909fd8a020cc8fbdb936de34364e19d6722f140": {
+      "name": "USA",
+      "size": 524288
+    },
+    "f8feee8e3f2768bec97419c3b278a87827e248fa4d5ae35a1af46a14366c6856": {
+      "name": "USA, Korea",
+      "size": 2097152
     }
   },
   "packages": {
@@ -414,6 +430,29 @@
       "title": "Widescreen",
       "summary": "All 21 stages in widescreen, with a stage choice, optional helpers and rumble.",
       "screenshot": "ristar-widescreen.png"
+    },
+    "outrun-road-fix": {
+      "title": "Road Fix",
+      "summary": "The hills are back: the road rises, falls and bends as it does on the console."
+    },
+    "outrun-voxel-drive": {
+      "title": "Voxel Drive",
+      "summary": "The whole game as a world of voxels, drawn by your graphics processor."
+    },
+    "altered-beast-widescreen": {
+      "title": "Widescreen",
+      "summary": "All five rounds in widescreen, with a round choice, optional helpers, the beast at once and rumble.",
+      "screenshot": "altered-beast-widescreen.png"
+    },
+    "sunset-riders-widescreen": {
+      "title": "Widescreen",
+      "summary": "Every stage and ride in widescreen, with a stage choice, optional helpers and rumble.",
+      "screenshot": "sunset-riders-widescreen.png"
+    },
+    "contra-hard-corps-widescreen": {
+      "title": "Widescreen",
+      "summary": "Every scene of every route in widescreen, with an area choice, optional helpers and rumble.",
+      "screenshot": "contra-hard-corps-widescreen.png"
     }
   }
 }

@@ -1,0 +1,205 @@
+# Contra: Hard Corps (Genesis, USA, Korea): widescreen as ONE schema 3 / native ABI 2 package: the scene's own columns beside the picture, the status bar across the view, mirrored walls where a room is one screen wide, a pause menu and a choice of the area on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "contra-hard-corps-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Contra: Hard Corps Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "f8feee8e3f2768bec97419c3b278a87827e248fa4d5ae35a1af46a14366c6856"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/ram_code.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "place_level"
+revision = "usa"
+address = "0xafac"
+provenance = "verified"
+
+[[symbol]]
+name = "place_picture"
+revision = "usa"
+address = "0xafbc"
+provenance = "verified"
+
+[[symbol]]
+name = "draw_column"
+revision = "usa"
+address = "0x81ca"
+provenance = "verified"
+
+[[symbol]]
+name = "draw_train"
+revision = "usa"
+address = "0x17fb2"
+provenance = "verified"
+
+[[symbol]]
+name = "no_lines"
+revision = "usa"
+address = "0x205ec"
+provenance = "verified"
+
+[[symbol]]
+name = "all_columns"
+revision = "usa"
+address = "0x18280"
+provenance = "verified"
+
+[[symbol]]
+name = "scroll_own"
+revision = "usa"
+address = "0xb84"
+provenance = "verified"
+
+[[symbol]]
+name = "scroll_far"
+revision = "usa"
+address = "0x2c9e8"
+provenance = "verified"
+
+[[symbol]]
+name = "scroll_none"
+revision = "usa"
+address = "0x3fa64"
+provenance = "verified"
+
+# 0xFFA002: the state of the game and its step.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 40962
+length = 4
+access = "read"
+
+# 0xFFA008: a demonstration plays.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 40968
+length = 2
+access = "read"
+
+# 0xFFA020: how a scene ends; written by GO TO and the choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 40992
+length = 2
+access = "read-write"
+
+# 0xFFA080: a scene is played, and by whom.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 41088
+length = 2
+access = "read"
+
+# 0xFFA082: the game's own pause.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 41090
+length = 2
+access = "read"
+
+# 0xFFA086: what the top of the picture shows.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 41094
+length = 2
+access = "read"
+
+# 0xFFA1F2: the parts of the status bar that are drawn anew; written by the helpers.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 41458
+length = 72
+access = "read-write"
+
+# 0xFFD700: player 1; written by NEVER HURT.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 55040
+length = 128
+access = "read-write"
+
+# 0xFFD780: player 2; written by NEVER HURT.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 55168
+length = 128
+access = "read-write"
+
+# 0xFFFA00: lives, weapons and bombs of both players; written by the helpers.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 64000
+length = 64
+access = "read-write"
+
+# 0xFFFA48: the scene; written by GO TO and the choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 64072
+length = 2
+access = "read-write"
+
+[[scene]]
+id = "stage"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]

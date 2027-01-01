@@ -1,0 +1,213 @@
+# Altered Beast (Genesis, USA, Europe): widescreen as ONE schema 3 / native ABI 2 package: the round's own street beside the picture, the status bar across the view, a pause menu and a choice of the round on the title.
+# Native code is host code: the user approves the exact package identity.
+[mod]
+id = "altered-beast-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Altered Beast Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "usa"
+sha256 = "cbe8baeab2efe531a674f53bfddd0c7944cfe2dcda6446ef300f98254f8e80bc"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/columns.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "come_in_done"
+revision = "usa"
+address = "0x4cac"
+provenance = "verified"
+
+[[symbol]]
+name = "draw_plane"
+revision = "usa"
+address = "0xc4aa"
+provenance = "verified"
+
+[[symbol]]
+name = "draw_column"
+revision = "usa"
+address = "0xc61c"
+provenance = "verified"
+
+[[symbol]]
+name = "sound_reset"
+revision = "usa"
+address = "0x48f2"
+provenance = "verified"
+
+[[symbol]]
+name = "sound_driver"
+revision = "usa"
+address = "0x491c"
+provenance = "verified"
+
+# 0xFFB104: who plays.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45316
+length = 1
+access = "read"
+
+# 0xFFB120: the lives of player 1; written by ENDLESS LIVES.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45344
+length = 1
+access = "read-write"
+
+# 0xFFB126: the lives of player 2; written by ENDLESS LIVES.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45350
+length = 1
+access = "read-write"
+
+# 0xFFB140: the next state of the game and the one that runs; written by GO TO and BEAST NOW.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45376
+length = 2
+access = "read-write"
+
+# 0xFFB143: the game's own pause.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45379
+length = 1
+access = "read"
+
+# 0xFFB15C: which parts of the status bar are drawn anew.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45404
+length = 1
+access = "read-write"
+
+# 0xFFB174: the beast of the round; written by BEAST NOW.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45428
+length = 2
+access = "read-write"
+
+# 0xFFB206: the length of a round.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45574
+length = 2
+access = "read"
+
+# 0xFFB214: how far the end of the round is.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 45588
+length = 2
+access = "read"
+
+# 0xFFCF10: the energy of player 1; written by FULL ENERGY and REFILL ENERGY.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 53008
+length = 1
+access = "read-write"
+
+# 0xFFCF50: the energy of player 2; written by FULL ENERGY and REFILL ENERGY.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 53072
+length = 1
+access = "read-write"
+
+# 0xFFD02A: the form of player 1; written by BEAST NOW.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 53290
+length = 2
+access = "read-write"
+
+# 0xFFD06A: the form of player 2.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 53354
+length = 2
+access = "read"
+
+# 0xFFFE07: the most energy.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 65031
+length = 1
+access = "read"
+
+# 0xFFFE14: the round; written by GO TO and the choice on the title.
+[[memory]]
+revision = "usa"
+space = "m68k.work_ram"
+offset = 65044
+length = 2
+access = "read-write"
+
+[[scene]]
+id = "stage"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]

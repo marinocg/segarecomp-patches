@@ -1,0 +1,13 @@
+{
+  "title": "Altered Beast",
+  "product_code": "00054002-02",
+  "region": "USA, Europe",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Not played from start to finish by a person: checked with scripted and random input.",
+    "Use it with the widescreen patch: with the segarecomp version tested, the game without it stops at the start, at a sound write from the wrong side of the bus and at code in work memory.",
+    "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "For the one image it names only; other releases of the game need their own map."
+  ]
+}

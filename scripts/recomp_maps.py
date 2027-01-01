@@ -35,6 +35,7 @@ PLATFORMS = {
     "genesis": Platform({"cartridge": "cartridge_sha256"}),
     "saturn": Platform({"disc": "disc_sha256", "firmware": "firmware_sha256"}, {"stages", "derived", "sound", "dsp", "machine"}, {"firmware_label"}, 64),
     "sega-cd": Platform({"disc": "disc_sha256"}),
+    "32x": Platform({"cartridge": "cartridge_sha256"}, {"main", "jumps", "sub", "sound"}, max_words=64),
 }
 
 
@@ -67,7 +68,7 @@ def check_map(where, text, platform, errs):
         errs.append(f"{where}: identity needs exactly the SHA-256 of: {', '.join(p.identity)}"); return None
     words = 0
     for key, value in _strings(doc):   # nothing but names, numbers and digests: a map cannot carry content
-        if key in ("words", "values"): words += 1
+        if key in ("words", "values", "value"): words += 1
         ok = isinstance(value, (bool, int)) or value is None or (isinstance(value, str) and (
             HEX64.match(value) if key == "sha256" or key in p.identity else REGISTER.match(value) if key == "register" else SCALE.match(value) if key == "scale" else STEP.match(value) if key == "per" else len(value) <= 255 if key in TEXT_MEMBERS else NUMBER.match(value)))
         if not ok: errs.append(f"{where}: {key} holds something that is not a number, a name or a digest"); break

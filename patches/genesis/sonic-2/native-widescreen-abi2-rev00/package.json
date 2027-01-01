@@ -138,6 +138,59 @@
         "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
         "deterministic": true
       },
+      "minimum_product_version": "0.13.0",
+      "superseded_by": "sonic2-native-widescreen-abi2-rev00@0.2.1"
+    },
+    {
+      "id": "sonic2-native-widescreen-abi2-rev00",
+      "version": "0.2.1",
+      "name": "Sonic 2 Widescreen (World REV00)",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "hook.function",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "02a3c7e41e6fbe13a6cf4b1f1c76d634ff5635a2785a69d3ec731a8247e1c55e",
+      "package_size": 80511,
+      "package_identity": "6a88f3a5af1d7bd2d5c0a27b60e3eeac0a102502c522a825dcd2f46e4b289da5",
+      "images": [
+        {
+          "label": "world-rev00",
+          "sha256": "07329f4561044a504923eb0742894485c61fc42ebb0891eebff247ca2e086d61"
+        }
+      ],
+      "license": "MPL-2.0",
+      "author": "segarecomp SEG-124",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Changes slightly: the image delta (the one of the published ABI 1 package) makes additional objects active or visible beside the original picture. A pause menu and a stage select offer options that change gameplay and are off until the player chooses them; only these write guest memory. Also a HUD layout and rumble. The options include a box of monitors and Super Sonic.",
+      "supported_scope": "Widescreen up to 32:9 in every act, the half-pipe, the title, the demos and the ending, and up to 21:9 in the split screen, for World REV00, with the view placed inside the act.",
+      "limitations": [
+        "Requires segarecomp v0.13.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Played from the title to the credits at 2:1 by a program that tries inputs ahead, not by a person. Not tested: a physical display, a gamepad or its rumble motor, Windows and macOS.",
+        "Objects appear by the game's own rules. The image delta widens them for 16:9; at 21:9 and 32:9 some still appear or vanish inside the wide margins.",
+        "Screens the game draws once and never scrolls (logos, results, the continue screen) have their plain border colour or wallpaper beside them, not new scenery.",
+        "The half-pipe beside the picture is worked out from the picture alone: at 32:9 a line that bends far outside is shown straight.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "In Death Egg's last room a narrow strip beside the walls can show at 21:9, and more at 32:9.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "183288cdfecd25a32648fbe2096af69279d975d1",
+        "deterministic": true
+      },
       "minimum_product_version": "0.13.0"
     }
   ]

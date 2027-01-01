@@ -2,7 +2,7 @@
 
 > One schema 3 / native ABI 2 mod for JUE REV01. **Widescreen up to 32:9 in every act, the half-pipe, the title, the demos and the ending, and up to 21:9 in the split screen**, a pause menu with a box of monitors and Super Sonic, and a stage select. With the default options no guest memory is written by the provider.
 
-**Status: version 0.2.0, published in patches release v0.9.0; it needs segarecomp v0.13.0 or later.**
+**Status: version 0.2.1, published in patches release v0.12.0; it needs segarecomp v0.13.0 or later.**
 
 | | |
 |---|---|
@@ -34,6 +34,10 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or 2:1, 21:9,
 **The level beside the picture.** The running game keeps the whole act in its work memory. For every frame the provider finds out where in that act each line of the picture lies, checks the answer against the cells the console really shows, and fills the columns beside the picture from there: the ground, and each band of the background at its own speed. Nothing is stored in the package and nothing is invented; a line the act does not explain is left to the console's own plane.
 
 **The ends of an act.** Near the first and the last camera position the picture moves sideways inside the view, slowly and only as the camera moves, so that a wide screen does not look past the edge of the world. In the middle of an act it is centred.
+
+**Sprites that come round** (a boss that drives off to the right shows at the left) are left out by the World REV00 package only: it needs the place of the game's sprite routines, and this image was not available to check them.
+
+**Death Egg's two rooms.** The doors of the first one stand outside the original picture and answer to Sonic's place; during the fight both are drawn shut. In the last one the view moves with the camera so that it stays inside the walls up to 2:1 (a few columns of the corridor show at 21:9, more at 32:9), and returns to the middle slowly outside.
 
 **The half-pipe.** The game draws the pipe as finished pictures 256 pixels wide, and nothing in the cartridge shows what lies beside them. For every frame the package follows each line that crosses the picture's edge (the rim, the stripes, the hoops) and continues it in its own direction, with the stage's own colours; the starry background goes on behind. It is a drawn continuation, not a mirror image. The counters stay where they are.
 

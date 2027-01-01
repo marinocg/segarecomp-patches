@@ -30,8 +30,8 @@ The current package of each game. The limits of each one are in its README and i
 | Sonic 3D Blast Director's Cut (directors-cut) | `sonic-3d-blast-directors-cut-widescreen` | 0.1.0 | `860b8615a2c09e565efa91716c130289dc13cc801c7aff278d581791c8005fa1` | 3 | v0.13.0 |
 | Sonic CD (disc) | `sonic-cd-widescreen-gameplay` | 0.1.1 | `f616ea18f5d37aa24be84aeb48635f1fc1d6890f23347612ce0fab0bb2239b92` | 3 | v0.13.0 |
 | Sonic the Hedgehog (usa-europe-rev00) | `sonic1-native-widescreen-abi2` | 0.3.0 | `46160baa06362c711c9f1a5017cb7371026444936c8af5e93a78996cf32ff2a6` | 3 | v0.13.0 |
-| Sonic the Hedgehog 2 (world-rev00) | `sonic2-native-widescreen-abi2-rev00` | 0.2.0 | `07329f4561044a504923eb0742894485c61fc42ebb0891eebff247ca2e086d61` | 3 | v0.13.0 |
-| Sonic the Hedgehog 2 (jue-rev01) | `sonic2-native-widescreen-abi2-rev01` | 0.2.0 | `193bc4064ce0daf27ea9e908ed246d87ec576cc294833badebb590b6ad8e8f6b` | 3 | v0.13.0 |
+| Sonic the Hedgehog 2 (world-rev00) | `sonic2-native-widescreen-abi2-rev00` | 0.2.1 | `07329f4561044a504923eb0742894485c61fc42ebb0891eebff247ca2e086d61` | 3 | v0.13.0 |
+| Sonic the Hedgehog 2 (jue-rev01) | `sonic2-native-widescreen-abi2-rev01` | 0.2.1 | `193bc4064ce0daf27ea9e908ed246d87ec576cc294833badebb590b6ad8e8f6b` | 3 | v0.13.0 |
 | Sonic the Hedgehog Spinball (usa) | `sonic-spinball-widescreen` | 0.1.0 | `d64c3c6c8439e5e5fb899122025321bb3f33c7d343facfc21b93f0c62ca2dc16` | 3 | v0.13.0 |
 | Sparkster (usa) | `sparkster-widescreen` | 0.1.0 | `294a86923ca3aaeabcd8edcf27e428b7ace30d6774937e6db83563d80932b654` | 3 | v0.13.0 |
 | Streets of Rage (world) | `streets-of-rage-widescreen` | 0.2.0 | `dd44f120446654bb91c448762f3e0cd0d9b034f35d0e3266a4dc34402ada95c0` | 3 | v0.13.0 |
