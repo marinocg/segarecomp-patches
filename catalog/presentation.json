@@ -354,6 +354,10 @@
       "title": "Status at the edges",
       "summary": "In widescreen the status display and the last enemy's gauge move to the edges of the window."
     },
+    "dracula-x-english": {
+      "title": "English text",
+      "summary": "Dialogue, menus, items and messages in English. The voices stay Japanese. Works together with widescreen."
+    },
     "sonic3d-wide-hud": {
       "title": "Widescreen",
       "summary": "In widescreen the rings, the lives and the Flickies move to the edges of the window.",

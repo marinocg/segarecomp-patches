@@ -21,6 +21,8 @@ segarecomp mod pack patches/saturn/akumajou-dracula-x/widescreen-hud --out dracu
 
 To install the file yourself, open the game in the launcher, choose the file on its **Mods** tab, and build it.
 
+It works together with the [English text](../english/README.md): turn both on.
+
 ## What it changes
 
 * **The display.** Richter's and Alucard's are recognised by one sprite each, and what is drawn after it in the same corner moves along.

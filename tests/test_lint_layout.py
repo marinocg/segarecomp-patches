@@ -153,6 +153,28 @@ class Layout(unittest.TestCase):
         delta = self.bps(64, [(1, 64, bytes(64))])
         self.assertEqual(self.errs(self.disc_bps(delta, edits=64)), [])
         self.expect(self.disc_bps(delta, edits=65), "more than 4096")
+    def saturn(self, delta=None, length=64, **over):
+        over = {"code_cpu": None, "load_address": None, "iso_file": "/GAME.BIN;1", **over}
+        return self.disc_bps(self.bps(64, [(0, 3, b""), (1, 5, b"texts"), (0, 56, b"")]) if delta is None else delta, length=length, platform="saturn", **over)
+    def test_saturn_data_edit_accepted(self):
+        self.assertEqual(self.errs(self.saturn()), [])
+        big = self.bps(100000, [(1, 90001, bytes(90001)), (0, 9999, b"")]); self.assertEqual(self.errs(self.saturn(big, length=100000)), [])
+    def test_text_directory_holds_plain_text(self):
+        root = self.saturn(); d = next(root.rglob("mod.toml")).parent / "text"; d.mkdir(); (d / "a.txt").write_text("1a Hello\n"); self.assertEqual(self.errs(root), [])
+        (d / "a.txt").write_text("1a \u3042\n", encoding="utf-8"); self.expect(root, "only plain ASCII")
+        (d / "a.txt").unlink(); (d / "font.bin").write_bytes(b"x"); self.expect(root, "only plain ASCII")
+    def test_saturn_data_edit_bounds(self):
+        big = self.bps(600000, [(1, 600000, bytes(600000))])
+        self.assertEqual(self.errs(self.saturn(big, length=600000)), [])
+        self.expect(self.saturn(big, length=600000, edits=2), "more than 1048576")
+        self.expect(self.saturn(length=4 * 1024 * 1024 + 1), "states its length"); self.expect(self.saturn(length=None), "states its length")
+    def test_saturn_data_edit_is_a_delta_without_copies(self):
+        for mode in (2, 3): self.expect(self.saturn(self.bps(64, [(mode, 2, b"\x80"), (0, 62, b"")])), "only SourceRead and TargetRead")
+        self.expect(self.saturn(self.bps(64, [(0, 64, b"")])), "changes nothing")
+        self.expect(self.disc(platform="saturn", code_cpu=None, load_address=None), "is a .bps delta")
+    def test_saturn_data_edit_names_no_code_or_original(self):
+        self.expect(self.saturn(code_cpu="main"), "code_cpu are not accepted"); self.expect(self.saturn(original="00"), "original are not accepted")
+        self.expect(self.saturn(original_sha256=None), "original_sha256"); self.expect(self.saturn(iso_file=None), "iso_file names"); self.expect(self.saturn(start=-1), "non-negative")
     def test_disc_extent_edit_original_bytes_field(self): self.expect(self.disc(original="4e714e71"), "original are not accepted")
     def test_disc_extent_edit_needs_digest(self): self.expect(self.disc(original_sha256=None), "original_sha256")
     def test_disc_extent_edit_odd_payload(self): self.expect(self.disc(payload=b"\x4e\x71\x4e"), "whole number of instruction words")

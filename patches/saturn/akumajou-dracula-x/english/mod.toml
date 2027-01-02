@@ -1,0 +1,1167 @@
+# Akumajou Dracula X: Gekka no Yasoukyoku (Japan, Saturn) in English. Edits of files on the disc only: no script, no code. The texts are in text/, and scripts/gen_dracula_x_english.py makes the edits from them.
+[mod]
+id = "dracula-x-english"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Dracula X: English text"
+license = "MIT"
+
+[target]
+platform = "saturn"
+disc_identity = "1902b428c12b7cc2b095a05667d6f546f742340eff7ef726fa348f833d972c43"
+
+[bios]
+requirement = "digest"
+sha256s = ["ae4058627bb5db9be6d8d83c6be95a4aa981acc8a89042e517e73317886c8bc2"]
+
+# BEGIN GENERATED (scripts/gen_dracula_x_english.py; do not edit below this line)
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/alucard-chr.bps"
+target = 0
+iso_file = "/ALUCARD.CHR;1"
+start = 0
+length = 209792
+original_sha256 = "dcf3acd0eafff018fd33a98bf052663685bb78ca68051f3db5373ecb1524d41c"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-02-prg.bps"
+target = 0
+iso_file = "/BOSS_02.PRG;1"
+start = 0
+length = 46960
+original_sha256 = "01c9a316a348dd4fa6dccbd0d5670b13ea64dbc9495a3fc7039e6dc5979433b4"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-04-prg.bps"
+target = 0
+iso_file = "/BOSS_04.PRG;1"
+start = 0
+length = 121632
+original_sha256 = "e0da7464828e61cbf0da0a0f2c41a1a1ac8ec98d8acc6bc1edf9a380f84a1ba0"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-06-prg.bps"
+target = 0
+iso_file = "/BOSS_06.PRG;1"
+start = 0
+length = 65268
+original_sha256 = "8f5de28dc293fcd962352af502493925e59f5fe433a1d819923bf6abbe38e982"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-07-prg.bps"
+target = 0
+iso_file = "/BOSS_07.PRG;1"
+start = 0
+length = 133140
+original_sha256 = "4db62982f5698d29ba0ab6e11d2c19e04ae3b3a297df2c3fb096d42b1d8997ed"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-08-prg.bps"
+target = 0
+iso_file = "/BOSS_08.PRG;1"
+start = 0
+length = 38792
+original_sha256 = "0b8cee5580fdf472b118343b1c58a57f8fbe48bbc90c08dfe235aeab3d966dc9"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-09-prg.bps"
+target = 0
+iso_file = "/BOSS_09.PRG;1"
+start = 0
+length = 74464
+original_sha256 = "3341313eeb0b9561fad010d541f723e07e94cc0c8c5e67841bfd2c62b343631a"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-10-prg.bps"
+target = 0
+iso_file = "/BOSS_10.PRG;1"
+start = 0
+length = 96420
+original_sha256 = "74d3621f74b93ebc148103dbab021fe2d05444ac371e042edc9fcffff2072ca0"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-11-prg.bps"
+target = 0
+iso_file = "/BOSS_11.PRG;1"
+start = 0
+length = 68624
+original_sha256 = "8179992f2d6e62f84727f47bab63a31e79297d13d49f7d9b624dd10fa66fb1b3"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-12-prg.bps"
+target = 0
+iso_file = "/BOSS_12.PRG;1"
+start = 0
+length = 34924
+original_sha256 = "3ff1a2bc34b0a090c69d813385c06df1193758af7e3f5830893e579681447789"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-13-prg.bps"
+target = 0
+iso_file = "/BOSS_13.PRG;1"
+start = 0
+length = 47908
+original_sha256 = "016d24c7ebf6665fe215bc3266df415eefe14f1249fc400732b7891408f4ad78"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-r02-prg.bps"
+target = 0
+iso_file = "/BOSS_R02.PRG;1"
+start = 0
+length = 37712
+original_sha256 = "c94dd82e225ed882310c095c860ec0ba51671c2d866502dd454d47ae2587a8b3"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-r04-prg.bps"
+target = 0
+iso_file = "/BOSS_R04.PRG;1"
+start = 0
+length = 33828
+original_sha256 = "07449589ad29870af49408763100e57b377e2d000697bc38f7cd222b5c8dfde9"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-r06-prg.bps"
+target = 0
+iso_file = "/BOSS_R06.PRG;1"
+start = 0
+length = 35464
+original_sha256 = "f968145e4cb9a32e6eec63d1e11f8ad22d4daab79b17836ea18595756adc23b5"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-r08-prg.bps"
+target = 0
+iso_file = "/BOSS_R08.PRG;1"
+start = 0
+length = 44292
+original_sha256 = "6a6be6cb51937676419038c164cca500ae2254af5cc895dc87281ab5eaa3c34d"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-r09-prg.bps"
+target = 0
+iso_file = "/BOSS_R09.PRG;1"
+start = 0
+length = 113468
+original_sha256 = "4fcb89099701d8f981ff3c2f72606434368561d93b10eb2159d2de4c50de3a98"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-r10-prg.bps"
+target = 0
+iso_file = "/BOSS_R10.PRG;1"
+start = 0
+length = 34172
+original_sha256 = "d9736b3a0aa97fb1e0fdb0ee632bf94a7a2ca81fab64589e6eb51841bcac5e90"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-r11-prg.bps"
+target = 0
+iso_file = "/BOSS_R11.PRG;1"
+start = 0
+length = 65264
+original_sha256 = "71d32e9574073712a0b317033d6846123008ba7d5929229fc2a0f2f86a222aea"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-r12-prg.bps"
+target = 0
+iso_file = "/BOSS_R12.PRG;1"
+start = 0
+length = 56464
+original_sha256 = "287b038d968d0f2edb78918a17073c4629e855e40418b443ba26b2d992e9ecc2"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-r13-prg.bps"
+target = 0
+iso_file = "/BOSS_R13.PRG;1"
+start = 0
+length = 48568
+original_sha256 = "687fbe68d347dde6ab762043e3cece6efe0a22fb9d0cc0b9d22e9c027d18fd98"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/boss-r14-prg.bps"
+target = 0
+iso_file = "/BOSS_R14.PRG;1"
+start = 0
+length = 58544
+original_sha256 = "4ecb8a219cedb3f7add1b565d95e399684c4b67919072d39639726563d2e72b0"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/ending-prg.bps"
+target = 0
+iso_file = "/ENDING.PRG;1"
+start = 0
+length = 22420
+original_sha256 = "5765ff7b79ca61d6a57269009e795ed3b5e9cfe758d6d124cb5377e7c107df3e"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/event020-001.bps"
+target = 0
+iso_file = "/EVENT020.001;1"
+start = 0
+length = 11680
+original_sha256 = "883d7946e34237e4121c2953d1f3c0ab92526d2c1996d0d3c09eb397acd678e9"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/event020-002.bps"
+target = 0
+iso_file = "/EVENT020.002;1"
+start = 0
+length = 4832
+original_sha256 = "71ab0401f02083d9092d8d91cee0e0810b23fd3ff22f8a04429c9e8d3fb0240e"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/event070-001.bps"
+target = 0
+iso_file = "/EVENT070.001;1"
+start = 0
+length = 37632
+original_sha256 = "2a98111c6d64878d78761dd1b00601ab8e67225c408627b94b6355dea85a6d8b"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/event070-002.bps"
+target = 0
+iso_file = "/EVENT070.002;1"
+start = 0
+length = 7424
+original_sha256 = "c9fec8c42ad763392cca846d3e5624abdf381ffa569d2ca7a57a04b18ccf214f"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/game-prg.bps"
+target = 0
+iso_file = "/GAME.PRG;1"
+start = 0
+length = 131212
+original_sha256 = "9bc5eec194052c49b3ee6e81d51da54644ba857ca8830bee01faf57041efc6b6"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/item-chr.bps"
+target = 0
+iso_file = "/ITEM.CHR;1"
+start = 0
+length = 76800
+original_sha256 = "a50d655b40aa5110892ad75bb32ee460686004e48aff3b3c98b6f7741767dd58"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/kanji-fon.bps"
+target = 0
+iso_file = "/KANJI.FON;1"
+start = 0
+length = 249792
+original_sha256 = "26c9b365c69785bd28b5c679f59a771a643bd77ceb34b319b68dd0668549bd5e"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/library-prg.bps"
+target = 0
+iso_file = "/LIBRARY.PRG;1"
+start = 0
+length = 105484
+original_sha256 = "af6315d1de31742edfdeb8b8854ee01a8cc34ffc278da341ffbee3c3e48e4c01"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/maria-chr.bps"
+target = 0
+iso_file = "/MARIA.CHR;1"
+start = 0
+length = 209792
+original_sha256 = "948a9cba28a26fa63aa7b1640ee4834842eec4b78c60dafadb687c7794017414"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/maria-prg.bps"
+target = 0
+iso_file = "/MARIA.PRG;1"
+start = 0
+length = 192588
+original_sha256 = "f5537b287f108a4ea307a1e8adb39f20f849f8856294a09b7819960efc109fb4"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/oyaji-chr.bps"
+target = 0
+iso_file = "/OYAJI.CHR;1"
+start = 0
+length = 549082
+original_sha256 = "5a801156ba4615bae2aa3bfc8b3cc8a559a40ceefa91168ca5d123e6a433b96d"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/richter-chr.bps"
+target = 0
+iso_file = "/RICHTER.CHR;1"
+start = 0
+length = 209792
+original_sha256 = "cd3a9e429407c0fa0a11d5472c9b9b60e1c2dddba05c30e12e884889000fbd80"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/richter-prg.bps"
+target = 0
+iso_file = "/RICHTER.PRG;1"
+start = 0
+length = 192588
+original_sha256 = "fd10489e59bdd86a3549f0db187a90d13deb7de87fe605f64800067d0ceff913"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/richter2-chr.bps"
+target = 0
+iso_file = "/RICHTER2.CHR;1"
+start = 0
+length = 209792
+original_sha256 = "3dacba9ed1431b1dfe8626feab95361b2e191aea25d0760309965d59da2cd953"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/richter2-prg.bps"
+target = 0
+iso_file = "/RICHTER2.PRG;1"
+start = 0
+length = 192588
+original_sha256 = "93e44b7c93c7364abd7f71a3bbb0e4a889053f9806b8d1d3451dc42c198a19e9"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage01-prg.bps"
+target = 0
+iso_file = "/RSTAGE01.PRG;1"
+start = 0
+length = 107464
+original_sha256 = "cb868ef7837a80dca53c5a584968db4bb108da04b28271abd2bc05cd54843cd4"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage02-prg.bps"
+target = 0
+iso_file = "/RSTAGE02.PRG;1"
+start = 0
+length = 92756
+original_sha256 = "9c519c25e5e6f8f007956b77753d3afedceb08bb554ea511092a54681da84299"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage03-prg.bps"
+target = 0
+iso_file = "/RSTAGE03.PRG;1"
+start = 0
+length = 133296
+original_sha256 = "0bd25b6479acfdc293f273b1fa10ac1e5193094e2caa041b901ccfaa85596e00"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage04-prg.bps"
+target = 0
+iso_file = "/RSTAGE04.PRG;1"
+start = 0
+length = 70944
+original_sha256 = "775176622f8cdfd689b521a4efa07edd323a8b5faa4a92a14c9ddfd7e0ca2869"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage05-prg.bps"
+target = 0
+iso_file = "/RSTAGE05.PRG;1"
+start = 0
+length = 64512
+original_sha256 = "ecebb6e6eb5973d4d18a4318738d4643bb0b383085daf1ca184fac5e6c2966ea"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage06-prg.bps"
+target = 0
+iso_file = "/RSTAGE06.PRG;1"
+start = 0
+length = 88700
+original_sha256 = "21b470d57faacabb3b178a1981027318883544b2258a6b589760646d4b6402f9"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage07-prg.bps"
+target = 0
+iso_file = "/RSTAGE07.PRG;1"
+start = 0
+length = 59468
+original_sha256 = "767a7c3b67268b3f460e483a217e46b87c70d814caf81dc681a9f3c2dd11b606"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage08-prg.bps"
+target = 0
+iso_file = "/RSTAGE08.PRG;1"
+start = 0
+length = 80576
+original_sha256 = "97bc99bcf4ca95ee9c609fd76707b6052e8a0b9a2d3a3704ead9da7680ab5f88"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage09-prg.bps"
+target = 0
+iso_file = "/RSTAGE09.PRG;1"
+start = 0
+length = 118080
+original_sha256 = "92ce2751450d7bbf2471c0d8244650da5fbf6e08b99113f7d6d2e591b860ec24"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage10-prg.bps"
+target = 0
+iso_file = "/RSTAGE10.PRG;1"
+start = 0
+length = 98552
+original_sha256 = "e11aa2979464a11acb97ac90176a1dbcebc40c53f6b2312f4fe5cba892d2e7fd"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage11-prg.bps"
+target = 0
+iso_file = "/RSTAGE11.PRG;1"
+start = 0
+length = 73468
+original_sha256 = "84df91228bc356cfd9553ca97f0a2530ec9fbf2188d3e1e0df0f8ebf46eb23e8"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage12-prg.bps"
+target = 0
+iso_file = "/RSTAGE12.PRG;1"
+start = 0
+length = 62128
+original_sha256 = "3aba5a3bab84992eaf4bcba2019e78818aa31ab3cca641334afd24ae6937e21b"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage13-prg.bps"
+target = 0
+iso_file = "/RSTAGE13.PRG;1"
+start = 0
+length = 81552
+original_sha256 = "05ae1de3c6fb6845ef0df1041fe27cb7bf1df207474310d89b1ac26db79d8e1c"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage14-prg.bps"
+target = 0
+iso_file = "/RSTAGE14.PRG;1"
+start = 0
+length = 53972
+original_sha256 = "3df03d1e51ce720c84226c45a1c66752ba7cf0f312b748429af7918ee53f7ecc"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage15-prg.bps"
+target = 0
+iso_file = "/RSTAGE15.PRG;1"
+start = 0
+length = 95440
+original_sha256 = "23ffd758eb39d9b1f8b64dc396f825a7973bb54781f7697f74583511ea9d34ce"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rstage16-prg.bps"
+target = 0
+iso_file = "/RSTAGE16.PRG;1"
+start = 0
+length = 81084
+original_sha256 = "3e1e33bf57dcf736cfadde9bcbc7ce1dbb327aa6e011399bc20ea1c71bc7c203"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/rwarp-prg.bps"
+target = 0
+iso_file = "/RWARP.PRG;1"
+start = 0
+length = 26140
+original_sha256 = "4ef1c8fe1febc988681622930337b60c5d3a84a7b312769f4fff200610ccb352"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s011-chr.bps"
+target = 0
+iso_file = "/S011.CHR;1"
+start = 0
+length = 16032
+original_sha256 = "6d45887ebbcc6fd9dd8e5a0414f8b3424526f2324b9307a05b94ff0a0766ba30"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s011-ptn.bps"
+target = 0
+iso_file = "/S011.PTN;1"
+start = 0
+length = 2560
+original_sha256 = "98b313a77a18f9fe83b037b0670d315a40aedeb7a691b30a7cbcb2ce05465985"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s030-chr.bps"
+target = 0
+iso_file = "/S030.CHR;1"
+start = 0
+length = 10336
+original_sha256 = "92c8956734f14f15af61dc95c9c50d0df830a35dc40a5b605ba034192e843a32"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s030-ptn.bps"
+target = 0
+iso_file = "/S030.PTN;1"
+start = 0
+length = 1792
+original_sha256 = "6b0a25f7b93aeb49f8374eed3a3185424dc095402b6d85e9a82c4712b1002d0c"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s040-chr.bps"
+target = 0
+iso_file = "/S040.CHR;1"
+start = 0
+length = 11232
+original_sha256 = "cd362d2f63c2baa5e2e7057cc1f1ce50a24088f58a7b295cefa006a58cb0d2e9"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s040-ptn.bps"
+target = 0
+iso_file = "/S040.PTN;1"
+start = 0
+length = 1792
+original_sha256 = "75baef21e0b6d8b35f284b7d99d92cc49811873cc27b666c1f4e028e8d5dd62f"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s050-chr.bps"
+target = 0
+iso_file = "/S050.CHR;1"
+start = 0
+length = 13856
+original_sha256 = "984b2b3dfa26e5dacb108779c29d53c079bcee3846bb5244e9d45298143f8623"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s050-ptn.bps"
+target = 0
+iso_file = "/S050.PTN;1"
+start = 0
+length = 2048
+original_sha256 = "388d8cb60a96c2cf400bba9f493d279887755849ff264617d5fc3017dd917dee"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s060-chr.bps"
+target = 0
+iso_file = "/S060.CHR;1"
+start = 0
+length = 10848
+original_sha256 = "07a9192badda7834224a8cb7190118c874a03909dba80076462c46af8bf4c6b6"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s060-ptn.bps"
+target = 0
+iso_file = "/S060.PTN;1"
+start = 0
+length = 1536
+original_sha256 = "4c90d533cb5cf8b0b4f0022846e027388a783b463c4a0cb65ebfbf0bfebb94c4"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s110-chr.bps"
+target = 0
+iso_file = "/S110.CHR;1"
+start = 0
+length = 7712
+original_sha256 = "05fb7618b09ee529d302aaf10b6e7a4c11fe6a9893a98ec90e75a18ffb6424d7"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s110-ptn.bps"
+target = 0
+iso_file = "/S110.PTN;1"
+start = 0
+length = 1280
+original_sha256 = "83fcaf6def8fdaa5fe3d6a267d2f3caa7851d2267219a53aa29c6c078464fd44"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s140-chr.bps"
+target = 0
+iso_file = "/S140.CHR;1"
+start = 0
+length = 6080
+original_sha256 = "04384be284b2322ad62bacb186f37157e1818855858b015c4632f1a40ed6b1e9"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s140-ptn.bps"
+target = 0
+iso_file = "/S140.PTN;1"
+start = 0
+length = 1024
+original_sha256 = "11e14fd5ab17570220c242b23d7836bc37164ba2a55f79d022a99a0c4ac63cfa"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s160-chr.bps"
+target = 0
+iso_file = "/S160.CHR;1"
+start = 0
+length = 10880
+original_sha256 = "9db011a7deac4c1d12c43f4b40c6758ec752907cd98196ee3f007f5cc77ee326"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s160-ptn.bps"
+target = 0
+iso_file = "/S160.PTN;1"
+start = 0
+length = 1536
+original_sha256 = "9f7210e64400f9b79e146b24f9782751c818b53e1cc20a7271ca5b6a4fa89b11"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s190-chr.bps"
+target = 0
+iso_file = "/S190.CHR;1"
+start = 0
+length = 24896
+original_sha256 = "757e945c9145978e82e70d454c245aabdc216a00e7829633fa9d7f6e29543a67"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s190-ptn.bps"
+target = 0
+iso_file = "/S190.PTN;1"
+start = 0
+length = 4096
+original_sha256 = "be0417c5883734c232b9bdaf1f05e11c329595dad9a74f7a249cfbf0ff2a86d1"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s302-chr.bps"
+target = 0
+iso_file = "/S302.CHR;1"
+start = 0
+length = 12864
+original_sha256 = "06f24d40d1009a98f982be2e776684ce2c49abc31055e1cc1d2d2bedb3b4b780"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s302-ptn.bps"
+target = 0
+iso_file = "/S302.PTN;1"
+start = 0
+length = 2304
+original_sha256 = "81df5f0ca064472684a839ee65171a54474f133e5a77acf429401ce370f04bd4"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s400-chr.bps"
+target = 0
+iso_file = "/S400.CHR;1"
+start = 0
+length = 5536
+original_sha256 = "b6491e4cfbac916ead67b4d1add50e22299a73d703951400aed38e397d7a6698"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s400-ptn.bps"
+target = 0
+iso_file = "/S400.PTN;1"
+start = 0
+length = 1024
+original_sha256 = "f6dc581f78918051c9745e04680b01377c109f966fa0afe02d77e40dd92a96f8"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s410-chr.bps"
+target = 0
+iso_file = "/S410.CHR;1"
+start = 0
+length = 14272
+original_sha256 = "3ef28186bb62b0e04bedd62d8c6e055a3242b5173e4df12cc4f5fcfee1dfb907"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s410-ptn.bps"
+target = 0
+iso_file = "/S410.PTN;1"
+start = 0
+length = 2560
+original_sha256 = "7c5b29511e06b9c7041e89d5a2db29368a3c721feff8f5987efc4178aae60a4f"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s430-chr.bps"
+target = 0
+iso_file = "/S430.CHR;1"
+start = 0
+length = 28576
+original_sha256 = "282e70f494b104d6c4e270e86267783491c4bb61a3e60bca945119abb278c969"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s430-ptn.bps"
+target = 0
+iso_file = "/S430.PTN;1"
+start = 0
+length = 5120
+original_sha256 = "9773f6e2099d14fdb07eafa793eca90379a5c8b274db4ad7057c612bdb99d46d"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s440-chr.bps"
+target = 0
+iso_file = "/S440.CHR;1"
+start = 0
+length = 29792
+original_sha256 = "6a04d275bf6c5ed7b8e678bf0f716f6d30150d72f9fbed9a0f893665393865e3"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/s440-ptn.bps"
+target = 0
+iso_file = "/S440.PTN;1"
+start = 0
+length = 4864
+original_sha256 = "ad58b5084f5aafd4af549f06dcf11a9058336268dc15b8f30aececa82f741055"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/sbo7-chr.bps"
+target = 0
+iso_file = "/SBO7.CHR;1"
+start = 0
+length = 28000
+original_sha256 = "cc81c8de61bf30d1179101ae22e94f0c70b185a0e592f364f4996a8972564e1c"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/sbo7-ptn.bps"
+target = 0
+iso_file = "/SBO7.PTN;1"
+start = 0
+length = 4864
+original_sha256 = "f410af7671c45fe441aaee4e4b452538601a1b82a9c4b42ab41b5d2f295b0847"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/sdracula-chr.bps"
+target = 0
+iso_file = "/SDRACULA.CHR;1"
+start = 0
+length = 37088
+original_sha256 = "c7b5eb436c02e95da79f06c43edfe376a989698b47e77ef1c761fd99e32f919a"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/sdracula-ptn.bps"
+target = 0
+iso_file = "/SDRACULA.PTN;1"
+start = 0
+length = 5632
+original_sha256 = "0c53b2cd7f46cb6956eff77e25de4049a6426ae8e1d31722d5f504882dc76571"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/sr14-chr.bps"
+target = 0
+iso_file = "/SR14.CHR;1"
+start = 0
+length = 30240
+original_sha256 = "e79cbb303ccaa4f568f2a1563cf3d449c214f6eaeb1ee672d50a0bc6e2927c14"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/sr14-ptn.bps"
+target = 0
+iso_file = "/SR14.PTN;1"
+start = 0
+length = 4864
+original_sha256 = "bca8a608ecfb4805f28ee7e2238c19e61e59f7fe70b293d11c574fec10c64051"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-00-prg.bps"
+target = 0
+iso_file = "/STAGE_00.PRG;1"
+start = 0
+length = 80560
+original_sha256 = "c64583ca9dda21d66e87b27066ba622cf4a22d1539a892743ad293f82d9d18fc"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-01-prg.bps"
+target = 0
+iso_file = "/STAGE_01.PRG;1"
+start = 0
+length = 143392
+original_sha256 = "65819b42c92943b51927e1b8dca9b121d348695a029e2599c17f0b8610879d0e"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-02-prg.bps"
+target = 0
+iso_file = "/STAGE_02.PRG;1"
+start = 0
+length = 102456
+original_sha256 = "3ce2cfadc0a441ffd7b570c7de74781731c222770d9052e17f17a4040d2072bc"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-03-prg.bps"
+target = 0
+iso_file = "/STAGE_03.PRG;1"
+start = 0
+length = 145040
+original_sha256 = "5bfd6b11b8551dd9eab7db231b2b8aead9cc4707ca930b4763506eea9509dc19"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-04-prg.bps"
+target = 0
+iso_file = "/STAGE_04.PRG;1"
+start = 0
+length = 130724
+original_sha256 = "a2d69dd99cd91afb712de0f7c5412f4248f12b73fac42faa6ec62b6dc8056e64"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-05-prg.bps"
+target = 0
+iso_file = "/STAGE_05.PRG;1"
+start = 0
+length = 121056
+original_sha256 = "ee12cc7b2dc8cd92cc4659f3e7ac900e891fe3886a2b51af580b8117d355df52"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-06-prg.bps"
+target = 0
+iso_file = "/STAGE_06.PRG;1"
+start = 0
+length = 115516
+original_sha256 = "6a8c15c84ad8750c5a9d974ba5d3b4f25bc5fd459e724995fff4e232a7fa0733"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-07-prg.bps"
+target = 0
+iso_file = "/STAGE_07.PRG;1"
+start = 0
+length = 79448
+original_sha256 = "6b42f2677a041bca054adda0497a609f80ef17c2c9b8241332a98fa141fa2fcf"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-08-prg.bps"
+target = 0
+iso_file = "/STAGE_08.PRG;1"
+start = 0
+length = 108144
+original_sha256 = "467a2af01d7b06ba4d38e80cb002f8a308c86a59dec8f993acc3726b5adb24e4"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-09-prg.bps"
+target = 0
+iso_file = "/STAGE_09.PRG;1"
+start = 0
+length = 138680
+original_sha256 = "a4b0b0b383eff962ac46e258d5bc10d4a39f8bf0929d888457ec0a7df80c2a63"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-0x-prg.bps"
+target = 0
+iso_file = "/STAGE_0X.PRG;1"
+start = 0
+length = 134180
+original_sha256 = "1f2f41ecad7c8c41de54cb1c221dd8dee85feea7c9389fa292fdaa104289d5aa"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-10-prg.bps"
+target = 0
+iso_file = "/STAGE_10.PRG;1"
+start = 0
+length = 119752
+original_sha256 = "a6be927303df16483e8dc0f4eb6a823c34a3cb602d14835360f31150efc5df52"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-11-prg.bps"
+target = 0
+iso_file = "/STAGE_11.PRG;1"
+start = 0
+length = 142388
+original_sha256 = "18914631973c7e846c0675707274f3600e854e6ad605615667652288f07528b9"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-12-prg.bps"
+target = 0
+iso_file = "/STAGE_12.PRG;1"
+start = 0
+length = 72792
+original_sha256 = "b34ffc1c1ccfee472b7bf89e6db1b83e6dd29728ba2f568efb50b0fc244ac741"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-13-prg.bps"
+target = 0
+iso_file = "/STAGE_13.PRG;1"
+start = 0
+length = 137544
+original_sha256 = "1d6f7b507612d8492b52544d96eed34dc7a6b2b029d63f449f4f00c3163dfe08"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-14-prg.bps"
+target = 0
+iso_file = "/STAGE_14.PRG;1"
+start = 0
+length = 63524
+original_sha256 = "dfde39ea54afe115916354a2f072335b8f2453f922edd6b2d9a2449217e56f7d"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-15-prg.bps"
+target = 0
+iso_file = "/STAGE_15.PRG;1"
+start = 0
+length = 127184
+original_sha256 = "f34965fa1c97750418562a2161375593ec2fc25d4ed448aaf84ff5d60af55b1a"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-16-prg.bps"
+target = 0
+iso_file = "/STAGE_16.PRG;1"
+start = 0
+length = 78068
+original_sha256 = "761ccb41579d3bf1e7e2aabd9873463c2a505f401e6688ec3aa510996495560e"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-ex-prg.bps"
+target = 0
+iso_file = "/STAGE_EX.PRG;1"
+start = 0
+length = 53696
+original_sha256 = "847658e80f8359608baff5c6771dfbcb3837636312582ac2c7427673debadc7e"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/stage-ma-prg.bps"
+target = 0
+iso_file = "/STAGE_MA.PRG;1"
+start = 0
+length = 48492
+original_sha256 = "04065a83313190668382cfb8e44a702b609efcad03eb85d0c66321ecd6084415"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/sub-prg.bps"
+target = 0
+iso_file = "/SUB.PRG;1"
+start = 0
+length = 17096
+original_sha256 = "077df6be31f18254891cc7bd1bc6028733588a3e5a1f5966a44a14768b87b06f"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/sub-disp-map.bps"
+target = 0
+iso_file = "/SUB_DISP.MAP;1"
+start = 0
+length = 70957
+original_sha256 = "2beb4492d65d7b9b6a85b431cd8e11a4242a1d23b92a576fd2a1060ed2768708"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/swata-chr.bps"
+target = 0
+iso_file = "/SWATA.CHR;1"
+start = 0
+length = 3584
+original_sha256 = "cd30477a3d4a95664c4fafcf15e2ead9d2123c0048fbeba3e46504ae5ba64ad2"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/swata-ptn.bps"
+target = 0
+iso_file = "/SWATA.PTN;1"
+start = 0
+length = 512
+original_sha256 = "34d2224f04cf29ed6d6f7cc3cb4c7e41fcc02f7017af42a596012228be294ad6"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/title-map.bps"
+target = 0
+iso_file = "/TITLE.MAP;1"
+start = 0
+length = 509683
+original_sha256 = "860b3f6f87b7282944c9943744d61c6713109b9ccf208eaef8cfc7d83e3c719c"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/title-prg.bps"
+target = 0
+iso_file = "/TITLE.PRG;1"
+start = 0
+length = 57364
+original_sha256 = "9fac16fd68b584badc8a9730a9dea9d3687e8a59d1d4ecf8220bd2f49a4e57ce"
+replacement = "bps"
+
+[[source]]
+kind = "disc-extent-edit"
+path = "disc/warp-prg.bps"
+target = 0
+iso_file = "/WARP.PRG;1"
+start = 0
+length = 25736
+original_sha256 = "f97ec7cb7ad94fa9cfd1ad64609fde37454365149f7d1342e01b003dd622a88c"
+replacement = "bps"

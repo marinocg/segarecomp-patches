@@ -1,0 +1,69 @@
+# TITLE.PRG: the save screens.
+40c On the Sega Saturn's save data screen,
+42c please erase all records.
+44c (Please initialize it.)
+46c There is no free space to save a new
+490 record. To save one,
+4b4 70 blocks of free space are needed.
+4d8 Please press the Start button.
+4fc If you start the game like this, you
+520 will not be able to save a new
+544 record. To start the game anyway,
+1228 Erase data
+1238 Copy data
+1248 Change name
+1258 Start the game
+1358 Data to load:
+136c Please choose.
+1380 Loaded.
+1394 Could not load.
+13b0 There is no free space.
+13cc Start the game anyway?
+13e4 All records must be erased
+1400 (initialized).
+1414 Data to rename:
+142c The records could not be
+1444 read correctly.
+145c Data to copy:
+1470 Copy it to which place?
+1488 Copied.
+149c Could not copy.
+14b8 The data there will be lost.
+14d4 Is that all right?
+14e8 Data to erase:
+14fc Really erase it?
+1518 Erased.
+1528 Could not erase.
+360c Please choose
+3620 a player.
+3d6c Prison of Souls
+3d78 Hell Garden
+3d84 Cursed Prison
+3d94 Underground Garden
+3da0 Black Magic Lab
+3db0 Reverse Castle Depths
+3dc0 Reverse Colosseum
+3dcc Ceiling Water Vein
+3dd8 Reverse Entrance
+3de8 Heretic Chapel
+3df4 Cave
+3dfc Death Wing's Lair
+3e08 Floating Cemetery
+3e14 Forbidden Library
+3e20 Otherworld Outer Wall
+3e2c Hall of Base Ore
+3e3c Alchemy Laboratory
+3e48 Castle Keep
+3e58 Colosseum
+3e60 Underground Water Vein
+3e70 Castle Entrance
+3e7c Royal Chapel
+3e84 Flue
+3e8c Olrox's Quarters
+3e9c Catacombs
+3ea8 Long Library
+3eb0 Cliffside Outer Wall
+3ebc Marble Gallery
+41f8 Alucard
+420c Richter
+4220 Maria
