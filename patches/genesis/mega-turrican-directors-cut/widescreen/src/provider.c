@@ -240,12 +240,25 @@ static uint32_t level_word(const uint8_t *ram, const Level *l, int32_t cx, int32
 }
 static uint32_t own_word(const SegaGenesisFrameView *v, uint32_t base, int32_t cx, int32_t cy) { return rd16(v->vram + ((base + ((uint32_t)cy & 31U) * 128U + ((uint32_t)cx & 63U) * 2U) & 0xFFFEU)); }
 /* Which rows of the plane show the map: most of what stands in the picture is what the map says (the game changes a cell here and there). The other rows go around after 512 pixels. */
+static void find_rows(const SegaGenesisFrameView *v, uint32_t base, Level *l) {
+  int32_t row, col;
+  l->rows_seen = 0U;
+  for (row = 0; row < WIN_ROWS; ++row) {
+    const int32_t cy = (l->vs >> 3) + row, my = cy + l->off_y / 8;
+    int32_t same = 0, seen = 0;
+    l->row_is_map[row] = 0U;
+    if (my < 0 || my >= l->h * 2) continue;
+    for (col = 1; col < 39; col += 2) { const int32_t cx = ((-l->hs) >> 3) + col; ++seen; same += own_word(v, base, cx, cy) == level_word(v->work_ram, l, cx + l->off_x / 8, my) ? 1 : 0; }
+    if (same * 3 >= seen * 2) { l->row_is_map[row] = 1U; ++l->rows_seen; }
+  }
+  for (row = 1; row + 1 < WIN_ROWS; ++row) if (l->row_is_map[row] == 0U && l->row_is_map[row - 1] != 0U && l->row_is_map[row + 1] != 0U) { l->row_is_map[row] = 1U; ++l->rows_seen; }   /* a row that the game changed more */
+}
+static int32_t whole_blocks(int32_t v) { return v - (((v % 16) + 16) % 16); }   /* down to 16 pixels */
 static Level level_of(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers *vdp, uint32_t plane) {
-  const uint8_t *ram = v->work_ram;
   const uint16_t *reg = v->lines[PICTURE_H / 2].registers;
   const uint32_t at = plane == 0U ? PLANE_A : PLANE_B, base = plane_base(reg, plane);
   Level l;
-  int32_t hs[PICTURE_H / 8], i, k, best = 0, row, col;
+  int32_t hs[PICTURE_H / 8], i, k, best = 0;
   l.rows_seen = 0U; l.hs = l.vs = l.x = l.y = l.off_x = l.off_y = 0; l.map = l.blocks = 0U; l.w = l.h = 0;
   for (i = 0; i < WIN_ROWS; ++i) l.row_is_map[i] = 0U;
   if (ram16(v, at + 0x16U) != 0xFFFFU || ram16(v, at + 0x1AU) != 0xFFFFU || (reg[16] & 0x33U) != 1U) return l;
@@ -257,15 +270,17 @@ static Level level_of(const SegaGenesisFrameView *v, const SegaGenesisVdpHelpers
   l.x = s16(ram16(v, at + 6U)) + 16 + around(-l.hs - s16(ram16(v, at)) - 16, 512);
   l.y = s16(ram16(v, at + 8U)) + 16 + around(l.vs - s16(ram16(v, at + 2U)) - 16, 256);
   l.off_x = l.x + l.hs; l.off_y = l.y - l.vs;
-  if ((l.off_x & 7) != 0 || (l.off_y & 7) != 0) return l;
-  for (row = 0; row < WIN_ROWS; ++row) {
-    const int32_t cy = (l.vs >> 3) + row, my = cy + l.off_y / 8;
-    int32_t same = 0, seen = 0;
-    if (my < 0 || my >= l.h * 2) continue;
-    for (col = 1; col < 39; col += 2) { const int32_t cx = ((-l.hs) >> 3) + col; ++seen; same += own_word(v, base, cx, cy) == level_word(ram, &l, cx + l.off_x / 8, my) ? 1 : 0; }
-    if (same * 3 >= seen * 2) { l.row_is_map[row] = 1U; ++l.rows_seen; }
+  /* The game fills the plane by blocks of 16 pixels. Where the plane and the map stand a part of a block apart, it takes the block before or the one after: the one that the picture shows is taken. */
+  {
+    const int32_t x0 = whole_blocks(l.off_x), y0 = whole_blocks(l.off_y), nx = x0 == l.off_x ? 1 : 2, ny = y0 == l.off_y ? 1 : 2;
+    Level best_of = l;
+    for (k = 0; k < nx * ny; ++k) {
+      l.off_x = x0 + (k % nx) * 16; l.off_y = y0 + (k / nx) * 16;
+      find_rows(v, base, &l);
+      if (k == 0 || l.rows_seen > best_of.rows_seen) best_of = l;
+    }
+    l = best_of;
   }
-  for (row = 1; row + 1 < WIN_ROWS; ++row) if (l.row_is_map[row] == 0U && l.row_is_map[row - 1] != 0U && l.row_is_map[row + 1] != 0U) { l.row_is_map[row] = 1U; ++l.rows_seen; }   /* a row that the game changed more */
   return l;
 }
 /* What is in the picture stays as the VDP has it; the cells beside it come from the map. */

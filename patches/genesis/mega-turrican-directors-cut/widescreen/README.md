@@ -33,7 +33,7 @@ The Patched variant opens in Enhanced Widescreen. Choose **16:9** (or up to **2:
 
 **The Director's Cut, not the cartridge of 1994.** This package is for the later release of 3 MiB with a menu in front. It holds the game twice: the first choices of its menu run one copy and SCORE ATTACK the other, so every edit is made in both.
 
-**The stage beside the picture.** The game keeps the whole map of a stage in work memory. The provider reads the margins from there, each layer with its own speed. The view stays between the two ends of a stage. A layer that the game does not fill from a map goes around and is shown as it stands.
+**The stage beside the picture.** The game keeps the whole map of a stage in work memory. The provider reads the margins from there, each layer with its own speed. The game draws a layer in blocks of 16 pixels; where the map and the layer stand a part of a block apart, the margins follow the blocks that the picture shows. The view stays between the two ends of a stage. A layer that the game does not fill from a map goes around and is shown as it stands.
 
 **Enemies, shots and things.** The game makes them near its picture and takes them away beyond it. The edits move both limits out as far as a view of 2:1 looks, and every piece of them is drawn there. So an enemy comes to life earlier than in the original, at 4:3 too.
 

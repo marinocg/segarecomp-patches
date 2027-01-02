@@ -1078,6 +1078,12 @@ class MegaTurrican(NoSides, Side):
         out = self.after(self.run_script(self.opened(margin=64) + ["echo MARK"] + self.frame(9)))
         self.assertEqual([l.split()[1] for l in self.pick(out, "window")], ["0"], "the other plane is not filled from a map here")
 
+    def test_a_plane_that_stands_a_part_of_a_block_apart_still_shows_the_map(self):
+        for dx, dy in ((0, 4), (8, 4), (12, 12), (3, 0)):
+            lines = self.opened(margin=64, lines=self.play() + ram(_dfd4=(2, 600 - 16 + dx), _dfd6=(2, -16 + dy & 0xFFFF)))
+            out = self.after(self.run_script(lines + ["echo MARK"] + self.frame(9)))
+            self.assertEqual([l.split()[1] for l in self.pick(out, "window")], ["0"], (dx, dy))
+
 
 del Side, NoSides   # the shared bases are no tests of their own
 
