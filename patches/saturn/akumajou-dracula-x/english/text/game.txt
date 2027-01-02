@@ -1,0 +1,430 @@
+# Descriptions, menus and messages of GAME.PRG: "offset text". "\" splits a text at a line the game breaks itself.
+[small]
+92c Cartridge RAM
+940 System RAM
+94c No
+954 Yes
+[main]
+1a44 Cuts well with two blades. Two-handed.
+1aa4 Home to a tree spirit. Smells of roses.
+1ad4 A demon spear you once loved. Two-handed.
+1b08 Resembles your mother's keepsake sword
+1b2c Resembles the shield you have long used
+1b60 Gotcha!
+1b80 Use it when you miss the old man. One use.
+1be0 Countless vacuum blades cut foes up
+1c0c A vacuum blade cuts foes up
+1c7c Restores some HP. One use.
+1ecc Cures petrification. Not for yourself. One use.
+1f00 Revives the dead. Not for yourself. One use.
+1f78 Flying sword cut with a dark spell
+1fa0 Restores 500 hearts. One use.
+1fc8 Cursed demon blade thirsty for blood. Two-handed.
+2060 A huge blast! Sometimes a dud... One use.
+2094 Knuckles made only for uppercuts
+20c0 Quick slanting attack
+20e8 An iron ball that Heavy Armor used. One use.
+217c Rod shaped like the moon
+21a0 The power of stars linked as a flail
+21d0 Rod filled with holy power
+21f4 Mace named after the morning star
+2238 Strong physical damage. Two-handed.
+226c A demon sword that picks its owner and levels up
+2298 Grows stronger the longer you play
+22cc Sword of the ghost feast. Draws on shield magic.
+2318 Gives the life of foes to its bearer
+2348 Demon blade that gains power from blood
+2374 Knuckles with a burning soul
+23c4 Fine sword once borne by a famed wizard
+2418 Adds poison damage
+2438 Holy sword against undead
+245c Stops foes for long. Some may even turn to stone...
+24ec Dark sword against the holy
+2510 Turns foes into gems
+2534 Gram, the great
+2578 Harpe
+258c Said to be forged by a forest spirit
+25b8 Helga's sword
+25f4 Knuckles with a god's wrath
+2674 Curved sword of India (talwar)
+269c A true two-handed sword from Scotland. Two-handed.
+26d0 Knuckles set with diamond
+271c German thrusting sword. Two-handed.
+277c Fine hard steel that never chips
+27b0 Plain, practical sword that handles with ease
+27e4 Simple sword of mercenaries
+2810 Broad scimitar used by the Normans
+283c Cavalry sword (saber)
+2860 Sword of the British navy (cutlass)
+28ac Sword of old Rome
+28c8 Lead knuckles to wear
+2910 Cursed dark sword
+297c Throwing knife of the Bwaka. One use.
+29ac Raises a pillar of fire. One use.
+2ad0 Damages all foes around. One use.
+2afc A meal ticket. Who knows what it brings? One use.
+2b30 Full course (five stars). One use.
+2b94 Beef steak. One use.
+2bdc Set of three dim sum. One use.
+2c04 Good dim sum: you can't have enough. One use.
+2c30 Chinese bun with sweet bean paste. One use.
+2c60 Chinese bun with minced meat. One use.
+2c8c Hand-made sushi: tuna, shrimp, egg. One use.
+2ce4 The special sauce makes the taste. One use.
+2d5c Crisp going down. One use.
+2d80 Rich aroma, vintage 1720. One use.
+2dac Firm, and yet easy to bite. One use.
+2ddc Plenty of melted cheese. One use.
+2e08 Curry stewed with a wealth of spices. One use.
+2e38 Today's special for lunch. One use.
+2e60 Today's value lunch. One use.
+2e88 Egg, toast and milk. One use.
+2eb4 A mild harmony of flavors. One use.
+2f10 Tasty cheese. One use.
+2f30 Double cheese on an Italian crust. One use.
+2f64 100% beef. One use.
+2fa8 Three scoops of ice cream. One use.
+2fd8 The finest pudding a la mode. One use.
+3008 Lots of fresh whipped cream
+302c Tart of fresh-picked strawberries. One use.
+305c Shortcake with special cream and berries. One use.
+3094 Cheesecake with refined taste. One use.
+30c0 Mushroom with an aroma that whets the appetite
+30f0 Poisonous mushroom. One use.
+3118 There is a knack to eating it. One use.
+3144 Juicy delight from the south seas. One use.
+3178 Tasty berry. One use.
+3194 Large muscat grapes. One use.
+31c0 Best just before it goes bad. One use.
+31e8 Apple full of honey. One use.
+3208 Orange bursting with juice. One use.
+3238 Double-edged sword of Ethiopia
+3280 Rusted red. Sometimes will not draw. Two-handed.
+32dc A coin with two effects. One use.
+330c Long blade made for thrusting
+332c Strong against beastmen
+3374 Dagger with a dull finish, hard to see
+33a4 A shorter sword
+340c The shield you have long used. Resists all attacks.
+3464 Shield with a warrior's crest
+3488 The severed head of Medusa
+34b4 Shield used in magic rites
+34f4 Dark shield. Its very touch hurts.
+3524 Shield with a heart crest
+354c The shield that Axe Armor favors
+35b0 Shield of tanned hide. Weak.
+3604 Summons a skeleton to attack. One use.
+363c Summons a bat to attack. One use.
+36a4 None (bare hands)
+36c0 Might resist fire, lightning and ice
+36f0 Makes you taller, and no one will know!
+3720 Necklace: defense +15
+3748 Buckle: strength +15
+376c Buckle: strength +10
+378c Items marked "One use" no longer run out
+37bc May take the damage for you and cancel it
+37f0 Defense +1, attack +1
+3810 Raises all abilities a lot
+3834 Improves potions and other healing
+3860 Attack +5
+3878 Defense +5
+388c Hearts are used more slowly
+38b0 MP returns faster
+38d0 Rare items appear more often
+38fc Lyric card of "Nocturne"
+3920 Gold ring that says: "Its bearer rules the world"
+3958 In Gothic: "...wear... the... in the clock..."
+3994 In Gothic: "To the pair... hold up... big..."
+39cc Ring with the strength of 24 men
+39f4 Gem that brings luck
+3ac8 Ring of holy power
+3aec Strengthens the cross
+3b2c Status up from 6:00 to 18:00
+3b54 Status up from 18:00 to 6:00
+3b80 A vampire's black cloak
+3ba4 Choose its color in the System menu
+3bdc Turns damage to the wearer into hearts
+3c0c Beautiful blue cloak
+3c2c Silver shine that cuts darkness
+3c54 Cloak whose color changes with time
+3c84 Green cloak, best for hiding in the woods
+3cb4 Turn it over for its second color
+3ce4 Sturdy cloth protects you. But it looks shabby.
+3d40 Intelligence up
+3d58 Strikes fear into foes: lowers defense
+3da8 Cat damage restores a lot of HP
+3dd8 Lightning restores HP
+3e00 Poison restores HP
+3e28 Ice damage restores HP
+3e50 Fire damage restores HP
+3e78 Holy damage restores HP
+3ea4 Circlet
+3ebc Mask of ancient rites. Has magic defense.
+3f14 Reveals those who are cursed
+3f3c Tanned hide hat
+3f58 Guards the eyes and calms the mind
+3f84 Velvet hat
+3fa4 Felt hat
+3fec Mask for a masked ball
+4010 Stylish glasses
+4028 Turns you into Axe Armor
+4050 The best in every way
+4090 Raises defense for a while after damage
+40e0 Strengthens sub-weapons
+4100 Defense rises with the map you have filled in
+4130 Reduces holy damage
+4158 Each step restores HP
+4178 Takes no damage from darkness
+41e4 Polished like a mirror. Resists petrification.
+4270 Diamond plate
+4290 Platinum plate
+42ac Gold plate
+42c8 Silver plate
+42e0 Steel plate
+42f8 Iron plate
+4310 Bronze plate
+4328 Tanned hide plate
+4720 The living sword summons its doubles
+4750 The Hundred in One
+4760 Strong body slam while a bat
+478c Wing Smash
+47c8 Soul Steal
+47fc Sword Brothers
+4810 Summons four spirits
+4834 Tetra Spirit
+4874 Hellfire
+4884 Summons a fierce spirit
+48a4 Summon Spirit
+48b8 Blood splashed on you restores HP
+48e0 Dark Metamorphosis
+48f8 Sojiro's favorite boots. Too fast for the eye.
+[small]
+4920 Ground-Folding Boots
+[main]
+4930 Press right twice to dash
+4964 One of five mystic tools. LCK +10
+498c One of five mystic tools. INT +10
+49b4 One of five mystic tools. CON +10
+[small]
+49d4 Rib bone
+[main]
+49e0 One of five mystic tools. STR +10
+4a04 One of five mystic tools. Stops curse damage.
+4a34 Summons the Nose Devil familiar
+4a64 Summons the Half-Fairy familiar
+4a94 Summons the Intelligence Sword familiar
+4acc Summons the Devil familiar
+4afc Summons the Fairy familiar
+4b2c Summons the Ghost familiar
+[small]
+4b54 Ghost Essence
+[main]
+4b64 Summons the Bat familiar
+[small]
+4b8c Bat Essence
+[main]
+4b9c Calls a ferryman in the underground river
+4bd0 Key to doors that glow blue
+[small]
+4bec Unlock Jewel
+[main]
+4c00 Shows foes' names
+4c20 Water does not harm you
+[small]
+4c38 Holy Symbol
+[main]
+4c4c Allows a double jump
+4c6c Down, up + jump: high jump (5 times as high)
+[small]
+4c98 Floating Boots
+[main]
+4ca8 Shows the damage you deal
+[small]
+4cc4 Soul Orb
+[main]
+4cd0 Items appear when you break objects
+[small]
+4cf4 Materialize Cube
+[main]
+4d08 Turns to toxic mist
+[small]
+4d18 Gas Cloud
+[main]
+4d28 Lets you stay mist for longer
+[small]
+4d48 Power of Mist
+[main]
+4d5c Turns you into mist
+[small]
+4d74 Mist
+[main]
+4d7c Special attack as a wolf
+[small]
+4d94 Skill of Wolf
+[main]
+4da8 Run fast as a wolf
+[small]
+4dbc Power of Wolf
+[main]
+4dd0 Turns you into a wolf
+[small]
+4de8 Soul of Wolf
+[main]
+4dfc Your sonar can attack as well
+[small]
+4e1c Crazy Echo
+[main]
+4e30 Sonar to see through the dark as a bat
+[small]
+4e58 Echo of Bat
+[main]
+4e6c Breathe fire as a bat
+[small]
+4e88 Fire of Bat
+[main]
+4e9c Turns you into a bat
+[small]
+4eb8 Soul of Bat
+[main]
+12350 Other
+12358 Cloak
+12368 Holder
+123b4 Mace
+123d4 System
+12414 Time since the game began
+12434 Window color setting
+1244c Color setting of the made-to-order cloak
+1246c Which side of the reversible cloak to show
+1248c Change buttons
+1249c ?????
+1233c Familiars
+12348 Familiar
+12360 Armor
+12364 Helm
+12374 Left hand
+12380 Right hand
+1238c Medicine
+12390 Shield
+12394 Thrown
+1239c Bomb
+123a4 Food
+123ac Great sword
+123bc Fist
+123c0 Thrown sword
+123c8 Sword
+123cc Short sword
+123e0 Magic tool
+123e8 Spell
+123f0 Equip
+123f8 Spells
+12404 Defense
+1240c Attack
+1a7c Strange dagger from another dimension
+1bb0 Masterwork of Yasutsuna, first of the swordsmiths. Two-handed.
+1c34 Restores all MP. One use.
+1c58 Restores all HP. One use.
+1ca4 Restores a little HP. One use.
+1cc8 Resist darkness for a while. One use.
+1cfc Resist holy for a while. One use.
+1d28 Resist petrification for a while. One use.
+1d58 Resist ice for a while. One use.
+1d88 Resist lightning for a while. One use.
+1dbc Resist fire for a while. One use.
+1dec Raises defense for a while. One use.
+1e1c Raises attack for a while. One use.
+1e4c Raises intelligence for a while. One use.
+1e78 Raises luck for a while. One use.
+1ea4 Raises strength for a while. One use.
+1f3c Cures a curse. One use.
+1f5c Cures poison. One use.
+2000 True blade by the smith Masamune. Two-handed.
+202c True blade by the smith Osafune. Two-handed.
+211c Fire weapon thrown at flying foes. One use.
+2150 Thin, sharp throwing ring of steel
+2220 Metal mace
+22f8 Mother's keepsake sword
+2394 Spell-sealing sword that dances in the air
+23f8 Strong sword of fire
+2498 Sword of ice
+24b4 Sword of lightning
+24d0 Sword of fire
+254c Sword made of obsidian. Two-handed.
+25d0 Two-handed sword
+2614 Ritual sword with a flame-shaped blade. Two-handed.
+2648 True blade by an unknown smith. Two-handed.
+26f8 One-handed, with a long hilt
+2744 Elegant sword that nobles used for hunting
+2888 New moon sword. Curved, one edge.
+28e4 Dull blade, carelessly made. Two-handed.
+2930 Throwing spear. One use.
+2950 Thrown at flying foes. One use.
+29cc Ninja star of fire. One use.
+29f8 Polished star of high-ranking ninja. One use.
+2a2c Star that gains power from its spin. One use.
+2a60 Small ninja star. One use.
+2aa0 Father's glory strikes all foes. One use.
+2b58 Past its date. One use.
+2b78 Turkey meat. One use.
+2bb4 Healing food of Castlevania. One use.
+2cb8 Miso soup with fresh crab. One use.
+2d10 Rare eastern taste. One use.
+2d2c Fine sake from Minakuchi that suits all. One use.
+2ee4 Made with selected eggs. One use.
+2f88 Local specialty. One use.
+3258 Imitation blade made of bamboo. Two-handed.
+32b8 Fires magic arrows. One use.
+3348 Blunt weapon that hits twice. Two-handed.
+33bc An ordinary dagger
+33dc Demon sword that summons an undead army. Two-handed.
+3448 Shield of fire
+34d8 Shield with a goddess
+3578 Hard steel shield
+3594 Shield of a knight
+35dc Magic tool that suits shields
+3670 Summons a merman to attack. One use.
+3a14 Very expensive ring. Can be sold.
+3a50 Expensive ring. Can be sold.
+3a7c Somewhat expensive ring. Can be sold.
+3aa4 Ring that looks expensive. Can be sold.
+3b0c Blood heals double
+3d18 High defensive power
+3d88 Prevents curses
+3eec Hat, basic gear for travelers
+3fc0 Defense up by hiding the weak points of the head
+4078 A noble's clothes
+40c4 Stronger magic attacks
+41a0 Resists fire, lightning and ice
+41c4 Armor that breaks spikes
+421c Resists ice attacks
+4238 Resists lightning
+4254 Resists fire attacks
+4348 Comfortable clothes
+4364 Take it off
+47a0 Steals life from enemies nearby
+47d8 Strong body slam as a wolf
+4848 Warp through space, then attack with fire
+[small]
+4958 Swift Boots
+4984 Eyeball
+49ac Ring
+4a2c Heart
+4a58 Nose Devil Card
+4a88 Half-Fairy Card
+4ac0 Sword Card
+4af0 Devil Card
+4b20 Fairy Card
+4bc4 Mermaid Statue
+4c14 Fairy Book
+4c64 Leap Stone
+95c Please choose the\backup RAM.
+980 All of its records
+990 will be erased (initialized).\Is that all right?
+9c4 Update your saved record?
+9e4 Save the game?
+a00 Saved.
+a14 All five save places\are in use.
+a40 Could not erase the records.\(Could not initialize.)
+a78 backup
+a88 is not ready to be used yet.\(It is not initialized.)
+ac0 To save the records of this game,\70 blocks of free space are needed.
+b00 The records could not be\saved correctly.

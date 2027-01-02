@@ -1,0 +1,512 @@
+# Names drawn with the game's own small Latin letters (GAME.PRG): "offset text".
+1a94 Astral Dagger
+1ac0 Woodland Shield
+1af8 Alucard Spear
+1b20 Alucart Sword
+1b50 Alucart Shield
+1b70 Signed Pad
+1ba4 Library Card
+1bd8 Yasutsuna
+1c00 Valmanwe
+1c24 Sonic Blade
+1c4c Mana Prism
+1c70 Ex Potion
+1c98 High Potion
+1cbc Potion
+1cec Resist Dark
+1d1c Resist Holy
+1d4c Resist Stone
+1d7c Resist Ice
+1dac Resist Thunder
+1de0 Resist Fire
+1e0c Shield Potion
+1e3c Attack Potion
+1e6c Smart Potion
+1e94 Lucky Drug
+1ec0 Str. Potion
+1ef8 Hammer
+1f30 Life Elixir
+1f54 Uncurse
+1f70 Salem
+1f90 Heaven's Rune
+1fbc Heart Repair
+1ff4 Muramasa
+2024 Masamune
+2050 Osafune
+2088 Dynamite
+20b4 Blue Knuckles
+20d8 Swift Dagger
+2114 Iron Ball
+2140 Fire Boomerang
+2174 Chakram
+2194 Moon Rod
+21c4 Star Flail
+21e8 Holy Rod
+2214 Morning Star
+2230 Mace
+225c Great Sword
+22bc Barzai Blade
+22ec Lemuria Sword
+2308 Alucard Sword
+2338 Mourneblade
+2368 Dainsleif
+238c Orichalcum
+240c Laevatein
+242c Hrunting
+2450 Holy Sword
+2504 Holy Buster
+2524 Jewel Sword
+2584 Harpe
+25b0 Orcrist
+25e4 Zweihander
+2608 Kaiser Knuckles
+2638 Flamberge
+266c Katana
+2694 Talwar
+26c8 Claymore
+26ec Dia Knuckles
+273c Estoc
+27a0 Damascus Sword
+27dc Bekatowa
+2800 Katzbalger
+2834 Falchion
+2858 Saber
+2880 Cutlass
+28a4 Scimitar
+28bc Gladius
+28dc Knuckles
+2908 Namakura
+2924 Tyrfing
+2970 Boomerang
+29a0 Bwaka Knife
+29c4 Land Mine
+2a1c Yagyu Shuriken
+2a50 Cross Shuriken
+2a78 Shuriken
+2a80 Bat Pentagram
+2a94 Pentagram
+2ac4 Dad's Keepsake
+2af0 Neutron Bomb
+2b24 Meal Ticket
+2b50 Tasty Meal
+2b70 Smelly Meal
+2b8c Turkey
+2bac Beef
+2bd4 Tasty Meat
+2bf8 Dim Sum Set
+2c28 Dim Sum
+2c58 Bean Bun
+2c84 Meat Bun
+2cb4 Sushi
+2cdc Miso Soup
+2d08 Ramen
+2d24 Natto
+2d54 Sake
+2d78 Beer
+2da4 Wine
+2dd0 Spaghetti
+2e00 Doria
+2e30 Curry Rice
+2e58 Lunch B
+2e80 Lunch A
+2ea8 Morning Set
+2ed8 Meat Omelet
+2f04 Ham and Eggs
+2f28 Cheese
+2f7c Hamburger
+2f9c Frankfurter
+2fcc Ice Cream
+2ff8 Pudding Deluxe
+3024 Parfait
+3050 Berry Tart
+3088 Shortcake
+30b4 Cheesecake
+30e8 Good Mushroom
+3138 Peanuts
+316c Pineapple
+318c Strawberry
+31e0 Banana
+3200 Apple
+3230 Orange
+3250 Shotel
+3278 Takemitsu
+32b0 Red Rust
+32d0 Magic Missile
+32fc Bomber Coin
+3324 Rapier
+333c Werebuster
+336c Tonfa
+3398 Combat Knife
+33b0 Short Sword
+3438 Alucard Shield
+3458 Flame Shield
+3514 Dark Shield
+3588 Iron Shield
+35a4 Knight Shield
+35cc Leather Shield
+35f4 Shield Rod
+362c Capsule Beast 3
+3660 Capsule Beast 2
+3694 Capsule Beast 1
+36e4 Alucart Mail
+3710 Secret Boots
+3738 Brisingamen
+3780 King's Stone
+37ac Duplicator
+37e8 Talisman
+3808 Medal
+3828 Master Ring
+3854 Blessed Ankh
+386c Gauntlet
+3884 Necklace
+38a4 Heart Brooch
+38f0 Rare Ring
+3914 Lyric Card
+3a30 Diamond
+3a3c Opal
+3a44 Garnet
+3a68 Onyx
+3a70 Turquoise
+3a9c Aquamarine
+3ac0 Zircon
+3b1c Bloodstone
+3b4c Sunstone
+3b74 Moonstone
+3b98 Black Cloak
+3bcc Custom Cloak
+3c20 Blue Cloak
+3c44 Glaring Cloak
+3c74 Rainbow Robe
+3ca8 Elven Robe
+3cd4 Two-Way Cloak
+3d10 Cloth Cloak
+3d4c Silver Tiara
+3d78 Aegir's Helm
+3d98 Coral Circlet
+3dc8 Cat-Eye Circlet
+3df0 Beryl Circlet
+3e18 Topaz Circlet
+3e40 Blue Circlet
+3e68 Ruby Circlet
+3e94 Silver Circlet
+3eb4 Circlet
+3ee4 Stone Mask
+3f4c Leather Hat
+3fb4 Felt Hat
+4004 Ballroom Mask
+4020 Glasses
+4040 Axe Armor Suit
+4084 Dracula's Tunic
+40b8 Fury Plate
+40d4 Dark Plate
+4124 Walk Master
+416c Healing Mail
+41b8 Alucard Mail
+41d4 Spike Breaker
+4210 Mirror Cuirass
+4280 Dia Breastplate
+42a0 Platinum Plate
+42b8 Gold Plate
+42d4 Silver Plate
+42ec Steel Plate
+4304 Iron Plate
+431c Bronze Plate
+433c Leather Plate
+435c Cloth Tunic
+4378 First Meeting with Maria
+4388 Reunion with the Librarian
+43b0 Met Death
+43bc Last Save Point
+43cc Beat Skeleton Leader
+43e0 Beat Galamoth
+43ec Beat Big Bat
+4400 Beat the Mummy
+4428 Beat Lesser Demon
+4438 Beat the Creature
+4444 Beat Medusa
+4454 Saved Richter Belmont
+446c Beat Cerberus
+447c Beat Death
+4488 Beat Ralph, Grant, Sypha
+44a0 Beat Malphas
+44ac Beat Succubus
+44d0 Beat Hippogryph
+44e0 Beat Slogra and Gaibon
+44f8 Beat Scylla
+4504 Beat Minotaur and Werewolf
+4518 Beat Legion
+4540 Beat Olrox
+454c Richter Beat Dracula
+4560 Nose Devil
+4568 Fairy
+4580 Ghost
+4588 Bat
+4590 Alucart
+4598 EXP
+45a0 LEVEL
+45e8 Time Attack
+45f4 Window Color
+4600 Mono
+4608 Stereo
+4610 Sound
+4618 Reverse
+4620 Normal
+4628 Holder
+463c Wolf
+4644 Bat
+464c Mist
+466c Back
+4670 Front
+4680 Cloak Color
+468c Cloak Side
+4698 Buttons
+4ecc Skeleton Guardian
+4ee0 Wraith
+4ee8 Wight
+4ef0 Skeleton Beast
+4f00 Skeleton Breeder
+4f14 Will o' the Wisp
+4f24 Specter
+4f30 Man-Eater
+4f38 Water Leaper
+4f48 Maria Renard
+4f58 Human Face Tree
+4f70 Skeleton Leader
+4f80 Ifrit
+4f88 Copper Armor
+4fa0 Final Guard
+4fb0 Blue Alura Une
+4fc0 Spin Head
+4fe4 Frankenstein
+4fec Medusa
+4ff8 Cerberus
+500c Shaft
+5014 Killer Fish
+5020 Succubus
+502c Fake Sypha
+5038 Fake Grant
+5048 Fake Ralph
+5064 Kyuu
+506c Scarecrow
+5074 Richter Belmont
+5084 Archer
+5098 Legion
+50a0 Scylla Tail
+50ac Scylla
+50b4 Balloon
+50bc Imp
+50c4 Malphas
+50cc Fish Head
+50d8 Big Bat
+50e0 Flying Armor
+50f0 Mummy
+50f8 Tin Man
+5100 Lion
+5108 Great Ghost
+5148 Magic Tome
+5150 Spell Tome
+5168 Harpy
+5174 Evil
+5188 Sauginne
+5194 Alastor
+519c Nemesis
+51a4 Ukoback
+51b0 Blow
+51b8 Ariolumnas
+51c4 Frozen Half
+51d0 Skeleton Jumper
+51e0 Mudman
+51fc Werewolf
+5204 Minotaur
+520c Galamoth
+5214 Amalaric Sniper
+5224 Turning Table
+5234 Red Smasher
+5244 Gurkha Master
+5250 Hammer Shaker
+525c Hell's Iron Ball
+526c Chonchon
+5274 Slant Guarder
+5284 Skeleton Rib
+5290 Anfauglir
+529c Greater Demon
+52ac Dracula
+52b8 Rock Armor
+52c4 Bomber Armor
+52d4 Alura Une
+52dc Face Plant
+52e8 Une
+52fc Fenrir Rider
+530c Fenrir
+5314 Dullahan Skeleton
+5324 White Dragon Rider
+5338 Quetzalcoatl Rider
+5348 Quetzalcoatl
+5354 Shield
+535c Spear
+53a4 Bifrons
+53ac Poltergeist
+53bc Ruler Sword
+53c8 Flying Skeleton
+53d8 Skeleton Beamer
+53fc Skeleton Blaze
+540c Ball
+5414 Soccer Boy
+5420 Skeleton Spear
+542c Throw Master
+5438 Black Crow
+5444 Blue Crow
+547c Archer Skeleton
+5488 Frog
+5490 Toad
+5498 Skeleton Soldier
+54b4 Skeleton Gunman
+54c4 Frozen Shade
+54d4 Heavy Armor
+54e0 Armor Knight
+54ec Bone Pillar
+54f8 Medusa Head
+5508 Ectoplasm
+5518 Corpse Weed
+5528 Skeleton Ape
+5534 Ultivatirae
+5544 Flame Demon
+5550 Discus Armor
+555c Skeleton
+5564 Amdusias
+5570 Red Skeleton
+557c Morning Star Bones
+5590 Flying Skull
+559c Slime
+55a4 Large Slime
+55b0 Bat
+55b8 Werepanther Bones
+55c8 Olrox
+55d0 Marionette
+55d8 Semler
+55e0 Moving Bone Pillar
+55f0 White Dragon
+5600 Armored Flea Man
+560c Flea Man
+5614 Crazy Octopus
+5624 Black Panther
+5634 Great Armor
+564c Merman
+5658 Lesser Demon
+5664 Owl
+566c Owl Armor
+5678 Amphisbaena
+56a8 Boomerang Skeleton
+56b8 Victory Armor
+56c8 Axe Armor
+1a64 Dual-Blade Axe
+2290 Familiar Blade
+23b4 Heaven's Sword
+23e8 Glamdring
+248c Milican's Sword
+24a8 Icebrand
+24c4 Thunderbrand
+24e0 Firebrand
+2540 Gram
+256c Obsidian Sword
+25c4 Helga's Blade
+270c Bastard Sword
+276c Jadblade
+2944 Javelin
+29ec Fire Shuriken
+2f5c Pizza
+3108 Toadstool
+31b4 Grapes
+33cc Baselard
+3404 Sword of Dawn
+347c Skull Shield
+34a8 Medusa Shield
+34cc Shaman Shield
+34e8 Goddess Shield
+3540 Herald Shield
+356c Axeman Shield
+36b8 Bare hands
+375c Megingjord
+38c4 Pendant
+394c Skull Ring
+3988 Silver Ring
+39c4 Gold Ring
+39e8 Laurin Ring
+3a04 Lapis Lazuli
+3ae0 Pearl Ring
+3c00 Crimson Cloak
+3d2c Wide-Brim Hat
+3f08 Travel Hat
+3f30 Holy Glasses
+3f78 Goggles
+3f94 Velvet Hat
+3fe0 Bandana
+4064 God's Garb
+40f8 Beast Plate
+414c Holy Plate
+4198 Brilliant Plate
+4230 Ice Plate
+424c Thunder Plate
+4268 Fire Plate
+439c Holy Glasses from Maria
+440c Beat Doppelganger LV40
+44bc Beat Beelzebub
+4524 Beat Doppelganger LV10
+4630 B dash
+4650 Left
+4658 Jump
+4664 Right
+4f64 Gardener
+4f94 Gargoyle
+4fcc Doppelganger LV40
+5004 Death
+5054 Beelzebub
+508c Hippogryph
+5114 Gaibon
+5120 Doppelganger LV10
+5138 Arms Lexicon
+515c Slogra
+517c Devil
+51ec Giant Skeleton
+52ec Chupacabra
+5364 Ruler Sword Lv3
+5374 Puppet Sword
+5384 Ruler Sword Lv2
+5394 Dead Trooper
+53e8 Blaze Novice
+5450 Grave
+545c Grave Keeper
+5470 Zombie
+54a8 Dodo
+5640 Gorgon
+5684 Flying Zombie
+5694 Bloody Zombie
+[LIBRARY.PRG]
+8948 Unlock Jewel
+8958 Magic Book 5
+8964 Magic Book 4
+8970 Magic Book 3
+897c Magic Book 2
+8988 Magic Book 1
+8994 Castle Map
+95f4 True Dracula
+9614 Giant Bat
+9680 Three Heroes
+96e0 Minotaur & Werewolf
+b09c Life Up Potion
+b10c Holy Water (sub)
+b128 Axe (sub)
+b144 Meat
+b14c Heart Vessel
+b1a8 Big Heart
+b1b4 None
+18a30 Number owned
+18a3c Already owned
+18a4c Not owned yet
+c6d0 Hekiru Shiina
+c6dc Masaharu Sato
+c6e8 Rica Fukami
+c6f0 Norio Wakamoto
+c6fc Chisa Yokoyama
+c708 Kiyoyuki Yanada
+c714 Ryotaro Okiayu

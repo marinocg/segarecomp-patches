@@ -1,0 +1,198 @@
+# Dialogue, in the order of each scene's text file. "cells | line / line": the cells are the 16-dot places each line may fill, so that the text appears in step with the voice.
+[S011]
+4+16 | Perish! / This world is no place for you.
+15+15+14 | It is not by my own power that I rise. / It is the greed of men that calls me back, / for power is the only justice there is.
+14+16+12 | Those are nothing but selfish words! / People seek one another out in shared faith, / gather together, and walk on.
+9+10+6+13 | And yet it was desire / that made mankind grow, / and faith that / kept it under rule. Is it not so?
+15+14+9 | Men cannot be ruled by power alone. / Only a heart that reveres and loves / can ever lead them.
+5+9+12 | How absurd. / Death itself shall teach you / which of us is in the right!
+[S030]
+14+13+11 | You... You carry the power of darkness. / And yet you look human to me. / Why did you come to this castle?
+3+10 | ...... / To wipe it from this world.
+6+13+10 | The same as me. / All right. I'll take you at your word. / I'm Maria. And you are?
+3+7 | ...... / Alucard.
+13+15+8 | Not very friendly, are you? Never mind. / If you live, we shall meet again. / Farewell for now.
+[S040]
+8+6 | So we meet again, / Alucard.
+11 | Maria, was it not?
+11+14+16 | As cold as ever, I see. / Does something here not seem strange? / The castle isn't built the way it was before.
+3+15+11 | ...... / Dracula's castle is a child of chaos. / It has more than one form.
+15+13+11 | So what I knew of it is no use now... / Well, no good worrying over it. / Thank you. Until next time.
+[S050]
+6+14 | Impressive! / It seems you have no need of my help.
+15+10 | What is it you want? / You didn't come to tell me that.
+4+10+8 | True. / You know of a man called / Richter Belmont?
+11 | One of the Belmont clan...
+14+15+16 | He has been missing for a year now. / I am sure that he came to this castle. / If you see him, I want you to let me know.
+6 | Very well.
+15+10 | Thank you. You're kinder than you look. / I'm counting on you.
+[S060]
+3+11 | Well? / Have you found Richter?
+15+15 | I can't say if he is the man you seek, / but I did see one of the Belmonts.
+4+14 | Really!? / Then I was right. He did come here.
+13+15 | But he stood before me as an enemy, / and as the lord of this castle.
+9+13+12+15 | That can't be true. / But if it is, then I'm certain / there is a reason for it. / I'm sorry, Alucard. I have to go.
+[S110]
+2+3 | !! / Who is it?
+7+9 | Gate of the dead, open! / Come forth, my servants!
+8+6 | The scent of this blood... / Could it be you?
+6+13 | Crush this fly / that soils my castle!
+7+12+12 | There is no doubt. / That man was a Belmont. / And he is the lord of this castle?
+[S140]
+15+9+13 | So you have come all this way... / I shall ask once more: / for your father's sake, turn back.
+12 | I never had any such intention.
+9+7+8 | Then I have no choice. / For my master, / I shall take that soul!
+[S160]
+7+3 | It has been a long time, / old man.
+14+13 | Well, well, if it isn't Master Alucard. / What business brings you here?
+13 | I am sorry, but I need your help.
+14+9+9 | Forgive me, but you bared your fangs / at Lord Dracula himself. / I could hardly...
+7+11 | I know that. / You will be paid for it.
+6+10+10 | Is that so? / In that case, ask for / anything that you please.
+[S190]
+6 | Alucard?
+10 | That voice... Maria?
+7+5+13 | I am so sorry. / In the end / it was just as you told me.
+15 | So it was the Belmont after all.
+16+13+16 | I can't believe he does this of his own will. / But I don't have the strength to... / I can't stop Richter.
+11 | All the same, he must be stopped.
+6+10+14 | I know that. / So, I'm sorry, but... / I'll have to put your strength to the test.
+10+14 | You really are strong. / With you, surely... Please, save Richter.
+7+10+16 | I promise nothing. / But I will stop him, / whatever it takes.
+9+14 | Then it can't be helped. / Wait. Take this with you.
+14+4+10 | What is this? / If you / wear it,
+4 | I see.
+14+13 | it will let you see through / any evil illusion.
+4+14+9 | Good. / Then pray that this need not / end in his death.
+[S302]
+9+11 | How could I let this... / Damn! What have I done?
+12+13 | Thank you, Alucard. / You saved Richter.
+8+15+11 | Alucard...!? / The one who stood with my forefather / Ralph and slew Dracula?
+14+11+9 | None of that matters now. / The one who controlled you: / is he in that castle?
+10 | Yes. He should be.
+4+13+7 | Maria, / take Richter and leave the castle. / I will do the rest.
+4+6 | Yes... / I understand.
+[S400]
+11+15+15+10+15+9+10+13+15 | Men never stop fighting. / Yet they fight in order to live. / He was born to fight. It was his fate. / Perhaps that is why / he came to look for life in battle itself. / Father... like you, / on a road to ruin... / Farewell, tainted land of my birth. / I do not think I shall see you again.
+[S410]
+10 | I see you are unhurt.
+6+13 | Alucard! / And Richter? What became of him?
+6 | I am sorry.
+4+16+15 | I see... / Thank you for putting an end to it. / It is sad, but this too must be fate.
+4+13 | ...... / So your journey ends here.
+13+16+13 | No, it is not over yet. / I have to find out what it was / that drove him into madness.
+5+11+5 | I see... / Then I wish you good fortune. / Farewell.
+5+14 | Goodbye. / You take care of yourself too, Alucard.
+[S430]
+10 | I see you are unhurt.
+6+16 | Alucard! / Thank goodness, you're safe as well!
+5+14 | I am sorry. / Because of me, your own father, again...
+6+15+10 | Do not blame yourself. / It was my own fate that made me / strike him down.
+13 | It helps to hear you say so.
+14+15+11+16 | But never forget this. / It is not he who can bring ruin / upon this world. / It is man. Men themselves can do it.
+5+9 | Understood. / I'll take it to heart.
+6+11 | Alucard, / what will you do now?
+14+10+13 | The cursed blood that runs in me / has no place in this world. / It is best I go where none will see me.
+4 | I see.
+8+16 | Well then, farewell. / We shall not meet again.
+4+7 | ...... / Alucard...
+9+8 | Is this all right, Maria? / Not to go after him...
+4+12+14+15+11 | It is. / As I am now, / I could not heal the wounds in his heart. / And I have a feeling we shall meet again. / When that day comes...
+5 | I see...
+9+8 | Come, let's go. / They're waiting for us.
+3 | Yes.
+[S440]
+10 | I see you are unhurt.
+6+16 | Alucard! / Thank goodness, you're safe as well!
+5+14 | I am sorry. / Because of me, your own father, again...
+6+15+10 | Do not blame yourself. / It was my own fate that made me / strike him down.
+13 | It helps to hear you say so.
+14+15+11+16 | But never forget this. / It is not he who can bring ruin / upon this world. / It is man. Men themselves can do it.
+5+9 | Understood. / I'll take it to heart.
+6+11 | Alucard, / what will you do now?
+14+10+13 | The cursed blood that runs in me / has no place in this world. / It is best I go where none will see me.
+4 | I see.
+8+16 | Well then, farewell. / We shall not meet again.
+4+7 | ...... / Alucard...
+9+8 | Is this all right, Maria? / Not to go after him...
+4+8+15 | ...... / I'm sorry... / I can't leave him alone after all.
+5+12+14 | Go, then. / But it's the road you chose. / See that you never come to regret it.
+7+10 | Thank you... / Goodbye. Take care.
+4+11 | You too, / Maria. Take care of yourself.
+[SBO7]
+7 | I've been waiting.
+9+8+11 | So it was you... / Why would a Belmont / seek to bring back Dracula?
+14+15+16+9+11 | The Count rises but once in a century. / And now my part is played. / But my blood still cries out for battle! / If only he returns, / the fight will last forever!
+5+14+8 | ...... / If that thought is truly your own, / then so be it.
+7 | I've been waiting.
+4+8+11 | Answer! / Why would a Belmont / seek to bring back Dracula?
+14+15+16+9+11 | The Count rises but once in a century. / And now my part is played. / But my blood still cries out for battle! / If only he returns, / the fight will last forever!
+5+14+8 | ...... / If that thought is truly your own, / then so be it.
+11 | It is over, Belmont.
+5+13+9 | Yes... / The long war of man and vampire / comes to its end here.
+5 | ......
+11+9+13+14 | With none left to hunt, / no hunter is needed. / Perhaps there was no longer / any place for me here...
+11+9+14+17 | Curse it, I have failed... / But it is not over. / The Count's return is at hand! / Heh heh heh... Ha ha ha haaah!!
+[SDRACULA]
+4 | Father...
+11+11 | Well, well, look who it is. / It has been long, my son.
+6+11+14+13 | If I could, / I'd never have met you again. / But now that it has come to this, / I cannot let you go beyond here.
+11+11+7+12+12 | So you still take the side / of those humans... / Have you, perhaps, / forgotten what they did / to your own mother?
+9+12+10 | How could I forget? / But Mother never wished / for revenge upon men.
+14+5+14+13 | Still you speak such nonsense? / No matter. / This time I shall purge that base blood / and make you one of my kin.
+9+6+9 | In my mother's name, / Dracula, / I will defeat you again.
+9+14 | Go back where you belong! / Cause my mother no more pain...
+7+12 | Wh... why? / Why must I lose this way?
+15+13+8+11+12 | Strength has no limit / only when there is one to protect. / You lost the one / you loved, and when you / gave up love itself, you had lost.
+13+16+17 | So that is it... How ironic. / That what I lost in my search for power / should be the cause of my defeat...
+5 | ......
+13+15 | Alucard, tell me one thing. / What did Lisa say at the very end?
+12+14+15+15+13+8+14 | "Do not hate mankind. / If men are not meant to be forgiven, / they will walk to ruin on their own. / Those who do not belong to their world / must not raise a hand to them." / And, Father... / she said she would love you forever.
+4+13 | Lisa... / Was I... wrong all this time?
+[SR14]
+13+12 | You have done well to come so far. / That is my master's son indeed.
+14+5 | The one who controlled the Belmont / was you.
+5+13+15 | Indeed. / I am Shaft, the dark priest, / who brings ruin and disorder to this world.
+10+6 | Why did you make him / the castle's lord?
+12+15+15 | The vampire hunters of old / destroyed evil with their holy power. / But what if hunter should fight hunter?
+15+9+11 | The might of a Belmont has no equal. / With a like power, / no one could defeat him.
+5+13+15 | Just so. / With him as lord of the castle, / all who could stop the rite were swept away.
+15 | But it seems that all ends here.
+11+11+13 | I am not so sure of that. / As the final sacrifice, I offer / that half of you which ought to die!
+6 | Im... impossible!
+12+13+16 | One who threw away his body / has no place in this world. / Begone to the darkness you love so well.
+9+11+13+15+11 | Ugh... But... even so, / my ambition is fulfilled... / Count Dracula, my master! / Bring ruin and chaos to this rotten world! / Gwaaaah!!
+[SWATA]
+16+7 | Let me take you to a nice place. / Hee hee hee...
+10+8 | I shall guide you / to where you must go.
+[EVENT020]
+11+15 | If it isn't Lord Alucard. / What could have brought you to this place?
+6+11 | You know well. / Stand out of my way.
+14+15+16 | So you still side with the humans... / I shall not ask you to return to us. / But I beg you, take no further part in this.
+11 | That I cannot do.
+10+13+14 | Then I have no choice. / For now, I shall withdraw. / Think on it well once more.
+[EVENT070]
+2+3 | !! / Mother!
+11+8 | That voice... Alucard! / You are there!
+3+10 | Mother! / I'm coming to save you!
+10+6 | No, Alucard. / Stay away!
+6 | But, Mother!
+6+15+14 | It is all right! / If my life can bring happiness to all, / then I will gladly welcome death.
+11 | No! You can't say that...
+13+13+13+12 | Forgive me, Alucard. / I have brought you only sorrow... / But take these last words of mine, / keep them in your heart, and live.
+4 | Mother...
+9+9 | You must hate mankind. / And you must kill them.
+2 | !!
+14+15+15 | Death is better for humans than / to live on and pile sin upon sin. / Now, start with that man over there.
+4 | No...
+8+6 | What is the matter, / Alucard?
+6+11 | That is not / what you said to me...
+9+13 | What are you saying? / Kill them, and make them all happy.
+9+7 | You are not my mother! / Who are you!?
+10+6 | You broke my spell. / I like you.
+4+12 | Curse you! / Death is too good for you.
+13+9 | I shall make you mine, slowly. / Come here, little boy.
+10+15+5 | This scent of blood... / Why does it smell of the clan of night? / It can't be...
+4 | ......
+13+12+10 | Such strength, and such beauty... / Ah, yes. There is no mistake. / You are the Count's...
+16+6+11 | Death in the world of dreams is the death / of the mind. / Wander forever, an empty shell.

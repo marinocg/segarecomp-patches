@@ -1,0 +1,7 @@
+# The same few messages in many files, by the SHA-256 (first 16 digits) of the original text.
+d267978ce2db619e Please assign all the buttons.
+[small]
+a11d4876bde74ec9 obtained
+5f544830214f9bf9 Sealed shut by magic
+807e5e5150e7838b Something seems to have appeared
+c2d51331639ea86c on the bridge past the falls too.

@@ -1,0 +1,19 @@
+# The names over the portraits, in each scene's order.
+BOSS_06.PRG Alucard, Maria Renard
+BOSS_07.PRG Alucard, Richter Belmont, Shaft
+BOSS_11.PRG Alucard, Richter Belmont
+BOSS_R12.PRG Alucard, Death
+BOSS_R14.PRG Alucard, Dracula Vlad Tepes
+ENDING.PRG Alucard, Maria Renard, Richter Belmont
+LIBRARY.PRG Alucard, Librarian
+RSTAGE14.PRG Alucard, Shaft
+STAGE_00.PRG Richter Belmont, Dracula Vlad Tepes
+STAGE_02.PRG Alucard, Maria Renard
+STAGE_05.PRG Alucard, Librarian
+STAGE_06.PRG Alucard, Maria Renard
+STAGE_07.PRG Alucard, Maria Renard, Richter Belmont
+STAGE_09.PRG Ferryman
+STAGE_0X.PRG Alucard, Death
+STAGE_14.PRG Alucard, Maria Renard
+STAGE_EX.PRG Alucard, Lisa, Succubus
+STAGE_MA.PRG Alucard, Maria Renard, Shaft, Succubus

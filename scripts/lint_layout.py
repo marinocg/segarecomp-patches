@@ -20,9 +20,10 @@ NATIVE_ABIS = {1}
 PROJECT_ENTRIES = {"README.md", "package.json", "source", "tests"}                      # a schema 1/2 patch
 MOD_SOURCE_DIRS = ("src", "scripts", "edits", "asm", "bps", "assets", "disc")   # disc/: the replacement instruction bytes of Sega CD main-CPU code patches (disc-extent-edit, DISC_* bounds below); assets/: the data assets a native provider reads at run time (product ADR 0355); asm/ is the product's convention for guest assembly (data-only mods); each is swept for undeclared files and reviewed per file (check_source_review.py)
 ARTWORK_DIR = "artwork"   # retained authoring artwork (never packaged) and the provenance record of the project's artwork and data assets (docs/policy.md, Artwork)
+TEXT_DIR = "text"   # the authored texts a generator makes disc edits from (never packaged): plain ASCII .txt files
 ARTWORK_EXT = {".png", ".json"}
 ART_CATEGORIES = {"authored", "ai-generated", "adapted"}
-MOD_ENTRIES = {"README.md", "mod.toml", "package.json", *MOD_SOURCE_DIRS, ARTWORK_DIR, "tests", "tests.toml"}   # a schema 3 patch; package.json exists only once a package version was pinned (prepare_release.py pin)
+MOD_ENTRIES = {"README.md", "mod.toml", "package.json", *MOD_SOURCE_DIRS, ARTWORK_DIR, TEXT_DIR, "tests", "tests.toml"}   # a schema 3 patch; package.json exists only once a package version was pinned (prepare_release.py pin)
 PROJECT_FILES = PROJECT_ENTRIES | MOD_ENTRIES | {"release.json"}
 MOD_SOURCE_EXT = {"native-c11": {".c", ".h"}, "luau-source": {".luau"}, "rom-edit-set": {".edits"}, "guest-asm": {".asm"}, "bps-image": {".bps"}, "asset": None, "disc-extent-edit": {".code", ".bps"}}   # asset: class data only, under assets/, any extension check_repo.py does not forbid, bounded by ASSET_MAX_BYTES   # what a schema 3 project may commit as source: text, plus two small binary patches, never a game image: the one BPS delta (BPS_MAX_BYTES) and the Sega CD disc-extent-edit instruction bytes (DISC_*)
 ASSET_MAX_BYTES = 512 * 1024   # a data asset of a schema 3 project (authored data such as painted art; never game data, which check_repo.py and review keep out)
@@ -37,6 +38,13 @@ DISC_BPS_MAX_RANGE = 4096          # the replaced range of one BPS edit
 DISC_BPS_MAX_BYTES = 256           # the delta file of one BPS edit
 DISC_EDIT_MAX_BYTES = 64           # one edit
 DISC_PROJECT_MAX_BYTES = 4096      # all replacement bytes of one project (a payload file used by several edits counts once per edit)
+
+# Saturn (product ADR 0435): in-place edits of files on the disc's data track, such as a translation. Always a BPS1 delta that only keeps unchanged bytes (SourceRead) and carries new ones (TargetRead), so
+# what stays of the original file is never committed, here or in the package. Texts and their letters need more room than a code patch. What the new bytes mean is reviewed, and the texts and the generator
+# they come from are in the repository.
+SATURN_EDIT_KEYS = {"kind", "path", "target", "iso_file", "start", "length", "original_sha256", "replacement"}
+SATURN_MAX_RANGE = 4 * 1024 * 1024       # the replaced range of one edit
+SATURN_PROJECT_MAX_BYTES = 1024 * 1024   # all new bytes of one project
 
 
 def lint(root, errs):
@@ -104,10 +112,10 @@ def _artwork(d, where, declared, errs):
         errs.append(f"layout: {where}: {ARTWORK_DIR}/provenance.json lists {rel}, which does not exist")
 
 
-def bps_disc_literals(data, length):
+def bps_disc_literals(data, length, most=DISC_BPS_MAX_BYTES, words=True):
     """The new literal bytes of a BPS1 disc delta over a range of `length` bytes, or a problem text. Only SourceRead and TargetRead, sizes equal to the range, no metadata, a matching patch CRC, and every
-    literal run a whole number of instruction words at an even offset."""
-    if not (DISC_BPS_MAX_BYTES >= len(data) >= 19 and data[:4] == b"BPS1"): return f"a BPS1 delta of at most {DISC_BPS_MAX_BYTES} bytes"
+    literal run a whole number of instruction words at an even offset (`words`)."""
+    if not (most >= len(data) >= 19 and data[:4] == b"BPS1"): return f"a BPS1 delta of at most {most} bytes"
     if zlib.crc32(data[:-4]) != int.from_bytes(data[-4:], "little"): return "the delta's own CRC does not match"
     body, at = data[4:-12], 0
     def number():
@@ -126,7 +134,7 @@ def bps_disc_literals(data, length):
             word = number(); mode, n = word & 3, (word >> 2) + 1
             if mode not in (0, 1) or out + n > length: return "only SourceRead and TargetRead actions inside the range"
             if mode == 1:
-                if out % 2 or n % 2 or at + n > len(body): return "a literal run is a whole number of instruction words at an even offset"
+                if words and (out % 2 or n % 2) or at + n > len(body): return "a literal run is a whole number of instruction words at an even offset"
                 literals += body[at:at + n]; at += n
             out += n
     except ValueError: return "a malformed number"
@@ -134,10 +142,30 @@ def bps_disc_literals(data, length):
     return bytes(literals)
 
 
+def _saturn_edit(d, where, path, src, errs):
+    """One disc-extent-edit source of a Saturn project; returns the new bytes it carries."""
+    w = f"{where}/{path}: disc-extent-edit"
+    extra = sorted(set(src) - SATURN_EDIT_KEYS)
+    if extra: errs.append(f"layout: {w}: key(s) {', '.join(extra)} are not accepted ({', '.join(sorted(SATURN_EDIT_KEYS))})")
+    if not re.fullmatch(r"(/[A-Z0-9_.]+)+;1", str(src.get("iso_file"))): errs.append(f"layout: {w}: iso_file names a file of the disc (\"/NAME.EXT;1\")")
+    for k in ("target", "start"):
+        if type(src.get(k)) is not int or src[k] < 0: errs.append(f"layout: {w}: {k} is a non-negative integer")
+    if not re.fullmatch(r"[0-9a-f]{64}", str(src.get("original_sha256", ""))): errs.append(f"layout: {w}: the original bytes are identified by original_sha256 (a SHA-256) only")
+    if src.get("replacement") != "bps" or not path.endswith(".bps"): errs.append(f"layout: {w}: a Saturn edit is a .bps delta (replacement = \"bps\")"); return 0
+    length = src.get("length")
+    if type(length) is not int or not 1 <= length <= SATURN_MAX_RANGE: errs.append(f"layout: {w}: an edit states its length, up to {SATURN_MAX_RANGE} bytes"); return 0
+    f = d / path
+    if not f.is_file(): return 0
+    lit = bps_disc_literals(f.read_bytes(), length, 2 * SATURN_PROJECT_MAX_BYTES, False)
+    if isinstance(lit, str): errs.append(f"layout: {w}: {lit}"); return 0
+    if not lit: errs.append(f"layout: {w}: the delta changes nothing")
+    return len(lit)
+
+
 def _disc_edit(d, platform, where, path, src, errs):
     """One disc-extent-edit source against the repository's bounds; returns the replacement bytes it carries (0 when the file is missing)."""
     w = f"{where}/{path}: disc-extent-edit"
-    if platform != "sega-cd": errs.append(f"layout: {w}: only Sega CD projects may patch disc code")
+    if platform != "sega-cd": errs.append(f"layout: {w}: only Sega CD projects may patch disc code, and only Saturn projects may edit other files of a disc")
     extra = sorted(set(src) - DISC_EDIT_KEYS)
     if extra: errs.append(f"layout: {w}: key(s) {', '.join(extra)} are not accepted (no original bytes, no track replacement: {', '.join(sorted(DISC_EDIT_KEYS))})")
     cpu = src.get("code_cpu")
@@ -178,12 +206,14 @@ def _mod_project(d, platform, where, errs, ids):
     if not SLUG.match(d.name): errs.append(f"layout: {where}: directory name must be a lowercase slug")
     for e in sorted(d.iterdir()):
         if e.name == "release.json": errs.append(f"layout: {where}: release.json no longer exists: package facts live in package.json and release membership in releases/<tag>.json")
-        elif e.name not in MOD_ENTRIES: errs.append(f"layout: {where}: unexpected entry {e.name!r} (allowed: README.md, mod.toml, tests.toml, package.json, src/, scripts/, edits/, asm/, bps/, assets/, disc/, artwork/, tests/)")
+        elif e.name not in MOD_ENTRIES: errs.append(f"layout: {where}: unexpected entry {e.name!r} (allowed: README.md, mod.toml, tests.toml, package.json, src/, scripts/, edits/, asm/, bps/, assets/, disc/, artwork/, text/, tests/)")
     if not (d / "README.md").is_file(): errs.append(f"layout: {where}: missing README.md")
     tests = d / "tests"
     if tests.is_dir():
         for f in tests.rglob("*"):
             if f.is_file() and f.suffix not in {".json", ".md"}: errs.append(f"layout: {where}/tests/{f.name}: only synthetic .json/.md expectations are allowed")
+    for f in sorted((d / TEXT_DIR).rglob("*")):
+        if f.is_dir() or f.suffix != ".txt" or not f.read_bytes().isascii(): errs.append(f"layout: {where}/{TEXT_DIR}/{f.name}: only plain ASCII .txt files are allowed")
     if tomllib is None:
         errs.append(f"layout: {where}: Python 3.11+ is required to lint a schema 3 project"); return
     try: m = tomllib.loads((d / "mod.toml").read_text(encoding="utf-8"))
@@ -215,7 +245,7 @@ def _mod_project(d, platform, where, errs, ids):
         elif (top == "bps") != (kind == "bps-image"): errs.append(f"layout: {where}/{path}: bps/ holds the bps-image source and nothing else")
         elif (top == "assets") != (kind == "asset"): errs.append(f"layout: {where}/{path}: assets/ holds the asset sources and nothing else")
         elif (top == "disc") != (kind == "disc-extent-edit"): errs.append(f"layout: {where}/{path}: disc/ holds the disc-extent-edit sources and nothing else")
-        if kind == "disc-extent-edit": disc_bytes += _disc_edit(d, platform, where, path, src, errs)
+        if kind == "disc-extent-edit": disc_bytes += _saturn_edit(d, where, path, src, errs) if platform == "saturn" else _disc_edit(d, platform, where, path, src, errs)
         if kind == "asset":
             if (src or {}).get("asset_class") != "data": errs.append(f"layout: {where}/{path}: only data assets (asset_class = \"data\") are accepted in a repository project")
             if (d / path).is_file() and (d / path).stat().st_size > ASSET_MAX_BYTES: errs.append(f"layout: {where}/{path}: a data asset is limited to {ASSET_MAX_BYTES} bytes")
@@ -225,7 +255,8 @@ def _mod_project(d, platform, where, errs, ids):
             if len(data) > BPS_MAX_BYTES or data[:4] != b"BPS1": errs.append(f"layout: {where}/{path}: a bps-image source must be a BPS1 delta of at most {BPS_MAX_BYTES} bytes")
             if not re.fullmatch(r"[0-9a-f]{64}", str((src or {}).get("target_sha256", ""))): errs.append(f"layout: {where}: the bps-image source declares no target_sha256 (a SHA-256)")
         declared.add(path)
-    if disc_bytes > DISC_PROJECT_MAX_BYTES: errs.append(f"layout: {where}: disc-extent-edit replacements total {disc_bytes} bytes, more than {DISC_PROJECT_MAX_BYTES}")
+    most = SATURN_PROJECT_MAX_BYTES if platform == "saturn" else DISC_PROJECT_MAX_BYTES
+    if disc_bytes > most: errs.append(f"layout: {where}: disc-extent-edit replacements total {disc_bytes} bytes, more than {most}")
     abi = (m.get("abi") or {}).get("native")
     if "native-c11" in kinds and abi != MOD_NATIVE_ABI: errs.append(f"layout: {where}: native-c11 source requires [abi] native = {MOD_NATIVE_ABI} (got {abi!r})")
     if "native-c11" not in kinds and abi is not None: errs.append(f"layout: {where}: [abi] native is declared but no native-c11 source is")

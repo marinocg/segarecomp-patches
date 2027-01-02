@@ -1,0 +1,44 @@
+{
+  "package_format": 1,
+  "platform": "saturn",
+  "source_identity_kind": "disc-image-identity",
+  "bios_requirement": "required",
+  "game": "Akumajou Dracula X: Gekka no Yasoukyoku",
+  "packages": [
+    {
+      "id": "dracula-x-english",
+      "version": "0.1.0",
+      "name": "Dracula X: English text",
+      "schema_version": 3,
+      "capabilities": [],
+      "trust": "data-only",
+      "executable_code": false,
+      "package_sha256": "3d86b4f2e8e143beb293b70b95ae5f5f39418a8aa13172fe5e52a465c730184d",
+      "package_size": 808942,
+      "package_identity": "225728128c893e510d08a6aff6b9926abd15919e7050435b443550be7727f7f7",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "1902b428c12b7cc2b095a05667d6f546f742340eff7ef726fa348f833d972c43"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged: only texts, the letters they are drawn with and pictures of words are replaced.",
+      "supported_scope": "Dialogue, menus, items, enemies, the encyclopedia, messages and the save screens are in English. Works alone and together with the widescreen package for the same disc.",
+      "limitations": [
+        "Requires a segarecomp newer than v0.14.0.",
+        "Applies only to the one disc this entry lists, by the digest of its data track; any other release is refused.",
+        "The voices, the title's logo, the title card of the prologue and the letters for entering a name stay Japanese.",
+        "Tested with automatic input in the prologue, the first rooms of the castle and the menus there. Later scenes were only looked at as drawn pages. Nobody has played through yet."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "df95efb902da0faf76e6c5f9e6f2248b5d822e6f",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.15.0"
+    }
+  ]
+}

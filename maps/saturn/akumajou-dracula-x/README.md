@@ -38,6 +38,10 @@ The map makes the title load its rooms further to both sides and names where it 
 * Menus, movies and texts stay 4:3.
 * The gauge of a stage's last enemy waits beside the original picture, where a wide window shows it. [This package](../../../patches/saturn/akumajou-dracula-x/widescreen-hud/README.md) puts that right and moves the displays to the edges.
 
+## In English
+
+[This package](../../../patches/saturn/akumajou-dracula-x/english/README.md) puts the game's text into English, alone or together with widescreen.
+
 ## Limits
 
 * One more session played the whole prologue and entered the castle. Most stages and bosses are in the map, but were not seen running.
