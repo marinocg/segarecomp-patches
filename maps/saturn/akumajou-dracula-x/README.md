@@ -28,11 +28,20 @@ It builds from the disc, the firmware and the map alone, in a few minutes.
 
 Not checked: finishing the game by playing it.
 
+## Widescreen
+
+The map makes the title load its rooms further to both sides and names where it keeps the ends of a room. With the hardware renderer and *Widescreen Mode: Enhanced (Level 3)*, rooms go on at the sides up to 16:9.
+
+* **A room ends where it ends**: beyond its last wall the side is black. A room as wide as the original picture has black sides.
+* Enemies appear where the original game places them, just outside the old picture, so some may be seen appearing.
+* Some far backgrounds, such as the clouds of the courtyard, end where the original picture ended.
+* Menus, movies and texts stay 4:3.
+* The gauge of a stage's last enemy waits beside the original picture, where a wide window shows it. [This package](../../../patches/saturn/akumajou-dracula-x/widescreen-hud/README.md) puts that right and moves the displays to the edges.
+
 ## Limits
 
-* Random input does not get far into the castle: most stages and bosses are in the map, but were not seen running.
+* One more session played the whole prologue and entered the castle. Most stages and bosses are in the map, but were not seen running.
 * Tested with automatic input only, not by a person playing through.
-* Widescreen shows the 4:3 picture: this map names no edges of the title's view.
 * Neither pictures nor sound were compared with an emulator reference or a console.
 * Needs Saturn BIOS 1.00 (Japan) and a Japanese machine profile, which the map states.
 

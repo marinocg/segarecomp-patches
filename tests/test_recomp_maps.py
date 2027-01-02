@@ -67,6 +67,13 @@ class Maps(unittest.TestCase):
         for bad in ({"per": "0"}, {"per": "0x20"}, {"scale": "65536"}, {"scale": "+10000000"}, {"register": "r16"}):
             self.refused(SATURN, edge(**bad), "not a number, a name or a digest")
 
+    def test_a_room(self):
+        def room(layer): return lambda d: d.update(machine={"room": {"layer": layer, "position": "0x6000000", "left": "0x6000002", "right": "0x6000004"}})
+        good = copy.deepcopy(SATURN); room("3")(good)
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(any("not a number" in e for e in recomp_maps.problems(self.repo(tmp, good))))
+        for bad in ("4", "0x1", "1\n"): self.refused(SATURN, room(bad), "not a number, a name or a digest")
+
     def test_form_and_identity(self):
         with tempfile.TemporaryDirectory() as tmp: self.assertTrue(any("canonical" in e for e in recomp_maps.problems(self.repo(tmp, text=json.dumps(GENESIS)))))
         with tempfile.TemporaryDirectory() as tmp:

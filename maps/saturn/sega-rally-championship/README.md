@@ -28,10 +28,15 @@ It builds from the disc, the firmware and the map alone, in a few minutes.
 
 Not checked: finishing the game by playing it.
 
+## Widescreen
+
+The map names the six places where the title compares against the edges of its picture, so the title itself draws what lies at the sides. With the hardware renderer and *Widescreen Mode: Enhanced (Level 3)*, the road, the scenery and the sky fill 16:9, and wider.
+
+* The times, the speed and the menus stay where the game puts them: they are a background, which nothing can move yet.
+
 ## Limits
 
 * Tested with automatic input only, not by a person playing through.
-* Widescreen shows the 4:3 picture: this map names no edges of the title's view.
 * Neither pictures nor sound were compared with an emulator reference or a console.
 * Needs Saturn BIOS 1.01a (USA) and a North American machine profile, which the map states.
 

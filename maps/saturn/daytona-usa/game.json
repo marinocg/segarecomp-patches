@@ -9,6 +9,7 @@
     "Needs a segarecomp newer than v0.14.0.",
     "Experimental: nobody has played it from start to finish.",
     "Tested with automatic input: three sessions of 40,000 fields (11 minutes each) with random input. None of them stopped.",
+    "Widescreen is filled by the game itself in races. The displays, the dashboard and the menus stay in the 4:3 part.",
     "The pictures were looked at but not compared with an emulator reference or a console.",
     "Needs Saturn BIOS 1.01a (USA) and a North American machine profile, which the map states."
   ]

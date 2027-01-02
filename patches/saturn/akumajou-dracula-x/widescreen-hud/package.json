@@ -1,0 +1,48 @@
+{
+  "package_format": 1,
+  "platform": "saturn",
+  "source_identity_kind": "disc-image-identity",
+  "bios_requirement": "required",
+  "game": "Akumajou Dracula X: Gekka no Yasoukyoku",
+  "packages": [
+    {
+      "id": "dracula-x-wide-hud",
+      "version": "0.1.0",
+      "name": "Dracula X: widescreen with the status display at the edges",
+      "schema_version": 3,
+      "capabilities": [
+        "drawing.edit",
+        "drawing.read"
+      ],
+      "trust": "trusted-luau-source",
+      "executable_code": true,
+      "package_sha256": "07ce53c306b10799545d489f669b24b04fac77cddac4c5b39d7ef740506eff80",
+      "package_size": 2783,
+      "package_identity": "2734d510f55c6b17373b33bdc23dcad3654251344948e5ec95596063ada5d13a",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "1902b428c12b7cc2b095a05667d6f546f742340eff7ef726fa348f833d972c43"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Unchanged: the script reads and writes no game memory and touches no controls. Only where the picture shows the display changes.",
+      "supported_scope": "Starts the game in widescreen. The displays of Richter and Alucard go to the left edge of the window, the gauge of a stage's last enemy to the right edge. The rooms at the sides are drawn by the game itself, through its recompilation map.",
+      "limitations": [
+        "Requires a segarecomp newer than v0.14.0, and the hardware renderer.",
+        "Applies only to the one disc this entry lists, by the digest of its data track; any other release is refused.",
+        "Tested with automatic input in the prologue and the first rooms of the castle. Later displays, such as Maria's, were not looked at and may stay in the middle. macOS and a real graphics processor on Linux were not tested.",
+        "Menus, movies and texts stay 4:3.",
+        "The package is a script that the user confirms before it is installed. It gets no file, network or process functions, but that is not a security boundary."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.15.0"
+    }
+  ]
+}

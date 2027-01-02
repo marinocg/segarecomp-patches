@@ -7,8 +7,8 @@
       "title": "Akumajou Dracula X: Gekka no Yasoukyoku",
       "disc_sha256": "1902b428c12b7cc2b095a05667d6f546f742340eff7ef726fa348f833d972c43",
       "firmware_sha256": "ae4058627bb5db9be6d8d83c6be95a4aa981acc8a89042e517e73317886c8bc2",
-      "map_sha256": "fc59201d0beff2105bad23769fec8bf3f3616f36956b0e43f6b21b7f3d5813fe",
-      "size": 321133,
+      "map_sha256": "d86c4aca1a6ffb008bb056dcc81531b1309ba595c8f3807549f64d36fd63aebe",
+      "size": 321481,
       "path": "maps/saturn/akumajou-dracula-x/bios-1.00-j.map.json"
     },
     {
@@ -25,8 +25,8 @@
       "title": "Daytona USA",
       "disc_sha256": "928354ec216690211dbf12c71105f5bcdd00c10bd27d1a3570b1f6350c3266dc",
       "firmware_sha256": "96e106f740ab448cf89f0dd49dfbac7fe5391cb6bd6e14ad5e3061c13330266f",
-      "map_sha256": "550f389af1efedbf1abc2773b44ef7c6ee506315e187935beca0b95ee61d6957",
-      "size": 38491,
+      "map_sha256": "de2142f3d1fe379a6d5dde7a925c49e6662981fd2cab848c699dab759f29f1b4",
+      "size": 39100,
       "path": "maps/saturn/daytona-usa/bios-1.01a-u.map.json"
     },
     {
@@ -61,8 +61,8 @@
       "title": "Sega Rally Championship",
       "disc_sha256": "da0aaa52682a685f776db0ec1f01302cb718529dd13c4fccb94efa59f8e47720",
       "firmware_sha256": "96e106f740ab448cf89f0dd49dfbac7fe5391cb6bd6e14ad5e3061c13330266f",
-      "map_sha256": "c37efb705afa55f6188728849bedffb5f9def8b64831c6d0dcc4e139dc8cf78b",
-      "size": 90099,
+      "map_sha256": "030a470b35a3c994da35337fa856b98521a069bedc08599990a874bbae921cd4",
+      "size": 90408,
       "path": "maps/saturn/sega-rally-championship/bios-1.01a-u.map.json"
     },
     {
