@@ -157,6 +157,10 @@
       "state": "candidate",
       "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods in the catalog (product ADR 0415). Listed only in catalog/index-4.json once released."
     },
+    "saturn/akumajou-dracula-x/widescreen-hud": {
+      "state": "candidate",
+      "note": "Needs a segarecomp newer than v0.14.0, with the ends of a room in recompilation maps (product ADR 0434). Listed only in catalog/index-4.json once released."
+    },
     "saturn/panzer-dragoon-saga/one-game": {
       "state": "candidate",
       "note": "Needs a segarecomp newer than v0.14.0, with games built from several discs (product ADR 0433). Listed only in catalog/index-4.json once released."
