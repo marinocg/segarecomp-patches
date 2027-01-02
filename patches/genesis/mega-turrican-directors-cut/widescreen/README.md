@@ -13,7 +13,7 @@
 | Capabilities | required: `frame.vdp`, `frame.work_ram`, `input.intercept`, `input.read`, `memory.read.m68k.work_ram`, `memory.write.m68k.work_ram`, `overlay.rgba`, `scenery.words`, `state.mod`. Optional: `output.rumble` |
 | Guest memory | reads: what runs, the stage and its map, the camera, the energy, the lives, the mines and the time. **Writes only what the player chooses**: a stage, the energy, the lives, the time, the mines |
 | Geometry claim | `aspect_max = 2:1` |
-| Launcher defaults | `[presentation]`: Enhanced Widescreen, side style Raw, Dither Blending `checkerboard` |
+| Launcher defaults | `[presentation]`: Enhanced Widescreen, side style Raw, Dither Blending `checkerboard`, Processor Speed 140 % |
 
 | Original image | SHA-256 |
 |---|---|
@@ -58,7 +58,7 @@ The options are mod state: save states, rewind and replay carry them, and a rese
 
 ## Suggested enhancements
 
-The segarecomp viewer has an **Enhancements** section in Video & Display. They belong to the player; the package turns on **Dither Blending** (Checkerboard) by itself through `[presentation]`, and a change in the menu wins and is saved for this package. With this game it smooths the checkered shade of skies, rock and metal; figures stay sharp. The other enhancements start off and were not judged with this game.
+The segarecomp viewer has an **Enhancements** section in Video & Display. They belong to the player; the package turns on **Dither Blending** (Checkerboard) and **Processor Speed** (140 %) by itself through `[presentation]`, and a change in the menu wins and is saved for this package. With this game Dither Blending smooths the checkered shade of skies, rock and metal; figures stay sharp. Processor Speed removes the slowdown of stage 4: the game has it by itself, and the enemies beside the picture nearly double it. Choose Original to have it back. The other enhancements start off and were not judged with this game.
 
 ## Measured results
 
@@ -71,6 +71,7 @@ The real SDL3 viewer without a display, scripted input, on builds from the game'
 | Score Attack, the other copy of the game | the same |
 | The title, the maker's logo, the story and the ending | the sides are filled or plain |
 | GO TO, every form of the HUD, ENDLESS ENERGY, LIVES and TIME, REFILL ALL and the stage chooser used in the running game | as described |
+| Late pictures (the game makes no step) in three scripted plays of stage 4 | at the console's speed 434 of 1,342, at 140 % none; the same plays without the wider reach of the enemies, at the console's speed: 244 |
 | The provider's own tests, in [`tests/`](../../../../tests) | the menu, every option, the chooser, the view's place, the rumble and the saved state |
 
 **This is not a natural-play claim**: nobody played the game from start to end by hand. Not tested: every stage's whole length, a physical display, a gamepad or its rumble motor, Windows and macOS.

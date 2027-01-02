@@ -24,9 +24,9 @@
       ],
       "trust": "trusted-native-source",
       "executable_code": true,
-      "package_sha256": "650077ddb95f55351b7170ba35691ce527871ccace749d2453aa70aaa3ba832f",
-      "package_size": 85315,
-      "package_identity": "4329e1f14bbe5c9d34ca4660c013e3d02ad3307e5007243d07e46a40b9373992",
+      "package_sha256": "0630d147221699752c1cd5d9718dcbcc90baac934228939a96e1b2431a4464c2",
+      "package_size": 85339,
+      "package_identity": "98710b69506aac3aae2c00169e40e2c507afa68986fc8f18fe33db7eca3abbe2",
       "images": [
         {
           "label": "world-directors-cut",

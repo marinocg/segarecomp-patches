@@ -53,6 +53,8 @@ aspect_max = "2:1"
 widescreen = "enhanced_gameplay"
 side_style = "raw"
 dither_blending = "checkerboard"
+# In stage 4 up to every second picture comes late at the console's speed: the game's own slowdown, and enemies beside the picture add to it. At 140 % none did.
+processor_speed = "140"
 
 [[symbol]]
 name = "stage_begins_a"
