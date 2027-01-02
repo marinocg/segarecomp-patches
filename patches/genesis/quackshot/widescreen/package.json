@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "QuackShot Starring Donald Duck",
+  "packages": [
+    {
+      "id": "quackshot-widescreen",
+      "version": "0.1.0",
+      "name": "QuackShot Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "85f312469aead1825abc5019196cac0d7438db9deaa7cff8ae816ef92730517e",
+      "package_size": 62443,
+      "package_identity": "bfac14032c7ef0fc80f4efcd22c59e7de2c858b9ab0797c2d4d3d86c3b1baf46",
+      "images": [
+        {
+          "label": "world-rev-a",
+          "sha256": "44c96f106b966d55131473ea6554522279953c73cf33e2ad34abc73f1bcc465d"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "People and things live further out on the left and come in from there earlier, at 4:3 too; the rest is unchanged by default. A menu opens with B on the screen of Donald's things. Options that change gameplay are off until the player chooses them: GO TO, FULL POWER, ENDLESS LIVES, ENDLESS AMMO and REFILL ALL. Only these and the stage chooser write guest memory. Also the place of the status panel and rumble.",
+      "supported_scope": "Widescreen up to 2:1 in all nine places, from the maps the game keeps in memory, with people and things in the margins and the view placed inside the area; the status panel across the view.",
+      "limitations": [
+        "Requires a segarecomp version newer than v0.14.0; older ones refuse this game or stop in it.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured in all nine places with scripted input at 2:1, not a full play-through by hand.",
+        "Who comes from the left begins 128 pixels further out, also at 4:3.",
+        "GO TO and the chooser do not give Donald the things that the story would have.",
+        "Two rooms are not wider than the old picture: the margins there repeat the room.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "0a737ce47cc462e5ed2d1e182591e7cbea395218",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.15.0"
+    }
+  ]
+}

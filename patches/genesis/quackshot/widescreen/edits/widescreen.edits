@@ -1,0 +1,10 @@
+# QuackShot (World, Rev A): the typed edits of the widescreen package. <revision> bytes <file offset> <old> <new>
+# The pieces of sprites beside the old picture (src/pieces.asm).
+world-rev-a bytes 0x00009c98 0c400060650a 4ef90003ff20
+# Things of the level live up to 256 pixels left of the picture, not 128.
+world-rev-a bytes 0x00009b64 0c44028064001c8c4a446b001c86 3a04064500800c45030064001c86
+# ... and come in from the left 128 pixels earlier, also where a level begins.
+world-rev-a bytes 0x00019da8 0071 00f1
+world-rev-a bytes 0x00019f00 0280 0380
+# The game stops with a red screen when its checksum is wrong, and the header is left as it is (see mod.toml).
+world-rev-a bytes 0x00000524 6602 4e71

@@ -164,6 +164,18 @@
     "f8feee8e3f2768bec97419c3b278a87827e248fa4d5ae35a1af46a14366c6856": {
       "name": "USA, Korea",
       "size": 2097152
+    },
+    "d96bec6f16889a9cc313a1eb9e31e12022547ff6c9cceb2129db9f4adf38357e": {
+      "name": "World",
+      "size": 524288
+    },
+    "44c96f106b966d55131473ea6554522279953c73cf33e2ad34abc73f1bcc465d": {
+      "name": "World, Rev A",
+      "size": 524288
+    },
+    "f3be9ef778dbdcbcb7884ed98a8f6dae21fafbbe40f0368e52d9a2ca54722317": {
+      "name": "World",
+      "size": 3145728
     }
   },
   "packages": {
@@ -457,6 +469,21 @@
       "title": "Widescreen",
       "summary": "Every scene of every route in widescreen, with an area choice, optional helpers and rumble.",
       "screenshot": "contra-hard-corps-widescreen.png"
+    },
+    "alien-storm-widescreen": {
+      "title": "Widescreen",
+      "summary": "Widescreen up to 2:1 in every mission, with aliens and people beyond the old picture. The status panel reaches across the view. Adds a pause menu with every scene, a scene choice for a new game and gamepad rumble.",
+      "screenshot": "alien-storm-widescreen.png"
+    },
+    "quackshot-widescreen": {
+      "title": "Widescreen",
+      "summary": "Widescreen up to 2:1 in all nine places, with everybody in them beyond the old picture too. The status panel reaches across the view. Adds a menu with 47 ways in, a stage choice for a new game and gamepad rumble.",
+      "screenshot": "quackshot-widescreen.png"
+    },
+    "mega-turrican-directors-cut-widescreen": {
+      "title": "Widescreen",
+      "summary": "Widescreen up to 2:1 in all seven stages and Score Attack, with enemies, shots and things beyond the old picture too. The HUD reaches across the view. Adds a pause menu with every stage, a stage choice for a new game and gamepad rumble. For the Director's Cut.",
+      "screenshot": "mega-turrican-directors-cut-widescreen.png"
     }
   }
 }

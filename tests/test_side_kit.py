@@ -1,4 +1,4 @@
-"""Kid Chameleon, Sonic Spinball, Gunstar Heroes, Sonic 3D Blast Director's Cut, Ecco the Dolphin, Ecco: The Tides of Time, Toy Story, Rocket Knight Adventures, Sparkster, Ristar, Altered Beast, Sunset Riders and Contra: Hard Corps Widescreen (patches/genesis/<game>/widescreen): the contract of the kit they share (src/kit.h: pause menu, options, title chooser, side
+"""Kid Chameleon, Sonic Spinball, Gunstar Heroes, Sonic 3D Blast Director's Cut, Ecco the Dolphin, Ecco: The Tides of Time, Toy Story, Rocket Knight Adventures, Sparkster, Ristar, Altered Beast, Sunset Riders, Contra: Hard Corps, Alien Storm, QuackShot and Mega Turrican - Director's Cut Widescreen (patches/genesis/<game>/widescreen): the contract of the kit they share (src/kit.h: pause menu, options, title chooser, side
 pictures, rumble, state) and what each has of its own, on FABRICATED work RAM and VRAM (no ROM, no game data), through the mock ABI 2 host of streets_of_rage_provider.py.
 Needs SEGARECOMP_SDK_DIR and a C compiler for the provider tests; skipped otherwise, and CI (SEGARECOMP_REQUIRE_EXEC=1) turns a skip into a failure."""
 import pathlib, re, sys, unittest
@@ -10,7 +10,8 @@ UP, DOWN, LEFT, RIGHT, B, C, A = S.UP, S.DOWN, S.LEFT, S.RIGHT, S.B, S.C, S.A
 GAMES = {"kid-chameleon": "streaming", "sonic-spinball": "streaming", "gunstar-heroes": "raster", "sonic-3d-blast-directors-cut": "mailbox",
          "ecco-the-dolphin": "widescreen", "ecco-the-tides-of-time": "widescreen", "toy-story": "widescreen",
          "rocket-knight-adventures": "ram_code", "sparkster": None, "ristar": "ranges",
-         "altered-beast": "columns", "sunset-riders": "columns", "contra-hard-corps": "ram_code"}
+         "altered-beast": "columns", "sunset-riders": "columns", "contra-hard-corps": "ram_code",
+         "alien-storm": "columns", "quackshot": "pieces", "mega-turrican-directors-cut": "pieces"}
 PATCHES = S.P.ROOT / "patches/genesis"
 HARNESS = S.HARNESS.replace("static int a_suppress(",   # a line's own origin (ABI minor 3)
     "static int a_origin(uint32_t p, const int16_t *d, uint32_t rows, uint32_t bytes) { uint32_t i; if (p > 1U || d == NULL || bytes != rows * 2U) { printf(\"BAD-ORIGIN\\n\"); return SEGA_MOD_E_RANGE; }\n"
@@ -894,6 +895,188 @@ class ContraHardCorps(NoSides, Side):
         out = self.writes(self.paused() + ["echo MARK"] + self.select(self.item("ARM"), A))
         self.assertEqual(out[:2], ["write fa0f 1 1e", "write fa0e 1 1"])
         self.assertTrue(all(l.split()[1].startswith("a1f") or l.split()[1].startswith("a2") for l in out[2:]), out)
+
+
+class AlienStorm(NoSides, Side):
+    PROJECT = PATCHES / "alien-storm/widescreen"
+    PLACES, WORD = 22, "stage"
+    PANEL = ["vram %x 4 000b000b" % (0x5000 + 22 * 128), "vram %x 4 000f000f" % (0x5000 + 23 * 128), "reg 3 14"]
+    ORDER = (1, 3, 4, 6, 7, 9, 10, 12, 13, 15, 16, 18, 19, 21, 22, 24, 25, 26, 27, 28, 30, 34)
+    PAUSE, UNPAUSE = ram(_f335=(1, 1)), ram(_f335=(1, 0))
+    PLACED = ((0, 0), (200, 64), (640, 128))
+    FELT = [([], ram(_ce0b=(1, 5)), "rumble 1 38000 34000 200"), ([], ram(_ce0b=(1, 0)), "rumble 1 65535 50000 700"), ([], ram(_f34a=(1, 0xFF)), "rumble 1 60000 44000 900")]
+    HELPERS = ("LIFE", "ENERGY", "CREDITS")
+    WORSE = ram(_ce0b=(1, 2), _ce0c=(2, 0x1000), _f312=(1, 1))
+    KEPT = [(("LIFE",), ram(_ce0b=(1, 4)), ["write ce0b 1 10"]), (("LIFE",), ram(_ce0b=(1, 0)), []), (("ENERGY",), ram(_ce0c=(2, 0x1000)), ["write ce0c 2 f000"]),
+            (("ENERGY",), ram(_f34a=(1, 1), _ce0c=(2, 0x1000)), []), (("CREDITS",), ram(_f312=(1, 2)), ["write f312 1 3"])]
+
+    @staticmethod
+    def play(cam=200):
+        return ["reg 17 0", "reg 18 96"] + ram(_f30c=(1, 4), _ff0e=(1, 0), _ff20=(1, 2), _ff14=(1, 1), _ff0c=(1, 1), _ff07=(1, 16), _ce0b=(1, 16), _ce0c=(2, 0xF000), _f312=(1, 3), _f388=(2, 0x1000 + cam), _f348=(2, 0x1280)) + scroll(cam, 512)
+    @staticmethod
+    def title(): return ["reg 18 0"] + ram(_f30c=(1, 4), _ff0e=(1, 1), _ff20=(1, 0), _ff14=(1, 0), _ff0c=(1, 0))
+    def GO(self, n): return ["write f351 1 0", "write ff14 1 %x" % (self.ORDER[n] - 1), "write ff0e 1 20"]
+    def START(self, n): return ["write ff14 1 %x" % (self.ORDER[n] - 1)]
+    START_NOW = ram(_ff0e=(1, 0x20), _ff20=(1, 0), _ff14=(1, 0))
+
+    def test_go_to_waits_while_a_special_attack_runs(self):
+        out = self.paused() + ["echo MARK"] + self.select(self.item("GO"), RIGHT, A) + ram(_f34a=(1, 0xFF)) + self.UNPAUSE + self.frames(3, 60)
+        self.assertEqual(self.writes(out), [])
+        self.assertEqual(self.writes(out + ram(_f34a=(1, 0)) + self.frames(3, 70)), self.GO(1))
+
+    def test_a_demonstration_drops_the_chosen_scene(self):
+        out = self.opened(lines=self.title()) + ["echo MARK"] + self.press(C, RIGHT, A) + ram(_f30c=(1, 12)) + self.frames(2, 40) + ram(_f30c=(1, 4)) + self.START_NOW + self.frames(2, 50)
+        self.assertEqual(self.writes(out), [])
+
+    def test_refill_both(self):
+        hurt = ram(_ce0b=(1, 3), _ce0c=(2, 0x20))
+        self.assertEqual(self.writes(self.paused() + hurt + ["echo MARK"] + self.select(self.item("REFILL"), A)), ["write ce0b 1 10", "write ce0c 2 f000"], "only who plays")
+
+    def test_the_status_panel_covers_the_whole_view(self):
+        for how in (self.opened, lambda **kw: self.on("HUD", **kw)): self.assertEqual(self.bars(48, how(margin=64, lines=self.play() + self.PANEL)), ["224", "224"])
+
+    def test_a_room_is_wide_in_both_planes(self):
+        out = self.after(self.run_script(self.opened(margin=64, lines=self.play() + ram(_f30b=(1, 1)) + ["reg 16 3"]) + ["echo MARK"] + self.frame(9)))
+        self.assertEqual([l.split()[1:6] for l in self.pick(out, "window")], [[p, str(x), "0", "92", "22"] for p in "01" for x in (-72, 20)])
+        self.assertIn("view_left 64 64", out)
+
+    def test_the_street_of_two_players_goes_on_turned_around(self):
+        arena = self.play(cam=0) + ram(_ff14=(1, 0x39), _f348=(2, 0x1000)) + ["vram c000 2 1234"] + self.PANEL
+        words = self.pick(self.after(self.run_script(self.opened(margin=64, lines=arena) + ["echo MARK"] + self.frame(9))), "window")[0].split()[1:]
+        self.assertEqual(words[:5], ["0", "-9", "0", "58", "22"])
+        self.assertEqual((words[5 + 8], words[5 + 9]), ("1a34", "1234"), "left of its first cell: that cell, turned around")
+
+    def test_a_duel_has_the_menu_and_its_names_are_a_screen(self):
+        duel = self.play() + ram(_f30c=(1, 0), _ff14=(1, 0x26))
+        self.assertTrue(self.menu(self.run_script(self.paused(lines=duel))))
+        self.assertIn("scene screen", self.run_script(self.opened(lines=duel)), "no status panel: who fights next")
+        self.assertFalse(self.writes(self.paused(lines=duel) + ["echo MARK"] + self.select(self.item("GO"), RIGHT, A) + self.UNPAUSE + self.frames(3, 60)), "GO TO is for the missions")
+
+    def test_the_score_has_a_stadium_on_both_sides(self):
+        cells = ["vram %x 4 %x" % (0xE000 + 18 * 128 + 4 * k, v) for k, v in enumerate((0x20F420F5, 0x20F620F7))]
+        out = self.after(self.run_script(self.opened(margin=64, lines=self.play() + ["reg 18 0"] + cells) + ["echo MARK"] + self.frame(9)))
+        self.assertIn("scene screen", out)
+        self.assertEqual([l.split()[1:6] for l in self.pick(out, "window")], [["1", "-9", "0", "58", "28"]])
+
+    def test_the_light_of_a_special_attack_and_the_ship_stand_in_their_own_place(self):
+        """The light goes on at both sides; anything else in that plane is shown once, where its scroll value in full says."""
+        def served(at):
+            lines = self.play() + ram(_f34a=(1, 0xFF)) + ["reg 13 3f", "vram fc00 4 0000%04x" % (at & 0xFFFF)]
+            return [l.split()[2] for l in self.pick(self.after(self.run_script(self.opened(margin=64, lines=lines) + ["echo MARK"] + self.frame(9))), "window") if l.split()[1] == "1"]
+        self.assertEqual(served(320), ["-60", "0"])
+        self.assertEqual(served(-176), ["2", "62"])
+
+
+class QuackShot(NoSides, Side):
+    PROJECT = PATCHES / "quackshot/widescreen"
+    PLACES, WORD, HERE = 47, "stage", 3
+    UNPAUSE = ram(_ff18=(2, 5))
+    PLACED = ((0, 0), (600, 64), (1728, 128))
+    FELT = [([], ram(_8f96=(2, 5)), "rumble 1 40000 34000 250"), ([], ram(_ee58=(1, 1)), "rumble 1 65535 50000 700"), ([], ram(_8f9a=(2, 5)), "rumble 1 48000 52000 900")]
+    HELPERS = ("POWER", "LIVES", "AMMO")
+    WORSE = ram(_8f96=(2, 2), _8f98=(2, 1), _8f90=(2, 3))
+    KEPT = [(("POWER",), ram(_8f96=(2, 4)), ["write 8f96 2 8"]), (("POWER",), ram(_8f96=(2, 0)), []), (("LIVES",), ram(_8f98=(2, 2)), ["write 8f98 2 3"]),
+            (("AMMO",), ram(_8f90=(2, 98)), ["write 8f90 2 63", "write ee5b 1 1"]), (("AMMO",), ram(_eee7=(1, 1), _8f92=(2, 98)), ["write 8f92 2 63", "write ee5b 1 1"])]
+    AWAY = ["write %x 1 0" % at for at in range(0xEEBF, 0xEECC)]
+    WAYS = [(w, n) for w, count in ((1, 3), (2, 4), (3, 7), (4, 5), (5, 4), (6, 9), (7, 6), (8, 5), (9, 4)) for n in range(count)]
+    WAYS[2] = (1, 3)
+
+    @property
+    def PAUSE(self): return ram(_ff18=(2, 0x8008), _8fa4=(2, 1)) + self.frames(2, 5) + self.press(B, k=7)   # the screen of Donald's things, and B there
+    @staticmethod
+    def play(cam=600):
+        return ["reg 17 0", "reg 18 98"] + ram(_ff18=(2, 5), _8f34=(2, 2), _8f36=(2, 0), _8f96=(2, 8), _8f9a=(2, 0), _8f98=(2, 3), _8f90=(2, 99), _8f92=(2, 99), _8500=(2, 1728), _8504=(2, 0), _8524=(2, cam)) + scroll(cam, 512)
+    @staticmethod
+    def title(): return ["reg 18 0"] + ram(_ff18=(2, 0x800B), _ee5e=(1, 0))
+    def GO(self, n): return self.AWAY + ["write 8f34 2 %x" % self.WAYS[n][0], "write 8f74 2 %x" % self.WAYS[n][1], "write 8fa6 2 3c", "write ee61 1 1", "write ff18 2 4"]
+    def START(self, n): return self.AWAY + ["write 8f34 2 %x" % self.WAYS[n][0], "write 8f74 2 %x" % self.WAYS[n][1]]
+    START_NOW = ram(_ff18=(2, 3))
+
+    def test_the_menu_opens_over_the_games_own_pause_only(self):
+        """The game pauses with the screen of Donald's things: that one stays as it is until B is pressed there."""
+        things = self.opened() + ["pad 80"] + self.frame(10) + ["pad 0"] + ram(_ff18=(2, 0x8008), _8fa4=(2, 1)) + self.frames(2, 11)
+        self.assertFalse(self.menu(self.run_script(things)))
+        for margin in (0, 39): self.assertTrue(self.menu(self.run_script(self.paused(margin=margin))))
+        self.assertFalse(self.menu(self.run_script(self.opened() + self.press(B) + self.frames(2, 40))), "B is the game's own button in play")
+        self.assertFalse(self.menu(self.run_script(things + ram(_8fa4=(2, 2)) + self.press(B) + self.frames(2, 40))), "nor while the screen goes away")
+
+    def test_the_resume_press_is_not_an_answer_to_a_demonstration(self):
+        self.assertFalse(self.menu(self.run_script(self.paused(lines=self.play() + ram(_ee5e=(1, 1))))))
+
+    def test_refill_all(self):
+        self.assertEqual(self.writes(self.paused() + ram(_8f96=(2, 1), _8f90=(2, 5)) + ["echo MARK"] + self.select(self.item("REFILL"), A)), ["write 8f96 2 8", "write 8f90 2 63", "write ee5b 1 1"])
+
+    def test_the_level_beside_the_picture_comes_from_the_map(self):
+        out = self.after(self.run_script(self.opened(margin=64) + ["echo MARK"] + self.frame(9)))
+        self.assertEqual([l.split()[1] for l in self.pick(out, "window")], ["0", "1"])
+
+    def test_the_status_panel_covers_the_whole_view(self):
+        for how in (self.opened(margin=64), self.on("HUD", margin=64)): self.assertEqual(self.bars(32, how), ["224", "224"])
+
+
+class MegaTurrican(NoSides, Side):
+    PROJECT = PATCHES / "mega-turrican-directors-cut/widescreen"
+    PLACES, WORD = 7, "stage"
+    PAUSE, UNPAUSE = ram(_bc6c=(1, 0x80)), ram(_bc6c=(1, 0))
+    MAP = ram(_dfd4=(2, 600 - 16), _dfd6=(2, -16 & 0xFFFF), _dfdc=(2, 128), _dfde=(2, 16), _dfe4=(4, 0xFFFF1000), _dfe8=(4, 0xFFFF3000), _3000=(4, 0x10001), _3004=(4, 0x10001))   # the block that the whole picture shows
+    FELT = [([], ram(_bf20=(1, 0x3F)), "rumble 1 36000 30000 200"), ([], ram(_bcfb=(1, 1)), "rumble 1 65535 50000 700"), ([], ram(_bd0d=(1, 2)), "rumble 1 52000 40000 500"), ([], ram(_bd0d=(1, 1)), None)]
+    HELPERS = ("ENERGY", "LIVES", "TIME")
+    WORSE = ram(_bf20=(1, 1), _bf26=(1, 1))
+    KEPT = [(("ENERGY",), ram(_bf20=(1, 0x20)), ["write bf22 1 1"]), (("ENERGY",), ram(_bf20=(1, 0x20), _bcfb=(1, 1)), []), (("LIVES",), ram(_bf26=(1, 2)), ["write bf26 1 3"]), (("TIME",), [], ["write bf27 1 3b"])]
+    PLACED = ((0, 0), (600, 64), (1728, 128))
+
+    @classmethod
+    def play(cls, cam=600, every=0x1D14):
+        place = ram(_dfce=(2, (cam - 16) & 511), _dfd0=(2, -16 & 0xFFFF), _dfd4=(2, (cam - 16) & 0xFFFF))
+        return ["reg 17 0", "reg 18 0", "reg 16 1"] + cls.MAP + place + ram(_bc14=(4, every), _bc70=(1, 0), _bc50=(4, 0x1000), _bf1e=(2, 0), _bf20=(1, 0x40), _bf26=(1, 3), _bd0d=(1, 3), _bc6c=(1, 0)) + scroll(cam, 512)
+    @staticmethod
+    def title(): return ram(_bc14=(4, 0x6C42), _bc5a=(4, 0x7E64), _bc50=(4, 0), _bc70=(1, 0), _bc6c=(1, 0))
+    def frame(self, k=1, ticks=True): return ram(_086c=(4, 0x1000 + k)) * ticks + W.Provider.frame(k)   # the title counts
+    def frames(self, n, k=1): return [x for i in range(n) for x in self.frame(k + i)]
+    @staticmethod
+    def GO(n): return ["write bc6c 1 %x" % ((n + 1) << 4), "write bd26 1 ff"]
+    @staticmethod
+    def START(n): return ["write bc6c 1 %x" % ((n + 1) << 4)]
+
+    def test_both_copies_of_the_game(self):
+        """SCORE ATTACK is a second copy with its own code."""
+        out = self.run_script(self.paused(lines=self.play(every=0x121D48)))
+        self.assertIn("scene stage", out)
+        self.assertTrue(self.menu(out))
+        title = self.title() + ram(_bc14=(4, 0x126CC0), _bc5a=(4, 0x127EB0))
+        self.assertEqual(self.writes(self.opened(lines=title) + ["echo MARK"] + self.press(C, RIGHT, A))[-1:], self.START(1))
+
+    def test_another_screen_with_the_titles_colours_has_no_chooser(self):
+        still = ["init"] + self.registers() + self.scene() + self.title() + ["margin 39"] + [x for k in range(1, 9) for x in self.frame(k, False)]
+        self.assertFalse(self.pick(self.run_script(still + ["pad 20"] + self.frame(20, False)), "setpad"))
+
+    def test_the_chosen_stage_outlives_a_demonstration(self):
+        out = self.opened(lines=self.title()) + self.press(C, RIGHT, A) + self.play() + ram(_bc70=(1, 1), _bc6c=(1, 0x20)) + ["echo DEMO"] + self.frames(2, 40) + self.title() + ["echo MARK"] + self.frame(50)
+        out = self.run_script(out)
+        self.assertEqual(self.pick(self.after(out, "MARK"), "write"), self.START(1))
+        self.assertEqual(self.pick(self.after(out, "DEMO"), "write")[0], "write bc6c 1 0")
+
+    def test_refill_all(self):
+        self.assertEqual(self.writes(self.paused() + ram(_bf20=(1, 9), _bd0d=(1, 0)) + ["echo MARK"] + self.select(self.item("REFILL"), A)), ["write bf22 1 1", "write bd0d 1 3"])
+
+    def test_the_figures_stand_at_the_ends_or_together_or_are_left_out(self):
+        first = {0: (16, 16, 5, 0x1DF), 1: (40, 16, 5, 0x1DF), 2: (150, 16, 5, 0x1D0), 3: (160, 16, 5, 0x1D0), 4: (240, 16, 5, 0x1DB)}
+        table = sprites(*[first.get(i, (20, 200, 0, 0x1E0) if i < 8 else (150, 24, 0, 0x1E0) if i < 14 else (250, 200, 0, 0x1E0)) for i in range(23)])
+        lines = self.play() + ["reg 5 7c"] + table
+        def shown(how):
+            out = self.after(self.run_script(how + ["echo MARK"] + self.frame(3000)))
+            return [int(l.split()[4]) for l in self.pick(out, "lbitmap") if l.endswith(" 2")], self.pick(out, "suppress")
+        hud = self.press(DOWN, DOWN)
+        wide, gone = shown(self.opened(margin=64, lines=lines))
+        self.assertEqual(wide, [16, 150 + 64, 240 + 128]); self.assertEqual(len(gone), 1)
+        pair = [x + 64 for x in (16, 150, 240)]
+        self.assertEqual(shown(self.on("HUD", margin=64, lines=lines)), (pair, gone), "CLASSIC")
+        off = self.paused(margin=64, lines=lines) + hud + self.press(RIGHT, RIGHT, k=40) + self.resumed(1000)
+        self.assertEqual(shown(off), ([], gone), "OFF")
+
+    def test_the_stage_beside_the_picture_comes_from_the_map(self):
+        out = self.after(self.run_script(self.opened(margin=64) + ["echo MARK"] + self.frame(9)))
+        self.assertEqual([l.split()[1] for l in self.pick(out, "window")], ["0"], "the other plane is not filled from a map here")
 
 
 del Side, NoSides   # the shared bases are no tests of their own

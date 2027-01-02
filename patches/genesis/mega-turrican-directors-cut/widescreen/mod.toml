@@ -1,0 +1,241 @@
+# Mega Turrican - Director's Cut (Genesis, World, aftermarket): widescreen as ONE schema 3 / native ABI 2 package: the game's own stages and everybody in them beside the picture, the figures at the ends of the view, a menu in
+# the pause and a choice of the stage before a new game. Native code is host code: the user approves the exact package identity.
+[mod]
+id = "mega-turrican-directors-cut-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "Mega Turrican - Director's Cut Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "world-directors-cut"
+sha256 = "f3be9ef778dbdcbcb7884ed98a8f6dae21fafbbe40f0368e52d9a2ca54722317"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/pieces.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+[build]
+header_repair = "genesis-checksum"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "stage_begins_a"
+revision = "world-directors-cut"
+address = "0x1590"
+provenance = "verified"
+
+[[symbol]]
+name = "stage_over_a"
+revision = "world-directors-cut"
+address = "0x17e8"
+provenance = "verified"
+
+[[symbol]]
+name = "demo_over_a"
+revision = "world-directors-cut"
+address = "0x1944"
+provenance = "verified"
+
+[[symbol]]
+name = "pause_goes_on_a"
+revision = "world-directors-cut"
+address = "0x19dc"
+provenance = "verified"
+
+[[symbol]]
+name = "pause_is_over_a"
+revision = "world-directors-cut"
+address = "0x16a6"
+provenance = "verified"
+
+[[symbol]]
+name = "piece_kept_a"
+revision = "world-directors-cut"
+address = "0x5508"
+provenance = "verified"
+
+[[symbol]]
+name = "piece_left_out_a"
+revision = "world-directors-cut"
+address = "0x5516"
+provenance = "verified"
+
+[[symbol]]
+name = "stage_begins_b"
+revision = "world-directors-cut"
+address = "0x121590"
+provenance = "verified"
+
+[[symbol]]
+name = "stage_over_b"
+revision = "world-directors-cut"
+address = "0x1217be"
+provenance = "verified"
+
+[[symbol]]
+name = "demo_over_b"
+revision = "world-directors-cut"
+address = "0x121978"
+provenance = "verified"
+
+[[symbol]]
+name = "pause_goes_on_b"
+revision = "world-directors-cut"
+address = "0x121a10"
+provenance = "verified"
+
+[[symbol]]
+name = "pause_is_over_b"
+revision = "world-directors-cut"
+address = "0x12169c"
+provenance = "verified"
+
+[[symbol]]
+name = "piece_kept_b"
+revision = "world-directors-cut"
+address = "0x125564"
+provenance = "verified"
+
+[[symbol]]
+name = "piece_left_out_b"
+revision = "world-directors-cut"
+address = "0x125572"
+provenance = "verified"
+
+[[symbol]]
+name = "sound_effect"
+revision = "world-directors-cut"
+address = "0xd0010"
+provenance = "verified"
+
+# 0xFF086C: the counter of the title.
+[[memory]]
+revision = "world-directors-cut"
+space = "m68k.work_ram"
+offset = 2156
+length = 4
+access = "read"
+
+# 0xFFBC14: the code that runs in every frame.
+[[memory]]
+revision = "world-directors-cut"
+space = "m68k.work_ram"
+offset = 48148
+length = 4
+access = "read"
+
+# 0xFFBC50: the record of the stage.
+[[memory]]
+revision = "world-directors-cut"
+space = "m68k.work_ram"
+offset = 48208
+length = 4
+access = "read"
+
+# 0xFFBC5A: the colours on the screen.
+[[memory]]
+revision = "world-directors-cut"
+space = "m68k.work_ram"
+offset = 48218
+length = 4
+access = "read"
+
+# 0xFFBC6C: the cheats, the stage that is asked for and the pause; written by GO TO and the choice on the title.
+[[memory]]
+revision = "world-directors-cut"
+space = "m68k.work_ram"
+offset = 48236
+length = 1
+access = "read-write"
+
+# 0xFFBC70: a demonstration.
+[[memory]]
+revision = "world-directors-cut"
+space = "m68k.work_ram"
+offset = 48240
+length = 1
+access = "read"
+
+# 0xFFBCFB: Turrican is lost.
+[[memory]]
+revision = "world-directors-cut"
+space = "m68k.work_ram"
+offset = 48379
+length = 1
+access = "read"
+
+# 0xFFBD0D: the mines; written by REFILL ALL.
+[[memory]]
+revision = "world-directors-cut"
+space = "m68k.work_ram"
+offset = 48397
+length = 1
+access = "read-write"
+
+# 0xFFBD26: the stage is over; written by GO TO.
+[[memory]]
+revision = "world-directors-cut"
+space = "m68k.work_ram"
+offset = 48422
+length = 1
+access = "read-write"
+
+# 0xFFBF1E: the stage.
+[[memory]]
+revision = "world-directors-cut"
+space = "m68k.work_ram"
+offset = 48926
+length = 2
+access = "read"
+
+# 0xFFBF20: the energy, its filling, the lives and the frames of a second; written by the helpers.
+[[memory]]
+revision = "world-directors-cut"
+space = "m68k.work_ram"
+offset = 48928
+length = 8
+access = "read-write"
+
+[[scene]]
+id = "stage"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]

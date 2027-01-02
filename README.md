@@ -47,6 +47,9 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**Altered Beast**](maps/genesis/altered-beast/README.md) (Genesis) | USA, Europe | experimental |
 | [**Sunset Riders**](maps/genesis/sunset-riders/README.md) (Genesis) | USA | experimental |
 | [**Contra: Hard Corps**](maps/genesis/contra-hard-corps/README.md) (Genesis) | USA, Korea | experimental |
+| [**Alien Storm**](maps/genesis/alien-storm/README.md) (Genesis) | World | experimental |
+| [**QuackShot Starring Donald Duck**](maps/genesis/quackshot/README.md) (Genesis) | World, Rev A | experimental |
+| [**Mega Turrican - Director's Cut**](maps/genesis/mega-turrican-directors-cut/README.md) (Genesis) | World | experimental |
 | [**Aladdin**](maps/genesis/aladdin/README.md) (Genesis) | USA | experimental |
 | [**The Lion King**](maps/genesis/the-lion-king/README.md) (Genesis) | USA, Europe, Japan | experimental |
 | [**Castle of Illusion starring Mickey Mouse**](maps/genesis/castle-of-illusion/README.md) (Genesis) | USA, Europe | experimental |

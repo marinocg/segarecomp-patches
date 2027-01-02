@@ -1,0 +1,13 @@
+{
+  "title": "Alien Storm",
+  "product_code": "00001121-00",
+  "region": "World",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Nobody has played the game from start to finish with it: checked with scripted input.",
+    "Checked together with the widescreen patch; a build without it was not toured.",
+    "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "For the one image it names only; other releases of the game need their own map."
+  ]
+}

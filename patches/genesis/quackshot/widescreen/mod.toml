@@ -1,0 +1,142 @@
+# QuackShot (Genesis, World, Rev A): widescreen as ONE schema 3 / native ABI 2 package: the game's own levels and everybody in them beside the picture, the status panel across the view, a menu on the screen of Donald's
+# things and a choice of the stage before a new game. Native code is host code: the user approves the exact package identity.
+[mod]
+id = "quackshot-widescreen"
+author = "segarecomp-patches contributors"
+version = "0.1.0"
+name = "QuackShot Widescreen"
+license = "MIT"
+
+[target]
+platform = "genesis"
+
+[[target.revision]]
+label = "world-rev-a"
+sha256 = "44c96f106b966d55131473ea6554522279953c73cf33e2ad34abc73f1bcc465d"
+
+[[source]]
+kind = "native-c11"
+path = "src/provider.c"
+
+[[source]]
+kind = "native-c11"
+path = "src/kit.h"
+
+[[source]]
+kind = "guest-asm"
+path = "src/pieces.asm"
+cpu = "m68k"
+
+[[source]]
+kind = "rom-edit-set"
+path = "edits/widescreen.edits"
+
+# The header says that the cartridge has two pieces, and where the second one stands: the repair would write a single piece over that. The game's own check of the sum is an edit of this package instead.
+[build]
+header_repair = "none"
+
+[abi]
+native = 2
+minor = 7
+
+[capabilities]
+required = ["frame.vdp", "frame.work_ram", "input.intercept", "input.read", "memory.read.m68k.work_ram", "memory.write.m68k.work_ram", "overlay.rgba", "scenery.words", "state.mod"]
+optional = ["output.rumble"]   # rumble is an extra: without it the package runs unchanged
+
+[state]
+schema = 1
+
+[geometry]
+aspect_max = "2:1"
+
+# The launcher's defaults for the Patched variant. They sit below the player's own choices.
+[presentation]
+widescreen = "enhanced_gameplay"
+side_style = "raw"
+dither_blending = "checkerboard"
+
+[[symbol]]
+name = "piece_left_out"
+revision = "world-rev-a"
+address = "0x9ca8"
+provenance = "verified"
+
+# 0xFF8F34: where in the world and the area; written by GO TO and the choice before a new game.
+[[memory]]
+revision = "world-rev-a"
+space = "m68k.work_ram"
+offset = 36660
+length = 4
+access = "read-write"
+
+# 0xFF8F74: the way in; written by GO TO and the choice before a new game.
+[[memory]]
+revision = "world-rev-a"
+space = "m68k.work_ram"
+offset = 36724
+length = 2
+access = "read-write"
+
+# 0xFF8F90: popcorn and bubble gum; written by ENDLESS AMMO and REFILL ALL.
+[[memory]]
+revision = "world-rev-a"
+space = "m68k.work_ram"
+offset = 36752
+length = 4
+access = "read-write"
+
+# 0xFF8F96: the power, the lives and the temper; written by FULL POWER, ENDLESS LIVES and REFILL ALL.
+[[memory]]
+revision = "world-rev-a"
+space = "m68k.work_ram"
+offset = 36758
+length = 6
+access = "read-write"
+
+# 0xFF8FA4: the step of the screen of Donald's things, and how long a new level stays dark; written by GO TO.
+[[memory]]
+revision = "world-rev-a"
+space = "m68k.work_ram"
+offset = 36772
+length = 4
+access = "read-write"
+
+# 0xFFEE58: Donald dies, the panel shows the ammunition anew, a demonstration, a level is entered anew; written by GO TO and ENDLESS AMMO.
+[[memory]]
+revision = "world-rev-a"
+space = "m68k.work_ram"
+offset = 61016
+length = 16
+access = "read-write"
+
+# 0xFFEEBF: the places that were reached; written by GO TO and the choice before a new game.
+[[memory]]
+revision = "world-rev-a"
+space = "m68k.work_ram"
+offset = 61119
+length = 13
+access = "read-write"
+
+# 0xFFEEE7: Donald has the bubble gum.
+[[memory]]
+revision = "world-rev-a"
+space = "m68k.work_ram"
+offset = 61159
+length = 1
+access = "read"
+
+# 0xFFFF18: what runs; written by GO TO.
+[[memory]]
+revision = "world-rev-a"
+space = "m68k.work_ram"
+offset = 65304
+length = 2
+access = "read-write"
+
+[[scene]]
+id = "stage"
+components = ["scenery", "actors", "hud"]
+
+[[scene]]
+id = "screen"
+components = ["scenery"]

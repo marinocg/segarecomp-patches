@@ -1,0 +1,13 @@
+{
+  "title": "QuackShot Starring Donald Duck",
+  "product_code": "00004054-01",
+  "region": "World, Rev A",
+  "evidence_tier": "automated",
+  "status": "experimental",
+  "limitations": [
+    "Nobody has played the game from start to finish with it: checked with scripted input.",
+    "Needs a segarecomp version newer than v0.14.0: older ones refuse this cartridge.",
+    "Code that only a rare situation reaches may be missing. The program then stops with a named reason, and the launcher starts the game again in Compatibility.",
+    "For the one image it names only; other releases of the game need their own map."
+  ]
+}

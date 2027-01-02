@@ -11,6 +11,14 @@
       "path": "maps/genesis/aladdin/usa.map.json"
     },
     {
+      "game": "alien-storm",
+      "title": "Alien Storm",
+      "cartridge_sha256": "d96bec6f16889a9cc313a1eb9e31e12022547ff6c9cceb2129db9f4adf38357e",
+      "map_sha256": "0f7a15d4af30dbe7084507cd71e6025a469b69a7e1453a42606b41165c81d14b",
+      "size": 6759,
+      "path": "maps/genesis/alien-storm/world.map.json"
+    },
+    {
       "game": "altered-beast",
       "title": "Altered Beast",
       "cartridge_sha256": "cbe8baeab2efe531a674f53bfddd0c7944cfe2dcda6446ef300f98254f8e80bc",
@@ -137,6 +145,22 @@
       "map_sha256": "b3ee193f2925cf62d6f0a8bdf57763537054f899c0ae5b1eaf6027363cc9bee2",
       "size": 31704,
       "path": "maps/genesis/mega-man-the-wily-wars/europe.map.json"
+    },
+    {
+      "game": "mega-turrican-directors-cut",
+      "title": "Mega Turrican - Director's Cut",
+      "cartridge_sha256": "f3be9ef778dbdcbcb7884ed98a8f6dae21fafbbe40f0368e52d9a2ca54722317",
+      "map_sha256": "2f8aa4bebae93e53f473d31280f6f7440bdf47cf9ca73a48f6a48cebe4d549cc",
+      "size": 21582,
+      "path": "maps/genesis/mega-turrican-directors-cut/world-directors-cut.map.json"
+    },
+    {
+      "game": "quackshot",
+      "title": "QuackShot Starring Donald Duck",
+      "cartridge_sha256": "44c96f106b966d55131473ea6554522279953c73cf33e2ad34abc73f1bcc465d",
+      "map_sha256": "b97a9f2215587a58a284292c03957eba3fe116b668b934c86d7910b52f9b6816",
+      "size": 19062,
+      "path": "maps/genesis/quackshot/world-rev-a.map.json"
     },
     {
       "game": "ristar",

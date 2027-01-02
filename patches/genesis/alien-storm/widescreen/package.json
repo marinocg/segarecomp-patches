@@ -1,0 +1,58 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Alien Storm",
+  "packages": [
+    {
+      "id": "alien-storm-widescreen",
+      "version": "0.1.0",
+      "name": "Alien Storm Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "5e059224d34f4d4bf019504b9ea868b41396e4521eb561fec28937089e6d6890",
+      "package_size": 74426,
+      "package_identity": "0f97852ffdfd88ec4c41003b51716fba8f077de1bb464842ef4904e6b97a3946",
+      "images": [
+        {
+          "label": "world",
+          "sha256": "d96bec6f16889a9cc313a1eb9e31e12022547ff6c9cceb2129db9f4adf38357e"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Aliens who come from a side begin beside the wide view and so arrive a little later, at 4:3 too; the rest is unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, FULL LIFE, FULL ENERGY, ENDLESS CREDITS and REFILL BOTH. Only these and the scene chooser on the title write guest memory. Also the place of the status panel and rumble.",
+      "supported_scope": "Widescreen up to 2:1 in the streets, runs and rooms of all eight missions, with aliens and people in the margins and the view placed inside the street; the status panel across the view; filled sides in the ending, the scores and the arena.",
+      "limitations": [
+        "Requires segarecomp v0.14.0 or later.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured in every mission with scripted input at 2:1, not a full play-through by hand, and with a segarecomp build newer than v0.14.0.",
+        "Who comes from a side has a longer way than in the original, also at 4:3.",
+        "At the end of the gunship's attack a piece of smoke shows for about four frames at the right edge, in the first picture of a street.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "0a737ce47cc462e5ed2d1e182591e7cbea395218",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.14.0"
+    }
+  ]
+}

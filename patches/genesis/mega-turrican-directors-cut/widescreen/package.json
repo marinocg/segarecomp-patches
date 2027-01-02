@@ -1,0 +1,59 @@
+{
+  "package_format": 1,
+  "platform": "genesis",
+  "source_identity_kind": "cartridge-image-sha256",
+  "bios_requirement": "none",
+  "game": "Mega Turrican - Director's Cut",
+  "packages": [
+    {
+      "id": "mega-turrican-directors-cut-widescreen",
+      "version": "0.1.0",
+      "name": "Mega Turrican - Director's Cut Widescreen",
+      "schema_version": 3,
+      "native_abi": 2,
+      "capabilities": [
+        "frame.vdp",
+        "frame.work_ram",
+        "input.intercept",
+        "input.read",
+        "memory.read.m68k.work_ram",
+        "memory.write.m68k.work_ram",
+        "overlay.rgba",
+        "scenery.words",
+        "state.mod"
+      ],
+      "trust": "trusted-native-source",
+      "executable_code": true,
+      "package_sha256": "9765e4b79108537b8f25f66cefadab4aee2f76bf7d3f7d9f261581018f866128",
+      "package_size": 84561,
+      "package_identity": "185f14e283a915c106caf89cd09797378cbe7d31ef1183efb5665426b80a7f43",
+      "images": [
+        {
+          "label": "world-directors-cut",
+          "sha256": "f3be9ef778dbdcbcb7884ed98a8f6dae21fafbbe40f0368e52d9a2ca54722317"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "Enemies, shots and things live further beside the picture, so enemies come to life earlier, at 4:3 too; the rest is unchanged by default. A pause menu opens over the game's own pause. Options that change gameplay are off until the player chooses them: GO TO, ENDLESS ENERGY, ENDLESS LIVES, ENDLESS TIME and REFILL ALL. Only these and the stage chooser on the title write guest memory. Also the place of the HUD and rumble.",
+      "supported_scope": "Widescreen up to 2:1 in all seven stages and in Score Attack, from the maps the game keeps in memory, with enemies, shots and things in the margins and the view placed inside the stage; the HUD across the view.",
+      "limitations": [
+        "Requires a segarecomp version newer than v0.14.0; older ones refuse this game or stop in it.",
+        "Applies only to the one image this entry lists; any other region or revision is refused by digest.",
+        "Measured in all seven stages with scripted input at 2:1, not a full play-through by hand.",
+        "Enemies come to life earlier than in the original, also at 4:3.",
+        "The pictures of the story and of the ending are 320 pixels wide and keep dark sides.",
+        "The original cartridge of 1994 is another program; this package refuses it.",
+        "In Optimized mode, use the game's recompilation map, which the launcher finds by itself. Compatibility needs no map.",
+        "The package is native code that the user approves by its exact identity; it is not sandboxed."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "0a737ce47cc462e5ed2d1e182591e7cbea395218",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.15.0"
+    }
+  ]
+}
