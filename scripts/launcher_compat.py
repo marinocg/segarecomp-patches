@@ -20,7 +20,7 @@ import json
 import re
 
 SUPPORTED_LAUNCHER_REF = "3daa429d9b8abb8336df382ab677917e8a48dec0"   # the first product revision with the online catalog
-PARSER_VERIFIED_AT_REF = "0a737ce47cc462e5ed2d1e182591e7cbea395218"   # re-read for render.players: catalog_client.cpp and json_lite.cpp/.hpp unchanged since 183288cd (catalog_client.cpp reads formats 1 to 3; ADR 0415 adds trusted-luau-source to format 4 only)
+PARSER_VERIFIED_AT_REF = "801b095d195e962fd272441fed4852d78a667f7c"   # re-read for Saturn mods that edit the disc: catalog_client.cpp and json_lite.cpp/.hpp unchanged since 183288cd (catalog_client.cpp reads formats 1 to 3; ADR 0415 adds trusted-luau-source to format 4 only)
 READABLE_FORMATS = (1, 2)
 # The product revision whose launcher parser the format-3 rules mirror (catalog_client.cpp/.hpp of ADR 0351; json_lite.cpp unchanged): the merge commit of product PR #289
 # (SEG-153-T065), whose parser files are identical to its reviewed implementation commit 48dbc3e. Moving it means re-reading the parser files first.

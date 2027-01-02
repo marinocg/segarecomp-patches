@@ -1,17 +1,17 @@
 ---
 title: "Recording and replaying a play session"
-description: "Imported copy of the product document docs/product/session-recording.md at revision 0a737ce47cc4."
+description: "Imported copy of the product document docs/product/session-recording.md at revision 801b095d195e."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/session-recording.md`](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/product/session-recording.md) at segarecomp revision `0a737ce47cc4`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/session-recording.md`](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/product/session-recording.md) at segarecomp revision `801b095d195e`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 *SEG-146-T006.* A player (or a developer) can record a real play session in the Genesis viewer and replay it deterministically later: against the original game,
 against a presentation-only package, or against any gameplay-changing variant. Recorded sessions are the gameplay input of acceptance tests (they replace hand-written
 pad scripts and bots). The recorder is shared code (`libs/viewer/include/sv_session.h`, no SDL); the Genesis adapter is `platforms/genesis/viewer/genesis_session.h`.
-Sega CD keeps its own recorder (see [sega-cd-play.md](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/product/sega-cd-play.md)); Master System is not wired yet (the shared code does not preclude it).
+Sega CD keeps its own recorder (see [sega-cd-play.md](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/product/sega-cd-play.md)); Master System is not wired yet (the shared code does not preclude it).
 
 ## Using it
 

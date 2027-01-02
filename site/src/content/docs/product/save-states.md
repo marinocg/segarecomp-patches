@@ -1,16 +1,16 @@
 ---
 title: "Save states, game saves and rewind (Genesis, Master System, Sega CD, Saturn, 32X)"
-description: "Imported copy of the product document docs/product/save-states.md at revision 0a737ce47cc4."
+description: "Imported copy of the product document docs/product/save-states.md at revision 801b095d195e."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is an unmodified copy of [`docs/product/save-states.md`](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/product/save-states.md) at segarecomp revision `0a737ce47cc4`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is an unmodified copy of [`docs/product/save-states.md`](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/product/save-states.md) at segarecomp revision `801b095d195e`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
-Design: [ADR 0278](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/decisions/0278-genesis-save-states-persistence-and-rewind.md) (Genesis) and [ADR 0279](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/decisions/0279-master-system-and-sega-cd-save-states-and-rewind.md) (Master System and Sega CD); architecture contracts:
-[genesis-save-states-persistence-and-rewind.md](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/architecture/genesis-save-states-persistence-and-rewind.md) and
-[sms-sega-cd-save-states-inventory.md](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/architecture/sms-sega-cd-save-states-inventory.md).
+Design: [ADR 0278](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/decisions/0278-genesis-save-states-persistence-and-rewind.md) (Genesis) and [ADR 0279](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/decisions/0279-master-system-and-sega-cd-save-states-and-rewind.md) (Master System and Sega CD); architecture contracts:
+[genesis-save-states-persistence-and-rewind.md](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/architecture/genesis-save-states-persistence-and-rewind.md) and
+[sms-sega-cd-save-states-inventory.md](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/architecture/sms-sega-cd-save-states-inventory.md).
 
 ## Three different things
 
@@ -30,12 +30,13 @@ choice. **A state is never loaded when a game starts.**
   is not saved between sessions**: the supported board declarations (the Sega mapper and the plain 32 KiB ROM) cannot tell a battery-backed cartridge from one that simply maps RAM, and a false save is worse than
   none. A state is bound to the cartridge image **and the mapper you declared**: a state of one mapping never loads under another.
 * **Sega CD** (a game started from the launcher with a normal play session): five numbered states plus a quick slot and rewind. A state is bound to the exact **disc**, the exact **BIOS image** (or the exact Segarecomp firmware, for a game without a BIOS) and the
-  generated program's executable-image set; the game's internal backup RAM is part of the state **in memory only** and its file lifecycle ([ADR 0252](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/decisions/0252-seg-108-m12-persistent-sega-cd-backup-ram.md)) is unchanged
+  generated program's executable-image set; the game's internal backup RAM is part of the state **in memory only** and its file lifecycle ([ADR 0252](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/decisions/0252-seg-108-m12-persistent-sega-cd-backup-ram.md)) is unchanged
   (see "Sega CD" below).
-* **Saturn** (experimental): five numbered states plus a quick slot and rewind ([ADR 0393](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/decisions/0393-saturn-states-and-cd-audio.md)). A state is bound to the exact disc, BIOS image and build: after an update of Segarecomp or of the
+* **Saturn** (experimental): five numbered states plus a quick slot and rewind ([ADR 0393](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/decisions/0393-saturn-states-and-cd-audio.md)). A state is bound to the exact disc, BIOS image and build: after an update of Segarecomp or of the
   game's recompilation map a state may be refused, while the game's own backup RAM is kept. Rewind keeps one moment a second.
-* **32X** (experimental): game saves, five numbered states plus a quick slot and rewind ([ADR 0425](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/decisions/0425-32x-save-states.md)). A state is bound to the exact cartridge and build, as on Saturn; the
+* **32X** (experimental): game saves, five numbered states plus a quick slot and rewind ([ADR 0425](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/decisions/0425-32x-save-states.md)). A state is bound to the exact cartridge and build, as on Saturn; the
   game's own save is kept. The battery memory is part of a state, as on Genesis.
+* **Dreamcast** (experimental): none yet, and no memory card either.
 * Cartridge memory is supported for the cartridges Segarecomp already emulates: header-declared byte-wide SRAM and the Sega-board X24C01 serial EEPROM (Genesis). No new chip is guessed from a title.
 * **Not offered, with the reason shown in the menu:** a session that records input or replays a script (a restore would rewrite the history the recording describes), a session with no save folder
   (a program started outside the launcher), and a Sega CD program built with the main-side Z80 but without its sound devices, or a diagnostic/build session.
@@ -93,7 +94,7 @@ Loading it follows the rules of every save state: it is refused, with the reason
   bindings, the main-side VDP / I-O and, when the program has them, the Z80, YM2612, PSG and mixer. The disc and the BIOS are **not** copied: the open, verified ones stay attached and the state records which they are.
 * **Where it lives:** `<library>/sega-cd/<game id>/states/{quick,slot-1,...,slot-5}.sgstate`, next to the game's backup RAM and recordings, which Segarecomp never deletes.
 * **Another firmware:** a state belongs to the exact BIOS image or the exact Segarecomp firmware version it was made with. It does not load in the other version of the same disc, nor after a rebuild that updates the Segarecomp firmware, and it is never
-  copied between them. In-game saves do move: see [Moving saves between the BIOS and the native version](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/product/sega-cd-play.md#moving-saves-between-the-bios-and-the-native-version).
+  copied between them. In-game saves do move: see [Moving saves between the BIOS and the native version](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/product/sega-cd-play.md#moving-saves-between-the-bios-and-the-native-version).
 * **With a mod** (experimental, a program built with a Sega CD runtime mod, [guide](/product/sega-cd-mods/)): the state also holds the mod's own data and is bound to that mod and to the exact patched disc and BIOS. It loads only into a program with the same mod; an unmodded program and a modded one refuse each other's states. A mod that changes the game but cannot save its data offers no states. Rewind uses the same data. The launcher does not install these mods.
 * **A state belongs to one disc, one BIOS and one executable-image set.** A state of another disc or BIOS, of a program built from a different set of images, or a damaged or crafted file is refused with the reason, without touching the
   running game. Rebuilding the same game with compatible code keeps its states.
@@ -102,7 +103,7 @@ Loading it follows the rules of every save state: it is refused, with the reason
   (through the same candidate-and-rename step and `.prev` generation as ADR 0252), and it then holds the timeline you ended the session on. Browsing and cancelling the rewind screen, a refused state and a failed save never write it.
   A state saved in a session that has backup RAM is refused by one that does not, so a state can never hand a session memory it could not store. The same holds for a backup RAM cartridge (ADR 0372), its size included.
 * **Rewind span:** a Sega CD moment is about 1.1 MiB (the machine has 832 KiB of RAM and a 64 KiB PCM memory), plus about 140 KB of picture, so the full 60 seconds at the default 500 ms cadence take about 154 MB of the 256 MiB limit
-  ([ADR 0394](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/decisions/0394-rewind-pictures-budget-and-hint.md)). Up to v0.12.0 the limit was 96 MiB, which kept about 43 seconds.
+  ([ADR 0394](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/decisions/0394-rewind-pictures-budget-and-hint.md)). Up to v0.12.0 the limit was 96 MiB, which kept about 43 seconds.
 * **After a load** the host audio queue and the CD-DA staging buffer are dropped, the audio presenter and pacing restart, and held keys are released; the machine's own audio state (mixer queue, drive, chips) is the restored one, so
   the music continues from where the state was saved.
 * **Not offered:** replay and "No window" replay sessions, recording sessions, and builds made for diagnostics.
@@ -125,7 +126,7 @@ In the library folder (the same place as your library and settings: `SEGARECOMP_
 
 ### A newer version of a mod
 
-Adding a newer version of a mod you already have offers to copy what you saved in the older one ([ADR 0414](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/decisions/0414-a-newer-mod-version-can-take-the-saves-along.md)). The box is ticked; clear it to start fresh.
+Adding a newer version of a mod you already have offers to copy what you saved in the older one ([ADR 0414](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/decisions/0414-a-newer-mod-version-can-take-the-saves-along.md)). The box is ticked; clear it to start fresh.
 
 * **Copied:** the game save, the quick state, the five slots and the viewer options you changed for that version. **Not copied:** the *Resume* point.
 * The older version keeps everything, and nothing the newer version already has is replaced. After that the two go their own ways.

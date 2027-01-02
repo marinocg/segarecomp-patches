@@ -1,0 +1,16 @@
+{
+  "title": "Panzer Dragoon Saga",
+  "product_code": "MK-81307",
+  "region": "USA",
+  "firmware_label": "Saturn BIOS 1.01a (USA)",
+  "evidence_tier": "maintainer-attested",
+  "status": "experimental",
+  "limitations": [
+    "Needs a segarecomp newer than v0.14.0.",
+    "Needs all four discs to build: they become one program.",
+    "Experimental: nobody has played it from start to finish.",
+    "Tested with automatic input: every mode of the game was started directly for a test, on every disc that holds it. None of them stopped.",
+    "Widescreen is filled by the game in its 3D parts. Movies, menus and the texts of a battle stay 4:3.",
+    "Needs Saturn BIOS 1.01a (USA) and a North American machine profile, which the map states."
+  ]
+}

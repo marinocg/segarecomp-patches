@@ -65,6 +65,11 @@ A recompilation map is not a patch: it changes nothing in a game. It lists where
 | [**NiGHTS into Dreams...**](maps/saturn/nights-into-dreams/README.md) (Saturn) | USA and Brazil, MK-81020 | experimental, needs segarecomp v0.14.0 or later |
 | [**Panzer Dragoon**](maps/saturn/panzer-dragoon/README.md) (Saturn) | Japan, GS-9015 | experimental, needs segarecomp v0.14.0 or later |
 | [**Sonic 3D Blast**](maps/saturn/sonic-3d-blast/README.md) (Saturn) | USA, MK-81062 | experimental, needs segarecomp v0.14.0 or later |
+| [**Akumajou Dracula X: Gekka no Yasoukyoku**](maps/saturn/akumajou-dracula-x/README.md) (Saturn) | Japan, T-9527G | experimental, needs a segarecomp newer than v0.14.0 |
+| [**Daytona USA**](maps/saturn/daytona-usa/README.md) (Saturn) | USA, MK-81200 | experimental, needs a segarecomp newer than v0.14.0 |
+| [**Panzer Dragoon Saga**](maps/saturn/panzer-dragoon-saga/README.md) (Saturn) | USA, MK-81307, four discs | experimental, needs a segarecomp newer than v0.14.0 |
+| [**Sega Rally Championship**](maps/saturn/sega-rally-championship/README.md) (Saturn) | USA, MK-81207 | experimental, needs a segarecomp newer than v0.14.0 |
+| [**Street Fighter Zero 3**](maps/saturn/street-fighter-zero-3/README.md) (Saturn) | Japan, T-1246G | experimental, needs a segarecomp newer than v0.14.0 |
 | [**After Burner Complete**](maps/32x/after-burner-complete/README.md) (32X) | Japan, USA | experimental, needs a segarecomp build with 32X support |
 | [**Knuckles' Chaotix**](maps/32x/knuckles-chaotix/README.md) (32X) | Japan, USA | experimental, needs a segarecomp build with 32X support |
 | [**Pitfall: The Mayan Adventure**](maps/32x/pitfall-the-mayan-adventure/README.md) (32X) | USA | experimental, needs a segarecomp build with 32X support |

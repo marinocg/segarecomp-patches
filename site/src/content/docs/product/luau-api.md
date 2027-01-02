@@ -1,15 +1,15 @@
 ---
 title: "Luau API reference"
-description: "Imported copy of the product document docs/product/luau/api.json at revision 0a737ce47cc4."
+description: "Imported copy of the product document docs/product/luau/api.json at revision 801b095d195e."
 editUrl: false
 ---
 
 :::note[Imported product documentation]
-This page is generated from [`docs/product/luau/api.json`](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/product/luau/api.json) at segarecomp revision `0a737ce47cc4`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
+This page is generated from [`docs/product/luau/api.json`](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/product/luau/api.json) at segarecomp revision `801b095d195e`, with links rewritten. The product repository is authoritative: where they differ, the product document wins. What is supported is recorded only in the [compatibility ledger](/support/).
 :::
 
 Every binding a script can use, with the capability it needs and the phases it may be called in. Declare each capability in `mod.toml`.
-Which of them a build path serves is stated in [Luau scripting](/product/luau-scripting/) and the [support matrix](/product/mod-support-matrix/); the type declarations are [`segarecomp.d.luau`](https://github.com/marinocg/segarecomp/blob/0a737ce47cc462e5ed2d1e182591e7cbea395218/docs/product/luau/segarecomp.d.luau).
+Which of them a build path serves is stated in [Luau scripting](/product/luau-scripting/) and the [support matrix](/product/mod-support-matrix/); the type declarations are [`segarecomp.d.luau`](https://github.com/marinocg/segarecomp/blob/801b095d195e962fd272441fed4852d78a667f7c/docs/product/luau/segarecomp.d.luau).
 
 ## sega
 
@@ -324,6 +324,32 @@ Saturn only. side "left" or "right": in widescreen the sprite keeps its distance
 | function | `(index: number, path: string) -> ()` | `drawing.edit` | render |
 
 Saturn only. Draws an image asset of the package instead of the sprite's texture, stretched over its corners; dots with an alpha below 128 are left out. Presentation only.
+
+## sega.disc
+
+### `sega.disc.number`
+
+| Kind | Signature | Capability | Phases |
+| --- | --- | --- | --- |
+| function | `() -> number` | `disc.change` | all |
+
+Saturn only. Which disc of the game is in the drive, from 1.
+
+### `sega.disc.count`
+
+| Kind | Signature | Capability | Phases |
+| --- | --- | --- | --- |
+| function | `() -> number` | `disc.change` | all |
+
+Saturn only. How many discs of the game the program was built with.
+
+### `sega.disc.change`
+
+| Kind | Signature | Capability | Phases |
+| --- | --- | --- | --- |
+| function | `(number: number) -> ()` | `disc.change` | frame-begin,post-input,frame-end |
+
+Saturn only. After this callback the console is switched off, this disc of the game is put in and it is switched on again. Backup RAM, the console's settings and the script's variables stay, and reset is called again.
 
 ## Callbacks you define
 

@@ -3,6 +3,15 @@
   "platform": "saturn",
   "maps": [
     {
+      "game": "akumajou-dracula-x",
+      "title": "Akumajou Dracula X: Gekka no Yasoukyoku",
+      "disc_sha256": "1902b428c12b7cc2b095a05667d6f546f742340eff7ef726fa348f833d972c43",
+      "firmware_sha256": "ae4058627bb5db9be6d8d83c6be95a4aa981acc8a89042e517e73317886c8bc2",
+      "map_sha256": "fc59201d0beff2105bad23769fec8bf3f3616f36956b0e43f6b21b7f3d5813fe",
+      "size": 321133,
+      "path": "maps/saturn/akumajou-dracula-x/bios-1.00-j.map.json"
+    },
+    {
       "game": "cotton-2",
       "title": "Magical Night Dreams: Cotton 2",
       "disc_sha256": "95607e2e2572af7bb62480f017f52be9623e39a2a33f26d14d3fa0e242d0bf7a",
@@ -10,6 +19,15 @@
       "map_sha256": "55523946d35864f6ad762d9dfd777d68bdc3d1085f7df6e3fa56d145428444e5",
       "size": 289369,
       "path": "maps/saturn/cotton-2/bios-1.00-j.map.json"
+    },
+    {
+      "game": "daytona-usa",
+      "title": "Daytona USA",
+      "disc_sha256": "928354ec216690211dbf12c71105f5bcdd00c10bd27d1a3570b1f6350c3266dc",
+      "firmware_sha256": "96e106f740ab448cf89f0dd49dfbac7fe5391cb6bd6e14ad5e3061c13330266f",
+      "map_sha256": "550f389af1efedbf1abc2773b44ef7c6ee506315e187935beca0b95ee61d6957",
+      "size": 38491,
+      "path": "maps/saturn/daytona-usa/bios-1.01a-u.map.json"
     },
     {
       "game": "nights-into-dreams",
@@ -30,6 +48,24 @@
       "path": "maps/saturn/panzer-dragoon/bios-1.00-j.map.json"
     },
     {
+      "game": "panzer-dragoon-saga",
+      "title": "Panzer Dragoon Saga",
+      "disc_sha256": "134600b0ede85d1464aef8744000228f56b11921817d3887abc2f4249193872a",
+      "firmware_sha256": "96e106f740ab448cf89f0dd49dfbac7fe5391cb6bd6e14ad5e3061c13330266f",
+      "map_sha256": "3770155a5506fa993f3091f110aa1a2ae7a07817e67646260b5b434510bd9546",
+      "size": 829226,
+      "path": "maps/saturn/panzer-dragoon-saga/bios-1.01a-u.map.json"
+    },
+    {
+      "game": "sega-rally-championship",
+      "title": "Sega Rally Championship",
+      "disc_sha256": "da0aaa52682a685f776db0ec1f01302cb718529dd13c4fccb94efa59f8e47720",
+      "firmware_sha256": "96e106f740ab448cf89f0dd49dfbac7fe5391cb6bd6e14ad5e3061c13330266f",
+      "map_sha256": "c37efb705afa55f6188728849bedffb5f9def8b64831c6d0dcc4e139dc8cf78b",
+      "size": 90099,
+      "path": "maps/saturn/sega-rally-championship/bios-1.01a-u.map.json"
+    },
+    {
       "game": "sonic-3d-blast",
       "title": "Sonic 3D Blast",
       "disc_sha256": "f76c7a303fb99c8ef300a6e89bcb517ced896921af2d2cfd1d07b81485d7141e",
@@ -37,6 +73,15 @@
       "map_sha256": "2bd666936cbb250de1a7312607565a8461f557aef7793050206302cf21fd62fa",
       "size": 93338,
       "path": "maps/saturn/sonic-3d-blast/bios-1.01a-u.map.json"
+    },
+    {
+      "game": "street-fighter-zero-3",
+      "title": "Street Fighter Zero 3",
+      "disc_sha256": "06751ddca4c6e081a044b24428d271e0ba62371a3be5f8c7db2f58525cc4c6ef",
+      "firmware_sha256": "ae4058627bb5db9be6d8d83c6be95a4aa981acc8a89042e517e73317886c8bc2",
+      "map_sha256": "237d9d796eb017007af1586b9e312acfdd78c93d1aee16b0a46ebb2541b15e25",
+      "size": 394189,
+      "path": "maps/saturn/street-fighter-zero-3/bios-1.00-j.map.json"
     }
   ]
 }

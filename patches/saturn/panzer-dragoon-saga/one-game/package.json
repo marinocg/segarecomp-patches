@@ -1,0 +1,52 @@
+{
+  "package_format": 1,
+  "platform": "saturn",
+  "source_identity_kind": "disc-image-identity",
+  "bios_requirement": "required",
+  "game": "Panzer Dragoon Saga",
+  "packages": [
+    {
+      "id": "panzer-dragoon-saga-one-game",
+      "version": "0.1.0",
+      "name": "Panzer Dragoon Saga: four discs, one game",
+      "schema_version": 3,
+      "capabilities": [
+        "disc.change",
+        "drawing.edit",
+        "drawing.read",
+        "input.intercept",
+        "input.read",
+        "memory.read.sh2.high_ram"
+      ],
+      "trust": "trusted-luau-source",
+      "executable_code": true,
+      "package_sha256": "610ac32756cdc686cb5b5c37c581c0b8bd7e06d948007f73f8cc7110239d20d8",
+      "package_size": 3021,
+      "package_identity": "5fb6e0a193d636be6e386da358525ebf1bf66fa5fb72e336b505266f480a850e",
+      "images": [
+        {
+          "label": "disc",
+          "sha256": "134600b0ede85d1464aef8744000228f56b11921817d3887abc2f4249193872a"
+        }
+      ],
+      "license": "MIT",
+      "author": "segarecomp-patches contributors",
+      "evidence_tier": "synthetic-only",
+      "gameplay": "The disc the game asks for is put in by itself, and Start is tapped on the way back to the list of saves. The script writes no game memory.",
+      "supported_scope": "Changes the disc when the game asks for it, and in widescreen moves the radar to the right edge of the window.",
+      "limitations": [
+        "Requires a segarecomp newer than v0.14.0 and a build from all four discs with the recompilation map.",
+        "Moving the radar needs the hardware renderer. Other texts of a battle, menus and movies stay 4:3.",
+        "Applies only to the one release this entry lists, by the digest of disc 1's data track; any other release is refused.",
+        "Tested with automatic input: a change from disc 1 to 2 with a save, and back. Nobody has played the game through with it. macOS and Linux were not tested.",
+        "The package is a script that the user confirms before it is installed. It gets no file, network or process functions, but that is not a security boundary."
+      ],
+      "build": {
+        "writer": "segarecomp mod pack",
+        "writer_ref": "f2d0ce793f6416d1948b5da33ff39b18a7a87e69",
+        "deterministic": true
+      },
+      "minimum_product_version": "0.15.0"
+    }
+  ]
+}

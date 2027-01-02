@@ -61,7 +61,7 @@ artwork to the extent the authors hold rights in them, not third-party rights in
 
 `scripts/check_repo.py` (run by the `check` workflow on every pull request and push to `main`) fails on:
 
-- forbidden file types (ROM, disc, archive, dump and save extensions), any file over 512 KiB and any `.bps` outside `patches/<platform>/<game>/<patch>/source/`;
+- forbidden file types (ROM, disc, archive, dump and save extensions), any file over 512 KiB (2 MiB for a recompilation map) and any `.bps` outside `patches/<platform>/<game>/<patch>/source/`;
 - private-harness markers in text files;
 - credential-shaped strings in any tracked text file (private key blocks, GitHub, npm, Slack, AWS, Google and Cloudflare-style tokens, and `password =`/`secret =`/`token =` assignments with a long literal value).
 

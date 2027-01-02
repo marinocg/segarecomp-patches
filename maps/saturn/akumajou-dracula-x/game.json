@@ -1,0 +1,16 @@
+{
+  "title": "Akumajou Dracula X: Gekka no Yasoukyoku",
+  "product_code": "T-9527G",
+  "region": "Japan",
+  "firmware_label": "Saturn BIOS 1.00 (Japan)",
+  "evidence_tier": "maintainer-attested",
+  "status": "experimental",
+  "limitations": [
+    "Needs a segarecomp newer than v0.14.0.",
+    "Experimental: nobody has played it from start to finish.",
+    "Tested with automatic input: three sessions of 40,000 fields (11 minutes each) with random input. None of them stopped.",
+    "Random input does not get far into the castle: most stages and bosses are in the map, but were not seen running.",
+    "The pictures were looked at but not compared with an emulator reference or a console.",
+    "Needs Saturn BIOS 1.00 (Japan) and a Japanese machine profile, which the map states."
+  ]
+}

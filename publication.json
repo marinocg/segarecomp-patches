@@ -157,6 +157,10 @@
       "state": "candidate",
       "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods in the catalog (product ADR 0415). Listed only in catalog/index-4.json once released."
     },
+    "saturn/panzer-dragoon-saga/one-game": {
+      "state": "candidate",
+      "note": "Needs a segarecomp newer than v0.14.0, with games built from several discs (product ADR 0433). Listed only in catalog/index-4.json once released."
+    },
     "saturn/sonic-3d-blast/widescreen-hud": {
       "state": "candidate",
       "note": "Needs a segarecomp newer than v0.13.0 with Saturn mods in the catalog (product ADR 0415). Listed only in catalog/index-4.json once released."
